@@ -1,12 +1,12 @@
-//! **Prueba contra un servidor de Tapete de verdad** (plan D8). No va con el resto: necesita el
-//! servidor corriendo (`pnpm dev` en `tapete-server`, puerto 1530):
+//! **Test against a real Tapete server** (plan D8). It does not run with the rest: it needs the
+//! server running (`pnpm dev` in `tapete-server`, port 1530):
 //!
 //! ```text
-//! PB_TAPETE=http://127.0.0.1:1530 cargo test --lib amigos::pruebas_servidor -- --ignored
+//! PB_TAPETE=http://127.0.0.1:1530 cargo test --lib friends::server_tests -- --ignored
 //! ```
 //!
-//! Dos identidades nuevas se presentan, se hacen amigas, se mandan un mensaje y una invitación
-//! cifrados, los recogen, los confirman y ven el acuse de entrega.
+//! Two new identities introduce themselves, become friends, send each other an encrypted message and
+//! invitation, collect them, confirm them and see the delivery receipt.
 
 use base64::Engine;
 use iroh::SecretKey;
@@ -47,20 +47,15 @@ async fn two_devices_become_friends_and_chat_encrypted() {
     let bea_code = sign_up(&c, &bea, "Bea prueba").await;
     assert!(bea_code.starts_with("TAP-"));
 
-    // Ana pide, Bea acepta.
+    // Ana requests, Bea accepts.
     let r = c.request_friend(&ana, &bea_code).await.unwrap();
     assert_eq!(r.status, "pending");
     let s = c.sync(&bea, None).await.unwrap();
-    let request = s
-        .requests
-        .incoming
-        .first()
-        .expect("la solicitud de Ana")
-        .clone();
+    let request = s.requests.incoming.first().expect("Ana's request").clone();
     assert_eq!(request.nickname, "Ana prueba");
     c.respond(&bea, &request.id, true).await.unwrap();
 
-    // Ana ve a Bea de amiga, con su clave de cifrado firmada.
+    // Ana sees Bea as a friend, with her encryption key signed.
     let s = c.sync(&ana, None).await.unwrap();
     let friend = s
         .friends
@@ -73,9 +68,9 @@ async fn two_devices_become_friends_and_chat_encrypted() {
         &friend.encryption_key,
         &friend.encryption_key_signature,
     )
-    .expect("la clave de Bea viene firmada por Bea");
+    .expect("Bea's key comes signed by Bea");
 
-    // Ana escribe y luego invita.
+    // Ana writes and then invites.
     for (i, content) in [
         Content::Text {
             text: "hola 👋".into(),
@@ -100,15 +95,15 @@ async fn two_devices_become_friends_and_chat_encrypted() {
         c.send_message(&ana, &friend.key, &data, &client_id)
             .await
             .unwrap();
-        // Reintentar con el mismo id no duplica.
+        // Retrying with the same id does not duplicate.
         c.send_message(&ana, &friend.key, &data, &client_id)
             .await
             .unwrap();
     }
 
-    // Bea los recoge, los abre y los confirma.
+    // Bea collects them, opens them and confirms them.
     let s = c.sync(&bea, None).await.unwrap();
-    assert_eq!(s.messages.len(), 2, "sin duplicados");
+    assert_eq!(s.messages.len(), 2, "no duplicates");
     let ana_friend = s
         .friends
         .iter()
@@ -127,7 +122,7 @@ async fn two_devices_become_friends_and_chat_encrypted() {
             let data = base64::engine::general_purpose::STANDARD
                 .decode(&m.ciphertext)
                 .unwrap();
-            encryption::open(&bea, &from, &data).expect("se abre")
+            encryption::open(&bea, &from, &data).expect("it opens")
         })
         .collect();
     assert!(matches!(&cards[0].content, Content::Text { text: texto } if texto == "hola 👋"));
@@ -138,7 +133,7 @@ async fn two_devices_become_friends_and_chat_encrypted() {
     c.to_acknowledge(&bea, &ids).await.unwrap();
     assert!(c.sync(&bea, None).await.unwrap().messages.is_empty());
 
-    // Ana ve los dos acuses de entrega con sus ids.
+    // Ana sees the two delivery receipts with their ids.
     let s = c.sync(&ana, None).await.unwrap();
     let mut delivered: Vec<String> = s
         .deliveries
@@ -148,13 +143,13 @@ async fn two_devices_become_friends_and_chat_encrypted() {
     delivered.sort();
     assert_eq!(delivered, [format!("{:032x}", 0), format!("{:032x}", 1)]);
 
-    // Limpieza: las dos se borran del servidor.
+    // Cleanup: both are deleted from the server.
     c.delete_me(&ana).await.unwrap();
     c.delete_me(&bea).await.unwrap();
 }
 
-/// Los avisos con la app cerrada (D4b): avisan una vez, sin el texto, y no se llevan nada (los
-/// mensajes siguen ahí para cuando se abra la app).
+/// The notifications with the app closed (D4b): they notify once, without the text, and take
+/// nothing (the messages stay there for when the app is opened).
 #[tokio::test]
 #[ignore]
 async fn background_check_notifies_once_and_collects_nothing() {
@@ -204,12 +199,12 @@ async fn background_check_notifies_once_and_collects_nothing() {
     let notices = super::background::check(dir.path(), &bea).await.unwrap();
     assert_eq!(notices.len(), 1);
     assert_eq!(notices[0].body, "Mensaje de Ana fondo");
-    // La siguiente vuelta no repite.
+    // The next round does not repeat.
     assert!(super::background::check(dir.path(), &bea)
         .await
         .unwrap()
         .is_empty());
-    // Y el mensaje sigue en el servidor para la app.
+    // And the message is still on the server for the app.
     assert_eq!(c.sync(&bea, None).await.unwrap().messages.len(), 1);
 
     c.delete_me(&ana).await.unwrap();

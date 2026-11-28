@@ -1,23 +1,22 @@
-//! **Auto ordenar** (el «Auto Arrange» de fabricard).
+//! **Auto arrange** (fabricard's "Auto Arrange").
 //!
-//! - Quita los huecos en blanco que no estén fijados.
-//! - Junta las copias de la misma carta, en el orden en que aparece cada una
-//!   por primera vez.
-//! - Deja las cartas de doble cara juntas, después de las de una cara.
-//! - 🛑 Las cartas **fijadas no se mueven** de su posición (si el deck queda
-//!   más corto que su posición, van al final, en su orden).
+//! - Removes the blank slots that are not pinned.
+//! - Groups the copies of the same card, in the order each one first appears.
+//! - Keeps double-faced cards together, after the single-faced ones.
+//! - 🛑 **Pinned cards do not move** from their position (if the deck ends up shorter
+//!   than their position, they go at the end, in their order).
 
 use std::collections::HashMap;
 
 use crate::model::{CardSource, DeckCard};
 
-/// Lo que hace que dos copias sean «la misma carta».
+/// What makes two copies "the same card".
 fn key(c: &DeckCard) -> String {
     match &c.source {
         CardSource::Scryfall { .. } | CardSource::Token { .. } => {
             format!("s:{}", c.meta.name.to_lowercase())
         }
-        // Las propias se agrupan por la imagen: el nombre es el del fichero.
+        // Custom ones are grouped by image: the name is the file's.
         CardSource::Custom { .. } => match &c.front {
             Some(img) => format!("u:{}", img.blob),
             None => format!("u:{}", c.id),
@@ -26,7 +25,7 @@ fn key(c: &DeckCard) -> String {
     }
 }
 
-/// El nuevo orden, como lista de ids. Los huecos no fijados desaparecen.
+/// The new order, as a list of ids. Unpinned blank slots disappear.
 pub fn arrange(cards: &[DeckCard]) -> Vec<String> {
     let remaining: Vec<(usize, &DeckCard)> = cards
         .iter()
@@ -35,7 +34,7 @@ pub fn arrange(cards: &[DeckCard]) -> Vec<String> {
         .collect();
     let n = remaining.len();
 
-    // Grupos en orden de primera aparición; las DFC, después.
+    // Groups in order of first appearance; DFCs, afterwards.
     let mut group_order: Vec<String> = Vec::new();
     let mut groups: HashMap<String, Vec<&DeckCard>> = HashMap::new();
     for (_, c) in remaining.iter().filter(|(_, c)| !c.locked) {
@@ -59,7 +58,7 @@ pub fn arrange(cards: &[DeckCard]) -> Vec<String> {
         .flat_map(|k| groups.get(k).into_iter().flatten())
         .map(|c| c.id.clone());
 
-    // Las fijadas, en su sitio si cabe; si no, al final.
+    // Pinned ones, in their place if it fits; if not, at the end.
     let mut empty_slots: Vec<Option<String>> = vec![None; n];
     let mut no_spot = Vec::new();
     for (i, c) in remaining.iter().filter(|(_, c)| c.locked) {
@@ -140,8 +139,8 @@ mod tests {
         assert_eq!(r.len(), 8);
         assert_eq!(r[0], "c0");
         assert_eq!(r[5], "c5");
-        // El resto, agrupado en orden de primera aparición: Y (c1 es la
-        // primera libre) y luego X.
+        // The rest, grouped in order of first appearance: Y (c1 is the first free one) and then
+        // X.
         let rest: Vec<&str> = r
             .iter()
             .enumerate()
@@ -155,7 +154,7 @@ mod tests {
     fn a_pinned_card_that_no_longer_fits_goes_last() {
         let mut cs = vec![spot("h1"), spot("h2"), card("a", "A"), card("b", "B")];
         cs[3].locked = true;
-        // Quedan 2: «a» y la fijada «b», que estaba en la 3.
+        // 2 remain: "a" and the pinned "b", which was at 3.
         assert_eq!(arrange(&cs), ["a", "b"]);
     }
 

@@ -1,9 +1,8 @@
-//! **Completar un idioma de diseño** en las cartas ya diseñadas de un deck:
-//! al elegir, por ejemplo, el francés, cada diseño al que le falta se baja
-//! su impresión francesa (nombre, tipo y reglas oficiales) y se le ponen los
-//! textos en francés; luego se rehace su miniatura. En japonés, coreano y
-//! chino, antes se bajan sus letras (`letras_cjk`). Sin red, las cartas se
-//! quedan con el inglés de respaldo y el aviso; se puede volver a lanzar.
+//! **Completing a design language** on the already designed cards of a deck: when picking, say,
+//! French, every design that lacks it gets its French printing downloaded (official name, type and
+//! rules) and the French texts set; then its thumbnail is redone. In Japanese, Korean and Chinese,
+//! their fonts are downloaded first (`cjk_fonts`). Without network, the cards keep the English
+//! fallback and the notice; it can be run again.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,17 +16,17 @@ use super::{cjk_fonts, draft, preview};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 
-/// Si al diseño le falta algo de `lang` (los datos de Scryfall o sus textos).
+/// Whether the design lacks something of `lang` (the Scryfall data or its texts).
 pub fn lacks_language(d: &CardDesign, lang: DesignLang) -> bool {
     !d.card.has_language(lang) || d.faces.iter().any(|f| !f.texts.has(lang))
 }
 
-/// El diseño con `lang` completo.
+/// The design with `lang` complete.
 async fn complete(st: &AppState, d: &CardDesign, lang: DesignLang) -> AppResult<CardDesign> {
     let mut d = d.clone();
     if !d.card.has_language(lang) && d.card.external.is_some() {
-        // Una ficha que Scryfall no tiene: no hay impresión que bajar; el
-        // idioma queda sin texto oficial (y el tipo, de las tablas).
+        // A token Scryfall does not have: there is no printing to download; the language is left
+        // without official text (and the type, from the tables).
         let lone = crate::scryfall::models::ScryCard {
             layout: d.card.layout.clone(),
             ..Default::default()
@@ -43,8 +42,8 @@ async fn complete(st: &AppState, d: &CardDesign, lang: DesignLang) -> AppResult<
     Ok(d)
 }
 
-/// Completa `lang` carta a carta y avisa de cada una por
-/// `designlang://progress` (la carta ya con su miniatura en ese idioma).
+/// Completes `lang` card by card and reports each one through `designlang://progress` (the card
+/// already with its thumbnail in that language).
 pub async fn complete_deck(
     app: &AppHandle,
     job_id: u32,
@@ -64,7 +63,7 @@ pub async fn complete_deck(
         .filter(|c| c.design.as_ref().is_some_and(|d| lacks_language(d, lang)))
         .collect();
     let total = pending.len() as u32;
-    // Las copias de una carta comparten diseño: se completa una vez.
+    // The copies of a card share the design: it is completed once.
     let mut finished: HashMap<String, CardDesign> = HashMap::new();
     for (i, card) in pending.into_iter().enumerate() {
         if cancelled.load(Ordering::SeqCst) {
@@ -93,12 +92,12 @@ pub async fn complete_deck(
         };
         let (card, failed) = match outcome {
             Ok(c) => (c, false),
-            // Sin red, o con Scryfall pidiendo calma, no se sigue.
+            // Without network, or with Scryfall asking to slow down, it does not go on.
             Err(e) if matches!(e.code, ErrorCode::Network | ErrorCode::RateLimited) => {
                 return Err(e)
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "no se pudo completar el idioma");
+                tracing::warn!(codigo = ?e.code, "could not complete the language");
                 (None, true)
             }
         };
@@ -128,12 +127,12 @@ mod tests {
         .unwrap();
         assert!(!lacks_language(&d, DesignLang::Es));
         assert!(lacks_language(&d, DesignLang::Fr));
-        // Sin impresión en rumano: con saberlo basta para los datos.
+        // No printing in Romanian: knowing that is enough for the data.
         d.card.set_textless(DesignLang::Ro, true);
         assert!(lacks_language(&d, DesignLang::Ro));
         draft::fill_texts(&mut d, DesignLang::Ro);
         assert!(!lacks_language(&d, DesignLang::Ro));
-        // El nombre temático español pasa al rumano.
+        // The Spanish thematic name carries over to Romanian.
         assert_eq!(
             d.faces[0].texts.get(DesignLang::Ro).name,
             "Crepúsculo de Veldora"

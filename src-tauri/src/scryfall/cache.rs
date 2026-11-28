@@ -1,5 +1,5 @@
-//! Caché local de los datos de Scryfall (`scryfall_cards`): lo que ya se ha
-//! pedido no se vuelve a pedir, y las estadísticas funcionan sin red.
+//! Local cache of the Scryfall data (`scryfall_cards`): what has already been requested is not
+//! requested again, and the statistics work without network.
 
 use rusqlite::OptionalExtension;
 
@@ -7,7 +7,7 @@ use super::models::ScryCard;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::db::Db;
 
-/// Datos de juego: una semana. Los precios se refrescan aparte (24 h).
+/// Game data: one week. Prices are refreshed separately (24 h).
 pub const TTL_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 
 pub fn save(db: &Db, c: &ScryCard) -> AppResult<()> {
@@ -31,7 +31,7 @@ pub fn save(db: &Db, c: &ScryCard) -> AppResult<()> {
     Ok(())
 }
 
-/// Una carta de la caché y cuándo se pidió (ms).
+/// A card from the cache and when it was requested (ms).
 pub fn read(db: &Db, id: &str) -> AppResult<Option<(ScryCard, i64)>> {
     let row: Option<(String, i64)> = db
         .conn()?
@@ -49,7 +49,7 @@ pub fn read(db: &Db, id: &str) -> AppResult<Option<(ScryCard, i64)>> {
     .transpose()
 }
 
-/// Una impresión concreta (set, número e idioma) de la caché, la más reciente.
+/// A specific printing (set, number and language) from the cache, the most recent.
 pub fn read_printing(
     db: &Db,
     set: &str,

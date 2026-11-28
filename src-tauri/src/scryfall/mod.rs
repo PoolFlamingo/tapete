@@ -1,5 +1,5 @@
-//! **Scryfall**: el cliente (con ritmo y reintentos), la caché local y la
-//! resolución de listas a cartas con imagen.
+//! **Scryfall**: the client (with rate limiting and retries), the local cache and the resolution of
+//! lists into cards with an image.
 
 pub mod auto_tokens;
 pub mod cache;

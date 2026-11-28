@@ -1,10 +1,10 @@
-//! **Avisos del sistema** cuando llega un mensaje (plan D4b): solo si la ventana no tiene el
-//! foco, y nunca con el texto del mensaje (solo «Mensaje de <apodo>»).
+//! **System notifications** when a message arrives (plan D4b): only if the window does not have
+//! focus, and never with the message text (only "Message from <apodo>").
 //!
-//! Rust no escribe prosa: la pantalla le pasa los textos ya traducidos con `t()`
-//! (`amigos_textos`, al arrancar y al cambiar de idioma) y aquí solo se pone el apodo.
-//! En el escritorio, la notificación del sistema; en Android, la del plugin (con la app abierta;
-//! con la app cerrada, el `sync` periódico de WorkManager, aparte: `fondo.rs`).
+//! Rust writes no prose: the screen passes it the texts already translated with `t()`
+//! (`friends_texts`, at startup and on changing language) and here only the nickname is filled in.
+//! On desktop, the system notification; on Android, the plugin's (with the app open;
+//! with the app closed, WorkManager's periodic `sync`, separately: `background.rs`).
 
 use std::sync::Mutex;
 
@@ -16,7 +16,7 @@ use ts_rs::TS;
 use crate::state::AppState;
 use crate::store::friends as almacen;
 
-/// Los textos de los avisos, ya traducidos. `{apodo}` se cambia por el del amigo.
+/// The notification texts, already translated. `{apodo}` is replaced with the friend's.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -43,7 +43,7 @@ fn window_focused(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
-/// El cuerpo del aviso: el texto que toca con el apodo puesto (nunca el mensaje).
+/// The notification body: the relevant text with the nickname filled in (never the message).
 pub(crate) fn body(t: &NoticeTexts, nickname: &str, invitation: bool) -> String {
     let template = if invitation {
         &t.invitation_from
@@ -69,7 +69,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
         .unwrap_or_default();
     let alias = almacen::alias(&st.db).unwrap_or_default();
     for key in friends {
-        // El nombre que le puse yo, si le puse uno; si no, el suyo.
+        // The name I gave them, if I gave one; otherwise, theirs.
         let nickname = alias.get(key).cloned().unwrap_or_else(|| {
             known
                 .get(key)
@@ -80,11 +80,11 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
             .and_then(|v| v.last().map(|m| m.kind == "invitacion"))
             .unwrap_or(false);
         let text = body(&texts, &nickname, invitation);
-        // En Android, el aviso propio (el del plugin de Tauri sale con un icono «ⓘ» y, expandido,
-        // sin el texto).
+        // On Android, our own notification (the Tauri plugin's comes with an «ⓘ» icon and, expanded,
+        // without the text).
         if cfg!(target_os = "android") {
             if let Err(e) = crate::android::notify_friend(app, key, &texts.title, &text) {
-                tracing::info!(codigo = ?e.code, "amigos: no se pudo avisar");
+                tracing::info!(codigo = ?e.code, "friends: could not notify");
             }
             continue;
         }
@@ -95,7 +95,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
             .body(text)
             .show();
         if let Err(e) = r {
-            tracing::info!("amigos: no se pudo avisar: {e}");
+            tracing::info!("friends: could not notify: {e}");
         }
     }
 }

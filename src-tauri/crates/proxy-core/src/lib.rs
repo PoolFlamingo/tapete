@@ -1,13 +1,12 @@
-//! **Núcleo puro de Tapete.**
+//! **Tapete's pure core.**
 //!
-//! Todo lo determinista del producto vive aquí: el modelo de datos, las
-//! unidades, los formatos de papel, la geometría de página (`PagePlan`), el
-//! parser de listas de cartas y, más adelante, el procesado de imagen y el
-//! PDF. Sin Tauri, sin red y sin base de datos: se prueba con
-//! `cargo test -p proxy-core` en segundos.
+//! Everything deterministic in the product lives here: the data model, the units, the
+//! paper formats, the page geometry (`PagePlan`), the card list parser and, later, the
+//! image processing and the PDF. No Tauri, no network and no database: it is tested with
+//! `cargo test -p proxy-core` in seconds.
 //!
-//! 🛑 Este crate no conoce `AppError` (vive en el crate de la app). Cada
-//! módulo tiene su propio error y la app los convierte con `From`.
+//! 🛑 This crate does not know `AppError` (it lives in the app crate). Each module has
+//! its own error and the app converts them with `From`.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
@@ -25,5 +24,5 @@ pub mod share;
 pub mod stats;
 pub mod units;
 
-/// Versión del núcleo, para los metadatos del PDF y los paquetes de deck.
+/// Core version, for the PDF metadata and deck packages.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

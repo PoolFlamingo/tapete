@@ -1,6 +1,6 @@
-//! **Pasar texto maquetado a píxeles.** Cada glifo se dibuja con su contorno
-//! (`skrifa`, sin *hinting*, también en letras variables) y se rellena con
-//! `tiny-skia` con antialias. Los símbolos se pintan con `resvg`.
+//! **Turning laid out text into pixels.** Each glyph is drawn with its outline
+//! (`skrifa`, without *hinting*, in variable fonts too) and filled with
+//! `tiny-skia` with antialiasing. Symbols are painted with `resvg`.
 
 use parley::PositionedLayoutItem;
 use skrifa::instance::{LocationRef, Size};
@@ -13,12 +13,12 @@ use super::symbols::Symbols;
 use super::text::{TextBlock, TextBox, SYMBOL_DROP};
 use super::Color;
 
-/// Cómo se pinta un bloque.
+/// How a block is painted.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextPaint {
-    /// Estrechado horizontal (1 = sin estrechar), como en los títulos largos.
+    /// Horizontal squeeze (1 = no squeezing), as in long titles.
     pub x_scale: f32,
-    /// Color que sustituye al del texto (para sombras).
+    /// Color that replaces the text's (for shadows).
     pub color: Option<Color>,
 }
 
@@ -36,7 +36,7 @@ struct Pen<'a> {
     x: f32,
     y: f32,
     sx: f32,
-    /// Inclinación de la cursiva sintética (tangente).
+    /// Slant of the synthetic italic (tangent).
     slant: f32,
 }
 
@@ -78,8 +78,8 @@ fn solid_paint(c: Color) -> Paint<'static> {
     p
 }
 
-/// Pinta un bloque con su esquina de arriba a la izquierda en `(x, y)`.
-/// Devuelve los símbolos que faltaban (pintados en gris).
+/// Paints a block with its top left corner at `(x, y)`.
+/// Returns the symbols that were missing (painted gray).
 pub fn paint_block(
     canvas: &mut PixmapMut,
     block: &TextBlock,
@@ -112,8 +112,8 @@ pub fn paint_block(
                         .map_or(0.0, |degrees| degrees.to_radians().tan());
                     let mut pb = PathBuilder::new();
                     for g in gr.positioned_glyphs() {
-                        // Los emoji van en color, capa a capa; en la sombra,
-                        // de un solo color.
+                        // Emoji go in color, layer by layer; in the shadow,
+                        // in a single color.
                         if super::emoji::paint_glyph(
                             canvas,
                             &font,
@@ -173,7 +173,7 @@ pub fn paint_block(
                                 missing.push(s.clone());
                             }
                         } else {
-                            // En la sombra, el símbolo es un círculo del color de la sombra.
+                            // In the shadow, the symbol is a circle of the shadow color.
                             super::symbols::circle(
                                 canvas,
                                 cx + group.side / 2.0,
@@ -185,7 +185,7 @@ pub fn paint_block(
                         cx += (group.side + group.slot) * sx;
                     }
                     if let Some(tail) = &group.tail {
-                        // La base de la cola coincide con la de la línea.
+                        // The base of the tail coincides with that of the line.
                         let line_baseline =
                             cy + group.side - group.side / SIDE_PER_SIZE * SYMBOL_DROP;
                         missing.extend(paint_block(
@@ -206,7 +206,7 @@ pub fn paint_block(
 
 const SIDE_PER_SIZE: f32 = super::text::SYMBOL_SIDE;
 
-/// Pinta una caja de reglas en `(x, y)`, con la raya del sabor de `ancho`.
+/// Paints a rules box at `(x, y)`, with the flavor divider `width` wide.
 pub fn paint_text_box(
     canvas: &mut PixmapMut,
     text_box: &TextBox,
@@ -247,12 +247,12 @@ pub fn paint_text_box(
     missing
 }
 
-/// Ancho que ocupa un bloque pintado con estrechado `escala_x`.
+/// Width a block painted with squeeze `x_scale` takes up.
 pub fn painted_width(block: &TextBlock, x_scale: f32) -> f32 {
     block.width * x_scale
 }
 
-/// Lo usa el diseño para saber si una letra tiene un glifo (p. ej. «★»).
+/// The design uses it to know whether a font has a glyph (e.g. "★").
 pub fn has_glyph(data: &[u8], c: char) -> bool {
     FontRef::new(data)
         .map(|f| f.charmap().map(c).is_some())
@@ -294,7 +294,7 @@ mod tests {
         s
     }
 
-    /// El rectángulo (x0, y0, x1, y1) de lo pintado, si hay algo.
+    /// The rectangle (x0, y0, x1, y1) of what was painted, if there is anything.
     fn painted_bounds(p: &Pixmap) -> Option<(u32, u32, u32, u32)> {
         let mut r: Option<(u32, u32, u32, u32)> = None;
         for y in 0..p.height() {
@@ -327,7 +327,7 @@ mod tests {
         let mut m = Engine::factory_default().unwrap();
         let rules = text::rules("Two-Headed Coin — When it enters, [[draw]] a card.");
         let p = &rules[0];
-        // Sin colores en el pack: lo mismo que sin marcas, letra a letra.
+        // Without colors in the pack: the same as without marks, letter by letter.
         let without = m.m.typeset(&mut m.fonts, p, &style(), Some(2000.0));
         let plain = text::rules("Two-Headed Coin — When it enters, draw a card.");
         let normal = m.m.typeset(&mut m.fonts, &plain[0], &style(), Some(2000.0));
@@ -335,7 +335,7 @@ mod tests {
         assert_eq!(without.height, normal.height);
         let (a, _) = paint(&without, 0.0, 10.0, TextPaint::default(), &symbols(&[]));
         assert!(a.pixels().iter().all(|c| c.blue() == 0 || c.alpha() == 0));
-        // Con colores: hay píxeles azules (resalte) y amarillos (habilidad).
+        // With colors: there are blue pixels (highlight) and yellow ones (ability).
         let given = TextStyle {
             highlight: Some([0, 0, 255, 255]),
             ability: Some([255, 200, 0, 255]),
@@ -365,18 +365,21 @@ mod tests {
         let mut m = Engine::factory_default().unwrap();
         let without = block(&mut m, "Homologada por el gremio.");
         let given = block(&mut m, "Homologada por el gremio. 👍");
-        assert!(given.width > without.width + 10.0, "el emoji no ocupa nada");
+        assert!(
+            given.width > without.width + 10.0,
+            "the emoji takes up no space"
+        );
         let (p, _) = paint(&given, 0.0, 40.0, TextPaint::default(), &Symbols::empty());
-        // El pulgar de Noto es amarillo (el texto va en negro).
+        // Noto's thumb is yellow (the text goes in black).
         assert!(
             p.pixels()
                 .iter()
                 .any(|c| c.alpha() == 255 && c.red() > 200 && c.green() > 150 && c.blue() < 100),
-            "no hay píxeles de color"
+            "there are no color pixels"
         );
     }
 
-    /// Los glifos de un bloque (0 es el `.notdef`: un cuadrado).
+    /// The glyphs of a block (0 is `.notdef`: a box).
     fn glyphs(b: &TextBlock) -> Vec<u32> {
         let mut v = Vec::new();
         for l in b.layout.lines() {
@@ -405,7 +408,7 @@ mod tests {
             let g = glyphs(&b);
             assert!(
                 !g.is_empty() && g.iter().all(|g| *g != 0),
-                "«{t}» sale con cuadrados"
+                "«{t}» comes out as boxes"
             );
         }
     }
@@ -452,11 +455,11 @@ mod tests {
         let (p, missing) = paint(&b, 50.0, 20.0, TextPaint::default(), &Symbols::empty());
         assert!(missing.is_empty());
         let (x0, y0, x1, y1) = painted_bounds(&p).unwrap();
-        assert!(x0 >= 49, "empieza en x = {x0}");
-        assert!(y0 >= 19, "empieza en y = {y0}");
+        assert!(x0 >= 49, "starts at x = {x0}");
+        assert!(y0 >= 19, "starts at y = {y0}");
         assert!(x1 as f32 <= 50.0 + b.width + 2.0);
         assert!(y1 as f32 <= 20.0 + b.height + 2.0);
-        // El color es el del estilo (negro).
+        // The color is the style's (black).
         let opaque: Vec<_> = p.pixels().iter().filter(|c| c.alpha() == 255).collect();
         assert!(!opaque.is_empty());
         assert!(opaque
@@ -495,14 +498,14 @@ mod tests {
         assert_eq!(missing, ["W"]);
         let (p, missing) = paint(&b, 0.0, 10.0, TextPaint::default(), &symbols(&["G", "W"]));
         assert!(missing.is_empty());
-        // Los símbolos se ven (verde del SVG de prueba).
+        // The symbols show (green of the sample SVG).
         let green = p.pixels().iter().any(|c| c.green() > 200 && c.red() < 50);
         assert!(green);
     }
 
     #[test]
     fn tail_after_a_symbol_is_painted_too() {
-        // «{T}:» lleva los dos puntos pegados al símbolo (la cola del grupo).
+        // "{T}:" has the colon attached to the symbol (the group's tail).
         let mut m = Engine::factory_default().unwrap();
         let b = block(&mut m, "{T}: roba.");
         let (p, missing) = paint(&b, 0.0, 10.0, TextPaint::default(), &Symbols::empty());
@@ -519,7 +522,7 @@ mod tests {
             color: Some([255, 0, 0, 255]),
         };
         let (p, missing) = paint(&b, 0.0, 10.0, shadow, &Symbols::empty());
-        assert!(missing.is_empty(), "en la sombra el símbolo es un círculo");
+        assert!(missing.is_empty(), "in the shadow the symbol is a circle");
         let opaque: Vec<_> = p.pixels().iter().filter(|c| c.alpha() == 255).collect();
         assert!(!opaque.is_empty());
         assert!(opaque
@@ -551,15 +554,15 @@ mod tests {
             &Symbols::empty(),
         );
         assert!(missing.is_empty());
-        // La raya azul, centrada a lo ancho y con su margen.
+        // The blue divider, centered across and with its margin.
         let row = (10.0 + r).round() as u32;
         let blue = |x: u32| {
             p.pixel(x, row)
                 .is_some_and(|c| c.blue() > 200 && c.red() < 50)
         };
         assert!(blue(270));
-        assert!(!blue(22), "margen a la izquierda");
-        assert!(!blue(518), "margen a la derecha");
+        assert!(!blue(22), "margin on the left");
+        assert!(!blue(518), "margin on the right");
     }
 
     #[test]
@@ -593,9 +596,9 @@ mod tests {
         let spectral = include_bytes!("../../assets/fuentes/Spectral-Regular.ttf");
         assert!(has_glyph(spectral, 'A'));
         assert!(has_glyph(spectral, 'ñ'));
-        // Un carácter de uso privado no está.
+        // A private use character is not there.
         assert!(!has_glyph(spectral, '\u{E000}'));
-        // Unos bytes que no son una letra no revientan.
+        // Some bytes that are not a font do not blow up.
         assert!(!has_glyph(b"no soy una letra", 'A'));
     }
 }

@@ -1,10 +1,9 @@
-//! Desenfoque gaussiano aproximado con tres pasadas de caja (coste
-//! constante por píxel, sea cual sea el radio). Para nitidez, claridad y
-//! reducción de ruido.
+//! Approximate Gaussian blur with three box passes (constant cost per pixel, whatever
+//! the radius). For sharpness, clarity and noise reduction.
 
 use rayon::prelude::*;
 
-/// Radios de las tres cajas que aproximan un gaussiano de σ (Wells, 1986).
+/// Radii of the three boxes that approximate a Gaussian of σ (Wells, 1986).
 fn radii(sigma: f32) -> [usize; 3] {
     let n = 3.0f32;
     let ideal = ((12.0 * sigma * sigma / n) + 1.0).sqrt();
@@ -48,7 +47,7 @@ fn transpose(src: &[f32], w: usize, h: usize) -> Vec<f32> {
     out
 }
 
-/// Desenfoca un plano (`w × h`, una muestra por píxel) con σ en píxeles.
+/// Blurs a plane (`w × h`, one sample per pixel) with σ in pixels.
 pub fn gauss(flat_one: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     if sigma < 0.3 || w == 0 || h == 0 {
         return flat_one.to_vec();

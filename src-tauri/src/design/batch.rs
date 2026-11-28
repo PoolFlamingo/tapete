@@ -1,7 +1,6 @@
-//! **«Diseñar el deck»**: borradores en bloque (Fase 6, paso 6.1 del plan de
-//! la 2.0). Para cada carta de Scryfall o propia vinculada **sin diseño**, un
-//! borrador con la colección elegida, el arte de Scryfall de provisional y
-//! su número por el orden del deck. Las copias de una carta comparten diseño.
+//! **"Design the deck"**: drafts in bulk (Phase 6, step 6.1 of the 2.0 plan). For each Scryfall or
+//! linked custom card **without a design**, a draft with the chosen collection, the Scryfall art as
+//! a placeholder and its number from the deck order. The copies of a card share the design.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,9 +22,9 @@ pub struct DesignProgressEvent {
     pub job_id: u32,
     pub done: u32,
     pub total: u32,
-    /// La carta ya con su borrador; `None` si se saltó o falló.
+    /// The card already with its draft; `None` if it was skipped or failed.
     pub card: Option<DeckCard>,
-    /// Esta carta no se pudo preparar (se sigue con las demás).
+    /// This card could not be prepared (the rest are still processed).
     pub failed: bool,
 }
 
@@ -37,7 +36,7 @@ pub struct DesignDoneEvent {
     pub error: Option<AppError>,
 }
 
-/// El borrador de una carta, con el arte de Scryfall en cada cara impresa.
+/// The draft of a card, with the Scryfall art on each printed face.
 async fn draft_for(
     st: &AppState,
     card: &DeckCard,
@@ -52,10 +51,8 @@ async fn draft_for(
     let mut d = draft::assemble_draft(card, data, collection_data, used).design;
     draft::fill_texts(&mut d, lang);
     for i in 0..d.faces.len() {
-        // La aventura y el flip comparten la ilustración de la carta; las
-        // partidas, Fusionar, Habitaciones y Secuelas se quedan cada una con
-        // su trozo (`desde_scryfall`); la carta fundida de un meld no tiene
-        // la suya aquí.
+        // Adventure and flip share the card art; split, Fuse, Rooms and Aftermath each keep their
+        // own part (`from_scryfall`); the melded card of a meld does not have its art here.
         if d.card.meld_top.is_some() && i == 1 {
             continue;
         }
@@ -74,7 +71,7 @@ async fn draft_for(
     Ok(d)
 }
 
-/// Hace los borradores en orden y avisa de cada carta.
+/// Makes the drafts in order and reports each card.
 pub async fn make_drafts(
     app: &AppHandle,
     job_id: u32,
@@ -115,18 +112,18 @@ pub async fn make_drafts(
                     Err(e) => Err(e),
                 }
             }
-            // Ya diseñada, o propia sin vincular: no se toca.
+            // Already designed, or custom and not linked: not touched.
             _ => Ok(None),
         };
         let (card, failed) = match outcome {
             Ok(c) => (c, false),
-            // Sin red, o con Scryfall pidiendo calma, no tiene sentido seguir
-            // carta a carta.
+            // Without network, or with Scryfall asking to slow down, there is no point in going on
+            // card by card.
             Err(e) if matches!(e.code, ErrorCode::Network | ErrorCode::RateLimited) => {
                 return Err(e)
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "no se pudo hacer el borrador");
+                tracing::warn!(codigo = ?e.code, "could not make the draft");
                 (None, true)
             }
         };

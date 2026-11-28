@@ -1,23 +1,24 @@
-//! **El sello de Tapete** («Tapete · No a la venta», en el idioma de la carta): que ninguna
-//! carta que sale de la app pueda pasar por una oficial sin que se note (plan Tapete, Fase B).
+//! **The Tapete seal** ("Tapete · Not for sale", in the card's language): so that no
+//! card that leaves the app can pass for an official one unnoticed (Tapete plan, Phase B).
 //!
-//! No se puede apagar. Va en lo que se imprime o se exporta: en el PDF como **texto vectorial
-//! encima** de cada carta (así el JPEG de la carta sigue entrando tal cual, `passthrough`), y
-//! **pintado en la imagen** en las miniaturas de las hojas y en las imágenes exportadas. Nunca en
-//! la mesa ni en el editor.
+//! It cannot be turned off. It goes on what is printed or exported: in the PDF as
+//! **vector text on top** of each card (that way the card's JPEG still goes in
+//! unchanged, `passthrough`), and **painted into the image** in the sheet thumbnails and
+//! exported images. Never at the table or in the editor.
 //!
-//! 🛑 Una sola cuenta para pantalla y papel: los glifos y su posición salen de [`linea`] (en
-//! cuadratines) y la caja de [`caja`] (en fracciones de la carta); el PDF (`pdf::sello`) y
-//! [`pintar`] dibujan lo mismo. Sin kerning a propósito: así no dependen de dos maquetadores.
+//! 🛑 A single computation for screen and paper: the glyphs and their position come from
+//! [`text_line`] (in ems) and the box from [`rect`] (as fractions of the card); the PDF
+//! (`pdf::seal`) and [`paint`] draw the same thing. No kerning on purpose: that way they
+//! do not depend on two layout engines.
 //!
-//! Dónde: centrado en la franja de abajo, **por debajo** de la línea del artista y del copyright
-//! (en las cartas impresas queda ahí un borde libre de unos 2,5 mm). Si debajo hay un fondo liso
-//! (el borde), el texto va solo, blanco o negro según el contraste; si hay ilustración (sin
-//! borde, arte completo), sobre una pastilla oscura semitransparente.
+//! Where: centered in the bottom strip, **below** the artist and copyright line (on
+//! printed cards a free border of about 2.5 mm remains there). If there is a plain
+//! background underneath (the border), the text goes alone, white or black according to
+//! contrast; if there is art (borderless, full art), on a semi-transparent dark pill.
 //!
-//! Letras: Montserrat (incrustada, a peso 600) para el latín y el cirílico; para japonés, coreano
-//! y chino, recortes de Noto Sans JP/KR/SC/TC con solo los caracteres de los textos
-//! (`assets/sello/`, los saca `scripts/sello-letras.py`).
+//! Fonts: Montserrat (embedded, at weight 600) for Latin and Cyrillic; for Japanese,
+//! Korean and Chinese, subsets of Noto Sans JP/KR/SC/TC with only the characters of the
+//! texts (`assets/sello/`, produced by `scripts/sello-letras.py`).
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -39,60 +40,61 @@ const FONT_ZHS: &[u8] = include_bytes!("../assets/sello/sello-zhs.ttf");
 const FONT_ZHT: &[u8] = include_bytes!("../assets/sello/sello-zht.ttf");
 const TEXTS: &str = include_str!("../assets/sello/textos.json");
 
-/// El peso de Montserrat (variable; su instancia de fábrica es la 100, demasiado fina para
-/// 5 pt en papel). Los recortes CJK ya vienen a este peso.
+/// Montserrat's weight (variable; its default instance is 100, too thin for 5 pt on
+/// paper). The CJK subsets already come at this weight.
 pub const WEIGHT: f32 = 600.0;
 
-/// El cuadratín, en fracción del alto de la carta: en una de 88 mm, 1,80 mm ≈ 5,1 pt, como el
-/// texto de copyright de las cartas impresas.
+/// The em, as a fraction of the card's height: on an 88 mm one, 1.80 mm ≈ 5.1 pt, like
+/// the copyright text of printed cards.
 pub const SIZE: f64 = 0.0205;
-/// Relleno de la pastilla, en cuadratines.
+/// Pill padding, in ems.
 const PADDING_X: f64 = 0.45;
 const ABOVE_BASELINE: f64 = 0.92;
 const BELOW_BASELINE: f64 = 0.30;
-/// Hasta dónde llega la tinta, en cuadratines: lo que se mira del fondo. Las mayúsculas latinas
-/// y cirílicas llegan a ~0,72 y los ideogramas a ~0,88; lo que baja, a ~0,22.
+/// How far the ink reaches, in ems: what is looked at of the background. Latin and
+/// Cyrillic capitals reach ~0.72 and ideograms ~0.88; descenders, ~0.22.
 const INK_ABOVE: f64 = 0.90;
 const INK_BELOW: f64 = 0.24;
 const INK_X: f64 = 0.10;
 
-/// Dónde puede ir el sello: su escala (sobre [`TAM`]) y su línea base, en fracción del alto
-/// desde el borde de abajo. En orden de preferencia: el de siempre y, si ahí hay algo (los
-/// marcos propios llevan el pie más abajo que las cartas impresas), más abajo y algo más
-/// pequeño, hasta 4,1 pt con lo que baja a ~0,5 mm del corte.
+/// Where the seal can go: its scale (on [`SIZE`]) and its baseline, as a fraction of the
+/// height from the bottom edge. In order of preference: the usual one and, if there is
+/// something there (custom frames have the footer lower than printed cards), lower and a
+/// bit smaller, down to 4.1 pt with descenders ~0.5 mm from the cut.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Position {
     pub scale: f64,
     pub base: f64,
-    /// Pegado al margen derecho (en vez de centrado): para el pie alto de una carta diseñada
-    /// cuya primera línea lleva texto en el centro.
+    /// Against the right margin (instead of centered): for the upper footer of a designed
+    /// card whose first line has text in the center.
     pub rightward: bool,
 }
 
-/// Hasta dónde llega por la derecha un sello pegado al margen (fracción del ancho): dentro de
-/// las esquinas redondeadas.
+/// How far to the right a seal against the margin reaches (fraction of the width):
+/// within the rounded corners.
 const RIGHT_MARGIN: f64 = 0.875;
 
-/// De dónde viene la carta: de una imagen propia (o de Scryfall), cuyo pie no se conoce, o del
-/// editor de cartas, cuyo pie sí: la primera línea lleva solo el número y la rareza, a la
-/// izquierda.
+/// Where the card comes from: a custom image (or Scryfall), whose footer is not known,
+/// or the card editor, whose footer is: the first line carries only the number and the
+/// rarity, on the left.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
     Custom,
     Design,
 }
 
-/// En una carta diseñada, el sello va en la primera línea del pie, a la altura del número y la
-/// rareza («0016  R») y centrado: queda por encima del artista y del copyright (que van en la
-/// segunda línea) y sin tocar la línea del marco. Se prueba antes que los de abajo y solo se
-/// usa si ahí el fondo es liso (un pie propio con más texto lo descarta).
+/// On a designed card, the seal goes on the first footer line, at the height of the
+/// number and rarity ("0016  R") and centered: it stays above the artist and the
+/// copyright (which go on the second line) and without touching the frame line. It is
+/// tried before the bottom ones and only used if the background there is plain (a custom
+/// footer with more text rules it out).
 pub const UPPER_FOOTER: Position = Position {
     scale: 0.90,
     base: 0.0505,
     rightward: false,
 };
 
-/// El mismo sitio, pegado al margen derecho.
+/// The same spot, against the right margin.
 pub const UPPER_FOOTER_RIGHT: Position = Position {
     rightward: true,
     ..UPPER_FOOTER
@@ -120,14 +122,15 @@ pub const SPOTS: [Position; 4] = [
         rightward: false,
     },
 ];
-/// Opacidad de la pastilla oscura: con texto blanco da ≥ 4,5:1 sobre cualquier fondo.
+/// Opacity of the dark pill: with white text it gives ≥ 4.5:1 on any background.
 pub const PILL_OPACITY: f32 = 0.62;
-/// Hasta esta desviación de la luminancia (0–255) el fondo cuenta como liso.
+/// Up to this luminance deviation (0–255) the background counts as plain.
 const FLAT: f64 = 14.0;
-/// Un píxel que se aparta tanto de la media (luminancia 0–255) es un trazo, no fondo.
+/// A pixel that departs this much from the average (luminance 0–255) is a stroke, not background.
 const STROKE: f64 = 28.0;
-/// En una carta diseñada (de la que se espera un borde limpio) no se admite casi ningún trazo
-/// dentro de la caja: así el sello se aparta de las colas de las letras del pie.
+/// On a designed card (from which a clean border is expected) almost no stroke is
+/// allowed inside the box: that way the seal moves away from the descenders of the
+/// footer's letters.
 const MAX_STROKES: f64 = 0.0004;
 
 #[derive(Deserialize, Default)]
@@ -149,25 +152,26 @@ fn from_table<'a>(t: &'a BTreeMap<String, String>, lang: DesignLang, fallback: &
         .map_or(fallback, String::as_str)
 }
 
-/// El texto del sello de una carta.
+/// The text of a card's seal.
 pub fn card_text(lang: DesignLang) -> &'static str {
     from_table(&texts().card, lang, "Tapete · Not for sale")
 }
 
-/// La línea del margen de cada hoja del PDF (en el idioma de la app).
+/// The margin line of each PDF sheet (in the app's language).
 pub fn sheet_text(lang: DesignLang) -> &'static str {
     from_table(&texts().sheet, lang, "Made with Tapete · Not for sale")
 }
 
-/// El idioma del sello a partir de un código de Scryfall o de la interfaz; lo que no es uno de
-/// los 15 (latín, hebreo, pirexiano…), en inglés.
+/// The seal's language from a Scryfall or interface code; whatever is not one of the 15
+/// (Latin, Hebrew, Phyrexian…), in English.
 pub fn language(code: Option<&str>) -> DesignLang {
     code.and_then(DesignLang::from_code)
         .unwrap_or(DesignLang::En)
 }
 
-/// El idioma del sello de una carta: el de su diseño si es diseñada; si no, el de la imagen
-/// (las propias lo dicen aparte) o el de la impresión; si no se sabe, el de diseño del deck.
+/// The language of a card's seal: that of its design if designed; if not, that of the
+/// image (custom ones say it separately) or of the printing; if unknown, the deck's
+/// design language.
 pub fn card_language(c: &crate::model::DeckCard, lang_deck: DesignLang) -> DesignLang {
     if c.design.is_some() {
         return lang_deck;
@@ -179,7 +183,7 @@ pub fn card_language(c: &crate::model::DeckCard, lang_deck: DesignLang) -> Desig
         .map_or(lang_deck, |code| language(Some(code)))
 }
 
-/// La letra de un idioma: sus bytes y si es la variable (Montserrat).
+/// A language's font: its bytes and whether it is the variable one (Montserrat).
 pub fn font(lang: DesignLang) -> (&'static [u8], bool) {
     match lang {
         DesignLang::Ja => (FONT_JA, false),
@@ -190,8 +194,9 @@ pub fn font(lang: DesignLang) -> (&'static [u8], bool) {
     }
 }
 
-/// Un glifo ya colocado: su id, dónde empieza (en cuadratines desde el principio de la línea),
-/// cuánto avanza y qué trozo del texto es (para que el PDF se pueda buscar y copiar).
+/// An already placed glyph: its id, where it starts (in ems from the start of the line),
+/// how far it advances and which piece of the text it is (so the PDF can be searched and
+/// copied).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Glyph {
     pub id: u32,
@@ -200,13 +205,13 @@ pub struct Glyph {
     pub range: Range<usize>,
 }
 
-/// Una línea del sello: el texto, su letra y sus glifos.
+/// A seal line: the text, its font and its glyphs.
 #[derive(Debug, Clone)]
 pub struct TextLine {
     pub text: &'static str,
     pub lang: DesignLang,
     pub glyphs: Vec<Glyph>,
-    /// Ancho total, en cuadratines.
+    /// Total width, in ems.
     pub width: f32,
 }
 
@@ -218,7 +223,7 @@ fn location(source: &FontRef, variable: bool) -> Location {
     }
 }
 
-/// Coloca un texto con la letra de su idioma: cada carácter, su glifo y su avance.
+/// Places a text with its language's font: each character, its glyph and its advance.
 pub fn text_line(text: &'static str, lang: DesignLang) -> TextLine {
     let (data, variable) = font(lang);
     let mut glyphs = Vec::new();
@@ -253,14 +258,14 @@ pub fn text_line(text: &'static str, lang: DesignLang) -> TextLine {
     }
 }
 
-/// La línea del sello de una carta.
+/// A card's seal line.
 pub fn card_line(lang: DesignLang) -> TextLine {
     text_line(card_text(lang), lang)
 }
 
-/// Dónde va el sello en una carta de `ancho` × `alto` (en las unidades que se quieran: px,
-/// mm o pt): el cuadratín, el comienzo del texto, la línea base, la caja de la pastilla
-/// (x0, y0, x1, y1) y la de la tinta (lo que se mira del fondo).
+/// Where the seal goes on a `width` × `height` card (in whatever units: px, mm or pt):
+/// the em, the start of the text, the baseline, the pill box (x0, y0, x1, y1) and the
+/// ink box (what is looked at of the background).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
     pub em: f64,
@@ -299,17 +304,17 @@ pub fn rect(l: &TextLine, width: f64, height: f64, spot: Position) -> Rect {
     }
 }
 
-/// Cómo va el fondo del sello.
+/// How the seal's background is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backdrop {
-    /// Sobre un fondo liso (el borde de la carta): solo el texto, blanco o negro.
+    /// On a plain background (the card's border): just the text, white or black.
     Band { light: bool },
-    /// Sobre la ilustración: texto blanco sobre una pastilla oscura semitransparente.
+    /// On the art: white text on a semi-transparent dark pill.
     Pill,
 }
 
-/// Cómo y dónde se pinta el sello en una carta concreta (lo decide [`colocar`] mirando la
-/// imagen; el PDF lo usa tal cual).
+/// How and where the seal is painted on a specific card (decided by [`place`] looking at
+/// the image; the PDF uses it as is).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {
     pub spot: Position,
@@ -317,7 +322,7 @@ pub struct Placement {
 }
 
 impl Placement {
-    /// El color del texto (r, g, b).
+    /// The text color (r, g, b).
     pub fn color(self) -> (u8, u8, u8) {
         match self.background {
             Backdrop::Band { light: false } => (0, 0, 0),
@@ -335,9 +340,9 @@ fn linear(c: u8) -> f64 {
     }
 }
 
-/// Desviación de la luminancia (0–255), luminancia relativa media y qué parte de los píxeles se
-/// aparta mucho de la media (un trazo fino, como la cola de una letra, casi no mueve la
-/// desviación pero sí aparece aquí) de un rectángulo.
+/// Luminance deviation (0–255), average relative luminance and what share of the pixels
+/// departs a lot from the average (a thin stroke, like a letter's descender, barely
+/// moves the deviation but does show here) of a rectangle.
 fn background(img: &RgbaImage, r: [f64; 4]) -> Option<(f64, f64, f64)> {
     let (w, h) = img.dimensions();
     let x0 = r[0].max(0.0).floor() as u32;
@@ -346,7 +351,7 @@ fn background(img: &RgbaImage, r: [f64; 4]) -> Option<(f64, f64, f64)> {
     let y1 = (r[3].ceil().max(0.0) as u32).min(h);
     let (mut n, mut sum, mut sum2, mut lum) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
     let mut lumas: Vec<f64> = Vec::new();
-    // Lo transparente (las esquinas redondeadas) se ve sobre el papel blanco.
+    // What is transparent (the rounded corners) is seen over the white paper.
     for y in y0..y1 {
         for x in x0..x1 {
             let p = img.get_pixel(x, y).0;
@@ -376,18 +381,19 @@ fn background(img: &RgbaImage, r: [f64; 4]) -> Option<(f64, f64, f64)> {
     ))
 }
 
-/// Mira el fondo de la carta ya recortada (sin sangrado) en cada sitio posible y decide: el
-/// primero liso, sin pastilla y con el color de más contraste; si ninguno lo es, el que menos
-/// se mueve, con pastilla.
-/// El ancho al que se mira la carta antes de decidir: igual para la miniatura (146–745 px) que
-/// para el PDF (300–900 PPP), así las dos eligen lo mismo aunque una vea más detalle.
+/// Looks at the background of the already cropped card (without bleed) at each possible
+/// spot and decides: the first plain one, without a pill and with the color of most
+/// contrast; if none is, the one that varies least, with a pill.
+/// The width at which the card is looked at before deciding: the same for the thumbnail
+/// (146–745 px) as for the PDF (300–900 PPI), so both choose the same even if one sees
+/// more detail.
 const LOOK_WIDTH: u32 = 400;
 
 pub fn place(img: &RgbaImage, l: &TextLine) -> Placement {
     place_as(img, l, Origin::Custom)
 }
 
-/// Como [`colocar`], sabiendo de dónde viene la carta: una diseñada prueba antes [`PIE_ALTO`].
+/// Like [`place`], knowing where the card comes from: a designed one first tries [`UPPER_FOOTER`].
 pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
     let (w0, h0) = img.dimensions();
     let shrunk;
@@ -400,9 +406,9 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
     };
     let (w, h) = img.dimensions();
     let mut best: Option<(f64, Position)> = None;
-    // Una imagen propia: los sitios de siempre. Una diseñada: el pie alto y, para cada sitio,
-    // también pegado a la derecha (el artista suele ocupar el centro-izquierda del pie y la
-    // derecha queda libre).
+    // A custom image: the usual spots. A designed one: the upper footer and, for each spot,
+    // also against the right (the artist usually takes the center-left of the footer and
+    // the right stays free).
     let candidates: Vec<Position> = match origin {
         Origin::Custom => SPOTS.to_vec(),
         Origin::Design => [UPPER_FOOTER]
@@ -426,8 +432,8 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
         };
         let clean = origin == Origin::Custom || strokes <= MAX_STROKES;
         if std_deviation <= FLAT && clean {
-            // Con blanco o negro, el mejor de los dos da siempre ≥ 4,58:1 (WCAG AA pide 4,5)
-            // sobre un fondo liso.
+            // With white or black, the better of the two always gives ≥ 4.58:1 (WCAG AA asks for
+            // 4.5) on a plain background.
             let with_white = 1.05 / (y + 0.05);
             let with_black = (y + 0.05) / 0.05;
             return Placement {
@@ -437,7 +443,7 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
                 },
             };
         }
-        // Sobre la ilustración, la pastilla va donde ya iba: abajo y centrada.
+        // On the art, the pill goes where it already went: bottom and centered.
         if SPOTS.contains(&spot) && best.is_none_or(|(d, _)| std_deviation < d) {
             best = Some((std_deviation, spot));
         }
@@ -448,8 +454,9 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
     }
 }
 
-/// Dónde va el sello de una imagen ya preparada para el PDF (con su sangrado alrededor), para
-/// cada idioma pedido: la decodifica, le quita el sangrado y la mira con [`colocar`].
+/// Where the seal goes on an image already prepared for the PDF (with its bleed around),
+/// for each requested language: decodes it, removes the bleed and looks at it with
+/// [`place`].
 pub fn placements(
     bytes: &[u8],
     width_mm: f64,
@@ -470,7 +477,7 @@ pub fn placements(
         .collect())
 }
 
-/// Un trazo de skrifa a un camino de tiny-skia, ya en píxeles de la carta.
+/// A skrifa outline to a tiny-skia path, already in card pixels.
 struct Pen<'a> {
     pb: &'a mut PathBuilder,
     dx: f32,
@@ -503,7 +510,7 @@ impl OutlinePen for Pen<'_> {
     }
 }
 
-/// Un trazo de un camino, para dibujarlo igual con tiny-skia (la imagen) y con krilla (el PDF).
+/// A path stroke, to draw it the same with tiny-skia (the image) and with krilla (the PDF).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Stroke {
     Move(f32, f32),
@@ -512,10 +519,10 @@ pub enum Stroke {
     Close,
 }
 
-/// Una pastilla (rectángulo de puntas redondas).
+/// A pill (a rectangle with round ends).
 pub fn pill(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Stroke> {
     let r = ((y1 - y0) / 2.0).min((x1 - x0) / 2.0);
-    // κ: los cuartos de círculo con cúbicas.
+    // κ: quarter circles with cubics.
     let k = 0.552_284_8 * r;
     vec![
         Stroke::Move(x0 + r, y0),
@@ -529,18 +536,19 @@ pub fn pill(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Stroke> {
     ]
 }
 
-/// Pinta el sello en una carta ya recortada a su medida (sin sangrado) y dice cómo lo puso.
+/// Paints the seal on a card already cropped to its size (without bleed) and says how it
+/// placed it.
 pub fn paint(img: &mut RgbaImage, lang: DesignLang) -> Placement {
     paint_as(img, lang, Origin::Custom)
 }
 
-/// Como [`pintar`], sabiendo de dónde viene la carta (ver [`colocar_como`]).
+/// Like [`paint`], knowing where the card comes from (see [`place_as`]).
 pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placement {
     let l = card_line(lang);
     let placement = place_as(img, &l, origin);
     let (w, h) = img.dimensions();
     let c = rect(&l, f64::from(w), f64::from(h), placement.spot);
-    // Solo se pinta la caja: un lienzo pequeño que luego se funde sobre la carta.
+    // Only the box is painted: a small canvas that is then blended onto the card.
     let ox = c.x0.max(0.0).floor();
     let oy = c.y0.max(0.0).floor();
     let pw = ((c.x1.ceil() - ox) as u32)
@@ -604,7 +612,7 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placem
         }
     }
 
-    // Fundir (el lienzo va premultiplicado; la carta, no).
+    // Blend (the canvas is premultiplied; the card is not).
     let (ox, oy) = (ox as u32, oy as u32);
     for y in 0..ph {
         for x in 0..pw {
@@ -652,8 +660,11 @@ mod tests {
                 let l = text_line(t, lang);
                 assert_eq!(l.glyphs.len(), t.chars().count());
                 for (g, c) in l.glyphs.iter().zip(t.chars()) {
-                    assert_ne!(g.id, 0, "{lang:?}: «{c}» sin glifo en su letra");
-                    assert!(g.advance > 0.0 || c == ' ', "{lang:?}: «{c}» sin avance");
+                    assert_ne!(g.id, 0, "{lang:?}: «{c}» has no glyph in its font");
+                    assert!(
+                        g.advance > 0.0 || c == ' ',
+                        "{lang:?}: «{c}» has no advance"
+                    );
                 }
             }
         }
@@ -665,11 +676,11 @@ mod tests {
             let l = card_line(lang);
             for spot in SPOTS {
                 let c = rect(&l, 63.0, 88.0, spot);
-                // Entera dentro de la carta, con margen a los lados (las esquinas redondeadas).
+                // Entirely within the card, with margin on the sides (the rounded corners).
                 assert!(c.x0 > 63.0 * 0.12, "{lang:?} {spot:?}: {c:?}");
                 assert!(c.x1 < 63.0 * 0.88, "{lang:?} {spot:?}: {c:?}");
-                // Lo que baja, a ~0,5 mm del corte o más; lo más alto, por debajo de la línea
-                // del artista (a ~3,3 % del alto desde abajo en las cartas impresas).
+                // Descenders, ~0.5 mm from the cut or more; the tallest part, below the artist line
+                // (at ~3.3 % of the height from the bottom on printed cards).
                 assert!(88.0 - c.ink[3] >= 0.5, "{lang:?} {spot:?}: {c:?}");
                 assert!(88.0 - c.ink[1] < 88.0 * 0.033, "{lang:?} {spot:?}: {c:?}");
             }
@@ -688,7 +699,7 @@ mod tests {
                     "{lang:?} {spot:?}: {c:?}"
                 );
             }
-            // El tamaño, nunca por debajo de ~4 pt (1,41 mm de cuadratín).
+            // The size, never below ~4 pt (1.41 mm em).
             for spot in SPOTS {
                 assert!(rect(&l, 63.0, 88.0, spot).em > 1.4);
             }
@@ -703,8 +714,8 @@ mod tests {
             assert!(c.em > 1.4, "{lang:?}: {c:?}");
             let d = rect(&card_line(lang), 63.0, 88.0, UPPER_FOOTER_RIGHT);
             assert!(d.x0 > 63.0 * 0.12 && d.x1 < 63.0 * 0.88, "{lang:?}: {d:?}");
-            // Por encima de la línea del artista y del copyright (3,3 % desde abajo) y por
-            // debajo de la línea del marco (~7,1 %).
+            // Above the artist and copyright line (3.3 % from the bottom) and below the frame line
+            // (~7.1 %).
             assert!(88.0 - c.ink[3] > 88.0 * 0.033, "{lang:?}: {c:?}");
             assert!(88.0 - c.ink[1] < 88.0 * 0.070, "{lang:?}: {c:?}");
         }
@@ -715,7 +726,7 @@ mod tests {
         let l = card_line(DesignLang::Es);
         let img = card([10, 10, 12]);
         assert_eq!(place_as(&img, &l, Origin::Design).spot, UPPER_FOOTER);
-        // Sin saber de dónde viene, como siempre.
+        // Without knowing where it comes from, as usual.
         assert_eq!(place(&img, &l).spot, SPOTS[0]);
         assert_eq!(place_as(&img, &l, Origin::Custom).spot, SPOTS[0]);
     }
@@ -726,7 +737,7 @@ mod tests {
         let mut img = card([0, 0, 0]);
         let c = rect(&l, 630.0, 880.0, UPPER_FOOTER);
         let y = ((c.ink[1] + c.ink[3]) / 2.0) as u32;
-        // Texto de la primera columna al centro-izquierda, como el artista del pie de fábrica.
+        // First column text at center-left, like the artist of the default footer.
         for x in 150..330 {
             img.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
         }
@@ -751,8 +762,8 @@ mod tests {
 
     #[test]
     fn with_artist_centered_on_both_lines_goes_bottom_right() {
-        // Como el pie de fábrica del editor: texto en el centro-izquierda de las dos líneas y
-        // la derecha libre (menos la caja de fuerza/resistencia, que llega a la línea alta).
+        // Like the editor's default footer: text in the center-left of both lines and the right
+        // free (except the power/toughness box, which reaches the upper line).
         let l = card_line(DesignLang::Es);
         let mut img = card([0, 0, 0]);
         let height = rect(&l, 630.0, 880.0, UPPER_FOOTER);
@@ -779,8 +790,9 @@ mod tests {
 
     #[test]
     fn designed_card_avoids_footer_descenders() {
-        // Una cola fina que entra en la caja de siempre por arriba: apenas mueve la desviación
-        // media (una imagen propia no la tiene en cuenta), pero en una diseñada cuenta.
+        // A thin descender that enters the usual box from above: it barely moves the average
+        // deviation (a custom image does not take it into account), but on a designed one it
+        // counts.
         let l = card_line(DesignLang::Es);
         let mut img = card([0, 0, 0]);
         let c = rect(&l, 630.0, 880.0, SPOTS[0]);
@@ -789,7 +801,7 @@ mod tests {
             img.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
             img.put_pixel(x, y + 1, image::Rgba([255, 255, 255, 255]));
         }
-        // Y el pie alto, ocupado, para que se llegue a los de abajo.
+        // And the upper footer, occupied, so that the lower ones are reached.
         let height = rect(&l, 630.0, 880.0, UPPER_FOOTER);
         let ya = ((height.ink[1] + height.ink[3]) / 2.0) as u32;
         for x in 100..560 {
@@ -828,7 +840,7 @@ mod tests {
         };
         assert_eq!(place(&card([10, 10, 12]), &l), band(true));
         assert_eq!(place(&card([245, 245, 240]), &l), band(false));
-        // Hasta el gris más incómodo tiene 4,5:1 con uno de los dos.
+        // Even the most awkward gray has 4.5:1 with one of the two.
         for gray in [100u8, 118, 120, 135] {
             assert!(matches!(
                 place(&card([gray; 3]), &l).background,
@@ -851,7 +863,7 @@ mod tests {
 
     #[test]
     fn low_footer_finds_a_lower_spot() {
-        // Un borde negro con una raya de texto blanco justo donde iría el sello de siempre.
+        // A black border with a line of white text right where the usual seal would go.
         let l = card_line(DesignLang::Es);
         let mut img = card([0, 0, 0]);
         let c = rect(&l, 630.0, 880.0, SPOTS[0]);
@@ -862,7 +874,7 @@ mod tests {
         let col = place(&img, &l);
         assert_ne!(col.spot, SPOTS[0]);
         assert_eq!(col.background, Backdrop::Band { light: true });
-        // Y el sitio elegido no toca la raya.
+        // And the chosen spot does not touch the line.
         let c = rect(&l, 630.0, 880.0, col.spot);
         assert!(c.ink[1] > f64::from(dash));
     }
@@ -884,20 +896,23 @@ mod tests {
                     assert!(y >= c.y0.floor() && y <= c.y1.ceil(), "{lang:?} y={y}");
                 }
             }
-            assert!(changed > 200, "{lang:?}: casi nada pintado ({changed})");
+            assert!(
+                changed > 200,
+                "{lang:?}: almost nothing painted ({changed})"
+            );
         }
     }
 
     #[test]
     fn bleed_image_placement_matches_the_card() {
-        // Borde negro liso y un sangrado blanco alrededor: sin quitarlo, la caja tocaría lo
-        // blanco de abajo y daría otra cosa.
+        // Plain black border and a white bleed around: without removing it, the box would
+        // touch the white below and give something else.
         let card_px = card([5, 5, 5]);
         let b = 30u32;
         let mut with = RgbaImage::from_pixel(630 + 2 * b, 880 + 2 * b, image::Rgba([255; 4]));
         image::imageops::overlay(&mut with, &card_px, i64::from(b), i64::from(b));
         let png = crate::imaging::encode::png(&with).unwrap();
-        // 630 px = 63 mm → 10 px/mm → 3 mm de sangrado.
+        // 630 px = 63 mm → 10 px/mm → 3 mm of bleed.
         let r = placements(
             &png,
             63.0,
@@ -911,12 +926,12 @@ mod tests {
         }
     }
 
-    /// La miniatura y el PDF ven la misma carta a tamaños muy distintos: tienen que elegir lo
-    /// mismo (plan B, «una sola geometría»).
+    /// The thumbnail and the PDF see the same card at very different sizes: they have to
+    /// choose the same (plan B, "a single geometry").
     #[test]
     fn thumbnail_and_pdf_choose_the_same() {
         let mut large = RgbaImage::from_pixel(1488, 2079, image::Rgba([8, 8, 8, 255]));
-        // Una línea de pie fina, justo donde iría el sello de siempre.
+        // A thin footer line, right where the usual seal would go.
         let l = card_line(DesignLang::Es);
         let c = rect(&l, 1488.0, 2079.0, SPOTS[0]);
         for y in (c.ink[1] as u32 + 2)..(c.ink[1] as u32 + 6) {

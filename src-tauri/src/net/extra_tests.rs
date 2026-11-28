@@ -1,6 +1,6 @@
-//! Pruebas de la partida en red en el mismo proceso: nodos de iroh sin relé
-//! (direcciones locales), un anfitrión y sus invitados, cada uno con su
-//! sesión en memoria (`MesaEnMemoria`).
+//! Tests of the networked game in the same process: iroh nodes without a relay
+//! (local addresses), a host and its guests, each with its
+//! in-memory session (`MemoryTable`).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -38,7 +38,7 @@ struct TestGame {
     host: TestPlayer,
     guests: Vec<TestPlayer>,
     code: Code,
-    /// La tarea que atiende a los que llegan al anfitrión.
+    /// The task that serves those arriving at the host.
     acceptor: tokio::task::JoinHandle<()>,
 }
 
@@ -49,7 +49,7 @@ pub(super) async fn wait_for(what: &str, cond: impl Fn() -> bool) {
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    panic!("no llegó: {what}");
+    panic!("did not arrive: {what}");
 }
 
 pub(super) fn seq(m: &MemoryTable) -> Option<u64> {
@@ -67,21 +67,21 @@ pub(super) fn pending(m: &MemoryTable) -> usize {
     })
 }
 
-/// Un anfitrión y `n` invitados en la sala, y la partida empezada.
+/// A host and `n` guests in the room, and the game started.
 async fn game(n: usize) -> TestGame {
     game_with((0..n).map(|_| test_deck()).collect()).await
 }
 
-/// Lo mismo, con el deck de cada invitado.
+/// The same, with each guest's deck.
 async fn game_with(decks: Vec<TableDeck>) -> TestGame {
     adjusted_game(decks, test_deck(), &[], |_| {}).await
 }
 
-/// Lo mismo, con el deck del anfitrión, el orden de los asientos de los
-/// invitados (índices por orden de llegada; vacío, el de llegada) y lo que
-/// el anfitrión cambie de la configuración (equipos, al mejor de…). Los
-/// invitados de `config.jugadores` tras el anfitrión son lo que eligió de
-/// cada uno, por asiento.
+/// The same, with the host's deck, the order of the guests' seats
+/// (indices by order of arrival; empty, the arrival one) and whatever
+/// the host changes in the configuration (teams, best of…). The
+/// guests in `config.jugadores` after the host are what it chose for
+/// each one, by seat.
 async fn adjusted_game(
     decks: Vec<TableDeck>,
     host_deck: TableDeck,
@@ -130,13 +130,13 @@ async fn adjusted_game(
         .unwrap();
         j.connection = Some(c);
         guests.push(j);
-        // Que lleguen en orden (el asiento es el orden de llegada).
-        wait_for("el deck en la sala", || {
+        // Let them arrive in order (the seat is the order of arrival).
+        wait_for("the deck in the room", || {
             host_state.ready_to_start().len() == i + 1
         })
         .await;
     }
-    wait_for("los decks de la sala", || {
+    wait_for("the room's decks", || {
         host_state.ready_to_start().len() == n
     })
     .await;
@@ -158,7 +158,7 @@ async fn adjusted_game(
         first: None,
     };
     adjust(&mut config);
-    // Las conexiones de la sala son 1, 2, 3… por orden de llegada.
+    // The room connections are 1, 2, 3… in order of arrival.
     let arrival: Vec<u64> = host_state
         .ready_to_start()
         .into_iter()
@@ -175,7 +175,7 @@ async fn adjusted_game(
     )
     .unwrap();
     for j in &guests {
-        wait_for("la bienvenida", || seq(&j.table).is_some()).await;
+        wait_for("the welcome", || seq(&j.table).is_some()).await;
     }
     TestGame {
         host_state,
@@ -186,7 +186,7 @@ async fn adjusted_game(
     }
 }
 
-/// Una jugada al azar del jugador `j` sobre su copia.
+/// A random play by player `j` on their copy.
 pub(super) fn played_session(m: &MemoryTable, j: PlayerId, random: &mut Rng) {
     m.with_session(|s| {
         let Some(s) = s.as_mut() else { return };
@@ -213,14 +213,14 @@ pub(super) fn played_session(m: &MemoryTable, j: PlayerId, random: &mut Rng) {
             },
             _ => Action::Shuffle,
         };
-        // Lo que el motor rechace (no es su turno…) no importa aquí.
+        // What the engine rejects (not their turn…) does not matter here.
         let _ = s.action(action, None);
     });
 }
 
 async fn all_equal(p: &TestGame) {
     for j in &p.guests {
-        wait_for("la misma partida en todos", || {
+        wait_for("the same game everywhere", || {
             pending(&j.table) == 0 && seq(&j.table) == seq(&p.host.table)
         })
         .await;
@@ -253,16 +253,16 @@ async fn three_players_200_plays_end_with_same_game() {
             &p.guests[who - 1].table
         };
         played_session(m, PlayerId(who as u8), &mut random);
-        // De vez en cuando se deja respirar a la red.
+        // Now and then the network is given a breather.
         if k % 10 == 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     }
     all_equal(&p).await;
     let n = seq(&p.host.table).unwrap();
-    // Las que el motor rechaza (no es su turno…) no cuentan.
-    assert!(n > 80, "solo {n} eventos");
-    // La sala avisó a la pantalla del invitado al empezar.
+    // Those the engine rejects (not their turn…) do not count.
+    assert!(n > 80, "only {n} events");
+    // The room told the guest's screen on starting.
     assert!(p.guests[0]
         .table
         .notices
@@ -276,7 +276,7 @@ async fn a_dropped_guest_returns_to_the_same_game() {
     let p = game(2).await;
     everyone_keeps(&p).await;
     p.host_state.cut_off(PlayerId(2));
-    // Mientras vuelve, los otros juegan.
+    // While it returns, the others play.
     let mut random = Rng::new(11);
     for _ in 0..40 {
         let who = random.below(2) as usize;
@@ -287,7 +287,7 @@ async fn a_dropped_guest_returns_to_the_same_game() {
         };
         played_session(m, PlayerId(who as u8), &mut random);
     }
-    wait_for("que intente volver", || {
+    wait_for("it to try to return", || {
         p.guests[1]
             .table
             .notices
@@ -297,7 +297,7 @@ async fn a_dropped_guest_returns_to_the_same_game() {
             .any(|a| matches!(a, NetNotice::Reconnecting { .. }))
     })
     .await;
-    wait_for("que vuelva", || {
+    wait_for("it to return", || {
         p.guests[1]
             .table
             .notices
@@ -306,7 +306,7 @@ async fn a_dropped_guest_returns_to_the_same_game() {
             .contains(&NetNotice::Connected)
     })
     .await;
-    // Y sigue jugando.
+    // And keeps playing.
     played_session(&p.guests[1].table, PlayerId(2), &mut random);
     all_equal(&p).await;
 }
@@ -332,7 +332,7 @@ async fn wrong_secret_or_version_cannot_join() {
     .await
     .unwrap_err();
     assert_eq!(e.params["motivo"], "codigo");
-    // Con el código bueno pero la partida ya empezada, como jugador no.
+    // With the right code but the game already started, not as a player.
     let e = join_game(
         ep,
         JoinInfo {
@@ -392,7 +392,7 @@ async fn another_player_continues_when_host_leaves() {
     }
     all_equal(&p).await;
     let before = seq(&p.guests[0].table).unwrap();
-    // Todos saben quién es quién, con su dirección.
+    // Everyone knows who is who, with their address.
     let nodes = p.guests[1]
         .table
         .with_session(|s| match s.as_ref().and_then(|s| s.net.as_ref()) {
@@ -401,15 +401,15 @@ async fn another_player_continues_when_host_leaves() {
         });
     assert_eq!(nodes.len(), 3);
     assert!(nodes.iter().all(|n| n.address.is_some()), "{nodes:?}");
-    // Se va el anfitrión (se cierra su app).
+    // The host leaves (their app closes).
     p.host.ep.close().await;
-    // B (el jugador 1) sigue de anfitrión solo, con su copia; C lo encuentra.
+    // B (player 1) carries on as host alone, with their copy; C finds them.
     let b = &p.guests[0];
     let c = &p.guests[1];
-    wait_for("que B sea el anfitrión", || is_host(&b.table)).await;
-    wait_for("que C se una a B", || guest_epoch(&c.table) == Some(2)).await;
-    // Con 2 de 3, B tiene la mayoría y deja jugar.
-    wait_for("que B juegue", || is_active(&b.table)).await;
+    wait_for("B to be the host", || is_host(&b.table)).await;
+    wait_for("C to join B", || guest_epoch(&c.table) == Some(2)).await;
+    // With 2 of 3, B has the majority and allows playing.
+    wait_for("B to play", || is_active(&b.table)).await;
     assert!(notices(&c.table).contains(&NetNotice::NewHost {
         player: PlayerId(1),
         is_me: false
@@ -418,13 +418,13 @@ async fn another_player_continues_when_host_leaves() {
         player: PlayerId(1),
         is_me: true
     }));
-    // Otras 100 jugadas entre B y C.
+    // Another 100 plays between B and C.
     for _ in 0..100 {
         let who = 1 + random.below(2) as usize;
         let m = &p.guests[who - 1].table;
         played_session(m, PlayerId(who as u8), &mut random);
     }
-    wait_for("la misma partida en B y C", || {
+    wait_for("the same game on B and C", || {
         pending(&c.table) == 0 && seq(&c.table) == seq(&b.table)
     })
     .await;
@@ -439,8 +439,8 @@ async fn with_two_players_the_survivor_waits() {
     everyone_keeps(&p).await;
     p.host.ep.close().await;
     let b = &p.guests[0];
-    wait_for("que B herede la partida", || is_host(&b.table)).await;
-    // 1 de 2 no es la mayoría: no se juega.
+    wait_for("B to inherit the game", || is_host(&b.table)).await;
+    // 1 of 2 is not the majority: no playing.
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert!(!is_active(&b.table));
     assert_eq!(
@@ -477,23 +477,23 @@ async fn spectator_keeps_watching_with_new_host() {
     .unwrap();
     let epoch =
         |m: &MemoryTable| m.spectator_view(|v| v.as_ref().map(|v| (v.epoch, v.nodes.len())));
-    wait_for("la vista con los nodos", || {
+    wait_for("the view with the nodes", || {
         epoch(&watcher.table) == Some((1, 3))
     })
     .await;
     p.host.ep.close().await;
     let b = &p.guests[0];
-    wait_for("que B juegue", || is_active(&b.table)).await;
-    wait_for("que el espectador mire a B", || {
+    wait_for("B to play", || is_active(&b.table)).await;
+    wait_for("the spectator to watch B", || {
         epoch(&watcher.table).map(|e| e.0) == Some(2)
     })
     .await;
-    // Lo que se juega con B le llega.
+    // What is played with B reaches them.
     let before = watcher
         .table
         .spectator_view(|v| v.as_ref().map(|v| v.view.version));
     act(&b.table, Action::Draw { n: 1 }).unwrap();
-    wait_for("el parche de B", || {
+    wait_for("B's patch", || {
         watcher
             .table
             .spectator_view(|v| v.as_ref().map(|v| v.view.version))
@@ -506,23 +506,23 @@ async fn spectator_keeps_watching_with_new_host() {
 async fn lonely_host_pauses_then_joins_the_new_one() {
     let p = game(2).await;
     everyone_keeps(&p).await;
-    // El anfitrión pierde la red: ya no atiende a nadie y se le cortan los
-    // dos, pero su app sigue abierta.
+    // The host loses the network: it no longer serves anyone and both are cut off,
+    // but its app stays open.
     p.acceptor.abort();
     p.host_state.cut_off(PlayerId(1));
     p.host_state.cut_off(PlayerId(2));
     let (b, c) = (&p.guests[0], &p.guests[1]);
-    // Con 1 de 3, se para: no puede seguir mientras los otros dos eligen.
-    wait_for("que el anfitrión se pare", || !p.host_state.is_active()).await;
+    // With 1 of 3, it stops: it cannot go on while the other two choose.
+    wait_for("the host to stop", || !p.host_state.is_active()).await;
     assert_eq!(
         act(&p.host.table, Action::Draw { n: 1 }),
         Err("sin_mayoria".into())
     );
-    wait_for("que B sea el anfitrión", || is_host(&b.table)).await;
-    wait_for("que C se una a B", || guest_epoch(&c.table) == Some(2)).await;
-    wait_for("que B juegue", || is_active(&b.table)).await;
-    // El de antes se une a B como invitado.
-    wait_for("que el anfitrión de antes se una a B", || {
+    wait_for("B to be the host", || is_host(&b.table)).await;
+    wait_for("C to join B", || guest_epoch(&c.table) == Some(2)).await;
+    wait_for("B to play", || is_active(&b.table)).await;
+    // The former one joins B as a guest.
+    wait_for("the former host to join B", || {
         guest_epoch(&p.host.table) == Some(2)
     })
     .await;
@@ -530,7 +530,7 @@ async fn lonely_host_pauses_then_joins_the_new_one() {
     act(&b.table, Action::Draw { n: 1 }).unwrap();
     act(&p.host.table, Action::Draw { n: 1 }).unwrap();
     for m in [&c.table, &p.host.table] {
-        wait_for("todos con la partida de B", || {
+        wait_for("everyone with B's game", || {
             pending(m) == 0 && seq(m) == seq(&b.table)
         })
         .await;
@@ -543,17 +543,17 @@ async fn host_leaving_passes_game_to_first_remaining() {
     let p = game(2).await;
     everyone_keeps(&p).await;
     let (b, c) = (&p.guests[0], &p.guests[1]);
-    // Se va por su pie (salir de la mesa): cede, no cierra.
+    // Leaves of their own accord (leaving the table): hands over, does not close.
     assert!(p.host_state.leave().await);
-    wait_for("que B sea el anfitrión", || is_host(&b.table)).await;
-    wait_for("que C se una a B", || guest_epoch(&c.table) == Some(2)).await;
-    // Con 2 de 2 (el que se fue no cuenta), B deja jugar.
-    wait_for("que B juegue", || is_active(&b.table)).await;
+    wait_for("B to be the host", || is_host(&b.table)).await;
+    wait_for("C to join B", || guest_epoch(&c.table) == Some(2)).await;
+    // With 2 of 2 (the one who left does not count), B allows playing.
+    wait_for("B to play", || is_active(&b.table)).await;
     assert!(notices(&c.table).contains(&NetNotice::NewHost {
         player: PlayerId(1),
         is_me: false
     }));
-    // Nadie ha visto la partida cerrada.
+    // Nobody has seen the game closed.
     assert!(!notices(&b.table).contains(&NetNotice::Closed));
     assert!(!notices(&c.table).contains(&NetNotice::Closed));
     let mut random = Rng::new(11);
@@ -561,7 +561,7 @@ async fn host_leaving_passes_game_to_first_remaining() {
         let who = 1 + random.below(2) as usize;
         played_session(&p.guests[who - 1].table, PlayerId(who as u8), &mut random);
     }
-    wait_for("la misma partida en B y C", || {
+    wait_for("the same game on B and C", || {
         pending(&c.table) == 0 && seq(&c.table) == seq(&b.table)
     })
     .await;
@@ -574,10 +574,10 @@ async fn with_two_players_survivor_continues_when_host_leaves() {
     everyone_keeps(&p).await;
     let b = &p.guests[0];
     assert!(p.host_state.leave().await);
-    wait_for("que B herede la partida", || is_host(&b.table)).await;
-    // El que se fue a propósito no cuenta: 1 de 1 es mayoría (si se hubiera
-    // caído, B esperaría a que volviera).
-    wait_for("que B juegue", || is_active(&b.table)).await;
+    wait_for("B to inherit the game", || is_host(&b.table)).await;
+    // The one who left on purpose does not count: 1 of 1 is a majority (had they
+    // dropped, B would wait for them to return).
+    wait_for("B to play", || is_active(&b.table)).await;
     act(&b.table, Action::Draw { n: 1 }).unwrap();
 }
 
@@ -586,10 +586,10 @@ async fn host_yields_to_named_successor_despite_lower_seat_down() {
     let p = game(2).await;
     everyone_keeps(&p).await;
     let (b, c) = (&p.guests[0], &p.guests[1]);
-    // B (asiento 1) se cae; el anfitrión se va y deja la partida a C, el único
-    // conectado, sin que C pierda tiempo probando con B.
+    // B (seat 1) drops; the host leaves and hands the game to C, the only one
+    // connected, without C wasting time trying with B.
     b.ep.close().await;
-    wait_for("que se note que falta B", || {
+    wait_for("B's absence to be noticed", || {
         p.host_state
             .absent_players()
             .iter()
@@ -597,7 +597,7 @@ async fn host_yields_to_named_successor_despite_lower_seat_down() {
     })
     .await;
     assert!(p.host_state.leave().await);
-    wait_for("que C sea el anfitrión", || is_host(&c.table)).await;
+    wait_for("C to be the host", || is_host(&c.table)).await;
 }
 
 #[tokio::test]
@@ -606,7 +606,7 @@ async fn with_no_successor_host_closes_the_game() {
     everyone_keeps(&p).await;
     let b = &p.guests[0];
     p.host_state.cut_off(PlayerId(1));
-    wait_for("que se note que falta", || {
+    wait_for("the absence to be noticed", || {
         p.host_state
             .absent_players()
             .iter()
@@ -615,7 +615,7 @@ async fn with_no_successor_host_closes_the_game() {
     .await;
     assert!(!p.host_state.leave().await);
     assert!(p.host_state.is_finished());
-    // B no llega a enterarse (ya no estaba): sigue como estaba.
+    // B never finds out (they were no longer there): they stay as they were.
     assert!(!is_host(&b.table));
 }
 
@@ -642,14 +642,14 @@ async fn spectator_keeps_watching_when_host_leaves() {
     .unwrap();
     let epoch =
         |m: &MemoryTable| m.spectator_view(|v| v.as_ref().map(|v| (v.epoch, v.nodes.len())));
-    wait_for("la vista con los nodos", || {
+    wait_for("the view with the nodes", || {
         epoch(&watcher.table) == Some((1, 3))
     })
     .await;
     assert!(p.host_state.leave().await);
     let b = &p.guests[0];
-    wait_for("que B juegue", || is_active(&b.table)).await;
-    wait_for("que el espectador mire a B", || {
+    wait_for("B to play", || is_active(&b.table)).await;
+    wait_for("the spectator to watch B", || {
         epoch(&watcher.table).map(|e| e.0) == Some(2)
     })
     .await;
@@ -677,11 +677,8 @@ async fn spectator_sees_hidden_only_once_revealed() {
     .await
     .unwrap();
     let version = |m: &MemoryTable| m.spectator_view(|v| v.as_ref().map(|v| v.view.version));
-    wait_for("la vista del espectador", || {
-        version(&watcher.table).is_some()
-    })
-    .await;
-    // Nada de una mano ni de una biblioteca lleva su identidad.
+    wait_for("the spectator's view", || version(&watcher.table).is_some()).await;
+    // Nothing from a hand or a library carries its identity.
     let hidden_ones = |m: &MemoryTable| {
         m.spectator_view(|v| {
             v.as_ref().map_or(0, |v| {
@@ -702,7 +699,7 @@ async fn spectator_sees_hidden_only_once_revealed() {
         })
     };
     assert_eq!(hidden_ones(&watcher.table), 0);
-    // El anfitrión baja una carta de la mano: el espectador la ve entonces.
+    // The host plays a card from hand: the spectator sees it then.
     let card = p.host.table.with_session(|s| {
         let s = s.as_mut().unwrap();
         let c = s.game().zone(&ZoneRef::from(PlayerId(0), Zone::Hand))[0];
@@ -722,19 +719,16 @@ async fn spectator_sees_hidden_only_once_revealed() {
         c
     });
     let last = seq(&p.host.table);
-    wait_for("el parche del espectador", || {
-        version(&watcher.table) == last
-    })
-    .await;
+    wait_for("the spectator's patch", || version(&watcher.table) == last).await;
     let view = watcher.table.spectator_view(|v| {
         v.as_ref()
             .and_then(|v| v.view.cards.iter().find(|c| c.id == card).cloned())
     });
     assert!(view.and_then(|c| c.origin).is_some());
     assert_eq!(hidden_ones(&watcher.table), 0);
-    // Y no puede jugar.
+    // And cannot play.
     let r = watcher.table.with_session(|s| s.is_none());
-    assert!(r, "el espectador no tiene partida");
+    assert!(r, "the spectator has no game");
 }
 
 #[tokio::test]
@@ -749,7 +743,7 @@ async fn custom_images_arrive_via_host_with_their_hash() {
     let img = image::RgbaImage::from_pixel(100, 140, image::Rgba([200, 30, 30, 255]));
     let jpg = proxy_core::imaging::encode::jpeg(&img, 85).unwrap();
     let good_hash = fingerprint(&jpg);
-    // Una que dice ser otra cosa: su fichero no tiene esa huella.
+    // One that claims to be something else: its file does not have that fingerprint.
     let fake_hash = fingerprint(b"otra cosa");
     let mut deck = test_deck();
     deck.cards[0].origin.faces[0] = ImageRef::Custom {
@@ -771,7 +765,7 @@ async fn custom_images_arrive_via_host_with_their_hash() {
     };
     write_file(custom_path_in(&b.table.folder, &good_hash), &jpg);
     write_file(custom_path_in(&b.table.folder, &fake_hash), &jpg);
-    // C se la pide al anfitrión, que se la pide a B.
+    // C requests it from the host, which requests it from B.
     let conn = c.connection.as_ref().unwrap().connection().unwrap();
     fetch_custom(&c.table, ImageSource::Guest(conn.clone()), &good_hash)
         .await
@@ -781,14 +775,14 @@ async fn custom_images_arrive_via_host_with_their_hash() {
         std::fs::read(raw_path(&c.table.folder, &good_hash)).unwrap(),
         jpg
     );
-    // El anfitrión se quedó con una copia (para el siguiente que la pida).
+    // The host kept a copy (for the next one who asks for it).
     assert!(have_it(&p.host.table.folder, &good_hash));
-    // La falsa no llega a nadie.
+    // The fake one reaches nobody.
     assert!(fetch_custom(&c.table, ImageSource::Guest(conn), &fake_hash)
         .await
         .is_err());
     assert!(!have_it(&c.table.folder, &fake_hash));
-    // Y lo que no es de la partida no se sirve.
+    // And what is not part of the game is not served.
     assert!(fetch_custom(
         &c.table,
         ImageSource::Host(p.host_state.clone()),
@@ -805,7 +799,7 @@ pub(super) fn notices(m: &MemoryTable) -> Vec<NetNotice> {
     m.notices.lock().map(|v| v.clone()).unwrap_or_default()
 }
 
-/// La última tabla de enlaces que apuntó una mesa, con su desfase.
+/// The last link table a table recorded, with its offset.
 fn latest_links(m: &MemoryTable) -> Option<(i32, Vec<PlayerLink>)> {
     notices(m).into_iter().rev().find_map(|a| match a {
         NetNotice::Links { offset_ms, rows } => Some((offset_ms, rows)),
@@ -817,22 +811,22 @@ fn latest_links(m: &MemoryTable) -> Option<(i32, Vec<PlayerLink>)> {
 async fn each_player_knows_latency_and_directness() {
     let p = game(2).await;
     for j in &p.guests {
-        wait_for("la tabla de enlaces con los tres", || {
+        wait_for("the link table with all three", || {
             latest_links(&j.table).is_some_and(|(_, f)| f.len() == 3)
         })
         .await;
         let (offset, rows) = latest_links(&j.table).unwrap();
-        // Mismo reloj, misma máquina: el desfase es casi nada.
-        assert!(offset.abs() < 200, "desfase {offset}");
+        // Same clock, same machine: the offset is next to nothing.
+        assert!(offset.abs() < 200, "offset {offset}");
         for f in &rows {
-            assert!(f.direct, "{f:?} debería ir directo");
-            // En la misma máquina; con la máquina cargada (el compilador, el
-            // escritorio) un latido tarda más de 50 ms en un runtime de un
-            // solo hilo: lo que se comprueba es que se mide y es del orden local.
+            assert!(f.direct, "{f:?} should go direct");
+            // On the same machine; with the machine loaded (the compiler, the
+            // desktop) a heartbeat takes more than 50 ms in a single-threaded
+            // runtime: what is checked is that it is measured and is of local order.
             assert!(f.rtt_ms < 500, "{f:?}");
         }
     }
-    wait_for("la tabla del anfitrión", || {
+    wait_for("the host's table", || {
         latest_links(&p.host.table).is_some_and(|(d, f)| d == 0 && f.len() == 3)
     })
     .await;
@@ -846,7 +840,7 @@ async fn host_clock_is_computed_even_if_local_is_behind() {
         .try_init();
     let host = create(SecretKey::generate(), Relay::None).await.unwrap();
     let guest = create(SecretKey::generate(), Relay::None).await.unwrap();
-    // Un anfitrión de mentira: su reloj va 5 s por delante.
+    // A fake host: its clock runs 5 s ahead.
     let ep = host.clone();
     tokio::spawn(async move {
         while let Some(i) = ep.accept().await {
@@ -869,7 +863,7 @@ async fn host_clock_is_computed_even_if_local_is_behind() {
         Arc::new(latency::now_ms),
         Duration::from_millis(50),
     ));
-    wait_for("diez ecos", || {
+    wait_for("ten echoes", || {
         notices(&table)
             .iter()
             .filter(|a| matches!(a, NetNotice::Links { .. }))
@@ -878,7 +872,7 @@ async fn host_clock_is_computed_even_if_local_is_behind() {
     })
     .await;
     let (offset, rows) = latest_links(&table).unwrap();
-    assert!((offset - 5_000).abs() <= 200, "desfase {offset}");
+    assert!((offset - 5_000).abs() <= 200, "offset {offset}");
     let mine = rows.iter().find(|f| f.player == PlayerId(0)).unwrap();
     assert!(mine.direct && mine.rtt_ms < 50, "{mine:?}");
     task.abort();
@@ -911,7 +905,7 @@ async fn guest_ghost_reaches_host_and_others_with_name() {
         .unwrap()
         .connection()
         .unwrap();
-    // Dice ser el jugador 7 y se sale del tablero: el anfitrión lo corrige.
+    // Claims to be player 7 and goes off the board: the host corrects it.
     latency::send(
         &conn,
         &Datagram::Ghost {
@@ -925,18 +919,18 @@ async fn guest_ghost_reaches_host_and_others_with_name() {
         },
     );
     let expected = (PlayerId(1), PlayerId(1), None, 10_000, 2_000);
-    wait_for("el fantasma en el anfitrión", || {
+    wait_for("the live movement on the host", || {
         ghosts(&p.host.table).contains(&expected)
     })
     .await;
-    wait_for("el fantasma en el otro invitado", || {
+    wait_for("the live movement on the other guest", || {
         ghosts(&p.guests[1].table).contains(&expected)
     })
     .await;
-    // A quien lo mueve no se le devuelve.
+    // It is not returned to whoever is moving it.
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(ghosts(&p.guests[0].table).is_empty());
-    // Uno repetido o más viejo se tira.
+    // A repeated or older one is thrown away.
     latency::send(
         &conn,
         &Datagram::Ghost {
@@ -974,11 +968,11 @@ async fn spectator_only_gets_movement_of_visible_cards() {
     )
     .await
     .unwrap();
-    wait_for("la vista del espectador", || {
+    wait_for("the spectator's view", || {
         watcher.table.spectator_view(|v| v.is_some())
     })
     .await;
-    // Una carta de la mano del invitado (oculta) y otra del campo del anfitrión.
+    // A card from the guest's hand (hidden) and another from the host's battlefield.
     let hidden = p.guests[0].table.with_session(|s| {
         s.as_ref()
             .unwrap()
@@ -1026,7 +1020,7 @@ async fn spectator_only_gets_movement_of_visible_cards() {
     };
     move_card(hidden, 1);
     move_card(visible, 2);
-    // Varias a la vez: si una no la ve, no le llega ninguna del grupo.
+    // Several at once: if they do not see one, none of the group reaches them.
     latency::send(
         &conn,
         &Datagram::Ghost {
@@ -1039,24 +1033,24 @@ async fn spectator_only_gets_movement_of_visible_cards() {
             t: 3,
         },
     );
-    wait_for("el grupo en el anfitrión", || {
+    wait_for("the group on the host", || {
         ghosts(&p.host.table).iter().any(|f| f.3 == 200)
     })
     .await;
-    wait_for("el fantasma de la carta visible", || {
+    wait_for("the live movement of the visible card", || {
         ghosts(&watcher.table).iter().any(|f| f.2 == Some(visible))
     })
     .await;
     assert!(
         !ghosts(&watcher.table).iter().any(|f| f.2 == Some(hidden)),
-        "al espectador no se le cuenta lo que no ve"
+        "the spectator is not told what they cannot see"
     );
     assert!(
         !ghosts(&watcher.table).iter().any(|f| f.3 == 200),
-        "ni un grupo del que no ve una carta"
+        "nor a group with a card they cannot see"
     );
-    // Los jugadores sí ven el movimiento de la oculta (desde su lado, un dorso).
-    wait_for("la oculta en el anfitrión", || {
+    // The players do see the movement of the hidden one (from their side, a card back).
+    wait_for("the hidden one on the host", || {
         ghosts(&p.host.table).iter().any(|f| f.2 == Some(hidden))
     })
     .await;
@@ -1066,9 +1060,9 @@ async fn spectator_only_gets_movement_of_visible_cards() {
 async fn leaver_shows_absent_until_return() {
     let mut p = game(2).await;
     everyone_keeps(&p).await;
-    // El jugador 2 se va (cierra su conexión).
+    // Player 2 leaves (closes their connection).
     p.guests[1].connection.take().unwrap().leave_game().await;
-    wait_for("que el anfitrión lo apunte", || {
+    wait_for("the host to record it", || {
         p.host_state
             .absent_players()
             .iter()
@@ -1081,10 +1075,10 @@ async fn leaver_shows_absent_until_return() {
             _ => false,
         })
     };
-    // La pantalla del anfitrión (su vigía) y la del otro jugador (el latido).
-    wait_for("que lo vea el anfitrión", || sees_it(&p.host.table)).await;
-    wait_for("que lo vea el otro jugador", || sees_it(&p.guests[0].table)).await;
-    // Vuelve (por su nodo, con el mismo secreto): ya no falta.
+    // The host's screen (its watchdog) and the other player's (the heartbeat).
+    wait_for("the host to see it", || sees_it(&p.host.table)).await;
+    wait_for("the other player to see it", || sees_it(&p.guests[0].table)).await;
+    // Returns (through their node, with the same secret): no longer missing.
     let j = &p.guests[1];
     join_game(
         j.ep.clone(),
@@ -1098,7 +1092,7 @@ async fn leaver_shows_absent_until_return() {
     )
     .await
     .unwrap();
-    wait_for("que ya no falte", || {
+    wait_for("them to be no longer missing", || {
         p.host_state.absent_players().is_empty()
     })
     .await;
@@ -1107,14 +1101,14 @@ async fn leaver_shows_absent_until_return() {
 #[tokio::test]
 async fn host_keeps_hand_for_absent_player() {
     let mut p = game(2).await;
-    // Un vigía con prisa (el de verdad espera un minuto).
+    // A watchdog in a hurry (the real one waits a minute).
     watch_absent(
         &p.host_state,
         p.host.table.clone(),
         Duration::from_millis(1_200),
     );
     p.guests[1].connection.take().unwrap().leave_game().await;
-    // Los otros dos deciden; falta el que se fue.
+    // The other two decide; the one who left is missing.
     for m in [&p.host.table, &p.guests[0].table] {
         m.with_session(|s| {
             s.as_mut()
@@ -1123,13 +1117,13 @@ async fn host_keeps_hand_for_absent_player() {
                 .unwrap()
         });
     }
-    wait_for("que empiece la partida sin él", || {
+    wait_for("the game to start without them", || {
         p.host
             .table
             .with_session(|s| s.as_ref().is_some_and(|s| s.game().mulligan.is_none()))
     })
     .await;
-    wait_for("que el otro jugador también la vea empezada", || {
+    wait_for("the other player to see it started too", || {
         p.guests[0]
             .table
             .with_session(|s| s.as_ref().is_some_and(|s| s.game().mulligan.is_none()))
@@ -1155,8 +1149,8 @@ async fn kicked_player_is_eliminated_cut_and_locked_out() {
         )
         .unwrap()
     });
-    // Los que quedan ven que está fuera.
-    wait_for("que lo vea el otro jugador", || {
+    // Those remaining see that they are out.
+    wait_for("the other player to see it", || {
         p.guests[0].table.with_session(|s| {
             s.as_ref().is_some_and(|s| {
                 s.game()
@@ -1166,7 +1160,7 @@ async fn kicked_player_is_eliminated_cut_and_locked_out() {
         })
     })
     .await;
-    // No cuenta como ausente (ya está eliminado) y no puede volver.
+    // Does not count as absent (already eliminated) and cannot return.
     assert!(p.host_state.absent_players().is_empty());
     let j = &p.guests[1];
     let r = join_game(
@@ -1180,8 +1174,8 @@ async fn kicked_player_is_eliminated_cut_and_locked_out() {
         MemoryTable::default(),
     )
     .await;
-    assert!(r.is_err(), "el expulsado no debería poder volver");
-    // Solo el anfitrión puede suplir: un invitado, no.
+    assert!(r.is_err(), "the kicked player should not be able to return");
+    // Only the host can stand in: a guest cannot.
     let e = p.guests[0].table.with_session(|s| {
         s.as_mut().unwrap().act_for(
             PlayerId(1),
@@ -1194,7 +1188,7 @@ async fn kicked_player_is_eliminated_cut_and_locked_out() {
     assert!(e.is_err());
 }
 
-/// Un mazo de 60 con tres cartas de banquillo (`banq0`…).
+/// A 60-card deck with three sideboard cards (`banq0`…).
 fn deck_with_sideboard() -> TableDeck {
     let mut m = test_deck();
     for i in 0..3 {
@@ -1208,18 +1202,18 @@ fn deck_with_sideboard() -> TableDeck {
     m
 }
 
-/// Lo que un invitado le pide al anfitrión del banquillo y lo que contesta.
+/// What a guest asks the host about the sideboard and what it answers.
 async fn guest_sideboard(m: &MemoryTable, question: ToHost) -> Result<SideboardView, String> {
     let rx = m
         .with_session(|s| match s.as_mut().map(|s| &mut s.net) {
             Some(Some(NetSession::Guest(i))) => i.ask_sideboard(question).ok(),
             _ => None,
         })
-        .expect("es un invitado");
+        .expect("is a guest");
     tokio::time::timeout(Duration::from_secs(5), rx)
         .await
-        .expect("el anfitrión contesta")
-        .expect("el canal sigue abierto")
+        .expect("the host answers")
+        .expect("the channel is still open")
 }
 
 fn host_wins() -> Action {
@@ -1253,7 +1247,7 @@ async fn host_chooses_seats_teams_and_starter() {
         list: None,
         team,
     };
-    // Llegan Invitado 0, 1 y 2; se sientan 2, 0 y 1, en dos equipos.
+    // Invitado 0, 1 and 2 arrive; 2, 0 and 1 sit down, in two teams.
     let p = adjusted_game(
         vec![test_deck(), test_deck(), test_deck()],
         test_deck(),
@@ -1290,7 +1284,7 @@ async fn host_chooses_seats_teams_and_starter() {
     for m in std::iter::once(&p.host.table).chain(p.guests.iter().map(|j| &j.table)) {
         assert_eq!(names(m), expected);
     }
-    // Cada uno sabe en qué asiento está.
+    // Each one knows which seat they are in.
     let seat = |m: &MemoryTable| m.with_session(|s| s.as_ref().unwrap().me.0);
     assert_eq!(seat(&p.guests[0].table), 2);
     assert_eq!(seat(&p.guests[1].table), 3);
@@ -1311,11 +1305,11 @@ async fn host_chooses_seats_teams_and_starter() {
         assert_eq!(&colors[1..], ["#aa0000", "#00bb00", "#0000cc"]);
         assert_eq!(game.turn.active, PlayerId(2));
     });
-    // Los invitados reciben lo mismo.
+    // The guests receive the same.
     all_equal(&p).await;
-    // Y saben que se eligió: en su pantalla no se sortea (partida suelta, sin encuentro).
+    // And they know it was chosen: on their screen there is no draw (single game, no match).
     for j in &p.guests {
-        wait_for("quién empieza en el invitado", || {
+        wait_for("who starts on the guest", || {
             j.table.with_session(|s| {
                 s.as_ref()
                     .and_then(|s| s.match_view().starter)
@@ -1351,7 +1345,7 @@ async fn room_change_midway_starts_nothing() {
         best_of: None,
         first: None,
     };
-    // Se eligió un asiento para alguien que ya no está.
+    // A seat was chosen for someone who is no longer there.
     let e = start_game(
         &host_state,
         &host.table,
@@ -1377,19 +1371,19 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
     .await;
     everyone_keeps(&p).await;
     let b = &p.guests[0];
-    // El invitado también lleva el marcador del encuentro.
-    wait_for("el encuentro en el invitado", || {
+    // The guest also keeps the match score.
+    wait_for("the match on the guest", || {
         b.table
             .with_session(|s| s.as_ref().is_some_and(|s| s.current_match.is_some()))
     })
     .await;
-    // Sin terminar la partida no se toca.
+    // Without finishing the game nothing is touched.
     assert_eq!(
         guest_sideboard(&b.table, ToHost::AskSideboard).await,
         Err("sin_terminar".into())
     );
     act(&p.host.table, host_wins()).unwrap();
-    wait_for("el fin en el invitado", || {
+    wait_for("the end on the guest", || {
         b.table
             .with_session(|s| s.as_ref().unwrap().game().end.is_some())
     })
@@ -1398,7 +1392,7 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         .await
         .unwrap();
     assert_eq!((v.deck.len(), v.sideboard.len()), (60, 3));
-    // Un cambio que no encaja no toca nada.
+    // A change that does not fit touches nothing.
     let bad = guest_sideboard(
         &b.table,
         ToHost::SwapSideboard {
@@ -1408,7 +1402,7 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
     )
     .await;
     assert_eq!(bad, Err("cambio".into()));
-    // Uno bueno: lo que devuelve es su mazo ya cambiado.
+    // A good one: what it returns is their deck already changed.
     let (leaves, enters) = (v.deck[0].id.clone(), v.sideboard[0].id.clone());
     let fresh = guest_sideboard(
         &b.table,
@@ -1421,8 +1415,8 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
     .unwrap();
     assert!(fresh.deck.iter().any(|c| c.id == enters));
     assert!(!fresh.deck.iter().any(|c| c.id == leaves));
-    // Cada uno toca solo el suyo: el anfitrión no el del invitado, ni este el
-    // suyo por la sesión (lo hace por el anfitrión).
+    // Each one touches only their own: the host not the guest's, nor the guest
+    // its own through the session (it does it through the host).
     let foreign = p
         .host
         .table
@@ -1434,17 +1428,17 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         .with_session(|s| s.as_ref().unwrap().sideboard(PlayerId(1)))
         .unwrap_err();
     assert_eq!(direct.params["motivo"], "invitado");
-    // El anfitrión abre la siguiente partida con el mazo cambiado.
+    // The host opens the next game with the changed deck.
     p.host
         .table
         .with_session(|s| s.as_mut().unwrap().next_game())
         .unwrap();
-    wait_for("la partida nueva en el invitado", || {
+    wait_for("the new game on the guest", || {
         b.table
             .with_session(|s| s.as_ref().unwrap().game().end.is_none())
     })
     .await;
-    wait_for("el marcador al día", || {
+    wait_for("the score up to date", || {
         b.table.with_session(|s| {
             s.as_ref()
                 .unwrap()
@@ -1454,7 +1448,7 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         })
     })
     .await;
-    // En juego: biblioteca y mano (el banquillo también es una zona de la mesa).
+    // In play: library and hand (the sideboard is also a zone of the table).
     let in_play = b.table.with_session(|s| {
         let p = s.as_ref().unwrap().game();
         [Zone::Library, Zone::Hand]
@@ -1464,14 +1458,11 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
             .collect::<Vec<_>>()
     });
     assert_eq!(in_play.len(), 60);
-    assert!(
-        in_play.contains(&enters),
-        "{enters} debería estar en el mazo"
-    );
-    assert!(!in_play.contains(&leaves), "{leaves} debería haber salido");
+    assert!(in_play.contains(&enters), "{enters} should be in the deck");
+    assert!(!in_play.contains(&leaves), "{leaves} should have left");
 }
 
-/// Lo último que dijo la sala de espera a esta pantalla: (apodo, deck) de cada uno.
+/// The last thing the waiting room told this screen: each one's (nickname, deck).
 fn seen_room(m: &MemoryTable) -> Vec<(String, Option<String>)> {
     notices(m)
         .into_iter()
@@ -1532,7 +1523,7 @@ async fn room_name_and_deck_changes_show_instantly() {
             .unwrap(),
         );
         guests.push(j);
-        wait_for("el deck en la sala", || {
+        wait_for("the deck in the room", || {
             host_state.ready_to_start().len() == i + 1
         })
         .await;
@@ -1541,37 +1532,37 @@ async fn room_name_and_deck_changes_show_instantly() {
     let names =
         |m: &MemoryTable| -> Vec<String> { seen_room(m).into_iter().map(|(n, _)| n).collect() };
 
-    // Un invitado se cambia el nombre: el anfitrión y el otro lo ven.
+    // A guest changes their name: the host and the other one see it.
     let clean = a
         .connection
         .as_ref()
         .unwrap()
         .change_nickname("  Ana   la  Grande ");
     assert_eq!(clean, "Ana la Grande");
-    wait_for("el nombre nuevo en el otro invitado", || {
+    wait_for("the new name on the other guest", || {
         names(&b.table) == ["Host", "Ana la Grande", "Invitado 1"]
     })
     .await;
     assert_eq!(host_state.room_view()[1].nickname, "Ana la Grande");
 
-    // Uno vacío no cambia nada.
+    // An empty one changes nothing.
     assert_eq!(a.connection.as_ref().unwrap().change_nickname("   "), "");
-    // El anfitrión se cambia el suyo: lo ven los dos.
+    // The host changes its own: both see it.
     assert!(host_state.set_nickname("Pablo"));
     assert!(!host_state.set_nickname("Pablo"));
     host_state.notify_room(&host.table);
-    wait_for("el nombre del anfitrión en los invitados", || {
+    wait_for("the host's name on the guests", || {
         names(&a.table).first().map(String::as_str) == Some("Pablo")
             && names(&b.table).first().map(String::as_str) == Some("Pablo")
     })
     .await;
     assert_eq!(names(&host.table), ["Pablo", "Ana la Grande", "Invitado 1"]);
 
-    // Un invitado cambia de deck: se ve el nuevo en todas las salas.
+    // A guest changes deck: the new one is seen in all rooms.
     let mut other = test_deck();
     other.name = "Otro deck".into();
     b.connection.as_ref().unwrap().change_deck(other);
-    wait_for("el deck nuevo en el otro invitado", || {
+    wait_for("the new deck on the other guest", || {
         seen_room(&a.table)
             .get(2)
             .and_then(|(_, d)| d.clone())
@@ -1580,14 +1571,14 @@ async fn room_name_and_deck_changes_show_instantly() {
     })
     .await;
     assert_eq!(host_state.room_view()[2].deck.as_deref(), Some("Otro deck"));
-    // Y quien no lo cambió, conserva el suyo.
+    // And whoever did not change it keeps theirs.
     assert_eq!(host_state.room_view()[1].deck, Some(test_deck().name));
 
     acceptor.abort();
 }
 
-/// Empezar otra o terminar la de todos es del anfitrión: si un invitado lo
-/// pide, el anfitrión no lo hace y la partida sigue igual en todos.
+/// Starting another or ending everyone's belongs to the host: if a guest asks for it,
+/// the host does not do it and the game stays the same everywhere.
 #[tokio::test]
 async fn a_guest_cannot_restart_or_finish_for_all() {
     let p = game(1).await;
@@ -1595,20 +1586,20 @@ async fn a_guest_cannot_restart_or_finish_for_all() {
     let before = seq(&p.host.table);
     act(&p.guests[0].table, Action::Restart).unwrap();
     act(&p.guests[0].table, host_wins()).unwrap();
-    wait_for("los rechazos", || pending(&p.guests[0].table) == 0).await;
-    // Y algo que sí puede hacer, para saber que lo de antes ya pasó.
+    wait_for("the rejections", || pending(&p.guests[0].table) == 0).await;
+    // And something it can do, to know that the above has already happened.
     act(&p.guests[0].table, Action::Draw { n: 1 }).unwrap();
-    wait_for("el robo", || seq(&p.host.table) == before.map(|s| s + 1)).await;
+    wait_for("the draw", || seq(&p.host.table) == before.map(|s| s + 1)).await;
     all_equal(&p).await;
     p.host
         .table
         .with_session(|s| assert!(s.as_ref().unwrap().game().end.is_none()));
 }
 
-/// Pasar un deck con una partida abierta no la corta ni levanta un segundo
-/// nodo: el anfitrión de la partida sigue atendiendo su nodo y reparte
-/// `deck/1` a `pasar/` (`Mesa::atender_deck`); el bucle propio de `pasar/`
-/// no entra mientras la partida tenga el nodo.
+/// Transferring a deck with a game open does not cut it or bring up a second
+/// node: the game's host keeps serving its node and routes
+/// `deck/1` to `transfer/` (`Table::handle_deck`); the own loop of `transfer/`
+/// does not come in while the game holds the node.
 #[tokio::test]
 async fn transferring_a_deck_does_not_cut_the_game() {
     use crate::transfer::extra_tests::{
@@ -1623,8 +1614,8 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     everyone_keeps(&p).await;
     let always_the_same_node = p.host.ep.id();
 
-    // El anfitrión de la partida es también quien recibe el deck, y lo hace
-    // con su `AppState` de prueba: el gancho de su mesa en memoria.
+    // The game's host is also who receives the deck, and does so
+    // with its test `AppState`: the hook of its in-memory table.
     let receiver_device = test_device();
     {
         let r = receiver_device.clone();
@@ -1637,7 +1628,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
         .unwrap()
         .code;
 
-    // Otro equipo, de fuera de la partida, le manda un deck.
+    // Another device, from outside the game, sends it a deck.
     let sender_device = test_device();
     let sender_ep = node().await;
     let d = deck(&sender_device, "Mientras se juega", true, 3);
@@ -1651,7 +1642,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     .await
     .unwrap();
 
-    // Mientras llega, la partida sigue en marcha.
+    // While it arrives, the game goes on.
     let mut random = Rng::new(11);
     for k in 0..60 {
         let who = random.below(3) as usize;
@@ -1677,7 +1668,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     .unwrap();
     receiver_phase(&receiver_device, ReceiverPhase::Finished).await;
     sender_phase(&sender_device, SenderPhase::Finished).await;
-    espera("el deck en la biblioteca", || {
+    espera("the deck in the library", || {
         (crate::store::decks::list(&receiver_device.st.db)
             .unwrap()
             .len()
@@ -1686,7 +1677,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     })
     .await;
 
-    // La partida no se ha enterado: los tres siguen igual, y el nodo es el mismo.
+    // The game has not noticed: the three are the same, and the node is the same one.
     all_equal(&p).await;
     assert_eq!(p.host.ep.id(), always_the_same_node);
     assert!(!p.host.ep.is_closed());
@@ -1699,7 +1690,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
             .iter()
             .any(|a| matches!(a, NetNotice::Lost | NetNotice::Closed)));
     }
-    // Y se puede seguir jugando.
+    // And playing can go on.
     let before = seq(&p.host.table).unwrap();
     for _ in 0..40 {
         played_session(&p.host.table, PlayerId(0), &mut random);

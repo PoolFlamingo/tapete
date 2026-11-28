@@ -1,4 +1,4 @@
-//! Del deck de la app a la mesa (A2, A3).
+//! From the app's deck to the table (A2, A3).
 
 mod common;
 
@@ -32,7 +32,7 @@ fn card(name: &str) -> DeckCard {
     }
 }
 
-/// El deck de los tests de `exportar.rs` de proxy-core.
+/// The deck of proxy-core's `export_list.rs` tests.
 fn yusri() -> Deck {
     let mut token = card("Treasure");
     token.source = CardSource::Token {
@@ -80,11 +80,7 @@ fn sections_come_from_the_list() {
     assert_eq!(from(&d, TableSection::Sideboard), vec!["Pyroblast"]);
     assert_eq!(from(&d, TableSection::Token), vec!["Treasure"]);
     assert_eq!(from(&d, TableSection::Deck).len(), 3);
-    assert_eq!(
-        table_sections(&d, None).len(),
-        6,
-        "el hueco en blanco, fuera"
-    );
+    assert_eq!(table_sections(&d, None).len(), 6, "the blank slot, out");
 }
 
 #[test]
@@ -115,7 +111,7 @@ fn marks_count_as_they_should() {
 fn marked_copies_are_tokens_not_list_candidates() {
     use mesa::setup::list_candidates;
     let mut d = yusri();
-    // Una carta de verdad que hace de ficha de un Clone, ocho veces.
+    // A real card acting as a Clone's token, eight times.
     for i in 0..8 {
         let mut v = card("Veyron");
         v.id = format!("veyron-{i}");
@@ -128,19 +124,19 @@ fn marked_copies_are_tokens_not_list_candidates() {
             .filter(|n| *n == "Veyron")
             .count(),
         8,
-        "salen entre las fichas"
+        "come out among the tokens"
     );
     assert!(!from(&d, TableSection::Deck).contains(&"Veyron".to_string()));
     assert!(
         list_candidates(&d).iter().all(|c| c.meta.name != "Veyron"),
-        "no se eligen para la lista, no cuentan ni se repiten"
+        "not chosen for the list, neither counted nor repeated"
     );
 }
 
 #[test]
 fn with_a_list_only_chosen_cards_go() {
     let mut d = yusri();
-    // Otra variante de diseño de Yusri y una alternativa que no se juega.
+    // Another design variant of Yusri and an alternative that is not played.
     let mut yusri2 = card("Yusri, Fortune's Flame");
     yusri2.id = "yusri-2".into();
     yusri2.mark = Some(CardMarker::Variant);
@@ -162,15 +158,15 @@ fn with_a_list_only_chosen_cards_go() {
     };
     assert_eq!(from_list(TableSection::Commander), vec!["yusri-2"]);
     assert_eq!(from_list(TableSection::Deck), vec!["sol2", "Opt-3"]);
-    // Fichas y banquillo marcado siguen; el Pyroblast de la sección
-    // Sideboard de la lista escrita no estaba elegido ni marcado: fuera.
+    // Tokens and marked sideboard remain; the Pyroblast of the written list's Sideboard
+    // section was neither chosen nor marked: out.
     assert_eq!(from_list(TableSection::Token).len(), 1);
     assert_eq!(
         from_list(TableSection::Sideboard),
         vec!["Lightning Bolt-14"]
     );
 
-    // Un compañero elegido sigue yendo aparte.
+    // A chosen companion keeps going separately.
     let mut d2 = yusri();
     d2.decklist_text
         .push_str("\nCompanion\n1 Lurrus of the Dream-Den\n");
@@ -221,14 +217,14 @@ fn initialize_deals_the_table() {
     assert!(p.mulligan.is_some() && p.ghost.is_none());
     let yusri = p.zone(&ZoneRef::from(me, Zone::Command))[0];
     assert!(p.cards[&yusri].origin.info.is_commander);
-    // Ida y vuelta en JSON.
+    // Round trip through JSON.
     let j = serde_json::to_string(&p).unwrap();
     let q: mesa::Game = serde_json::from_str(&j).unwrap();
     assert_eq!(p, q);
-    // Solitario: con fantasma; once jugadores: no.
+    // Solo play: with a ghost; eleven players: no.
     assert!(game(1).ghost.is_some());
     assert!(mesa::setup::initialize("x".into(), config(11), 1, 0).is_err());
-    // La misma semilla, la misma partida.
+    // The same seed, the same game.
     assert_eq!(mesa::fingerprint(&game(3)), mesa::fingerprint(&game(3)));
 }
 
@@ -250,7 +246,7 @@ fn dungeons_are_tokens_and_do_not_count() {
             "Dungeon of the Mad Mage"
         ]
     );
-    // Ni se pueden elegir para una lista para jugar: no son del mazo.
+    // Nor can they be chosen for a game list: they are not part of the main deck.
     let candidates: Vec<&str> = list_candidates(&d)
         .iter()
         .map(|c| c.meta.name.as_str())
@@ -289,7 +285,7 @@ fn designed_tokens_and_variants_go_to_tokens() {
     assert_eq!(
         from(&d, TableSection::Deck).len(),
         3,
-        "no entran en el mazo"
+        "do not go into the deck"
     );
     assert!(!list_candidates(&d)
         .iter()
@@ -317,7 +313,7 @@ fn token_variants_appear_and_identical_copies_once() {
             origin: o,
         }
     };
-    // Dos copias iguales y dos variantes con otra imagen.
+    // Two identical copies and two variants with another image.
     library_zone.cards.extend([
         token("a", "1"),
         token("b", "1"),
@@ -350,6 +346,6 @@ fn extra_ghosts_are_solo_only_and_capped() {
     assert_eq!(
         extras(2, Some(3)),
         (false, Vec::new()),
-        "con más jugadores no hay"
+        "there is none with more players"
     );
 }

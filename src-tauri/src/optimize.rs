@@ -1,20 +1,18 @@
-//! **Optimizar las imágenes de la biblioteca** («Liberar espacio»): los PNG sin
-//! transparencia de los decks elegidos pasan a JPEG con las mismas medidas y
-//! los originales se borran de este equipo. Con las mismas reglas y calidades
-//! que el `.pbdeck` optimizado (`package::calidades_de`).
+//! **Optimizing the library images** ("Free up space"): the PNGs without transparency of the chosen
+//! decks become JPEGs with the same dimensions and the originals are deleted from this device. With
+//! the same rules and qualities as the optimized `.pbdeck` (`package::qualities_for`).
 //!
-//! 🛑 No se puede deshacer, así que el orden importa:
+//! 🛑 It cannot be undone, so the order matters:
 //!
-//! 1. Se hacen todos los JPEG y se guardan en el almacén. Los decks aún no han
-//!    cambiado: cancelar o un fallo aquí no toca nada (lo que sobre lo recoge
-//!    el `gc` de siempre).
-//! 2. Cada deck se reescribe en una transacción. No cambia su fecha ni la de su
-//!    versión (`save_imagenes`): el contenido es el mismo.
-//! 3. Se borra un original solo si ya no lo usa nadie: una imagen que comparte
-//!    un deck no elegido, una colección o la mesa se queda.
+//! 1. All the JPEGs are made and saved in the store. The decks have not changed yet: cancelling or
+//!    a failure here touches nothing (what is left over is collected by the usual `gc`).
+//! 2. Each deck is rewritten in a transaction. Neither its date nor that of its version changes
+//!    (`save_images`): the content is the same.
+//! 3. An original is deleted only if nobody uses it any more: an image shared by an unchosen deck,
+//!    a collection or the table stays.
 //!
-//! Lo que no compensa (transparencia, colores planos) se apunta y no se vuelve
-//! a ofrecer: saberlo pide leer la imagen.
+//! What is not worth it (transparency, flat colors) is recorded and not offered again: finding out
+//! requires reading the image.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,12 +28,12 @@ use crate::package;
 use crate::state::AppState;
 use crate::store::{decks, settings};
 
-/// Las imágenes en las que ya se vio que no compensa.
+/// The images where it was already seen that it is not worth it.
 const DISCARDED: &str = "optimizar.descartadas";
-/// Cuántas imágenes se tienen en memoria a la vez, como mucho.
+/// How many images are held in memory at once, at most.
 const MAX_BATCH: usize = 16;
 
-/// Un deck con imágenes que se pueden optimizar.
+/// A deck with images that can be optimized.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -45,13 +43,13 @@ pub struct OptimizableDeck {
     pub name: String,
     #[serde(rename = "imagenes")]
     pub images: u32,
-    /// Lo que se ahorraría en este deck, como si no compartiera nada.
+    /// What would be saved in this deck, as if it shared nothing.
     #[ts(type = "number")]
     #[serde(rename = "ahorro")]
     pub savings: u64,
 }
 
-/// Lo que liberaría optimizar estos decks, contando lo compartido.
+/// What optimizing these decks would free, counting what is shared.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -78,7 +76,7 @@ pub struct OptimizeProgress {
 #[ts(export)]
 pub struct OptimizeDone {
     pub job_id: u32,
-    /// Imágenes que han pasado a JPEG.
+    /// Images that have become JPEG.
     #[serde(rename = "imagenes")]
     pub images: u32,
     #[ts(type = "number")]
@@ -89,7 +87,7 @@ pub struct OptimizeDone {
     pub error: Option<AppError>,
 }
 
-/// Lo que se hizo.
+/// What was done.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct OptimizeOutcome {
     pub images: u32,
@@ -103,7 +101,7 @@ fn discarded(st: &AppState) -> AppResult<BTreeSet<String>> {
         .unwrap_or_default())
 }
 
-/// Lo que se puede optimizar de un deck, con su calidad.
+/// What can be optimized in a deck, with its quality.
 fn pending(
     st: &AppState,
     deck: &Deck,
@@ -114,7 +112,7 @@ fn pending(
     Ok(c)
 }
 
-/// Los decks que tienen algo que optimizar.
+/// The decks that have something to optimize.
 pub fn optimizable_decks(st: &AppState) -> AppResult<Vec<OptimizableDeck>> {
     let excluded = discarded(st)?;
     let mut out = Vec::new();
@@ -139,8 +137,8 @@ pub fn optimizable_decks(st: &AppState) -> AppResult<Vec<OptimizableDeck>> {
     Ok(out)
 }
 
-/// Lo que se liberaría de verdad: un original que usa otro deck no se borra y
-/// su JPEG ocupa además.
+/// What would really be freed: an original used by another deck is not deleted and its JPEG takes
+/// up space on top.
 pub fn estimate(st: &AppState, ids: &[String]) -> AppResult<OptimizeEstimate> {
     let excluded = discarded(st)?;
     let chosen: BTreeSet<&str> = ids.iter().map(String::as_str).collect();
@@ -165,7 +163,7 @@ pub fn estimate(st: &AppState, ids: &[String]) -> AppResult<OptimizeEstimate> {
     })
 }
 
-/// Una imagen en varios decks se queda con la mejor calidad que le pidan.
+/// An image in several decks keeps the best quality asked of it.
 fn merge_qualities(c: &mut BTreeMap<String, u8>, another: BTreeMap<String, u8>) {
     for (h, q) in another {
         let v = c.entry(h).or_insert(q);
@@ -173,7 +171,7 @@ fn merge_qualities(c: &mut BTreeMap<String, u8>, another: BTreeMap<String, u8>) 
     }
 }
 
-/// Cambia en el deck cada huella por la nueva.
+/// Replaces every hash in the deck with the new one.
 fn with_new_hashes(deck: &Deck, changes: &BTreeMap<String, String>) -> AppResult<Deck> {
     let internal =
         |e: serde_json::Error| AppError::new(crate::error::ErrorCode::Internal).with("detalle", e);
@@ -182,7 +180,7 @@ fn with_new_hashes(deck: &Deck, changes: &BTreeMap<String, String>) -> AppResult
     serde_json::from_value(v).map_err(internal)
 }
 
-/// Optimiza los decks `ids`. `avance(hechas, total)` se llama tras cada lote.
+/// Optimizes the decks `ids`. `advance(done, total)` is called after each batch.
 pub fn optimize(
     st: &AppState,
     ids: &[String],
@@ -204,7 +202,7 @@ pub fn optimize(
         }
     }
 
-    // 1. Los JPEG. Hasta que acabe esto, los decks no cambian.
+    // 1. The JPEGs. Until this finishes, the decks do not change.
     let total = paths.len() as u32;
     let batch_size = rayon::current_num_threads().clamp(1, MAX_BATCH);
     let mut changes = BTreeMap::new();
@@ -247,7 +245,7 @@ pub fn optimize(
             .map_err(|e| AppError::new(crate::error::ErrorCode::Internal).with("detalle", e))?,
     )?;
 
-    // 2. Los decks, cada uno de una vez.
+    // 2. The decks, each one all at once.
     for deck in &opened_decks {
         let fresh = with_new_hashes(deck, &changes)?;
         if fresh != *deck {
@@ -255,7 +253,7 @@ pub fn optimize(
         }
     }
 
-    // 3. Los originales que ya no usa nadie.
+    // 3. The originals nobody uses any more.
     let old_ones: Vec<&str> = changes.keys().map(String::as_str).collect();
     let deleted = st.blobs.delete_unused(&st.db, &old_ones)?;
     Ok(OptimizeOutcome {
@@ -348,7 +346,7 @@ mod tests {
         let (_d, st) = test_state();
         let opaque = put(&st, &photo(1, 255));
         let d = deck(&st, "A", vec![card("c", opaque.clone())]);
-        // Una fecha reconocible: si se tocara, se notaría aunque vaya rápido.
+        // A recognizable date: if it were touched, it would show even if it runs fast.
         {
             let c = st.db.conn().unwrap();
             c.execute("UPDATE decks SET updated_at = 123 WHERE id = ?1", [&d.id])
@@ -381,10 +379,10 @@ mod tests {
             st.blobs.blob_record(&st.db, &f.blob).unwrap().unwrap().ext,
             "jpg"
         );
-        // El original ya no está, ni en la base ni en el disco.
+        // The original is gone, both from the database and from disk.
         assert!(st.blobs.locate(&st.db, &opaque.blob).unwrap().is_none());
         assert_eq!(dates(&st, &d.id), (123, 456));
-        // Ya no queda nada que ofrecer.
+        // There is nothing left to offer.
         assert!(optimizable_decks(&st).unwrap().is_empty());
     }
 
@@ -394,7 +392,7 @@ mod tests {
         let shared = put(&st, &photo(1, 255));
         let a = deck(&st, "A", vec![card("c", shared.clone())]);
         let b = deck(&st, "B", vec![card("c", shared.clone())]);
-        // Si solo se elige uno, no se libera nada: el original sigue haciendo falta.
+        // If only one is chosen, nothing is freed: the original is still needed.
         assert_eq!(estimate(&st, std::slice::from_ref(&a.id)).unwrap().freed, 0);
 
         optimize(
@@ -408,9 +406,9 @@ mod tests {
         assert_eq!(
             decks::open(&st.db, &b.id).unwrap().cards[0],
             b.cards[0],
-            "el otro deck no cambia"
+            "the other deck does not change"
         );
-        // El segundo apunta al mismo JPEG y entonces sí se borra.
+        // The second one points to the same JPEG and then it is deleted.
         optimize(
             &st,
             std::slice::from_ref(&b.id),

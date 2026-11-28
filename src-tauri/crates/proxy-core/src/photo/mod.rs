@@ -1,9 +1,9 @@
-//! **Una carta real en una foto**: encontrarla (`detectar`), dejarla plana y
-//! derecha (`enderezar`) y sacar una huella de su ilustración para saber qué
-//! impresión es (`firma`). Lo usa «Identificar por foto»: la app lee luego el
-//! título y el pie con el OCR y busca la carta en Scryfall.
+//! **A real card in a photo**: finding it (`detect`), laying it flat and upright
+//! (`rectify`) and getting a fingerprint of its illustration to know which printing it
+//! is (`Signature`). Used by "Identify by photo": the app then reads the title and the
+//! footer with OCR and looks up the card on Scryfall.
 //!
-//! Todo es puro y determinista (sin red ni azar), como el resto del crate.
+//! Everything is pure and deterministic (no network or randomness), like the rest of the crate.
 
 pub mod detect;
 pub mod rectify;
@@ -17,11 +17,10 @@ pub use detect::detect;
 pub use rectify::{rectify, rotate180, HEIGHT, WIDTH};
 pub use signature::Signature;
 
-/// Proporción de una carta de Magic (63 × 88 mm): el lado corto entre el largo.
+/// Proportion of a Magic card (63 × 88 mm): the short side over the long one.
 pub const ASPECT_RATIO: f32 = 63.0 / 88.0;
 
-/// Un punto de la foto, en píxeles de la imagen original (0, 0 = arriba a la
-/// izquierda).
+/// A point in the photo, in pixels of the original image (0, 0 = top left).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Point {
@@ -35,12 +34,11 @@ impl Point {
     }
 }
 
-/// Las cuatro esquinas de la carta, en el sentido de las agujas del reloj:
-/// arriba a la izquierda, arriba a la derecha, abajo a la derecha y abajo a la
-/// izquierda (de la carta, no de la foto).
+/// The card's four corners, clockwise: top left, top right, bottom right and bottom left
+/// (of the card, not of the photo).
 pub type Corners = [Point; 4];
 
-/// Un plano de grises (0–255), fila a fila.
+/// A grayscale plane (0–255), row by row.
 #[derive(Debug, Clone)]
 pub(crate) struct GrayImage {
     pub width: usize,
@@ -54,21 +52,21 @@ impl GrayImage {
     }
 }
 
-/// La luminancia de un píxel (Rec. 601, la de siempre en visión).
+/// A pixel's luminance (Rec. 601, the usual one in vision).
 fn luma(p: &image::Rgba<u8>) -> f32 {
     0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32
 }
 
-/// Los límites `[desde, hasta)` del bloque `i` de `n` en que se parte `total`.
+/// The `[from, until)` limits of block `i` of `n` into which `total` is split.
 fn block(i: usize, n: usize, total: usize) -> (usize, usize) {
     let a = i * total / n;
     let b = ((i + 1) * total / n).max(a + 1).min(total);
     (a.min(total.saturating_sub(1)), b)
 }
 
-/// La foto en grises con el lado mayor en `lado_max` como mucho (media de
-/// cada bloque: sin aliasing, y rápido aunque la foto sea de 12 MP). Da
-/// también cuántos píxeles de la original hay por píxel reducido (x, y).
+/// The photo in grays with its longer side at `max_side` at most (average of each block:
+/// no aliasing, and fast even if the photo is 12 MP). It also gives how many pixels of
+/// the original there are per reduced pixel (x, y).
 pub(crate) fn reduced_gray(img: &RgbaImage, max_side: u32) -> (GrayImage, f32, f32) {
     let (w, h) = (img.width() as usize, img.height() as usize);
     let factor = (w.max(h) as f32 / max_side as f32).max(1.0);
@@ -96,8 +94,8 @@ pub(crate) fn reduced_gray(img: &RgbaImage, max_side: u32) -> (GrayImage, f32, f
     (g, w as f32 / dw as f32, h as f32 / dh as f32)
 }
 
-/// La media de color (RGB, 0–255) de cada celda de una rejilla de
-/// `columnas × filas` sobre el rectángulo `[x0, x1) × [y0, y1)` de la imagen.
+/// The average color (RGB, 0–255) of each cell of a `columns × rows` grid over the
+/// rectangle `[x0, x1) × [y0, y1)` of the image.
 pub(crate) fn averages(
     img: &RgbaImage,
     (x0, y0, x1, y1): (u32, u32, u32, u32),
@@ -126,9 +124,9 @@ pub(crate) fn averages(
     v
 }
 
-/// Lo nítida que es una imagen: la varianza del laplaciano de sus grises,
-/// reducidos a 480 px. Una foto movida o desenfocada da poco; el escáner en
-/// vivo no lee hasta que pasa de un umbral.
+/// How sharp an image is: the variance of the Laplacian of its grays, reduced to 480 px.
+/// A shaken or blurred photo gives little; the live scanner does not read until it goes
+/// past a threshold.
 pub fn sharpness(img: &RgbaImage) -> f32 {
     let (g, _, _) = reduced_gray(img, 480);
     if g.width < 3 || g.height < 3 {
@@ -150,15 +148,15 @@ pub fn sharpness(img: &RgbaImage) -> f32 {
 
 #[cfg(test)]
 pub(crate) mod extra_tests {
-    //! Fotos inventadas para los tests: una carta (con su ilustración) pegada
-    //! sobre un fondo con ruido, en la posición que se quiera.
+    //! Made-up photos for the tests: a card (with its illustration) pasted on a noisy
+    //! background, in whatever position is wanted.
 
     use image::{Rgba, RgbaImage};
 
     use super::rectify::Homography;
     use super::{Point, HEIGHT, WIDTH};
 
-    /// Generador de números pseudoaleatorios fijo (sin dependencias).
+    /// Fixed pseudorandom number generator (no dependencies).
     pub struct Lcg(pub u64);
 
     impl Lcg {
@@ -171,7 +169,7 @@ pub(crate) mod extra_tests {
         }
     }
 
-    /// Una ilustración suave e inventada (`semilla` la cambia).
+    /// A smooth, made-up illustration (`seed` changes it).
     pub fn illustration(seed: u32, x: f32, y: f32) -> [f32; 3] {
         let s = seed as f32;
         let a = ((x * (3.0 + s * 0.7)).sin() * (y * (2.0 + s * 0.3)).cos() + 1.0) * 0.5;
@@ -183,8 +181,8 @@ pub(crate) mod extra_tests {
         ]
     }
 
-    /// Una carta plana de `ANCHO × ALTO`: borde negro, marco claro, una
-    /// ilustración (de 0,11 a 0,55 de alto) y una caja de texto.
+    /// A flat card of `WIDTH × HEIGHT`: black border, light frame, an illustration (from
+    /// 0.11 to 0.55 of the height) and a text box.
     pub fn card(seed: u32) -> RgbaImage {
         RgbaImage::from_fn(WIDTH, HEIGHT, |x, y| {
             let (u, v) = (x as f32 / WIDTH as f32, y as f32 / HEIGHT as f32);
@@ -201,10 +199,10 @@ pub(crate) mod extra_tests {
         })
     }
 
-    /// Pega `carta` en una foto de `w × h` con fondo de ruido oscuro, con sus
-    /// esquinas (TL, TR, BR, BL) en `esquinas`.
+    /// Pastes `card` onto a `w × h` photo with a dark noise background, with its corners
+    /// (TL, TR, BR, BL) at `corners`.
     pub fn photo(card: &RgbaImage, w: u32, h: u32, corners: [Point; 4]) -> RgbaImage {
-        // De la foto a la carta: la inversa de la que endereza.
+        // From the photo to the card: the inverse of the one that rectifies.
         let destination = [
             Point { x: 0.0, y: 0.0 },
             Point {
@@ -237,8 +235,8 @@ pub(crate) mod extra_tests {
         })
     }
 
-    /// Las cuatro esquinas de un rectángulo de carta de `alto` px centrado en
-    /// (cx, cy) y girado `grados` (en el sentido del reloj).
+    /// The four corners of a card rectangle `height` px tall centered at (cx, cy) and
+    /// rotated `degrees` (clockwise).
     pub fn tapped(cx: f32, cy: f32, height: f32, degrees: f32) -> [Point; 4] {
         let width = height * super::ASPECT_RATIO;
         let (s, c) = degrees.to_radians().sin_cos();

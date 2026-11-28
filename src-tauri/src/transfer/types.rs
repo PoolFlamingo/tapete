@@ -1,14 +1,14 @@
-//! **Lo que la pantalla ve de pasar decks** y lo que viaja en la oferta.
-//! Todo con `ts-rs` (`pnpm bindings`): la pantalla solo pinta estos estados,
-//! nunca decide nada del intercambio.
+//! **What the screen sees of deck transfers** and what travels in the offer.
+//! All with `ts-rs` (`pnpm bindings`): the screen only paints these states,
+//! never decides anything about the exchange.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::AppError;
 
-/// Un deck de la oferta (lo que quien envía cuenta de él, y lo que quien
-/// recibe enseña). Entrada de fuera: se valida y se limpia al recibirla.
+/// A deck of the offer (what the sender says about it, and what the
+/// receiver shows). Outside input: it is validated and cleaned on receiving it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -17,52 +17,52 @@ pub struct OfferedDeck {
     pub name: String,
     #[serde(rename = "cartas")]
     pub cards: u32,
-    /// Lleva imágenes propias, diseños o reversos propios.
+    /// Has custom images, designs or own backs.
     pub proxies: bool,
-    /// Lo que pesa el paquete tal como se enviaría (bytes).
+    /// What the package weighs as it would be sent (bytes).
     #[ts(type = "number")]
     #[serde(rename = "tamano")]
     pub size: u64,
-    /// Lo que pesaría solo con las cartas originales (bytes).
+    /// What it would weigh with the original cards only (bytes).
     #[ts(type = "number")]
     #[serde(rename = "tamanoOriginales")]
     pub originals_size: u64,
     #[serde(rename = "linaje")]
     pub lineage: Option<String>,
-    /// La hora (ms) de esta versión del deck, en el equipo donde se cambió.
+    /// The time (ms) of this version of the deck, on the device where it was changed.
     #[ts(type = "number | null")]
     #[serde(rename = "actualizado")]
     pub updated_at: Option<i64>,
-    /// La portada: un JPEG pequeño en base64 (sin prefijo `data:`).
+    /// The cover: a small JPEG in base64 (without the `data:` prefix).
     #[serde(rename = "portada")]
     pub cover: Option<String>,
-    /// Sus imágenes van comprimidas (`package::Modo::Optimizado`) y `tamano`
-    /// es una estimación. Un equipo con una versión anterior no lo dice.
+    /// Its images are compressed (`package::Mode::Optimized`) and `size`
+    /// is an estimate. A device with an older version does not say it.
     #[serde(default)]
     #[serde(rename = "optimizado")]
     pub optimized: bool,
 }
 
-/// Cuál de las dos copias es más reciente.
+/// Which of the two copies is more recent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Newer {
-    /// El deck de aquí.
+    /// The local one.
     #[serde(rename = "aqui")]
     Here,
-    /// El que llega.
+    /// The incoming one.
     #[serde(rename = "llega")]
     Incoming,
-    /// La misma versión.
+    /// The same version.
     #[serde(rename = "igual")]
     Same,
-    /// No se sabe (el que llega no dice cuándo se cambió).
+    /// Unknown (the incoming one does not say when it was changed).
     #[serde(rename = "desconocido")]
     Unknown,
 }
 
-/// El deck de aquí que ya es el mismo que el que llega (mismo linaje).
+/// The local deck that is already the same as the incoming one (same lineage).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ConflictoPasar")]
@@ -70,7 +70,7 @@ pub struct Conflict {
     pub deck_id: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// La hora (ms) de la versión de aquí.
+    /// The time (ms) of the local version.
     #[ts(type = "number")]
     #[serde(rename = "actualizado")]
     pub updated_at: i64,
@@ -78,7 +78,7 @@ pub struct Conflict {
     pub newer: Newer,
 }
 
-/// Un deck de la oferta con lo que ya hay aquí del mismo linaje.
+/// A deck of the offer with what is already here of the same lineage.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -88,7 +88,7 @@ pub struct ReviewedDeck {
     pub conflict: Option<Conflict>,
 }
 
-/// Qué quiere quien recibe de cada deck.
+/// What the receiver wants from each deck.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "EleccionPasar")]
@@ -100,20 +100,20 @@ pub enum Choice {
     OriginalsOnly,
 }
 
-/// Qué hacer con un deck que ya existe aquí.
+/// What to do with a deck that already exists here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ResolucionPasar")]
 pub enum Resolution {
-    /// «Reemplazar el de aquí».
+    /// "Replace the one here".
     #[serde(rename = "reemplazar")]
     Replace,
-    /// «Guardar los dos».
+    /// "Keep both".
     #[serde(rename = "guardarLosDos")]
     KeepBoth,
 }
 
-/// La decisión de quien recibe sobre un deck de la oferta.
+/// The receiver's decision on a deck of the offer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "DecisionPasar")]
@@ -122,25 +122,25 @@ pub struct Decision {
     pub index: u32,
     #[serde(rename = "eleccion")]
     pub choice: Choice,
-    /// Obligatoria si el deck tiene `conflicto` y no es `No`.
+    /// Mandatory if the deck has a `conflict` and it is not `No`.
     #[serde(default)]
     #[serde(rename = "resolucion")]
     pub resolution: Option<Resolution>,
 }
 
-/// El otro equipo.
+/// The other device.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "RemotoPasar")]
 pub struct RemoteDevice {
     #[serde(rename = "apodo")]
     pub nickname: String,
-    /// Los primeros caracteres de su clave, para distinguirlo.
+    /// The first characters of its key, to tell it apart.
     #[serde(rename = "huella")]
     pub fingerprint: String,
 }
 
-/// Cuánto va un deck.
+/// How far along a deck is.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ProgresoPasar")]
@@ -154,7 +154,7 @@ pub struct Progress {
     pub done_count: u64,
     #[ts(type = "number")]
     pub total: u64,
-    /// Decks ya terminados y cuántos son en total.
+    /// Decks already finished and how many there are in total.
     #[serde(rename = "decksHechos")]
     pub decks_done: u32,
     pub decks_total: u32,
@@ -166,29 +166,29 @@ pub struct Progress {
 pub enum OpStatus {
     #[serde(rename = "hecho")]
     Done,
-    /// Quien recibe dijo que no a este deck.
+    /// The receiver said no to this deck.
     #[serde(rename = "rechazado")]
     Rejected,
     #[serde(rename = "fallo")]
     Failed,
 }
 
-/// Qué pasó con cada deck.
+/// What happened with each deck.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ResultadoPasar")]
 pub struct OpResult {
     #[serde(rename = "nombre")]
     pub name: String,
-    /// El deck recién guardado (quien recibe).
+    /// The just saved deck (receiver).
     pub deck_id: Option<String>,
     #[serde(rename = "estado")]
     pub state: OpStatus,
     pub error: Option<AppError>,
-    /// Cartas a las que aún les falta bajar la imagen (solo originales).
+    /// Cards still missing their image download (originals only).
     #[serde(rename = "faltanImagenes")]
     pub missing_images: u32,
-    /// Se reemplazó uno que ya estaba.
+    /// One that already existed was replaced.
     #[serde(rename = "reemplazado")]
     pub replaced: bool,
 }
@@ -197,17 +197,17 @@ pub struct OpResult {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ReceiverPhase {
-    /// Enseñando el QR y el código, esperando a que llegue alguien.
+    /// Showing the QR and the code, waiting for someone to arrive.
     #[serde(rename = "esperando")]
     Waiting,
-    /// Alguien de la red local quiere enviar y hay que aceptarlo (por el
-    /// código de 8 cifras).
+    /// Someone on the local network wants to send and has to be accepted (by the
+    /// 8-digit code).
     #[serde(rename = "peticion")]
     PendingRequest,
-    /// Ya hay alguien conectado; falta que llegue la oferta.
+    /// Someone is already connected; the offer has yet to arrive.
     #[serde(rename = "conectado")]
     Connected,
-    /// Llegó la oferta: elegir qué se quiere.
+    /// The offer arrived: choose what is wanted.
     #[serde(rename = "oferta")]
     Offer,
     #[serde(rename = "recibiendo")]
@@ -216,42 +216,42 @@ pub enum ReceiverPhase {
     Finished,
     #[serde(rename = "cancelado")]
     Cancelled,
-    /// Caducó el código sin que nadie llegara.
+    /// The code expired without anyone arriving.
     #[serde(rename = "caducado")]
     Expired,
     Error,
 }
 
-/// Todo lo que la pantalla de «Recibir» necesita saber.
+/// Everything the "Receive" screen needs to know.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ReceiverState {
     #[serde(rename = "fase")]
     pub phase: ReceiverPhase,
-    /// El código del QR (`PBD1-…`): con las IP, para quien está delante.
+    /// The QR code (`PBD1-…`): with the IPs, for whoever is in front.
     #[serde(rename = "codigo")]
     pub code: String,
     pub qr: String,
-    /// El mismo código sin las IP, solo con el relé: el que se enseña, se copia y
-    /// se manda por mensaje.
+    /// The same code without the IPs, with the relay only: the one shown, copied and
+    /// sent by message.
     #[serde(rename = "codigoMensaje")]
     pub message_code: String,
-    /// Cuándo caduca el código (ms desde 1970).
+    /// When the code expires (ms since 1970).
     #[ts(type = "number")]
     #[serde(rename = "caduca")]
     pub expires: i64,
-    /// Se anuncia en la red local (los que están cerca lo ven).
+    /// It is announced on the local network (those nearby see it).
     #[serde(rename = "cerca")]
     pub nearby: bool,
-    /// El código lleva un relé: vale desde cualquier sitio con internet. Mientras
-    /// es `false`, este equipo aún no ha llegado a internet; cuando llegue, el
-    /// código y el QR se ponen al día solos.
+    /// The code carries a relay: it works from anywhere with internet. While
+    /// it is `false`, this device has not reached the internet yet; when it does, the
+    /// code and the QR update on their own.
     #[serde(rename = "distancia")]
     pub remote_capable: bool,
     #[serde(rename = "remoto")]
     pub remote: Option<RemoteDevice>,
-    /// El código de 8 cifras de este encuentro (los dos lo ven igual).
+    /// The 8-digit code of this meeting (both see it the same).
     #[serde(rename = "cifras")]
     pub digits: Option<String>,
     #[serde(rename = "oferta")]
@@ -269,13 +269,13 @@ pub struct ReceiverState {
 pub enum SenderPhase {
     #[serde(rename = "conectando")]
     Connecting,
-    /// Esperando a que el otro equipo acepte (por el código de 8 cifras).
+    /// Waiting for the other device to accept (by the 8-digit code).
     #[serde(rename = "esperandoAceptacion")]
     AwaitingAcceptance,
-    /// Esperando a que el otro elija qué quiere.
+    /// Waiting for the other one to choose what they want.
     #[serde(rename = "esperandoRespuesta")]
     AwaitingReply,
-    /// Haciendo el paquete de un deck (`progreso` cuenta sus imágenes).
+    /// Making a deck's package (`progress` counts its images).
     #[serde(rename = "preparando")]
     Preparing,
     #[serde(rename = "enviando")]
@@ -287,7 +287,7 @@ pub enum SenderPhase {
     Error,
 }
 
-/// Lo que la pantalla de «Enviar» sabe del envío en marcha.
+/// What the "Send" screen knows about the send in progress.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -306,12 +306,12 @@ pub struct SenderState {
     pub error: Option<AppError>,
 }
 
-/// Un equipo de la red local que está esperando un deck.
+/// A device on the local network that is waiting for a deck.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "EquipoCerca")]
 pub struct NearbyDevice {
-    /// Su clave completa.
+    /// Its full key.
     pub id: String,
     #[serde(rename = "apodo")]
     pub nickname: String,
@@ -319,15 +319,15 @@ pub struct NearbyDevice {
     pub fingerprint: String,
 }
 
-/// A quién se envía.
+/// Who it is sent to.
 #[derive(Debug, Clone, PartialEq, Deserialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export, rename = "DestinoPasar")]
 pub enum SendTarget {
-    /// Uno de la lista de equipos cerca.
+    /// One from the list of devices nearby.
     #[serde(rename = "cerca")]
     Nearby { id: String },
-    /// El código en texto o leído de un QR.
+    /// The code as text or read from a QR.
     #[serde(rename = "codigo")]
     Code {
         #[serde(rename = "texto")]
@@ -335,7 +335,7 @@ pub enum SendTarget {
     },
 }
 
-/// Un paquete leído de un fichero, antes de importarlo.
+/// A package read from a file, before importing it.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -345,7 +345,7 @@ pub struct ReadPackage {
     pub conflict: Option<Conflict>,
 }
 
-/// Lo que se hizo al importar un paquete.
+/// What was done on importing a package.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -359,8 +359,8 @@ pub struct ImportedPackage {
     pub replaced: bool,
 }
 
-/// Lo que pesa el paquete de un deck y si lleva proxies (para elegir al
-/// compartirlo).
+/// What a deck package weighs and whether it has proxies (to choose when
+/// sharing it).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -369,7 +369,7 @@ pub struct PackageInfo {
     #[ts(type = "number")]
     #[serde(rename = "tamano")]
     pub size: u64,
-    /// Lo que pesaría optimizado (una estimación).
+    /// What it would weigh optimized (an estimate).
     #[ts(type = "number")]
     #[serde(rename = "tamanoOptimizado")]
     pub optimized_size: u64,
@@ -378,7 +378,7 @@ pub struct PackageInfo {
     pub originals_size: u64,
 }
 
-/// El avance de bajar las imágenes que faltan tras recibir «solo originales».
+/// The progress of downloading the missing images after receiving "originals only".
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -394,10 +394,10 @@ pub struct ImagesProgress {
 #[ts(export)]
 pub struct ImagesDone {
     pub job_id: u32,
-    /// El deck con sus imágenes ya puestas.
+    /// The deck with its images already in place.
     #[serde(rename = "bajadas")]
     pub downloaded: u32,
-    /// Las que no se pudieron bajar.
+    /// Those that could not be downloaded.
     #[serde(rename = "fallidas")]
     pub failed: u32,
     #[serde(rename = "cancelado")]

@@ -1,4 +1,4 @@
-// Evita una consola extra en Windows en las compilaciones de release.
+// Avoids an extra console on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {

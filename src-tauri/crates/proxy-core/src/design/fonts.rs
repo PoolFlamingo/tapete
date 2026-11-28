@@ -1,6 +1,6 @@
-//! **Letras**: el catálogo de familias que usa el motor. Solo las que se
-//! cargan aquí (nunca las del sistema), para que una carta salga igual en
-//! cualquier equipo.
+//! **Fonts**: the catalog of families the engine uses. Only those loaded
+//! here (never the system ones), so that a card comes out the same on any
+//! computer.
 
 use std::collections::HashSet;
 
@@ -13,10 +13,10 @@ use parley::FontContext;
 use super::model::WritingSystem;
 use super::DesignError;
 
-/// Las letras cargadas, listas para maquetar.
+/// The loaded fonts, ready to lay out.
 pub struct Fonts {
     pub(crate) fcx: FontContext,
-    /// Las escrituras de Asia oriental con letras cargadas (`cargar_cjk`).
+    /// The East Asian writing systems with fonts loaded (`load_cjk`).
     cjk: HashSet<WritingSystem>,
 }
 
@@ -27,7 +27,7 @@ impl Default for Fonts {
 }
 
 impl Fonts {
-    /// Un catálogo vacío, sin letras del sistema.
+    /// An empty catalog, without system fonts.
     pub fn empty() -> Fonts {
         Fonts {
             fcx: FontContext {
@@ -41,8 +41,8 @@ impl Fonts {
         }
     }
 
-    /// Carga un fichero de letra (TTF/OTF, también variable) y devuelve los
-    /// nombres de familia que trae.
+    /// Loads a font file (TTF/OTF, variable too) and returns the
+    /// family names it brings.
     pub fn load(&mut self, data: Vec<u8>) -> Result<Vec<String>, DesignError> {
         let registered = self.fcx.collection.register_fonts(Blob::from(data), None);
         if registered.is_empty() {
@@ -59,9 +59,9 @@ impl Fonts {
         Ok(names)
     }
 
-    /// Carga la letra de emoji (en color) y la deja como la familia genérica
-    /// de emoji: `parley` la usa para los emoji que la letra del texto no
-    /// tiene, que es todos.
+    /// Loads the emoji font (color) and sets it as the generic emoji
+    /// family: `parley` uses it for the emoji the text font does not
+    /// have, which is all of them.
     pub fn load_emoji(&mut self, data: Vec<u8>) -> Result<(), DesignError> {
         let mut ids: Vec<FamilyId> = Vec::new();
         for (id, _) in self.fcx.collection.register_fonts(Blob::from(data), None) {
@@ -78,10 +78,10 @@ impl Fonts {
         Ok(())
     }
 
-    /// Deja `familias` (ya cargadas) de respaldo para el latín y el
-    /// cirílico: una letra de un pack sin «ș», «ł» o el alfabeto ruso los toma
-    /// de ellas en vez de pintar cuadrados. Solo actúa en los caracteres que
-    /// la letra pedida no tiene.
+    /// Sets `families` (already loaded) as fallback for Latin and
+    /// Cyrillic: a pack font without "ș", "ł" or the Russian alphabet takes them
+    /// from these instead of painting boxes. It only acts on the characters that
+    /// the requested font does not have.
     pub fn set_fallbacks(&mut self, families: &[&str]) {
         let ids: Vec<FamilyId> = families
             .iter()
@@ -95,9 +95,9 @@ impl Fonts {
         }
     }
 
-    /// Carga una letra de Asia oriental (Noto CJK, bajada aparte) y la deja de
-    /// respaldo de su escritura y su idioma: así el mismo ideograma sale con
-    /// la forma japonesa o china según el idioma del texto.
+    /// Loads an East Asian font (Noto CJK, downloaded separately) and sets it as
+    /// fallback for its writing system and its language: this way the same ideograph comes out with
+    /// the Japanese or Chinese form according to the language of the text.
     pub fn load_cjk(
         &mut self,
         data: Vec<u8>,
@@ -126,8 +126,8 @@ impl Fonts {
                 FallbackKey::new(script, language.as_ref()),
                 ids.iter().copied(),
             );
-            // Sin idioma (un ideograma suelto en una carta en español, por
-            // ejemplo), la primera que se cargó.
+            // Without a language (a lone ideograph on a card in Spanish, for
+            // example), the first one loaded.
             self.fcx
                 .collection
                 .append_fallbacks(FallbackKey::new(script, None), ids.iter().copied());
@@ -136,7 +136,7 @@ impl Fonts {
         Ok(())
     }
 
-    /// Si hay letras para pintar `escritura` (las latinas y cirílicas, siempre).
+    /// Whether there are fonts to paint `writing_system` (Latin and Cyrillic, always).
     pub fn has_writing_system(&self, writing_system: WritingSystem) -> bool {
         matches!(
             writing_system,
@@ -144,7 +144,7 @@ impl Fonts {
         ) || self.cjk.contains(&writing_system)
     }
 
-    /// Si hay alguna familia con ese nombre.
+    /// Whether there is any family with that name.
     pub fn has(&mut self, family: &str) -> bool {
         self.fcx.collection.family_id(family).is_some()
     }
@@ -173,9 +173,9 @@ mod tests {
 mod coverage {
     use skrifa::{FontRef, MetadataProvider};
 
-    /// Lo que piden el rumano, el polaco, el ruso y el ucraniano (y las
-    /// comillas y rayas de todos). Las letras de la casa lo tienen todo: son
-    /// el respaldo (`Letras::respaldos`) de las de los packs que no.
+    /// What Romanian, Polish, Russian and Ukrainian ask for (and everyone's
+    /// quotation marks and dashes). The house fonts have it all: they are
+    /// the fallback (`Fonts::set_fallbacks`) for those of packs that do not.
     const SAMPLE_TEXT: &str = "șțȘȚăâîĂÂÎąęłśźżćńóĄĘŁŚŹŻĆŃÓ\
         АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя\
         іїєґІЇЄҐ’—«»„“”";
@@ -209,7 +209,7 @@ mod coverage {
                 .chars()
                 .filter(|c| f.charmap().map(*c).is_none())
                 .collect();
-            assert!(missing.is_empty(), "a {n} le faltan «{missing}»");
+            assert!(missing.is_empty(), "{n} is missing «{missing}»");
         }
     }
 }

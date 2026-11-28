@@ -1,27 +1,27 @@
-//! **Hacer ligera una imagen para compartirla**: un PNG sin transparencia pasa
-//! a JPEG con las mismas medidas. Lo usa el `.pbdeck` «optimizado»; lo que hay
-//! en el almacén de blobs de quien comparte no cambia.
+//! **Making an image light for sharing**: a PNG without transparency becomes a JPEG
+//! with the same dimensions. Used by the "optimized" `.pbdeck`; what is in the sharer's
+//! blob store does not change.
 //!
-//! Un JPEG nunca se vuelve a comprimir (perdería calidad dos veces), y un PNG
-//! con transparencia se queda como está: las esquinas de las cartas salen del
-//! color del papel. Tampoco se toca lo que apenas ganaría: un icono pequeño o
-//! de colores planos se ve peor y no ahorra nada.
+//! A JPEG is never compressed again (it would lose quality twice), and a PNG with
+//! transparency stays as is: card corners come out in the paper color. Neither is
+//! touched what would barely gain: a small or flat-colored icon looks worse and saves
+//! nothing.
 
 use super::{decode, encode};
 
 const PNG_SIGNATURE: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
-/// Por debajo de esto no compensa perder nada.
+/// Below this it is not worth losing anything.
 const MIN_PNG: usize = 64 * 1024;
 
-/// El JPEG de este PNG, si no tiene transparencia y pesa al menos un 10 %
-/// menos. `None`: la imagen se queda como está (también si no se puede leer:
-/// el paquete la lleva tal cual y quien la reciba decide).
+/// This PNG's JPEG, if it has no transparency and weighs at least 10 % less. `None`: the
+/// image stays as is (also if it cannot be read: the package carries it unchanged and
+/// whoever receives it decides).
 pub fn png_to_jpeg(bytes: &[u8], quality: u8) -> Option<Vec<u8>> {
     if bytes.len() < MIN_PNG || !bytes.starts_with(PNG_SIGNATURE) {
         return None;
     }
     let img = decode::decode(bytes).ok()?;
-    // Con una orientación EXIF, el deck apunta otras medidas: mejor no tocarlo.
+    // With an EXIF orientation, the deck records other dimensions: better not to touch it.
     let measures = imagesize::blob_size(bytes).ok()?;
     if (measures.width as u32, measures.height as u32) != img.dimensions() {
         return None;
@@ -38,7 +38,7 @@ mod tests {
     use super::*;
     use image::{Rgba, RgbaImage};
 
-    /// Una imagen con detalle: como PNG pesa mucho más que como JPEG.
+    /// An image with detail: as PNG it weighs much more than as JPEG.
     fn photo(alpha: u8) -> RgbaImage {
         let mut seed = 7u32;
         RgbaImage::from_fn(400, 300, |x, y| {
@@ -60,7 +60,7 @@ mod tests {
         assert!(jpeg.starts_with(&[0xFF, 0xD8]));
         assert!(jpeg.len() < png.len());
         assert_eq!(decode::decode(&jpeg).unwrap().dimensions(), (400, 300));
-        // El mismo PNG da siempre el mismo JPEG (y la misma huella).
+        // The same PNG always gives the same JPEG (and the same fingerprint).
         assert_eq!(png_to_jpeg(&png, 92).unwrap(), jpeg);
     }
 
@@ -85,7 +85,7 @@ mod tests {
         let small_one = encode::png(&RgbaImage::from_pixel(8, 8, Rgba([9, 9, 9, 255]))).unwrap();
         assert_eq!(png_to_jpeg(&small_one, 92), None);
         assert_eq!(png_to_jpeg(b"no soy una imagen", 92), None);
-        // Basura con cabecera de PNG y tamaño de sobra: no revienta.
+        // Junk with a PNG header and plenty of size: it does not blow up.
         let mut broken = PNG_SIGNATURE.to_vec();
         broken.resize(MIN_PNG, 0);
         assert_eq!(png_to_jpeg(&broken, 92), None);

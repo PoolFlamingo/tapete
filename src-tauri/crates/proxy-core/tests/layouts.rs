@@ -1,10 +1,10 @@
-//! **Dorados de los layouts especiales** (Fase 5 del plan de la 2.0): una
-//! imagen por layout de la tabla del sub-plan, con los datos reales de la
-//! carta de prueba (`dorados/layouts/datos/*.json`, bajados de Scryfall con
-//! `borrador::en_vivo::datos_de_layouts`) y arte y símbolos de prueba.
+//! **Goldens of the special layouts** (Phase 5 of the 2.0 plan): one
+//! image per layout of the sub-plan table, with the real data of the
+//! sample card (`dorados/layouts/datos/*.json`, downloaded from Scryfall with
+//! `design::draft::live_tests::data_for_layouts`) and sample art and symbols.
 //!
-//! `PB_ACTUALIZAR_DORADOS=1 cargo test -p proxy-core --test layouts` los
-//! reescribe (solo con el visto bueno de Pablo).
+//! `PB_ACTUALIZAR_DORADOS=1 cargo test -p proxy-core --test layouts`
+//! rewrites them (only with Pablo's approval).
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -27,7 +27,7 @@ fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/dorados/layouts")
 }
 
-/// Los casos: el fichero de datos y el estilo.
+/// The cases: the data file and the style.
 const CASES: &[(&str, DesignStyle)] = &[
     ("pw-3", DesignStyle::Borderless),
     ("pw-4", DesignStyle::Extended),
@@ -183,7 +183,7 @@ fn goldens_of_layouts() {
             }
         }
     }
-    assert!(failures.is_empty(), "dorados distintos: {failures:?}");
+    assert!(failures.is_empty(), "goldens differ: {failures:?}");
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn large_cards_come_out_at_their_size() {
             RenderTarget::Print,
         )
         .unwrap();
-        // 88,9 × 127 mm: a 889 px de ancho, 1270 de alto.
+        // 88.9 × 127 mm: at 889 px wide, 1270 tall.
         assert_eq!(r.image.dimensions(), (889, 1270), "{file}");
     }
     assert_eq!(
@@ -220,14 +220,14 @@ fn large_cards_come_out_at_their_size() {
     );
 }
 
-/// **Matriz de compatibilidad del pack Balatro** (Fase D): cada layout de
-/// arriba con cada estilo propio del pack y cada una de sus variantes, en
-/// español y en inglés. Falla si algo no se pinta o le falta marco
-/// (`PackSinLayout`, `LayoutDesconocido`, `EstiloNoEnElPack`); los textos que
-/// no caben solo se cuentan. Deja una hoja de contactos por estilo en
-/// `PB_SALIDA` (o la carpeta temporal) para revisarla a ojo.
-/// `PB_BALATRO=<carpeta del pack> cargo test -p proxy-core --test layouts
-/// balatro_matriz -- --ignored --nocapture`.
+/// **Compatibility matrix of the Balatro pack** (Phase D): each layout
+/// above with each own style of the pack and each of its variants, in
+/// Spanish and English. It fails if something does not paint or is missing a frame
+/// (`PackWithoutLayout`, `UnknownLayout`, `StyleNotInPack`); texts that
+/// do not fit are only counted. It leaves a contact sheet per style in
+/// `PB_SALIDA` (or the temp folder) to review by eye.
+/// `PB_BALATRO=<pack folder> cargo test -p proxy-core --test layouts
+/// balatro_matrix -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn balatro_matrix() {
@@ -255,7 +255,7 @@ fn balatro_matrix() {
             (k.clone(), variants)
         })
         .collect();
-    assert!(!own_ones.is_empty(), "el pack no tiene estilos propios");
+    assert!(!own_ones.is_empty(), "the pack has no styles of its own");
     const SIDE: u32 = 186;
     let mut failures = Vec::new();
     let mut not_fitting = 0;
@@ -309,7 +309,7 @@ fn balatro_matrix() {
                 }
             }
         }
-        // La hoja: las miniaturas en filas de 10.
+        // The sheet: the thumbnails in rows of 10.
         let cell_width = thumbnails.iter().map(|m| m.width()).max().unwrap_or(SIDE);
         let rows = thumbnails.len().div_ceil(10) as u32;
         let mut sheet = image::RgbaImage::from_pixel(
@@ -325,7 +325,7 @@ fn balatro_matrix() {
             .save(output.join(format!("matriz-{style}.png")))
             .unwrap();
     }
-    println!("{not_fitting} textos que no caben (ver las hojas)");
+    println!("{not_fitting} texts that do not fit (see the sheets)");
     assert!(
         failures.is_empty(),
         "{} fallos:\n{}",

@@ -1,5 +1,5 @@
-//! El ritmo de Scryfall: 50–100 ms entre peticiones a `api.scryfall.com`
-//! (~10 por segundo). Un solo limitador para toda la app.
+//! The Scryfall rate: 50–100 ms between requests to `api.scryfall.com` (~10 per second). A single
+//! limiter for the whole app.
 
 use std::time::Duration;
 
@@ -19,7 +19,7 @@ impl RateLimiter {
         }
     }
 
-    /// Espera lo que haga falta para respetar el espacio con la anterior.
+    /// Waits as long as needed to respect the spacing from the previous one.
     pub async fn wait_turn(&self) {
         let mut last = self.last.lock().await;
         if let Some(t) = *last {

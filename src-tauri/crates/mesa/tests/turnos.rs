@@ -1,5 +1,5 @@
-//! El orden de los turnos (G7): se juega por asientos desde el primer
-//! jugador, se salta a los eliminados y la ronda sube al pasar por el primero.
+//! Turn order (G7): play goes by seats from the first player, eliminated ones are
+//! skipped and the round goes up when passing the first one.
 
 mod common;
 
@@ -8,7 +8,7 @@ use mesa::action::Intent;
 use mesa::setup::initialize;
 use mesa::{Action, Log, PlayerId, Rng, UndoMode};
 
-/// `n` jugadores que ya se han quedado con su mano y empieza `primero`.
+/// `n` players who have already kept their hand, and `first` starts.
 fn table(n: usize, first: u8) -> (Log, Rng) {
     let mut c = config(n);
     c.first = Some(PlayerId(first));
@@ -43,7 +43,7 @@ fn do_it(r: &mut Log, random: &mut Rng, actor: u8, action: Action) {
     .unwrap();
 }
 
-/// Pasa el turno `veces` veces y devuelve (quién juega, ronda) tras cada una.
+/// Passes the turn `times` times and returns (who plays, round) after each one.
 fn passes(r: &mut Log, random: &mut Rng, times: usize) -> Vec<(u8, u32)> {
     (0..times)
         .map(|_| {
@@ -57,7 +57,7 @@ fn passes(r: &mut Log, random: &mut Rng, times: usize) -> Vec<(u8, u32)> {
 
 #[test]
 fn eliminated_player_is_skipped_and_round_rises_at_first() {
-    // Empieza el asiento 2 y el 4 está fuera.
+    // Seat 2 starts and 4 is out.
     let (mut r, mut random) = table(5, 2);
     do_it(
         &mut r,
@@ -75,9 +75,9 @@ fn eliminated_player_is_skipped_and_round_rises_at_first() {
         v,
         vec![
             (3, 1), // 2 → 3
-            (0, 1), // 3 → 0 (pasa por el asiento 0, pero el primero es el 2)
+            (0, 1), // 3 → 0 (passes seat 0, but the first one is 2)
             (1, 1), // 0 → 1
-            (2, 2), // 1 → salta al 4 → 2: ronda nueva
+            (2, 2), // 1 → skips to 4 → 2: new round
             (3, 2),
             (0, 2),
             (1, 2),
@@ -98,7 +98,7 @@ fn if_first_player_leaves_rounds_still_advance() {
             by: None,
         },
     );
-    // El que empezaba era el 1 y ha salido: pasa el turno solo, al 2.
+    // The one who started was 1 and has left: the turn passes by itself, to 2.
     let t = &r.game().turn;
     assert_eq!((t.active.0, t.round), (2, 1));
     let v = passes(&mut r, &mut random, 6);
@@ -107,7 +107,7 @@ fn if_first_player_leaves_rounds_still_advance() {
         vec![
             (3, 1),
             (0, 1),
-            (2, 2), // del 0 pasa por el asiento 1 (vacío): ronda nueva
+            (2, 2), // from 0 it passes through seat 1 (empty): new round
             (3, 2),
             (0, 2),
             (2, 3),

@@ -1,16 +1,15 @@
-//! **El sparring**: el rival fantasma del solitario, que reacciona a algunas
-//! jugadas con contrahechizos, eliminaciones y barridos (como el de
-//! Playgroup: tablas, no IA).
+//! **Sparring**: the ghost opponent of solo play, which reacts to some plays with
+//! counterspells, removal and wipes (like Playgroup's: tables, not AI).
 //!
-//! - Aquí, sus datos: lo que se guarda en la partida (`Partida.sparring`), se
-//!   deshace y se repite como todo lo demás.
-//! - `reacciones.rs`: cuándo y cómo reacciona (`reaccionar`).
-//! - `amenaza.rs`: cuánto pesa cada carta como amenaza.
-//! - `cartas.rs`: las cartas del fantasma (`assets/sparring/cartas.json`).
+//! - Here, its data: what is stored in the game (`Game.sparring`), undone and replayed
+//!   like everything else.
+//! - `reactions.rs`: when and how it reacts (`react`).
+//! - `threat.rs`: how much each card weighs as a threat.
+//! - `cards.rs`: the ghost's cards (`assets/sparring/cartas.json`).
 //!
-//! La reacción llega como `Cambio::Sparring` con `Actor::Mesa` (la mete la
-//! sesión de la app tras cada evento del jugador) y el jugador la decide con
-//! `Accion::DecidirSparring`.
+//! The reaction arrives as `Change::Sparring` with `Actor::Table` (the app's session
+//! inserts it after each player event) and the player decides it with
+//! `Action::DecideSparring`.
 
 use std::collections::BTreeMap;
 
@@ -25,7 +24,7 @@ pub mod threat;
 
 pub use reactions::{factor, react, type_key};
 
-/// Cuánto molesta el fantasma. De fábrica, apagado.
+/// How much the ghost bothers. Off by default.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -51,7 +50,7 @@ pub struct SparringState {
     pub reactions: Vec<LoggedReaction>,
 }
 
-/// Una reacción de esta partida y lo que decidió el jugador.
+/// A reaction in this game and what the player decided.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -79,12 +78,12 @@ pub enum ReactionKind {
     Sacrifice,
 }
 
-/// Lo que hace el fantasma: con qué carta y a qué.
+/// What the ghost does: with which card and to what.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SparringReaction {
-    /// El `seq` del evento que la trajo.
+    /// The `seq` of the event that brought it.
     #[ts(type = "number")]
     pub id: u64,
     #[serde(rename = "tipo")]
@@ -93,7 +92,7 @@ pub struct SparringReaction {
     pub target: Vec<CardId>,
     #[serde(rename = "carta")]
     pub card: PhantomCard,
-    /// Lo eliminado va al exilio y no al cementerio («Farewell»).
+    /// What is removed goes to exile and not to the graveyard ("Farewell").
     #[serde(rename = "exilia")]
     pub exiles: bool,
     #[serde(rename = "porQue")]
@@ -101,7 +100,7 @@ pub struct SparringReaction {
     pub base: Vec<Explanation>,
 }
 
-/// La carta con la que reacciona el fantasma.
+/// The card the ghost reacts with.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -113,7 +112,7 @@ pub struct PhantomCard {
     pub cost: String,
 }
 
-/// Un porqué como clave + parámetros: el texto lo pone la pantalla.
+/// A why as key + parameters: the screen provides the text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Explanation {
@@ -122,18 +121,18 @@ pub struct Explanation {
     pub params: BTreeMap<String, String>,
 }
 
-/// Qué decide el jugador ante una reacción.
+/// What the player decides about a reaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Decision {
-    /// «Resolverla»: se aplica.
+    /// "Resolve it": it is applied.
     #[serde(rename = "aceptar")]
     Accept,
-    /// «Tengo respuesta»: se queda sin efecto.
+    /// "I have a response": it has no effect.
     #[serde(rename = "teniaRespuesta")]
     HadAnswer,
-    /// «No aplica»: se quita.
+    /// "Does not apply": it is removed.
     #[serde(rename = "noAplica")]
     NotApplicable,
 }

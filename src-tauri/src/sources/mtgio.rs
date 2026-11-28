@@ -1,9 +1,8 @@
-//! **magicthegathering.io**: los datos de Gatherer, con el nombre impreso de
-//! cada carta en otros idiomas (`foreignNames`). Solo para **nombres**: de un
-//! nombre en español (u otro idioma) saca el inglés, que luego se pide a
-//! Scryfall. No tiene fichas y sus imágenes son de baja resolución, así que no
-//! se usa para nada más. Es lento y a veces no responde: se usa como último
-//! recurso y, si falla, se sigue sin él.
+//! **magicthegathering.io**: the Gatherer data, with the printed name of each card in other
+//! languages (`foreignNames`). Only for **names**: from a name in Spanish (or another language) it
+//! gets the English one, which is then requested from Scryfall. It has no tokens and its images are
+//! low resolution, so it is not used for anything else. It is slow and sometimes does not respond:
+//! it is used as a last resort and, if it fails, things go on without it.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -15,10 +14,10 @@ use crate::commands::identify::normalize;
 use crate::error::AppResult;
 
 const API: &str = "https://api.magicthegathering.io/v1/cards";
-/// Tope de una respuesta.
+/// Cap of a response.
 const MAX_RESPONSE: usize = 2 * 1024 * 1024;
 
-/// El idioma como lo llama la API, del código de Scryfall.
+/// The language as the API calls it, from the Scryfall code.
 pub fn api_language(code: &str) -> Option<&'static str> {
     Some(match code {
         "es" => "spanish",
@@ -54,8 +53,8 @@ struct ForeignName {
     name: String,
 }
 
-/// Los nombres en inglés de la respuesta: primero los de las cartas cuyo
-/// nombre en ese idioma es exactamente el buscado.
+/// The English names in the response: first those of the cards whose name in that language is
+/// exactly the one searched.
 fn names_of(json: &[u8], wanted: &str) -> Vec<String> {
     let Ok(r) = serde_json::from_slice::<ApiResponse>(json) else {
         return Vec::new();
@@ -77,8 +76,8 @@ fn names_of(json: &[u8], wanted: &str) -> Vec<String> {
 
 static RECENT: Mutex<Option<HashMap<String, Vec<String>>>> = Mutex::new(None);
 
-/// Los nombres en inglés de una carta escrita en `idioma` (código de
-/// Scryfall). Recuerda las de la sesión. Sin red o sin respuesta, vacío.
+/// The English names of a card written in `language` (Scryfall code). Remembers those of the
+/// session. Without network or without a response, empty.
 pub async fn english_names(external: &ExternalFetcher, name: &str, language: &str) -> Vec<String> {
     let Some(api_lang) = api_language(language) else {
         return Vec::new();
@@ -94,7 +93,7 @@ pub async fn english_names(external: &ExternalFetcher, name: &str, language: &st
     let v = match request(external, name, api_lang).await {
         Ok(v) => v,
         Err(e) => {
-            tracing::warn!(codigo = ?e.code, "magicthegathering.io no responde");
+            tracing::warn!(codigo = ?e.code, "magicthegathering.io does not respond");
             return Vec::new();
         }
     };
@@ -137,7 +136,7 @@ mod tests {
     }
 }
 
-/// Prueba en vivo: `cargo test --lib mtgio::en_vivo -- --ignored --nocapture`.
+/// Live test: `cargo test --lib mtgio::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;

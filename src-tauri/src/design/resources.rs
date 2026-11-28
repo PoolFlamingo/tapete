@@ -1,9 +1,9 @@
-//! **Recursos del editor de cartas** en la app: los símbolos de Scryfall
-//! (descargados y guardados), las letras y los packs importados por el
-//! usuario, el motor de cada hilo y las imágenes del almacén para el render.
+//! **Card editor resources** in the app: the Scryfall symbols (downloaded and saved), the fonts and
+//! packs imported by the user, the engine of each thread and the images from the store for the
+//! render.
 //!
-//! Todo en `app_data_dir`: `simbolos/` (con `indice.json`), `fuentes/`
-//! (`<sha256>.<ext>`) y `marcos/<id>/`.
+//! All in `app_data_dir`: `simbolos/` (with `indice.json`), `fuentes/` (`<sha256>.<ext>`) and
+//! `marcos/<id>/`.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -27,7 +27,7 @@ use crate::scryfall::client::{CardApi, Scryfall};
 use crate::store::blobs::{write_atomic, BlobStore};
 use crate::store::db::Db;
 
-/// Los símbolos se renuevan si el índice tiene más de 30 días.
+/// The symbols are refreshed if the index is more than 30 days old.
 const SYMBOLS_EXPIRY: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 fn fingerprint(bytes: &[u8]) -> String {
@@ -37,19 +37,19 @@ fn fingerprint(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// Una letra importada.
+/// An imported font.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FontInfo {
-    /// SHA-256 del fichero.
+    /// SHA-256 of the file.
     pub id: String,
     #[serde(rename = "familias")]
     pub families: Vec<String>,
     pub bytes: u64,
 }
 
-/// Un pack de marcos disponible.
+/// An available frame pack.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -57,59 +57,59 @@ pub struct PackInfo {
     pub id: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// `false` para el de la casa (no se puede quitar).
+    /// `false` for the house one (it cannot be removed).
     #[serde(rename = "importado")]
     pub imported: bool,
     #[serde(rename = "estilos")]
     pub styles: Vec<String>,
-    /// Los estilos propios del pack (los que no son de serie), para elegirlos.
+    /// The pack's own styles (those that are not built in), for picking them.
     #[serde(rename = "estilosPropios")]
     pub pack_styles: Vec<PackStyle>,
-    /// Estilo de serie que el pack no trae → el propio con el que se pinta
-    /// (`Pack::propio_para`), para que el selector enseñe el de verdad.
+    /// Built-in style the pack does not bring → the own one it is painted with
+    /// (`Pack::substitute_for`), so that the selector shows the real one.
     #[serde(rename = "sustitutos")]
     pub substitutes: BTreeMap<String, String>,
-    /// De dónde salen sus imágenes, si lo dice.
+    /// Where its images come from, if it says so.
     #[serde(rename = "origen")]
     pub origin: Option<String>,
 }
 
-/// Un estilo propio de un pack de marcos.
+/// An own style of a frame pack.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PackStyle {
     pub id: String,
-    /// El nombre por código de idioma, tal como lo trae el pack (la pantalla
-    /// elige el de la interfaz o, si no está, el inglés; si no, el id).
+    /// The name by language code, as the pack brings it (the frontend picks that of the interface
+    /// or, if it is not there, English; otherwise, the id).
     #[serde(rename = "nombres")]
     pub names: BTreeMap<String, String>,
-    /// El de serie del que hereda (y al que se cae sin el pack).
+    /// The built-in one it inherits from (and the one it falls back to without the pack).
     pub base: proxy_core::design::model::DesignStyle,
-    /// Las variantes que se pueden elegir.
+    /// The variants that can be picked.
     #[serde(rename = "variantes")]
     pub variants: Vec<PackVariant>,
 }
 
-/// Una variante de un estilo de pack.
+/// A variant of a pack style.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PackVariant {
     pub id: String,
-    /// Como `EstiloPropio::nombres`.
+    /// Like `PackStyle::names`.
     #[serde(rename = "nombres")]
     pub names: BTreeMap<String, String>,
 }
 
-/// Cómo están los símbolos.
+/// The state of the symbols.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SymbolsInfo {
     #[serde(rename = "cargados")]
     pub loaded: u32,
-    /// Cuándo se descargaron (ms), si se descargaron.
+    /// When they were downloaded (ms), if they were downloaded.
     #[ts(type = "number | null")]
     #[serde(rename = "fecha")]
     pub date: Option<i64>,
@@ -119,7 +119,7 @@ pub struct SymbolsInfo {
 struct SymbolIndex {
     #[serde(rename = "fecha")]
     date: i64,
-    /// código → fichero
+    /// code → file
     #[serde(rename = "simbolos")]
     symbols: BTreeMap<String, String>,
 }
@@ -130,35 +130,32 @@ struct ResourceState {
     symbols_date: Option<i64>,
     packs: BTreeMap<String, Arc<Pack>>,
     fonts: Vec<(FontInfo, Arc<Vec<u8>>)>,
-    /// Las letras de japonés, coreano y chino (`letras_cjk`): idioma, su
-    /// huella y el fichero.
+    /// The Japanese, Korean and Chinese fonts (`cjk_fonts`): language, its hash and the file.
     cjk: Vec<(DesignLang, String, Arc<Vec<u8>>)>,
 }
 
-/// Los recursos compartidos por todos los renders.
+/// The resources shared by all renders.
 pub struct DesignResources {
     dir: PathBuf,
     state: RwLock<ResourceState>,
-    /// Sube cada vez que cambian las letras: los motores de cada hilo se
-    /// rehacen.
+    /// Goes up every time the fonts change: the engines of each thread are rebuilt.
     generation: AtomicU64,
 }
 
-/// Lo que necesita un render, ya resuelto.
+/// What a render needs, already resolved.
 pub struct ResourceSnapshot {
     pub symbols: Arc<Symbols>,
     pub pack: Arc<Pack>,
-    /// Huella de letras + pack + símbolos (entra en la huella del render).
+    /// Hash of fonts + pack + symbols (it goes into the render fingerprint).
     pub fingerprint: String,
     pub generation: u64,
-    /// La huella de cada letra de Asia oriental cargada.
+    /// The hash of every East Asian font loaded.
     pub cjk_fingerprints: Vec<(DesignLang, String)>,
 }
 
 impl ResourceSnapshot {
-    /// La huella de los recursos para un render en `lang`: en japonés,
-    /// coreano y chino, también la de su letra (al bajarla, esas cartas se
-    /// vuelven a pintar; las demás, no).
+    /// The resource fingerprint for a render in `lang`: in Japanese, Korean and Chinese, also that
+    /// of its font (when it is downloaded, those cards are painted again; the others are not).
     pub fn fingerprint_for(&self, lang: DesignLang) -> String {
         match self.cjk_fingerprints.iter().find(|(l, _)| *l == lang) {
             Some((_, h)) => format!("{}|cjk:{h}", self.fingerprint),
@@ -167,7 +164,7 @@ impl ResourceSnapshot {
     }
 }
 
-/// Las letras de Asia oriental ya bajadas (`letras-cjk/<código>.ttf`).
+/// The East Asian fonts already downloaded (`letras-cjk/<code>.ttf`).
 fn read_cjk(dir: &Path) -> Vec<(DesignLang, String, Arc<Vec<u8>>)> {
     let mut v = Vec::new();
     for lang in DesignLang::TODOS {
@@ -211,14 +208,14 @@ fn read_fonts(dir: &Path) -> Vec<(FontInfo, Arc<Vec<u8>>)> {
     v
 }
 
-/// Los ficheros de un pack: los de texto (`pack.json`, SVG) y los PNG.
+/// The files of a pack: the text ones (`pack.json`, SVG) and the PNGs.
 #[derive(Default)]
 struct PackFiles {
     texts: BTreeMap<String, String>,
     images: BTreeMap<String, Arc<Vec<u8>>>,
 }
 
-/// Lo que se lee de un pack (y su tope por fichero).
+/// What is read from a pack (and its cap per file).
 fn file_kind(name: &str) -> Option<(bool, u64)> {
     let ext = name.rsplit('.').next()?.to_ascii_lowercase();
     match ext.as_str() {
@@ -228,7 +225,7 @@ fn file_kind(name: &str) -> Option<(bool, u64)> {
     }
 }
 
-/// Lee los ficheros de una carpeta de pack (ruta relativa → contenido).
+/// Reads the files of a pack folder (relative path → content).
 fn read_folder(base: &Path) -> AppResult<PackFiles> {
     let mut out = PackFiles::default();
     let mut stack = vec![base.to_path_buf()];
@@ -262,8 +259,8 @@ fn load_pack(f: PackFiles) -> Result<Pack, PackError> {
     Pack::load_with_images(f.texts, f.images)
 }
 
-/// Como `cargar_pack`, para el pack de la carpeta `id`: el de los marcos
-/// «Original» carga aunque le falten imágenes de una versión nueva.
+/// Like `load_pack`, for the pack in folder `id`: that of the "Original" frames loads even if
+/// images of a new version are missing.
 fn load_pack_for(id: &std::ffi::OsStr, f: PackFiles) -> Result<Pack, PackError> {
     if id == super::original::ID {
         super::original::load(f.texts, f.images)
@@ -279,8 +276,8 @@ fn read_packs(dir: &Path) -> BTreeMap<String, Arc<Pack>> {
     }
     if let Ok(entries) = std::fs::read_dir(dir.join("marcos")) {
         for e in entries.flatten() {
-            // Los marcos «Original» llevan la definición de esta versión de
-            // la app (posiciones, capas), aunque se bajaran con otra.
+            // The "Original" frames use the definition of this version of the app (positions,
+            // layers), even if they were downloaded with another one.
             if e.file_name() == super::original::ID {
                 super::original::refresh_definition(&e.path());
             }
@@ -380,7 +377,7 @@ fn pack_error(e: PackError) -> AppError {
 }
 
 impl DesignResources {
-    /// Lee lo que haya en disco (sin red).
+    /// Reads whatever is on disk (without network).
     pub fn open(data: &Path) -> DesignResources {
         let (symbols, symbols_fingerprint, date) = read_symbols(data);
         DesignResources {
@@ -409,8 +406,8 @@ impl DesignResources {
             .map_err(|_| AppError::new(ErrorCode::Internal).with("detalle", "recursos"))
     }
 
-    /// Lo que necesita un render con el pack pedido (si no existe, el de la
-    /// casa; quien llama avisa).
+    /// What a render with the requested pack needs (if it does not exist, the house one; the caller
+    /// warns).
     pub fn snapshot(&self, pack: &str) -> AppResult<ResourceSnapshot> {
         let e = self.read()?;
         let p = e
@@ -420,7 +417,7 @@ impl DesignResources {
             .cloned()
             .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detalle", "sin pack"))?;
         let fonts: Vec<&str> = e.fonts.iter().map(|(i, _)| i.id.as_str()).collect();
-        // Los símbolos del pack (si trae) por encima de los de Scryfall.
+        // The pack symbols (if it brings any) on top of the Scryfall ones.
         let symbols = match &p.symbols {
             Some(custom_symbols) => Arc::new(e.symbols.with_custom(custom_symbols.clone())),
             None => e.symbols.clone(),
@@ -439,7 +436,7 @@ impl DesignResources {
         })
     }
 
-    // ── Símbolos ───────────────────────────────────────────────────────────
+    // ── Symbols ────────────────────────────────────────────────────────────
 
     pub fn symbols_info(&self) -> AppResult<SymbolsInfo> {
         let e = self.read()?;
@@ -449,8 +446,8 @@ impl DesignResources {
         })
     }
 
-    /// Descarga los símbolos si faltan o tienen más de 30 días. Sin red, se
-    /// queda con lo que haya (no es un error).
+    /// Downloads the symbols if they are missing or more than 30 days old. Without network, it
+    /// keeps whatever there is (it is not an error).
     pub async fn ensure_symbols(&self, api: &Scryfall, force: bool) -> AppResult<()> {
         let up_to_date = {
             let e = self.read()?;
@@ -466,7 +463,7 @@ impl DesignResources {
             Ok(l) if !l.is_empty() => l,
             Ok(_) => return Ok(()),
             Err(e) => {
-                tracing::warn!(?e, "símbolos: sin red, se usan los que haya");
+                tracing::warn!(?e, "symbols: no network, using the ones available");
                 return Ok(());
             }
         };
@@ -483,7 +480,7 @@ impl DesignResources {
                 match api.download(&url).await {
                     Ok(b) => write_atomic(&path, &b)?,
                     Err(e) => {
-                        tracing::warn!(?e, simbolo = s.symbol, "símbolo sin descargar");
+                        tracing::warn!(?e, simbolo = s.symbol, "symbol not downloaded");
                         continue;
                     }
                 }
@@ -501,7 +498,7 @@ impl DesignResources {
         Ok(())
     }
 
-    // ── Letras ─────────────────────────────────────────────────────────────
+    // ── Fonts ──────────────────────────────────────────────────────────────
 
     pub fn fonts(&self) -> AppResult<Vec<FontInfo>> {
         Ok(self.read()?.fonts.iter().map(|(i, _)| i.clone()).collect())
@@ -509,8 +506,8 @@ impl DesignResources {
 
     pub fn import_font(&self, path: &Path) -> AppResult<FontInfo> {
         let data = std::fs::read(path)?;
-        // La extensión manda; si no la hay (un `content://` de Android sin
-        // nombre), se reconoce por el contenido.
+        // The extension rules; if there is none (an Android `content://` without a name), it is
+        // recognized by the content.
         let ext = path
             .extension()
             .and_then(|e| e.to_str())
@@ -526,7 +523,7 @@ impl DesignResources {
         self.import_font_data(data, &ext)
     }
 
-    /// Importa una letra ya leída (`ext`: `ttf` u `otf`).
+    /// Imports an already read font (`ext`: `ttf` or `otf`).
     pub fn import_font_data(&self, data: Vec<u8>, ext: &str) -> AppResult<FontInfo> {
         let mut l = Fonts::empty();
         let families = l
@@ -547,13 +544,12 @@ impl DesignResources {
         Ok(info)
     }
 
-    /// Si ya está la letra de Asia oriental de `lang`.
+    /// Whether the East Asian font for `lang` is already there.
     pub fn has_cjk(&self, lang: DesignLang) -> AppResult<bool> {
         Ok(self.read()?.cjk.iter().any(|(l, _, _)| *l == lang))
     }
 
-    /// Guarda la letra de Asia oriental de `lang` (ya comprobada) y la carga
-    /// en los motores.
+    /// Saves the East Asian font for `lang` (already checked) and loads it into the engines.
     pub fn save_cjk(&self, lang: DesignLang, data: Vec<u8>) -> AppResult<()> {
         write_atomic(
             &self
@@ -588,7 +584,7 @@ impl DesignResources {
         Ok(self.read()?.packs.values().map(|p| pack_info(p)).collect())
     }
 
-    /// Importa un pack desde una carpeta o un `.zip`.
+    /// Imports a pack from a folder or a `.zip`.
     pub fn import_pack(&self, path: &Path) -> AppResult<PackInfo> {
         let files = if path.is_dir() {
             read_folder(path)?
@@ -626,7 +622,7 @@ impl DesignResources {
         Ok(info)
     }
 
-    /// Vuelve a leer de disco el pack `marcos/<id>/` (tras descargarlo).
+    /// Reads the pack `marcos/<id>/` from disk again (after downloading it).
     pub fn reload_pack(&self, id: &str) -> AppResult<PackInfo> {
         let f = read_folder(&self.dir.join("marcos").join(id))?;
         let p = load_pack_for(id.as_ref(), f).map_err(pack_error)?;
@@ -635,7 +631,7 @@ impl DesignResources {
         Ok(info)
     }
 
-    /// La carpeta de datos de los recursos.
+    /// The data folder of the resources.
     pub fn dir(&self) -> &Path {
         &self.dir
     }
@@ -652,7 +648,7 @@ impl DesignResources {
         Ok(())
     }
 
-    /// Ejecuta `f` con el motor de este hilo, rehecho si cambiaron las letras.
+    /// Runs `f` with the engine of this thread, rebuilt if the fonts changed.
     pub fn with_engine<R>(&self, f: impl FnOnce(&mut Engine) -> R) -> AppResult<R> {
         let generation = self.generation.load(Ordering::SeqCst);
         let (fonts, cjk) = {
@@ -662,11 +658,10 @@ impl DesignResources {
                 e.cjk.iter().map(|(l, _, d)| (*l, d.clone())).collect();
             (fonts, cjk)
         };
-        // El motor sale de la celda mientras pinta: el reescalado va en
-        // paralelo (rayon) y, mientras espera, el hilo puede coger otra carta
-        // del mismo trabajo y volver aquí. Con la celda prestada eso era un
-        // pánico que dejaba la exportación colgada; así, el de dentro usa
-        // otro motor (que se guarda para la próxima vez).
+        // The engine leaves the cell while it paints: the rescaling runs in parallel (rayon) and,
+        // while it waits, the thread may pick up another card of the same job and come back here.
+        // With the cell borrowed that was a panic that left the export hanging; this way, the inner
+        // one uses another engine (which is kept for next time).
         let cached = MOTORES.with(|cell| {
             let mut v = cell.borrow_mut();
             v.retain(|(g, _)| *g == generation);
@@ -692,15 +687,14 @@ impl DesignResources {
     }
 }
 
-// Ya es `const`: en Android clippy lo pide igualmente (falso positivo del
-// `thread_local!` de ese destino).
+// It is already `const`: on Android clippy asks for it all the same (a false positive of the
+// `thread_local!` of that target).
 thread_local! {
     #[allow(clippy::missing_const_for_thread_local)]
     static MOTORES: RefCell<Vec<(u64, Engine)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// `ttf` u `otf` según la cabecera del fichero (`OTTO` = CFF; `0x00010000` y
-/// `true`, TrueType).
+/// `ttf` or `otf` according to the file header (`OTTO` = CFF; `0x00010000` and `true`, TrueType).
 fn font_extension(data: &[u8]) -> Option<&'static str> {
     match data.get(..4)? {
         b"OTTO" => Some("otf"),
@@ -739,7 +733,7 @@ fn read_zip(path: &Path) -> AppResult<PackFiles> {
             .map_err(|_| AppError::new(ErrorCode::Unsupported))?;
         contents.push((n, b, text));
     }
-    // Si todo va dentro de una carpeta, se quita ese prefijo.
+    // If everything is inside a folder, that prefix is removed.
     let prefix = contents
         .iter()
         .map(|(n, _, _)| n)
@@ -761,8 +755,8 @@ fn read_zip(path: &Path) -> AppResult<PackFiles> {
     Ok(out)
 }
 
-/// Las imágenes del almacén para el render, con una caché pequeña (las
-/// ilustraciones pesan: se guardan las últimas 12).
+/// The images from the store for the render, with a small cache (art is heavy: the last 12 are
+/// kept).
 pub struct StoreImages<'a> {
     pub db: &'a Db,
     pub blobs: &'a BlobStore,
@@ -812,7 +806,7 @@ mod tests {
         assert_eq!(r.packs().unwrap().len(), 1);
         assert_eq!(r.symbols_info().unwrap().loaded, 0);
 
-        // Una letra OFL de la casa como si fuera importada.
+        // A house OFL font as if it were imported.
         let ttf = dir.path().join("prueba.ttf");
         std::fs::write(
             &ttf,
@@ -824,20 +818,20 @@ mod tests {
         assert_eq!(info.families, vec!["Caladea".to_string()]);
         assert!(r.snapshot("builtin").unwrap().generation > g0);
         assert!(r.with_engine(|m| m.fonts.has("Caladea")).unwrap());
-        // Dentro de otro render en el mismo hilo (rayon, mientras reescala,
-        // le da al hilo otra carta del trabajo): otro motor, sin pánico.
+        // Inside another render on the same thread (rayon, while rescaling, hands the thread
+        // another card of the job): another engine, without a panic.
         assert!(r
             .with_engine(|_| r.with_engine(|m| m.fonts.has("Caladea")).unwrap())
             .unwrap());
-        // Un texto con extensión de letra no vale.
+        // A text file with a font extension is not valid.
         let fake = dir.path().join("falsa.ttf");
         std::fs::write(&fake, b"hola").unwrap();
         assert_eq!(
             r.import_font(&fake).unwrap_err().code,
             ErrorCode::Unsupported
         );
-        // Sin extensión (la copia de un `content://` sin nombre), se reconoce
-        // por la cabecera: una letra vale; un texto, no.
+        // Without an extension (the copy of a `content://` without a name), it is recognized by the
+        // header: a font is valid; a text file is not.
         let no_extension = dir.path().join("archivo");
         std::fs::copy(&ttf, &no_extension).unwrap();
         assert!(r.import_font(&no_extension).is_ok());
@@ -849,7 +843,7 @@ mod tests {
         assert_eq!(font_extension(b"OTTO\0\0"), Some("otf"));
         assert_eq!(font_extension(&[0, 1, 0, 0, 9]), Some("ttf"));
         assert_eq!(font_extension(b"OT"), None);
-        // Sobrevive a reabrir.
+        // Survives reopening.
         let r2 = DesignResources::open(dir.path());
         assert_eq!(r2.fonts().unwrap().len(), 1);
         r2.remove_font(&info.id).unwrap();
@@ -858,7 +852,7 @@ mod tests {
             .unwrap()
             .is_empty());
 
-        // Un pack: el de la casa con otro id, desde una carpeta.
+        // A pack: the house one with another id, from a folder.
         let folder = dir.path().join("mipack");
         let builtin_pack = Pack::factory_default().unwrap();
         for (k, v) in &builtin_pack.files {

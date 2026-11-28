@@ -1,9 +1,9 @@
-//! **Emoji en color.** La letra de emoji de la casa (Noto Color Emoji, COLRv1)
-//! trae cada emoji como capas de color. `skrifa` las recorre con un
-//! `ColorPainter` y aquí se pintan con `tiny-skia`, una a una, con la misma
-//! geometría que el resto del texto: colores sólidos, degradados lineales,
-//! radiales y cónicos (casi todos los de Noto llevan degradado) y capas con
-//! su modo de fusión.
+//! **Color emoji.** The house emoji font (Noto Color Emoji, COLRv1)
+//! brings each emoji as color layers. `skrifa` walks them with a
+//! `ColorPainter` and here they are painted with `tiny-skia`, one by one, with the same
+//! geometry as the rest of the text: solid colors, linear, radial and
+//! conic gradients (almost all of Noto's have a gradient) and layers with
+//! their blend mode.
 
 use skrifa::color::{
     Brush, ColorPainter, ColorPalettes, ColorStop, CompositeMode, Extend, Transform as Matriz,
@@ -20,9 +20,9 @@ use tiny_skia::{
 use super::Color;
 use crate::design::render::EMOJI_FONT;
 
-/// Si la letra de emoji de la casa tiene este carácter (y no es de los que
-/// cualquier letra de texto trae, por debajo de U+2190): lo que se pintaría
-/// con ella. Sirve para la huella de un render (`efectivo::huella`).
+/// Whether the house emoji font has this character (and it is not one of those
+/// that any text font has, below U+2190): what would be painted
+/// with it. It is used for a render's fingerprint (`effective::fingerprint`).
 pub fn is_emoji(c: char) -> bool {
     static FONT: std::sync::OnceLock<Option<FontRef<'static>>> = std::sync::OnceLock::new();
     u32::from(c) >= 0x2190
@@ -32,10 +32,10 @@ pub fn is_emoji(c: char) -> bool {
             .is_some_and(|f| f.charmap().map(c).is_some())
 }
 
-/// `palette_index` de «el color del texto».
+/// `palette_index` of "the text color".
 const FOREGROUND: u16 = 0xFFFF;
 
-/// Un contorno en unidades de la letra (con la y hacia arriba).
+/// An outline in font units (with y pointing up).
 struct Outline(PathBuilder);
 
 impl OutlinePen for Outline {
@@ -57,9 +57,9 @@ impl OutlinePen for Outline {
 }
 
 enum Clip {
-    /// El contorno de un glifo con la transformación que había al recortar:
-    /// el pincel puede traer después la suya (los degradados de Noto la
-    /// llevan), que no mueve el contorno.
+    /// The outline of a glyph with the transform there was when clipping:
+    /// the brush may bring its own afterwards (Noto's gradients have
+    /// one), which does not move the outline.
     Glyph(Path, Transform),
     FullBox,
 }
@@ -68,16 +68,16 @@ struct GlyphPainter<'a, 'b, 'f> {
     canvas: &'a mut PixmapMut<'b>,
     font: &'a FontRef<'f>,
     palette: &'a [skrifa::color::Color],
-    /// Del glifo (unidades de la letra, y hacia arriba) a píxeles.
+    /// From the glyph (font units, y pointing up) to pixels.
     base: Transform,
     transforms: Vec<Transform>,
     clips: Vec<Clip>,
-    /// Color del texto, para `palette_index` 0xFFFF.
+    /// Text color, for `palette_index` 0xFFFF.
     text: Color,
-    /// Si se pide, todo se pinta de este color (las sombras).
+    /// If asked for, everything is painted in this color (shadows).
     forced: Option<Color>,
-    /// Las capas abiertas (`push_layer`), del tamaño del lienzo, con el modo
-    /// con que se funden al cerrarlas. Se pinta en la última.
+    /// The open layers (`push_layer`), the size of the canvas, with the mode
+    /// they are blended with when closed. Painting goes into the last one.
     layers: Vec<(Pixmap, CompositeMode)>,
 }
 
@@ -106,7 +106,7 @@ impl GlyphPainter<'_, '_, '_> {
         ]
     }
 
-    /// Las paradas de un degradado con sus colores ya resueltos.
+    /// The stops of a gradient with their colors already resolved.
     fn resolve_stops(&self, stops: &[ColorStop]) -> Vec<GradientStop> {
         stops
             .iter()
@@ -117,8 +117,8 @@ impl GlyphPainter<'_, '_, '_> {
             .collect()
     }
 
-    /// El color medio de unas paradas: para lo que no se puede pintar como
-    /// degradado (un radio negativo, un degradado degenerado).
+    /// The average color of some stops: for what cannot be painted as a
+    /// gradient (a negative radius, a degenerate gradient).
     fn mid_color(&self, stops: &[ColorStop]) -> Option<Color> {
         if stops.is_empty() {
             return None;
@@ -134,14 +134,14 @@ impl GlyphPainter<'_, '_, '_> {
         Some(sum.map(|s| (s / n).round() as u8))
     }
 
-    /// El relleno de un pincel: un color o un degradado (en unidades del
-    /// glifo; `fill_path` le aplica la misma transformación que al contorno).
+    /// The fill of a brush: a color or a gradient (in glyph
+    /// units; `fill_path` applies the same transform to it as to the outline).
     ///
-    /// `ts` es la transformación del degradado respecto a la del contorno.
+    /// `ts` is the gradient's transform relative to that of the outline.
     fn shader(&self, brush: &Brush<'_>, ts: Transform) -> Option<Shader<'static>> {
         let solid =
             |c: Color| Shader::SolidColor(tiny_skia::Color::from_rgba8(c[0], c[1], c[2], c[3]));
-        // Las sombras salen de un solo color.
+        // Shadows come out in a single color.
         if self.forced.is_some() {
             let (index, opacity_value) = match brush {
                 Brush::Solid {
@@ -216,13 +216,13 @@ impl GlyphPainter<'_, '_, '_> {
             | Brush::RadialGradient { color_stops, .. }
             | Brush::SweepGradient { color_stops, .. } => color_stops,
         };
-        // Con una sola parada (o geometría degenerada) `tiny-skia` ya da un
-        // color sólido; si no lo admite, el color medio.
+        // With a single stop (or degenerate geometry) `tiny-skia` already gives a
+        // solid color; if it does not accept it, the average color.
         gradient.or_else(|| self.mid_color(stops).map(solid))
     }
 }
 
-/// El modo de fusión de `tiny-skia` de un modo de COLRv1.
+/// The `tiny-skia` blend mode of a COLRv1 mode.
 fn to_blend_mode(m: CompositeMode) -> BlendMode {
     match m {
         CompositeMode::Clear => BlendMode::Clear,
@@ -300,8 +300,8 @@ impl ColorPainter for GlyphPainter<'_, '_, '_> {
             Clip::Glyph(p, t) => Some((p.clone(), *t)),
             Clip::FullBox => None,
         });
-        // El contorno va con la transformación con que se recortó; el
-        // degradado, con la actual, contada desde la del contorno.
+        // The outline goes with the transform it was clipped with; the
+        // gradient, with the current one, counted from that of the outline.
         let (path, t, ts) = match crop {
             Some((p, t)) => {
                 let ts = t
@@ -322,7 +322,7 @@ impl ColorPainter for GlyphPainter<'_, '_, '_> {
         let fill_into = |destination: &mut PixmapMut<'_>| match &path {
             Some(path) => destination.fill_path(path, &paint, FillRule::Winding, t, None),
             None => {
-                // Sin contorno que recorte, rellena todo el cuadro del emoji.
+                // Without an outline that clips, it fills the whole emoji square.
                 if let Some(r) = Rect::from_xywh(-4096.0, -4096.0, 12288.0, 12288.0) {
                     destination.fill_rect(r, &paint, t, None);
                 }
@@ -359,9 +359,9 @@ impl ColorPainter for GlyphPainter<'_, '_, '_> {
     }
 }
 
-/// Pinta un glifo en color con el origen de su línea base en `(x, y)`.
-/// `tam` es el tamaño de la letra (px) y `sx` el estrechado horizontal.
-/// Devuelve `false` si el glifo no es en color.
+/// Paints a color glyph with its baseline origin at `(x, y)`.
+/// `size` is the font size (px) and `sx` the horizontal squeeze.
+/// Returns `false` if the glyph is not in color.
 #[allow(clippy::too_many_arguments)]
 pub fn paint_glyph(
     canvas: &mut PixmapMut,
@@ -389,7 +389,7 @@ pub fn paint_glyph(
         canvas,
         font,
         palette,
-        // Unidades de la letra a píxeles, con la y vuelta hacia abajo.
+        // Font units to pixels, with y flipped downwards.
         base: Transform::from_row(scale * sx, 0.0, 0.0, -scale, x, y),
         transforms: Vec::new(),
         clips: Vec::new(),
@@ -437,8 +437,8 @@ mod tests {
     fn noto_gradients_are_not_flat() {
         let p = paint('😀', 256, None);
         let n = colors(&p).len();
-        assert!(n > 20, "solo {n} colores: el degradado sale plano");
-        // La cara es amarilla y anaranjada.
+        assert!(n > 20, "only {n} colors: the gradient comes out flat");
+        // The face is yellow and orange.
         assert!(p
             .pixels()
             .iter()

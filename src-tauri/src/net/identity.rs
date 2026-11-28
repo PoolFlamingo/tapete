@@ -1,21 +1,21 @@
-//! **La identidad de la instalación**: la clave con la que se conecta a los
-//! demás (y, en la Fase F, al servidor). Es una clave ed25519 de iroh: su
-//! parte pública es el `EndpointId` con el que los demás la reconocen, y
-//! sirve también para firmar el reto del servidor (`SecretKey::sign`).
+//! **The installation's identity**: the key used to connect to the
+//! others (and, in Phase F, to the server). It is an iroh ed25519 key: its
+//! public part is the `EndpointId` the others recognize it by, and it
+//! also serves to sign the server's challenge (`SecretKey::sign`).
 //!
-//! Se crea la primera vez y se guarda en `app_data_dir/identidad/clave`
-//! (32 bytes, permisos 0600 en Unix), nunca en la base de datos ni en el
-//! registro. Borrar la carpeta crea una nueva.
+//! It is created the first time and saved in `app_data_dir/identidad/clave`
+//! (32 bytes, 0600 permissions on Unix), never in the database or in the
+//! log. Deleting the folder creates a new one.
 //!
-//! En Android va **sellada** con una clave del Android Keystore
-//! (`identidad/clave.sellada`, [`Cofre`]): copiar el fichero fuera del móvil no
-//! sirve de nada, y la carpeta no entra en la copia automática de Google. La
-//! clave de quien ya tenía la app se sella al arrancar, y el fichero en claro solo
-//! se borra tras comprobar que lo sellado se abre y da la misma clave.
+//! On Android it goes **sealed** with an Android Keystore key
+//! (`identidad/clave.sellada`, [`Vault`]): copying the file off the phone is of
+//! no use, and the folder is not in Google's automatic backup. The
+//! key of whoever already had the app is sealed at startup, and the plaintext file is only
+//! deleted after checking that the sealed one opens and gives the same key.
 //!
-//! El apodo y el avatar van en
-//! `app_settings` (`red.apodo`, `red.avatar`); el avatar, protegido del
-//! borrado de imágenes en `blob_refs` (`owner_kind = 'red'`).
+//! The nickname and avatar go in
+//! `app_settings` (`red.apodo`, `red.avatar`); the avatar, protected from
+//! image deletion in `blob_refs` (`owner_kind = 'red'`).
 
 use std::path::Path;
 
@@ -27,8 +27,8 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::db::Db;
 use crate::store::settings;
 
-/// Donde el sistema guarda secretos que no salen del equipo (`android.rs`: el
-/// Android Keystore). Detrás de un trait para poder probarlo sin Android.
+/// Where the system keeps secrets that do not leave the device (`android.rs`: the
+/// Android Keystore). Behind a trait to be able to test it without Android.
 pub trait Vault {
     fn seal(&self, plain: &[u8]) -> AppResult<Vec<u8>>;
     fn open(&self, sealed_bytes: &[u8]) -> AppResult<Vec<u8>>;
@@ -49,9 +49,9 @@ fn read_plaintext(path: &Path) -> Option<SecretKey> {
     std::fs::read(path).ok().and_then(|b| from_bytes(&b))
 }
 
-/// Sella estos bytes y comprueba que se abren y dan lo mismo. 🛑 Sin esa
-/// comprobación no se borra nunca lo que hay en claro: una identidad perdida no se
-/// recupera (los playgroups van por ella).
+/// Seals these bytes and checks that they open and give the same. 🛑 Without that
+/// check what is in plaintext is never deleted: a lost identity cannot be
+/// recovered (the playgroups go by it).
 fn seal_checked(vault: &dyn Vault, plain: &[u8]) -> AppResult<Vec<u8>> {
     let sealed_bytes = vault.seal(plain)?;
     if vault.open(&sealed_bytes)? != plain {
@@ -60,8 +60,8 @@ fn seal_checked(vault: &dyn Vault, plain: &[u8]) -> AppResult<Vec<u8>> {
     Ok(sealed_bytes)
 }
 
-/// Guarda la clave donde toca. Si el cofre falla, en claro: mejor con los permisos
-/// de siempre que sin identidad.
+/// Saves the key where it belongs. If the vault fails, in plaintext: better with the usual
+/// permissions than without an identity.
 fn save_key(folder: &Path, key: &SecretKey, vault: Option<&dyn Vault>) -> AppResult<()> {
     if let Some(c) = vault {
         match seal_checked(c, &key.to_bytes()) {
@@ -71,14 +71,14 @@ fn save_key(folder: &Path, key: &SecretKey, vault: Option<&dyn Vault>) -> AppRes
                 return Ok(());
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "identidad: no se pudo sellar, sigue en claro");
+                tracing::warn!(codigo = ?e.code, "identity: could not seal it, still in plaintext");
             }
         }
     }
     write_private(&folder.join(PLAINTEXT_FILE), &key.to_bytes())
 }
 
-/// La identidad de antes de importar otra: tampoco se queda en claro.
+/// The identity from before importing another: it does not stay in plaintext either.
 fn seal_previous(folder: &Path, vault: &dyn Vault) {
     let path = folder.join(PREVIOUS_FILE);
     let Ok(bytes) = std::fs::read(&path) else {
@@ -91,8 +91,8 @@ fn seal_previous(folder: &Path, vault: &dyn Vault) {
     }
 }
 
-/// La clave de la instalación: la guardada, o una nueva. Con `cofre`, la deja
-/// sellada aunque la encuentre en claro.
+/// The installation's key: the saved one, or a new one. With `vault`, it leaves it
+/// sealed even if it finds it in plaintext.
 pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<SecretKey> {
     let folder = dir.join("identidad");
     let path = folder.join(PLAINTEXT_FILE);
@@ -103,24 +103,24 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
         if let Ok(bytes) = std::fs::read(&sealed) {
             match c.open(&bytes).ok().as_deref().and_then(from_bytes) {
                 Some(key) => {
-                    // Lo de en claro, si es otra clave, es lo último que se escribió (un
-                    // importar que no pudo sellar): no se borra sin comprobarlo.
+                    // What is in plaintext, if it is another key, is the last thing written (an
+                    // import that could not seal): it is not deleted without checking it.
                     if let Some(c) = plain_key {
                         if c.to_bytes() != key.to_bytes() {
                             tracing::warn!(
-                                "identidad: lo de en claro no es lo sellado; se usa lo de en claro"
+                                "identity: the plaintext is not what is sealed; using the plaintext"
                             );
                             return Ok(c);
                         }
                     }
-                    // Un sellado que se cortó antes de borrar lo de antes.
+                    // A sealing that was cut before deleting the previous one.
                     let _ = std::fs::remove_file(&path);
                     return Ok(key);
                 }
                 None => {
-                    tracing::warn!("identidad: lo sellado no se abre");
+                    tracing::warn!("identity: the sealed key does not open");
                     if plain_key.is_none() {
-                        // No se borra: puede ser un fallo pasajero del Keystore.
+                        // It is not deleted: it may be a passing Keystore failure.
                         let _ = std::fs::rename(&sealed, folder.join("clave.sellada.ilegible"));
                     }
                 }
@@ -134,7 +134,7 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
         return Ok(key);
     }
     if path.exists() {
-        tracing::warn!("la clave de la identidad no se pudo leer: se crea otra");
+        tracing::warn!("the identity key could not be read: creating another");
     }
     let key = SecretKey::generate();
     std::fs::create_dir_all(&folder)?;
@@ -142,22 +142,22 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
     Ok(key)
 }
 
-/// Lo que lleva el fichero de la identidad exportada. Quien lo tenga puede
-/// jugar como esta instalación: se guarda con permiso solo del usuario.
+/// What the exported identity file carries. Whoever has it can
+/// play as this installation: it is saved with permission for the user only.
 #[derive(Serialize, Deserialize)]
 struct IdentityFile {
     #[serde(rename = "tipo")]
     kind: String,
     version: u32,
-    /// La clave secreta, en hexadecimal (64 caracteres).
+    /// The secret key, in hexadecimal (64 characters).
     #[serde(rename = "clave")]
     key: String,
-    /// La clave pública, para comprobar que es la que se quería.
+    /// The public key, to check it is the intended one.
     id: String,
 }
 
 const FILE_KIND: &str = "proxy-builder-identidad";
-/// Un fichero de identidad de verdad mide unos 200 bytes.
+/// A real identity file measures about 200 bytes.
 const MAX_FILE: u64 = 4096;
 
 fn to_hex(b: &[u8]) -> String {
@@ -175,7 +175,7 @@ fn from_hex(s: &str) -> Option<[u8; 32]> {
     Some(out)
 }
 
-/// Guarda la identidad en `ruta` (para llevarla a otro equipo o tener copia).
+/// Saves the identity to `path` (to take it to another device or keep a copy).
 pub fn export_identity(key: &SecretKey, path: &Path) -> AppResult<()> {
     let f = IdentityFile {
         kind: FILE_KIND.into(),
@@ -188,7 +188,7 @@ pub fn export_identity(key: &SecretKey, path: &Path) -> AppResult<()> {
     write_private(path, &json)
 }
 
-/// Lee un fichero de identidad exportado y comprueba que es válido.
+/// Reads an exported identity file and checks that it is valid.
 pub fn read_identity_file(path: &Path) -> AppResult<SecretKey> {
     let bad = || AppError::new(ErrorCode::InvalidInput).with("motivo", "identidad");
     let meta = std::fs::metadata(path)?;
@@ -206,9 +206,9 @@ pub fn read_identity_file(path: &Path) -> AppResult<SecretKey> {
     Ok(key)
 }
 
-/// Pone la identidad del fichero `ruta` como la de la instalación (`dir` es
-/// la carpeta de datos). La anterior se queda en `identidad/clave.anterior`,
-/// (o `clave.sellada.anterior`), por si fue un error. Devuelve la clave nueva.
+/// Makes the identity in file `path` the installation's (`dir` is
+/// the data folder). The previous one stays in `identidad/clave.anterior`,
+/// (or `clave.sellada.anterior`), in case it was a mistake. Returns the new key.
 pub fn import_file(dir: &Path, path: &Path, vault: Option<&dyn Vault>) -> AppResult<SecretKey> {
     let key = read_identity_file(path)?;
     let folder = dir.join("identidad");
@@ -225,7 +225,7 @@ pub fn import_file(dir: &Path, path: &Path, vault: Option<&dyn Vault>) -> AppRes
     Ok(key)
 }
 
-/// Escribe un fichero que solo puede leer el usuario (0600 en Unix), de una vez.
+/// Writes a file only the user can read (0600 on Unix), in one go.
 fn write_private(path: &Path, bytes: &[u8]) -> AppResult<()> {
     use std::io::Write;
     let tmp = path.with_extension("tmp");
@@ -244,22 +244,22 @@ fn write_private(path: &Path, bytes: &[u8]) -> AppResult<()> {
     Ok(())
 }
 
-/// Lo que la pantalla sabe de la identidad.
+/// What the screen knows about the identity.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Identity {
-    /// La clave pública (el `EndpointId`), en texto.
+    /// The public key (the `EndpointId`), as text.
     pub id: String,
     #[serde(rename = "apodo")]
     pub nickname: String,
-    /// Una huella de blob (la imagen elegida), si hay.
+    /// A blob fingerprint (the chosen image), if any.
     pub avatar: Option<String>,
 }
 
 const NICKNAME: &str = "red.apodo";
 const AVATAR: &str = "red.avatar";
-/// Lo más largo que puede ser un apodo.
+/// The longest a nickname can be.
 pub const MAX_NICKNAME: usize = 32;
 
 pub fn read(db: &Db, key: &SecretKey) -> AppResult<Identity> {
@@ -270,14 +270,14 @@ pub fn read(db: &Db, key: &SecretKey) -> AppResult<Identity> {
     })
 }
 
-/// Cambia solo el apodo: el nombre con el que este equipo se presenta al pasar
-/// decks. Vacío, vuelve al que le da el sistema.
+/// Changes only the nickname: the name this device introduces itself with when transferring
+/// decks. Empty, it goes back to the one the system gives it.
 pub fn save_nickname(db: &Db, nickname: &str) -> AppResult<()> {
     let nickname = crate::transfer::protocol::clean_nickname(nickname);
     settings::set(db, NICKNAME, &nickname)
 }
 
-/// Cambia el apodo (sin espacios de más y hasta `MAX_APODO` caracteres) y el avatar.
+/// Changes the nickname (without extra spaces and up to `MAX_NICKNAME` characters) and the avatar.
 pub fn save(db: &Db, nickname: &str, avatar: Option<&str>) -> AppResult<()> {
     let nickname = nickname.split_whitespace().collect::<Vec<_>>().join(" ");
     if nickname.chars().count() > MAX_NICKNAME {
@@ -287,8 +287,8 @@ pub fn save(db: &Db, nickname: &str, avatar: Option<&str>) -> AppResult<()> {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "avatar"));
     }
     {
-        // El avatar se protege del borrado de imágenes como el tapete. La
-        // conexión se suelta antes de `settings::set`, que la vuelve a pedir.
+        // The avatar is protected from image deletion like the playmat. The
+        // connection is released before `settings::set`, which requests it again.
         let c = db.conn()?;
         c.execute(
             "DELETE FROM blob_refs WHERE owner_kind = 'red' AND owner_id = 'avatar'",
@@ -317,7 +317,7 @@ pub fn save(db: &Db, nickname: &str, avatar: Option<&str>) -> AppResult<()> {
 mod tests {
     use super::*;
 
-    /// Un cofre de mentira, con sus maneras de fallar.
+    /// A fake vault, with its ways of failing.
     #[derive(Default)]
     struct TestVault {
         fails_seal: bool,
@@ -361,17 +361,17 @@ mod tests {
         let c = TestVault::default();
         let after = load_or_create(dir.path(), Some(&c)).unwrap();
         assert_eq!(after.public(), before.public());
-        assert!(!has(dir.path(), PLAINTEXT_FILE), "ya no queda en claro");
+        assert!(!has(dir.path(), PLAINTEXT_FILE), "no plaintext left");
         assert!(has(dir.path(), SEALED_FILE));
-        // Lo sellado no es la clave.
+        // What is sealed is not the key.
         let sealed_bytes = std::fs::read(dir.path().join("identidad").join(SEALED_FILE)).unwrap();
         assert_ne!(&sealed_bytes[..32], &before.to_bytes()[..]);
-        // Y al volver a arrancar, la misma.
+        // And on starting again, the same one.
         assert_eq!(
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             before.public()
         );
-        // Una instalación nueva nace sellada.
+        // A new installation is born sealed.
         let fresh = tempfile::tempdir().unwrap();
         let k = load_or_create(fresh.path(), Some(&c)).unwrap();
         assert!(!has(fresh.path(), PLAINTEXT_FILE));
@@ -385,7 +385,7 @@ mod tests {
     fn vault_failure_keeps_the_identity() {
         let dir = tempfile::tempdir().unwrap();
         let k = load_or_create(dir.path(), None).unwrap();
-        // No sella: sigue en claro.
+        // Does not seal: stays in plaintext.
         let c = TestVault {
             fails_seal: true,
             ..Default::default()
@@ -395,7 +395,7 @@ mod tests {
             k.public()
         );
         assert!(has(dir.path(), PLAINTEXT_FILE));
-        // Sella pero lo sellado no da lo mismo: no se borra lo que hay en claro.
+        // Seals but what is sealed does not give the same: the plaintext is not deleted.
         let c = TestVault {
             seals_wrong: true,
             ..Default::default()
@@ -406,7 +406,7 @@ mod tests {
         );
         assert!(has(dir.path(), PLAINTEXT_FILE));
         assert!(!has(dir.path(), SEALED_FILE));
-        // Corte entre escribir lo sellado y borrar lo de antes: se termina al volver.
+        // Cut between writing the sealed one and deleting the previous one: it finishes on returning.
         let good = TestVault::default();
         write_private(
             &dir.path().join("identidad").join(SEALED_FILE),
@@ -418,7 +418,7 @@ mod tests {
             k.public()
         );
         assert!(!has(dir.path(), PLAINTEXT_FILE));
-        // Lo sellado no se abre y no hay en claro: se guarda aparte, no se borra.
+        // What is sealed does not open and there is no plaintext: it is set aside, not deleted.
         let broken = TestVault {
             fails_open: true,
             ..Default::default()
@@ -468,13 +468,13 @@ mod tests {
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             outside_key.public()
         );
-        // La de antes se conserva, también sellada.
+        // The previous one is kept, also sealed.
         let old = std::fs::read(dir.path().join("identidad").join(PREVIOUS_SEALED_FILE)).unwrap();
         assert_eq!(
             from_bytes(&c.open(&old).unwrap()).unwrap().public(),
             mine.public()
         );
-        // Una `clave.anterior` en claro de antes de sellar, también entra al cofre.
+        // A plaintext `clave.anterior` from before sealing also goes into the vault.
         let other = tempfile::tempdir().unwrap();
         let k = load_or_create(other.path(), None).unwrap();
         import_file(other.path(), &file, None).unwrap();
@@ -519,13 +519,13 @@ mod tests {
             let m = std::fs::metadata(&file).unwrap();
             assert_eq!(m.permissions().mode() & 0o777, 0o600);
         }
-        // Otro equipo, con su propia clave.
+        // Another device, with its own key.
         let destination = tempfile::tempdir().unwrap();
         let b = load_or_create(destination.path(), None).unwrap();
         assert_ne!(a.public(), b.public());
         let fresh = import_file(destination.path(), &file, None).unwrap();
         assert_eq!(fresh.public(), a.public());
-        // Queda guardada: al volver a arrancar es la misma, y la vieja se conserva.
+        // It stays saved: on starting again it is the same, and the old one is kept.
         assert_eq!(
             load_or_create(destination.path(), None).unwrap().public(),
             a.public()
@@ -544,20 +544,20 @@ mod tests {
         let bad_ones: Vec<Vec<u8>> = vec![
             b"hola".to_vec(),
             br#"{"tipo":"otra-cosa","version":1,"clave":"","id":""}"#.to_vec(),
-            // La clave no corresponde al id.
+            // The key does not correspond to the id.
             format!(
                 r#"{{"tipo":"{FILE_KIND}","version":1,"clave":"{}","id":"{}"}}"#,
                 "00".repeat(32),
                 k.public()
             )
             .into_bytes(),
-            // Demasiado grande.
+            // Too big.
             vec![b' '; 10_000],
         ];
         for (i, m) in bad_ones.iter().enumerate() {
             let f = dir.path().join(format!("malo{i}.json"));
             std::fs::write(&f, m).unwrap();
-            assert!(import_file(dir.path(), &f, None).is_err(), "malo {i}");
+            assert!(import_file(dir.path(), &f, None).is_err(), "bad {i}");
         }
         assert_eq!(
             load_or_create(dir.path(), None).unwrap().public(),

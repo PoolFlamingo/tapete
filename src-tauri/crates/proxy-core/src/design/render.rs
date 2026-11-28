@@ -1,11 +1,11 @@
-//! **El render de una carta diseñada.** De un `DisenoEfectivo` a una imagen
-//! RGBA, siempre igual para la misma entrada.
+//! **The render of a designed card.** From an `EffectiveDesign` to an RGBA
+//! image, always the same for the same input.
 //!
-//! Orden: fondo negro → ilustración (con su encuadre) → capas del pack que
-//! tocan → textos (título, coste, cinta, tipo, reglas, fuerza/resistencia) →
-//! emblema → pie. Para imprimir, la carta sale opaca y con esquinas
-//! cuadradas (el corte las redondea y el sangrado repite el borde); en
-//! pantalla, con las esquinas del pack.
+//! Order: black background → art (with its framing) → the pack layers that
+//! apply → texts (title, cost, ribbon, type, rules, power/toughness) →
+//! emblem → footer. For printing, the card comes out opaque and with square
+//! corners (the cut rounds them and the bleed repeats the edge); on
+//! screen, with the pack's corners.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -39,13 +39,13 @@ use super::{Color, DesignError, MM_PER_PT};
 
 pub use super::compose::{render, render_overlay, OverlayLayer};
 
-/// Las imágenes del almacén (arte, emblemas), ya decodificadas. El núcleo no
-/// lee disco: se las da quien llama.
+/// The images from the blob store (art, emblems), already decoded. The core does not
+/// read the disk: the caller gives them to it.
 pub trait ImageSource {
     fn image(&self, blob: &str) -> Option<Arc<RgbaImage>>;
 }
 
-/// Sin imágenes (tests, vista sin arte).
+/// Without images (tests, view without art).
 pub struct NoImages;
 
 impl ImageSource for NoImages {
@@ -54,29 +54,29 @@ impl ImageSource for NoImages {
     }
 }
 
-/// Lo compartido entre renders.
+/// What is shared between renders.
 pub struct Resources<'a> {
     pub pack: &'a Pack,
     pub symbols: &'a Symbols,
     pub images: &'a dyn ImageSource,
 }
 
-/// Lo que cada hilo necesita para maquetar (las letras y su caché).
+/// What each thread needs to lay out (the fonts and their cache).
 pub struct Engine {
     pub fonts: Fonts,
     pub(super) m: Typesetter,
 }
 
 impl Engine {
-    /// Con las letras de la casa (Spectral y Montserrat) y la de emoji.
+    /// With the house fonts (Spectral and Montserrat) and the emoji one.
     pub fn factory_default() -> Result<Engine, DesignError> {
         let mut fonts = Fonts::empty();
         for f in FACTORY_FONTS {
             fonts.load(f.to_vec())?;
         }
         fonts.load_emoji(EMOJI_FONT.to_vec())?;
-        // Las de la casa tienen el latín de todos los idiomas de la app y el
-        // cirílico ruso y ucraniano.
+        // The house ones have the Latin of every language of the app and the
+        // Russian and Ukrainian Cyrillic.
         fonts.set_fallbacks(&["Spectral", "Montserrat"]);
         Ok(Engine {
             fonts,
@@ -93,19 +93,19 @@ const FACTORY_FONTS: &[&[u8]] = &[
     include_bytes!("../../assets/fuentes/Montserrat-Variable.ttf"),
 ];
 
-/// Noto Color Emoji (COLRv1), para los emoji de cualquier texto: el fichero
-/// `2D/fonts/Noto-COLRv1.ttf` de `googlefonts/noto-emoji`, commit
-/// `e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e`, 5.038.236 bytes, SHA-256
+/// Noto Color Emoji (COLRv1), for the emoji of any text: the file
+/// `2D/fonts/Noto-COLRv1.ttf` of `googlefonts/noto-emoji`, commit
+/// `e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e`, 5,038,236 bytes, SHA-256
 /// `b8e25ea68db82f9e4d0aee921f4420be2be39887bd5c893a2ad98710531f9d0c`.
-/// Licencia OFL 1.1; ver `Noto-COLRv1-LICENSE.txt`.
+/// OFL 1.1 license; see `Noto-COLRv1-LICENSE.txt`.
 pub(crate) const EMOJI_FONT: &[u8] = include_bytes!("../../assets/fuentes/Noto-COLRv1.ttf");
 
-/// Para qué es el render.
+/// What the render is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RenderTarget {
-    /// Vista previa: esquinas redondeadas transparentes.
+    /// Preview: transparent rounded corners.
     Screen,
-    /// PDF y PNG: opaca y con esquinas cuadradas.
+    /// PDF and PNG: opaque and with square corners.
     Print,
 }
 
@@ -114,7 +114,7 @@ pub struct Render {
     pub warnings: Vec<DesignWarning>,
 }
 
-// ── Colores ────────────────────────────────────────────────────────────────
+// ── Colors ─────────────────────────────────────────────────────────────────
 
 pub(super) fn hex(c: [u8; 4]) -> String {
     format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
@@ -129,7 +129,7 @@ pub(super) fn luminance(c: [u8; 4]) -> f32 {
     (0.2126 * c[0] as f32 + 0.7152 * c[1] as f32 + 0.0722 * c[2] as f32) / 255.0
 }
 
-/// Una paleta resuelta a colores.
+/// A palette resolved to colors.
 #[derive(Debug, Clone, Copy)]
 struct Tones {
     light: [u8; 4],
@@ -155,7 +155,7 @@ impl Tones {
             ink: c(&p.ink),
         }
     }
-    /// Una paleta a partir de un solo color.
+    /// A palette from a single color.
     fn from_color(m: [u8; 4]) -> Tones {
         Tones {
             light: mix(m, WHITE, 0.45),
@@ -211,7 +211,7 @@ fn from_letter(c: &str) -> Option<Palette> {
     })
 }
 
-/// El color del marco que toca, antes de resolverlo a colores.
+/// The frame color that applies, before resolving it to colors.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum FrameChoice {
     One(Palette),
@@ -219,8 +219,8 @@ enum FrameChoice {
     Custom([u8; 4]),
 }
 
-/// El color del marco: con `Auto`, un color el suyo, dos un degradado y tres
-/// o más oro; sin color, artefacto, tierra o incoloro (§3.7 del plan).
+/// The frame color: with `Auto`, one color its own, two a gradient and three
+/// or more gold; without color, artifact, land or colorless (§3.7 of the plan).
 fn frame_colors(e: &EffectiveDesign, face: usize, pack: &Pack) -> (Tones, Option<Tones>) {
     match frame_choice(e, face) {
         FrameChoice::One(p) => (palette(pack, p), None),
@@ -229,9 +229,9 @@ fn frame_colors(e: &EffectiveDesign, face: usize, pack: &Pack) -> (Tones, Option
     }
 }
 
-/// ¿El marco del estilo es una imagen por paleta (`{color}` en una capa PNG,
-/// como los Original)? Entonces sus piezas dibujadas (la cinta del nombre
-/// original, la corona…) siguen a la imagen y no al degradado automático.
+/// Is the style's frame one image per palette (`{color}` in a PNG layer,
+/// like the Original ones)? Then its drawn pieces (the original name
+/// ribbon, the crown…) follow the image and not the automatic gradient.
 fn is_image_frame(style: &StyleDef) -> bool {
     style
         .layers
@@ -239,9 +239,9 @@ fn is_image_frame(style: &StyleDef) -> bool {
         .any(|c| c.png.as_deref().is_some_and(|p| p.contains("{color}")))
 }
 
-/// Como `colores_marco`, sabiendo si el marco es de imagen: ahí una carta de
-/// dos colores en automático va en oro (`clave_marco`), y las piezas SVG
-/// también, para que todo vaya a juego.
+/// Like `frame_colors`, knowing whether the frame is an image one: there a
+/// two-color card in automatic goes gold (`frame_key`), and the SVG pieces
+/// too, so that everything matches.
 fn frame_colors_for(
     e: &EffectiveDesign,
     face: usize,
@@ -254,8 +254,8 @@ fn frame_colors_for(
     frame_colors(e, face, pack)
 }
 
-/// La paleta de los marcos de imagen (`{color}` de las capas PNG). Las
-/// cartas de dos colores van en oro, como las multicolor de verdad.
+/// The palette of image frames (`{color}` of the PNG layers).
+/// Two-color cards go gold, like real multicolor ones.
 pub(super) fn frame_key(e: &EffectiveDesign, face: usize) -> &'static str {
     if let FrameColor::Gradient { a, .. } = &e.frame.color {
         return palette_key(*a);
@@ -263,14 +263,14 @@ pub(super) fn frame_key(e: &EffectiveDesign, face: usize) -> &'static str {
     match frame_choice(e, face) {
         FrameChoice::One(p) => palette_key(p),
         FrameChoice::Two(..) => "gold",
-        // Se tiñe el marco neutro (`marco_png`).
+        // The neutral frame is tinted (`FrameExtra::Tint`).
         FrameChoice::Custom(_) => "colorless",
     }
 }
 
-/// Lo que piden a los marcos de imagen un degradado o un color propio
-/// elegidos a mano: la segunda paleta (se funde de izquierda a derecha) o el
-/// color con que se tiñe el marco neutro.
+/// What a gradient or a custom color chosen by hand asks of image
+/// frames: the second palette (it fades from left to right) or the
+/// color the neutral frame is tinted with.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum FrameExtra {
     Unchanged,
@@ -286,7 +286,7 @@ pub(super) fn frame_extra(e: &EffectiveDesign) -> FrameExtra {
     }
 }
 
-/// ¿Una carta de dos colores con el color del marco en automático?
+/// A two-color card with the frame color in automatic?
 pub(super) fn is_auto_two_color(e: &EffectiveDesign, face: usize) -> bool {
     matches!(e.frame.color, FrameColor::Auto)
         && matches!(frame_choice(e, face), FrameChoice::Two(..))
@@ -331,7 +331,7 @@ fn frame_choice(e: &EffectiveDesign, face: usize) -> FrameChoice {
     }
 }
 
-/// Los degradados que usan las capas (`{{defs}}`).
+/// The gradients the layers use (`{{defs}}`).
 fn defs(a: &Tones, b: Option<&Tones>, blend: &Tones) -> String {
     let frame = match b {
         None => format!(
@@ -369,7 +369,7 @@ fn defs(a: &Tones, b: Option<&Tones>, blend: &Tones) -> String {
     )
 }
 
-/// Las variables de ejemplo para comprobar que las capas se entienden.
+/// The sample variables to check that the layers are understood.
 pub fn sample_vars() -> BTreeMap<String, String> {
     let t = Tones::from_color([200, 150, 60, 255]);
     let mut v = BTreeMap::new();
@@ -394,9 +394,9 @@ pub fn sample_vars() -> BTreeMap<String, String> {
     v
 }
 
-// ── Lienzo ─────────────────────────────────────────────────────────────────
+// ── Canvas ─────────────────────────────────────────────────────────────────
 
-/// Un lienzo en píxeles con sus medidas en mm.
+/// A canvas in pixels with its measures in mm.
 pub(super) struct Canvas {
     pub(super) px: Pixmap,
     pub(super) kx: f32,
@@ -423,7 +423,7 @@ impl Canvas {
         mm * self.ky
     }
 
-    /// Pinta un SVG que cubre el lienzo entero (su `viewBox` son los mm).
+    /// Paints an SVG that covers the whole canvas (its `viewBox` is the mm).
     pub(super) fn svg(&mut self, svg: &str) -> Result<(), String> {
         let tree =
             usvg::Tree::from_str(svg, &usvg::Options::default()).map_err(|e| e.to_string())?;
@@ -461,8 +461,8 @@ pub(super) fn to_pixmap(img: &RgbaImage) -> Option<Pixmap> {
     )
 }
 
-/// Reescala pixel art: al ampliar, vecino más cercano (cada píxel se
-/// repite); al reducir, la media del área (filtro caja).
+/// Rescales pixel art: when enlarging, nearest neighbor (each pixel is
+/// repeated); when reducing, the area average (box filter).
 pub(super) fn rescale_pixel(img: &RgbaImage, w: u32, h: u32) -> Option<RgbaImage> {
     let src = ImageRef::new(img.width(), img.height(), img.as_raw(), PixelType::U8x4).ok()?;
     let mut dst = Image::new(w.max(1), h.max(1), PixelType::U8x4);
@@ -477,7 +477,7 @@ pub(super) fn rescale_pixel(img: &RgbaImage, w: u32, h: u32) -> Option<RgbaImage
     RgbaImage::from_raw(w.max(1), h.max(1), dst.into_vec())
 }
 
-/// La pintura de una capa según su mezcla y su opacidad.
+/// The paint of a layer according to its blend and opacity.
 pub(super) fn blend_paint(blend: LayerBlend, opacity: f32) -> PixmapPaint {
     PixmapPaint {
         opacity: opacity.clamp(0.0, 1.0),
@@ -490,7 +490,7 @@ pub(super) fn blend_paint(blend: LayerBlend, opacity: f32) -> PixmapPaint {
     }
 }
 
-/// Reescala con Lanczos3 (la calidad de `imaging::frame`).
+/// Rescales with Lanczos3 (the quality of `imaging::frame`).
 fn rescale(
     img: &RgbaImage,
     w: u32,
@@ -509,8 +509,8 @@ fn rescale(
     RgbaImage::from_raw(w.max(1), h.max(1), dst.into_vec())
 }
 
-/// La imagen con su lado más largo en `lado` px como mucho (sin deformar);
-/// si ya cabe, tal cual. Es la ilustración que mueve la vista previa.
+/// The image with its longest side at `side` px at most (without distortion);
+/// if it already fits, as is. It is the art the preview moves.
 pub fn shrunk(img: &RgbaImage, side: u32) -> RgbaImage {
     let (w, h) = img.dimensions();
     let k = side as f64 / w.max(h).max(1) as f64;
@@ -524,11 +524,11 @@ pub fn shrunk(img: &RgbaImage, side: u32) -> RgbaImage {
     rescale(img, nw, nh, None).unwrap_or_else(|| img.clone())
 }
 
-/// La ilustración cubriendo su hueco, con zoom, desplazamiento y giro.
+/// The art covering its slot, with zoom, offset and rotation.
 ///
-/// `extra` (mm): cuánto sigue por debajo del hueco (la extensión del
-/// difuminado), con el mismo encuadre: lo que haya de la imagen debajo de lo
-/// que se ve y, si se acaba, su última fila estirada (ahí ya está casi negro).
+/// `extra` (mm): how far it continues below the slot (the fade
+/// extension), with the same framing: whatever there is of the image below what
+/// shows and, if it runs out, its last row stretched (it is almost black there).
 pub(super) fn paint_art(
     l: &mut Canvas,
     img: &RgbaImage,
@@ -542,7 +542,7 @@ pub(super) fn paint_art(
     let zoom = f.zoom.max(MIN_ZOOM);
     let rotated = f.rotation.rem_euclid(360.0).abs() > 0.01;
     let piece = if !rotated && zoom >= 1.0 {
-        // Sin giro y cubriendo: recorte exacto + Lanczos en un paso.
+        // Without rotation and covering: exact crop + Lanczos in one step.
         exact_crop(img, tw, th, te, zoom, f.offset_x, f.offset_y)
     } else {
         free_art(img, tw, th, te, zoom, f)
@@ -559,12 +559,12 @@ pub(super) fn paint_art(
     }
 }
 
-/// El zoom más pequeño de la ilustración: por debajo de 1 cabe entera en
-/// su hueco (lo que sobra, la misma ilustración desenfocada).
+/// The smallest zoom of the art: below 1 it fits whole in
+/// its slot (what is left over, the same art blurred).
 pub const MIN_ZOOM: f64 = 0.1;
 
-/// La ilustración cubriendo el hueco (`tw`×`th` px, y `te` px más por debajo
-/// con la extensión del difuminado), sin giro y con zoom de 1 o más.
+/// The art covering the slot (`tw`×`th` px, and `te` px more below
+/// with the fade extension), without rotation and with zoom of 1 or more.
 fn exact_crop(
     img: &RgbaImage,
     tw: u32,
@@ -580,7 +580,7 @@ fn exact_crop(
     let (hx, hy) = ((iw - cw) / 2.0, (ih - ch) / 2.0);
     let l0 = hx + offset_x.clamp(-1.0, 1.0) * hx;
     let t0 = hy + offset_y.clamp(-1.0, 1.0) * hy;
-    // Lo de debajo, en el mismo paso (sin costura): lo que quede.
+    // What is below, in the same step (no seam): whatever is left.
     let below = (te as f64 / cover).min((ih - t0 - ch).max(0.0));
     let th_below = (below * cover).round() as u32;
     let below = if th_below == 0 { 0.0 } else { below };
@@ -588,11 +588,11 @@ fn exact_crop(
         .map(|p| stretch_bottom(p, th + te))
 }
 
-/// La ilustración girada o más pequeña que su hueco: escalada entera y
-/// colocada con su centro. El desplazamiento recorre lo que sobra (si la
-/// imagen es más grande) o lo que falta (si es más pequeña), igual que la
-/// cuenta de la pantalla (`encuadre.ts`). Si no cubre el hueco, lo que falta
-/// sale de sus bordes alargados y desenfocados (con fondo blanco, blanco).
+/// The art rotated or smaller than its slot: scaled whole and
+/// placed with its center. The offset runs through what is left over (if the
+/// image is larger) or what is missing (if it is smaller), same as the
+/// screen's calculation (`framing.ts`). If it does not cover the slot, what is missing
+/// comes from its edges, stretched and blurred (with a white background, white).
 fn free_art(
     img: &RgbaImage,
     tw: u32,
@@ -639,7 +639,7 @@ fn free_art(
             .pre_rotate(f.rotation as f32)
             .pre_translate(-(rw as f32) / 2.0, -(rh as f32) / 2.0)
     } else {
-        // Sin giro, a píxel entero: nítida.
+        // Without rotation, on a whole pixel: sharp.
         Transform::from_translate(
             (wf / 2.0 - dx - rw as f64 / 2.0).round() as f32,
             (hf / 2.0 - dy - rh as f64 / 2.0).round() as f32,
@@ -659,8 +659,8 @@ fn free_art(
     Some(from_pixmap(&out))
 }
 
-/// Un lienzo de `w`×`h` con `img` en `esquina` y, fuera de ella, el píxel de
-/// su borde más cercano (los bordes alargados).
+/// A `w`×`h` canvas with `img` at `corner` and, outside it, the pixel of
+/// its nearest edge (the stretched edges).
 fn stretched_edges(img: &RgbaImage, corner: (i64, i64), w: u32, h: u32) -> RgbaImage {
     let (iw, ih) = (i64::from(img.width()), i64::from(img.height()));
     RgbaImage::from_fn(w, h, |x, y| {
@@ -670,8 +670,8 @@ fn stretched_edges(img: &RgbaImage, corner: (i64, i64), w: u32, h: u32) -> RgbaI
     })
 }
 
-/// El color medio del borde de una imagen (un anillo del 3 % de su lado): el
-/// fondo de la ilustración en la vista en directo cuando no cubre su hueco.
+/// The average color of an image's edge (a ring of 3 % of its side): the
+/// background of the art in the live preview when it does not cover its slot.
 pub fn edge_color(img: &RgbaImage) -> [u8; 3] {
     let (w, h) = img.dimensions();
     if w == 0 || h == 0 {
@@ -690,8 +690,8 @@ pub fn edge_color(img: &RgbaImage) -> [u8; 3] {
     sum.map(|s| (s / n.max(1)) as u8)
 }
 
-/// Muy desenfocada (reducida mucho y vuelta a su tamaño): el fondo de una
-/// ilustración que no cubre su hueco.
+/// Very blurred (reduced a lot and brought back to its size): the background of
+/// art that does not cover its slot.
 fn blur(img: &RgbaImage) -> Option<RgbaImage> {
     let (w, h) = img.dimensions();
     let k = 24;
@@ -700,8 +700,8 @@ fn blur(img: &RgbaImage) -> Option<RgbaImage> {
     rescale(&small, w, h, None)
 }
 
-/// La imagen alargada hasta `alto` px repitiendo su última fila, suavizada
-/// en horizontal (repetida tal cual, salen rayas).
+/// The image lengthened to `height` px by repeating its last row, smoothed
+/// horizontally (repeated as is, stripes come out).
 fn stretch_bottom(img: RgbaImage, height: u32) -> RgbaImage {
     let (w, h) = img.dimensions();
     if h >= height || h == 0 || w == 0 {
@@ -732,28 +732,28 @@ fn stretch_bottom(img: RgbaImage, height: u32) -> RgbaImage {
     out
 }
 
-/// Lo oscuro del difuminado en cada punto (de 0, arriba, a 1): muy suave al
-/// empezar y al acabar (smootherstep), que no se note dónde empieza ni dónde
-/// la imagen se pierde.
+/// The darkness of the fade at each point (from 0, top, to 1): very soft when
+/// starting and ending (smootherstep), so that it is not noticeable where it starts or where
+/// the image is lost.
 fn fade_curve(t: f32) -> f32 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
-/// Cuánto antes del final del hueco de la ilustración llega el difuminado a
-/// negro del todo (mm).
+/// How long before the end of the art slot the fade reaches
+/// full black (mm).
 const FADE_CUSHION_MM: f32 = 1.5;
 
-/// Funde con negro los `mm` de abajo del hueco de la ilustración. Es un
-/// degradado encima (no transparencia), así sale igual en la capa de la
-/// vista en directo, donde la ilustración va por debajo.
+/// Fades the bottom `mm` of the art slot to black. It is a gradient
+/// on top (not transparency), so it comes out the same in the live preview
+/// overlay, where the art goes underneath.
 fn fade_bottom(l: &mut Canvas, slot: (f32, f32, f32, f32), mm: f32) {
     let height = mm.min(slot.3);
     if height <= 0.0 {
         return;
     }
-    // Negro del todo un poco antes del final del hueco: el marco suele tapar
-    // el filo de abajo del arte, y la imagen tiene que haberse perdido antes
-    // de llegar ahí (si no, se corta en seco contra él).
+    // Full black a bit before the end of the slot: the frame usually covers
+    // the bottom edge of the art, and the image has to be gone before
+    // reaching there (if not, it is cut off abruptly against it).
     let cushion = FADE_CUSHION_MM.min(height * 0.25);
     let background = slot.1 + slot.3;
     let (x, w) = (l.x(slot.0), l.x(slot.2));
@@ -791,10 +791,10 @@ fn fade_bottom(l: &mut Canvas, slot: (f32, f32, f32, f32), mm: f32) {
     l.px.fill_rect(rect, &solid_paint, Transform::identity(), None);
 }
 
-/// La ilustración (o lo que haya) y lo de dentro de la ventana, otra vez,
-/// en las zonas `repintar` de la ventana: dentro de la ventana con el radio
-/// pedido, la ilustración; fuera, negro. En la capa de la vista en directo
-/// (`capa`), lo de dentro se deja transparente (la ilustración va debajo).
+/// The art (or whatever there is) and what is inside the window, again,
+/// in the `repintar` zones of the window: inside the window with the requested
+/// radius, the art; outside, black. In the live preview overlay
+/// (`layer`), what is inside is left transparent (the art goes below).
 type PaintedArt = (
     Option<(Arc<RgbaImage>, super::model::ArtFraming)>,
     (f32, f32, f32, f32),
@@ -812,10 +812,10 @@ fn repaint_window(
     let (Some(mut areas), Some(mut inside)) = (Mask::new(w, h), Mask::new(w, h)) else {
         return;
     };
-    // Las zonas enteras, también junto a la barra del tipo cuando la caja que
-    // crece la baja hasta ellas: la curva de la imagen sigue ahí y saldría
-    // como una cuña negra. Por eso la barra del tipo va en las capas de
-    // después de `repintarTras`, y sus extremos quedan encima.
+    // The whole zones, also next to the type bar when the growing
+    // box lowers it onto them: the image's curve is still there and would show
+    // as a black wedge. That is why the type bar goes in the layers
+    // after `repintarTras`, and its ends stay on top.
     for z in &v.repaint {
         if let Some(rc) = Rect::from_xywh(l.x(z[0]), l.y(z[1]), l.x(z[2]), l.y(z[3])) {
             areas.fill_path(
@@ -831,7 +831,7 @@ fn repaint_window(
         return;
     };
     inside.fill_path(&window, FillRule::Winding, true, Transform::identity());
-    // Dentro y fuera de la ventana, solo en las zonas.
+    // Inside and outside the window, only in the zones.
     let mut outside = areas.clone();
     for ((d, f), z) in inside
         .data_mut()
@@ -877,7 +877,7 @@ fn repaint_window(
     );
 }
 
-/// Un rectángulo (px) con las esquinas redondeadas (o solo las de abajo).
+/// A rectangle (px) with rounded corners (or only the bottom ones).
 fn rounded_path(
     x0: f32,
     y0: f32,
@@ -903,7 +903,7 @@ fn rounded_path(
     pb.finish()
 }
 
-/// Negro fuera de la ventana de la ilustración, con sus esquinas redondeadas.
+/// Black outside the art window, with its corners rounded.
 pub(super) fn window_svg(w_mm: f32, h_mm: f32, v: &super::pack::ArtWindow, radius: f32) -> String {
     let r = radius.clamp(0.0, v.w.min(v.h) / 2.0);
     let (x0, y0, x1, y1) = (v.x, v.y, v.x + v.w, v.y + v.h);
@@ -943,7 +943,7 @@ pub(super) fn window_svg(w_mm: f32, h_mm: f32, v: &super::pack::ArtWindow, radiu
     )
 }
 
-/// Sin ilustración: un degradado oscuro neutro (borradores).
+/// Without art: a neutral dark gradient (drafts).
 pub(super) fn no_art(l: &mut Canvas, slot: (f32, f32, f32, f32)) {
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {} {}" width="{}" height="{}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#15181c"/></linearGradient></defs><rect x="{}" y="{}" width="{}" height="{}" fill="url(#g)"/></svg>"##,
@@ -952,7 +952,7 @@ pub(super) fn no_art(l: &mut Canvas, slot: (f32, f32, f32, f32)) {
     let _ = l.svg(&svg);
 }
 
-/// Una imagen encajada sin deformar en el hueco, centrada.
+/// An image fitted without distortion in the slot, centered.
 fn paint_image(l: &mut Canvas, img: &RgbaImage, slot: (f32, f32, f32, f32)) {
     let (w, h) = (l.x(slot.2), l.y(slot.3));
     let scale = (w / img.width() as f32).min(h / img.height() as f32);
@@ -972,10 +972,10 @@ fn paint_image(l: &mut Canvas, img: &RgbaImage, slot: (f32, f32, f32, f32)) {
     }
 }
 
-/// Los PNG de los packs, decodificados y reescalados al pedirlos y guardados
-/// un rato: al arrastrar el arte se repinta la carta muchas veces seguidas
-/// con el mismo marco. Se guardan por la huella del pack, así que un pack
-/// cambiado no reutiliza lo viejo.
+/// The PNGs of the packs, decoded and rescaled on demand and kept
+/// for a while: while dragging the art the card is repainted many times in a row
+/// with the same frame. They are kept by the pack fingerprint, so a changed
+/// pack does not reuse the old stuff.
 pub(super) mod png_images {
     use std::sync::{Arc, LazyLock, Mutex};
 
@@ -984,7 +984,7 @@ pub(super) mod png_images {
     use super::{rescale, rescale_pixel};
     use crate::design::pack::{Pack, Scaling};
 
-    /// Lo que se guarda como mucho (bytes RGBA) de cada tipo.
+    /// What is kept at most (RGBA bytes) of each kind.
     const MAX_ORIGINALS: usize = 160 << 20;
     const MAX_SIZED: usize = 160 << 20;
 
@@ -996,7 +996,7 @@ pub(super) mod png_images {
         i.as_raw().len()
     }
 
-    /// Busca y sube al principio (lo más usado se queda).
+    /// Looks it up and moves it to the front (the most used stays).
     fn find(list: &Mutex<ImageList>, key: &str) -> Option<Arc<RgbaImage>> {
         let mut l = list.lock().ok()?;
         let i = l.iter().position(|(k, _)| k == key)?;
@@ -1015,7 +1015,7 @@ pub(super) mod png_images {
         let mut cut = l.len();
         for (i, (_, im)) in l.iter().enumerate() {
             total += byte_size(im);
-            // Siempre se queda al menos la recién guardada.
+            // At least the one just saved always stays.
             if total > max && i > 0 {
                 cut = i;
                 break;
@@ -1024,7 +1024,7 @@ pub(super) mod png_images {
         l.truncate(cut);
     }
 
-    /// El PNG `ruta` del pack, decodificado.
+    /// The pack PNG `path`, decoded.
     pub fn original(pack: &Pack, path: &str) -> Option<Arc<RgbaImage>> {
         let key = format!("{}/{path}", pack.fingerprint);
         if let Some(i) = find(&ORIGINALS, &key) {
@@ -1036,7 +1036,7 @@ pub(super) mod png_images {
         Some(img)
     }
 
-    /// El PNG a `w`×`h` píxeles.
+    /// The PNG at `w`×`h` pixels.
     pub fn sized(
         pack: &Pack,
         path: &str,
@@ -1060,9 +1060,9 @@ pub(super) mod png_images {
         Some(img)
     }
 
-    /// Como `a_medida`, con solo un trozo del PNG (`recorte`: `[x, y, ancho,
-    /// alto]` en fracciones de la imagen) y, con `mascara`, recortado por la
-    /// transparencia de ese otro PNG (el mismo trozo, a la misma medida).
+    /// Like `sized`, with only a fragment of the PNG (`crop`: `[x, y, width,
+    /// height]` in fractions of the image) and, with `mask`, clipped by the
+    /// transparency of that other PNG (the same fragment, at the same size).
     pub fn fragment(
         pack: &Pack,
         path: &str,
@@ -1121,18 +1121,18 @@ pub(super) mod png_images {
     }
 }
 
-/// Qué parte de un PNG de capa se pinta: un trozo (`[x, y, ancho, alto]` en
-/// fracciones de la imagen; sin él, entera) y la máscara que la recorta.
+/// Which part of a layer PNG is painted: a fragment (`[x, y, width, height]` in
+/// fractions of the image; without it, whole) and the mask that clips it.
 #[derive(Debug, Clone, Copy, Default)]
 struct Fragment<'a> {
     crop: Option<[f32; 4]>,
     mask: Option<&'a str>,
 }
 
-/// La segunda imagen de un marco en degradado: transparente a la izquierda y
-/// entera a la derecha, con el paso entre el 35 % y el 65 % del ancho de la
-/// carta (como el degradado de los marcos SVG). `x0`: dónde empieza la imagen
-/// en el lienzo (px); `k`: px por mm.
+/// The second image of a gradient frame: transparent on the left and
+/// full on the right, with the transition between 35 % and 65 % of the card
+/// width (like the gradient of SVG frames). `x0`: where the image starts
+/// on the canvas (px); `k`: px per mm.
 fn fade_in_to_the_right(img: &mut RgbaImage, x0: f32, k: f32) {
     let (a, b) = (63.0 * 0.35 * k, 63.0 * 0.65 * k);
     for (x, _, p) in img.enumerate_pixels_mut() {
@@ -1141,9 +1141,9 @@ fn fade_in_to_the_right(img: &mut RgbaImage, x0: f32, k: f32) {
     }
 }
 
-/// Tiñe una imagen de un color conservando sus luces y sombras (fusión
-/// «superponer» de la luminosidad con el color): la textura del marco neutro
-/// queda del color pedido.
+/// Tints an image with a color keeping its highlights and shadows ("overlay"
+/// blend of the luminosity with the color): the texture of the neutral frame
+/// ends up in the requested color.
 fn tint_image(img: &mut RgbaImage, color: [u8; 4]) {
     let c = color.map(|v| f32::from(v) / 255.0);
     for p in img.pixels_mut() {
@@ -1160,11 +1160,11 @@ fn tint_image(img: &mut RgbaImage, color: [u8; 4]) {
     }
 }
 
-/// Hasta dónde baja la letra de las reglas antes de que la caja que crece pase
-/// de su altura cómoda (`altoComodo`).
+/// How far the rules font shrinks before the growing box goes past
+/// its comfortable height (`altoComodo`).
 const COMFORT_FONT_SCALE: f32 = 0.75;
 
-/// Un pixmap (premultiplicado) a imagen RGBA.
+/// A pixmap (premultiplied) to an RGBA image.
 pub(super) fn from_pixmap(p: &Pixmap) -> RgbaImage {
     let mut img = RgbaImage::new(p.width(), p.height());
     for (d, s) in img.pixels_mut().zip(p.pixels()) {
@@ -1174,7 +1174,7 @@ pub(super) fn from_pixmap(p: &Pixmap) -> RgbaImage {
     img
 }
 
-// ── Contexto de una carta ──────────────────────────────────────────────────
+// ── Context of a card ──────────────────────────────────────────────────────
 
 pub(super) struct DrawnCard<'a> {
     pub(super) l: Canvas,
@@ -1185,32 +1185,32 @@ pub(super) struct DrawnCard<'a> {
     pub(super) nums: BTreeMap<&'static str, f32>,
     pub(super) warnings: Vec<DesignWarning>,
     pub(super) missing: Vec<String>,
-    /// La paleta de las capas PNG (`W`, `gold`…).
+    /// The palette of the PNG layers (`W`, `gold`…).
     pub(super) color_key: &'static str,
-    /// Degradado o color propio de los marcos de imagen.
+    /// Gradient or custom color of image frames.
     pub(super) frame_extra: FrameExtra,
-    /// El tinte de la caja de reglas que pide el diseño (color y opacidad),
-    /// para las capas `cajaReglas`; `None` con la caja automática.
+    /// The tint of the rules box the design asks for (color and opacity),
+    /// for the `cajaReglas` layers; `None` with the automatic box.
     pub(super) requested_box_tint: Option<([u8; 4], f32)>,
-    /// Los colores de la carta en orden WUBRG (`{color1}`/`{color2}`).
+    /// The card's colors in WUBRG order (`{color1}`/`{color2}`).
     pub(super) colors: Vec<String>,
-    /// Lo que se sabe de la carta para las condiciones de las capas.
+    /// What is known about the card for the layer conditions.
     pub(super) facts: Facts,
-    /// Estrechado mínimo del título y el tipo (1 = ninguno).
+    /// Minimum squeeze of the title and the type (1 = none).
     pub(super) base_squeeze: f32,
-    /// Grosores pedidos por la colección.
+    /// Weights asked for by the collection.
     pub(super) weights: super::effective::Weights,
-    /// Ajustes finos de posición (los huecos de texto se mueven con ellos).
+    /// Position fine tuning (the text slots move with it).
     pub(super) fine_tuning: super::model::FineTuning,
     title_font: Option<String>,
     rules_font: Option<String>,
-    /// La carta usa otro pack que su colección (`DisenoEfectivo::otro_pack`).
+    /// The card uses a different pack from its collection (`EffectiveDesign::other_pack`).
     other_pack: bool,
 }
 
-/// Si la letra de un papel en un pack es suya y no la de la casa (Spectral en
-/// los textos, Montserrat en el pie; las del pack de la casa y de los marcos
-/// «Original»).
+/// Whether the font of a role in a pack is its own and not the house one (Spectral for
+/// the texts, Montserrat in the footer; those of the house pack and of the
+/// "Original" frames).
 fn has_own_font(role: &str, family: &str) -> bool {
     let house_font = if role == "pie" {
         "Montserrat"
@@ -1220,7 +1220,7 @@ fn has_own_font(role: &str, family: &str) -> bool {
     family != house_font
 }
 
-/// Un hueco ya evaluado (mm).
+/// An already evaluated slot (mm).
 #[derive(Debug, Clone, Copy)]
 pub(super) struct MmRect {
     pub(super) x: f32,
@@ -1234,8 +1234,8 @@ impl DrawnCard<'_> {
         let h = self.style.slots.get(name)?.clone();
         let ev = |v: &super::pack::NumExpr| v.evaluate(&self.nums).unwrap_or(0.0);
         let r = &self.fine_tuning;
-        // Los ajustes finos bajan (o suben) cada texto; las reglas se mueven
-        // al pintarlas, no aquí (su hueco también mide la caja).
+        // The fine tuning lowers (or raises) each text; the rules are moved
+        // when painting them, not here (their slot also measures the box).
         let dy = match name {
             "titulo" => r.title,
             "coste" => r.cost,
@@ -1260,7 +1260,7 @@ impl DrawnCard<'_> {
         rgba(&c).unwrap_or(BLACK)
     }
 
-    /// La letra de un papel: la del pack, o la que pida la colección si está.
+    /// The font of a role: the pack's, or the one the collection asks for if present.
     fn font(&mut self, role: &str) -> FontDef {
         let base = self
             .rec
@@ -1274,8 +1274,8 @@ impl DrawnCard<'_> {
                 weight: 400.0,
                 cap_height: 0.66,
             });
-        // Lo que pide la colección es para su pack: con otro que trae sus
-        // propias letras (no las de la casa), mandan las del pack.
+        // What the collection asks for is for its pack: with another that brings its
+        // own fonts (not the house ones), the pack's prevail.
         let from_collection = !(self.other_pack && has_own_font(role, &base.family));
         let requested = match role {
             "titulo" | "tipo" | "fr" => self.title_font.clone(),
@@ -1283,7 +1283,7 @@ impl DrawnCard<'_> {
             _ => None,
         }
         .filter(|_| from_collection);
-        // El grosor pedido por la colección pisa al del pack.
+        // The weight asked for by the collection overrides the pack's.
         let weight = match role {
             "titulo" => self.weights.title,
             "tipo" => self.weights.card_type,
@@ -1302,7 +1302,7 @@ impl DrawnCard<'_> {
         match requested {
             Some(f) if self.engine.fonts.has(&f) => FontDef {
                 family: f,
-                // La proporción de la importada no se conoce: la de la casa.
+                // The proportion of the imported one is unknown: the house one.
                 ..base
             },
             Some(f) => {
@@ -1316,7 +1316,7 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// Lo que se agranda o achica el texto de un papel (ajustes finos).
+    /// How much the text of a role is enlarged or reduced (fine tuning).
     pub(super) fn text_scale(&self, role: &str) -> f32 {
         let r = &self.fine_tuning;
         let v = match role {
@@ -1354,7 +1354,7 @@ impl DrawnCard<'_> {
                     SlotAlign::End => TextAlign::End,
                 },
                 small_caps: h.small_caps,
-                // Los colores de las reglas, si el pack los trae.
+                // The rules colors, if the pack brings them.
                 highlight: self
                     .rec
                     .pack
@@ -1378,7 +1378,7 @@ impl DrawnCard<'_> {
         )
     }
 
-    /// Un trozo de SVG en mm del lienzo, con los degradados de la carta.
+    /// A piece of SVG in canvas mm, with the card's gradients.
     pub(super) fn draw_shape(&mut self, body: &str) {
         let defs = self.vars.get("defs").cloned().unwrap_or_default();
         let (w, h) = (self.l.w_mm, self.l.h_mm);
@@ -1388,7 +1388,7 @@ impl DrawnCard<'_> {
         let _ = self.l.svg(&svg);
     }
 
-    /// Un texto corto centrado en `(cx, cy)` mm, estrechado si no cabe.
+    /// A short text centered at `(cx, cy)` mm, squeezed if it does not fit.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn centered_text(
         &mut self,
@@ -1437,7 +1437,7 @@ impl DrawnCard<'_> {
         ));
     }
 
-    /// Símbolos de un coste en fila, centrados en `(cx, cy)` mm.
+    /// Symbols of a cost in a row, centered at `(cx, cy)` mm.
     pub(super) fn symbols_in_row(
         &mut self,
         cost: &str,
@@ -1467,7 +1467,7 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// Una línea centrada en vertical en su hueco, estrechada si no cabe.
+    /// A line centered vertically in its slot, squeezed if it does not fit.
     pub(super) fn line(&mut self, name: &str, p: &Paragraph, max_width: Option<f32>, squeeze: f32) {
         let Some((h, c)) = self.slot(name) else {
             return;
@@ -1481,7 +1481,7 @@ impl DrawnCard<'_> {
         };
         let (e, cap) = self.slot_text_style(&h);
         let width = max_width.unwrap_or(c.w).min(c.w);
-        // El estrechado mínimo de la colección, solo en el título y el tipo.
+        // The collection's minimum squeeze, only on the title and the type.
         let base = if matches!(name, "titulo" | "tipo") {
             self.base_squeeze
         } else {
@@ -1535,24 +1535,24 @@ impl DrawnCard<'_> {
         ));
     }
 
-    /// El coste, alineado a la derecha del hueco `coste`. Devuelve dónde
-    /// empieza (mm), para que el título no lo pise.
+    /// The cost, right-aligned in the `coste` slot. Returns where it
+    /// starts (mm), so that the title does not overlap it.
     fn cost(&mut self, cost: &str) -> Option<f32> {
         let (h, c) = self.slot("coste")?;
         let symbols = sequence(cost);
         if symbols.is_empty() {
             return None;
         }
-        // Con símbolos propios del pack (las fichas de Balatro): sin la sombra
-        // de debajo y con la separación del pack.
+        // With the pack's own symbols (Balatro's chips): without the shadow
+        // underneath and with the pack's separation.
         let own_ones = self.rec.pack.symbols.is_some();
-        // Los símbolos más pequeños (ajustes finos) siguen pegados a la derecha
-        // y centrados en la altura del hueco.
+        // The smaller symbols (fine tuning) stay attached to the right
+        // and centered in the height of the slot.
         let side = c.h * self.text_scale("coste");
         let slot = side * self.rec.pack.def.cost_spacing.unwrap_or(0.05);
         let n = symbols.len() as f32;
         let total = n * side + (n - 1.0) * slot;
-        // A la derecha del hueco, o centrado si lo pide.
+        // At the right of the slot, or centered if it asks for it.
         let mut x = if h.align == SlotAlign::Center {
             c.x + (c.w - total) / 2.0
         } else {
@@ -1635,14 +1635,14 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// Una capa PNG: la imagen del color del marco, estirada a su zona (o a
-    /// la carta entera).
+    /// A PNG layer: the image of the frame color, stretched to its area (or to
+    /// the whole card).
     pub(super) fn png_layer(&mut self, layer: &Layer) {
         let pack = self.rec.pack;
         let Some(path) = layer.png_for(&pack.def, self.color_key, &self.colors) else {
             return;
         };
-        // Una variable que esta carta no tiene (caja fija): no va.
+        // A variable this card does not have (fixed box): it does not go.
         let from = match layer.from.as_ref().map(|d| d.evaluate(&self.nums)) {
             Some(Ok(d)) => Some(d),
             Some(Err(_)) => return,
@@ -1653,7 +1653,7 @@ impl DrawnCard<'_> {
                 Ok(z) => z,
                 Err(_) => return,
             },
-            // El trozo, en su mismo sitio de la carta.
+            // The fragment, in its same place on the card.
             (None, Some(d)) => d,
             (None, None) => super::pack::Area {
                 x: 0.0,
@@ -1684,7 +1684,7 @@ impl DrawnCard<'_> {
         }
         let blend = layer.blend.unwrap_or_default();
         let opacity = layer.opacity.unwrap_or(1.0);
-        // Solo las capas que cambian con el color del marco.
+        // Only the layers that change with the frame color.
         let is_color_layer = layer.png.as_deref().is_some_and(|p| p.contains("{color}"));
         match self.frame_extra {
             FrameExtra::Gradient(b) if is_color_layer => {
@@ -1710,7 +1710,7 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// El tinte de la caja de reglas en la zona de la capa, si se pide.
+    /// The tint of the rules box in the layer's area, if asked for.
     fn box_tint(&mut self, layer: &Layer) {
         let (Some((color, opacity)), Some(z)) = (self.requested_box_tint, &layer.en) else {
             return;
@@ -1728,8 +1728,8 @@ impl DrawnCard<'_> {
         ));
     }
 
-    /// Como `png_trozo`, pasando antes la imagen (ya a su medida) por `f`
-    /// con dónde empieza (px del lienzo) y los px por mm.
+    /// Like `png_fragment`, first passing the image (already at its size) through `f`
+    /// with where it starts (canvas px) and the px per mm.
     #[allow(clippy::too_many_arguments)]
     fn png_mapped(
         &mut self,
@@ -1769,8 +1769,8 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// Un PNG del pack en la zona `z` estirado solo por el medio: `arriba` y
-    /// `abajo` mm (a la escala de su ancho) se pintan tal cual.
+    /// A pack PNG in area `z` stretched only through the middle: `top` and
+    /// `bottom` mm (at the scale of its width) are painted as is.
     #[allow(clippy::too_many_arguments)]
     fn png_sliced(
         &mut self,
@@ -1788,7 +1788,7 @@ impl DrawnCard<'_> {
         if z.w <= 0.0 || o.width() == 0 {
             return;
         }
-        // Píxeles del PNG por mm (los de la imagen son cuadrados).
+        // PNG pixels per mm (the image's are square).
         let k = o.width() as f32 / z.w;
         let a_src = ((top * k).round() as u32).min(o.height());
         let b_src = ((bottom * k).round() as u32).min(o.height() - a_src);
@@ -1827,7 +1827,7 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// Un PNG del pack estirado a la zona `z` (mm).
+    /// A pack PNG stretched to area `z` (mm).
     pub(super) fn pack_png(
         &mut self,
         path: &str,
@@ -1839,8 +1839,8 @@ impl DrawnCard<'_> {
         self.png_fragment(path, Fragment::default(), z, scaling, blend, opacity);
     }
 
-    /// Como `png_del_pack`, con solo un trozo del PNG o recortado por una
-    /// máscara (`Trozo`).
+    /// Like `pack_png`, with only a fragment of the PNG or clipped by a
+    /// mask (`Fragment`).
     fn png_fragment(
         &mut self,
         path: &str,
@@ -1871,7 +1871,7 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// La caja de la etiqueta de la línea de tipo, si esta carta la lleva.
+    /// The label box of the type line, if this card has it.
     pub(super) fn label_rect(&self, card: &CardData, face: usize) -> Option<MmRect> {
         let (h, text_box) = self.slot("etiqueta")?;
         let value = label_value(card, face, h.content.as_deref())?;
@@ -1883,9 +1883,9 @@ impl DrawnCard<'_> {
             .then_some(text_box)
     }
 
-    /// La etiqueta de la línea de tipo (la rareza, «Legendaria» o el tipo
-    /// de tierra básica): su fondo (un PNG del pack o un color) y su texto en
-    /// el idioma del diseño.
+    /// The label of the type line (the rarity, "Legendaria" or the basic
+    /// land type): its background (a pack PNG or a color) and its text in
+    /// the design language.
     pub(super) fn label(&mut self, card: &CardData, face: usize, lang: DesignLang) {
         let Some((h, text_box)) = self.slot("etiqueta") else {
             return;
@@ -1933,7 +1933,7 @@ impl DrawnCard<'_> {
         let role = h.role.clone().unwrap_or_else(|| "tipo".into());
         let cap = h.cap_height.unwrap_or(text_box.h * 0.42);
         let (cx, cy) = (text_box.x + text_box.w / 2.0, text_box.y + text_box.h / 2.0);
-        // La sombra: el mismo texto, oscuro y un poco abajo a la izquierda.
+        // The shadow: the same text, dark and a bit down to the left.
         if h.shadow {
             let d = cap * 0.14;
             self.centered_text(
@@ -1949,9 +1949,9 @@ impl DrawnCard<'_> {
         self.centered_text(&text, &role, cap, color, cx, cy, text_box.w * 0.9);
     }
 
-    /// El pie: líneas separadas por `\n`, columnas por `\t` (tabuladores del
-    /// hueco) y lo que va tras `{>}`, pegado a la derecha. `★` y `✎` van como
-    /// iconos.
+    /// The footer: lines separated by `\n`, columns by `\t` (the slot's tab
+    /// stops) and what comes after `{>}`, attached to the right. `★` and `✎` go as
+    /// icons.
     fn footer(&mut self, text: &str) {
         let Some((h, c)) = self.slot("pie") else {
             return;
@@ -1959,7 +1959,7 @@ impl DrawnCard<'_> {
         let (e, cap) = self.slot_text_style(&h);
         let step = h.line_spacing.unwrap_or(1.6)
             * self.fine_tuning.footer_line_spacing.unwrap_or(1.0) as f32;
-        // Sin tabuladores, las columnas van seguidas con este hueco entre ellas.
+        // Without tab stops, the columns follow one another with this gap between them.
         const COLUMN_GAP: f32 = 1.2;
         let typeset = |engine: &mut Engine, col: &str| {
             let p = text::with_symbols(
@@ -1979,14 +1979,14 @@ impl DrawnCard<'_> {
                 .filter(|(_, col)| !col.trim().is_empty())
                 .map(|(j, col)| (j, typeset(self.engine, col)))
                 .collect();
-            // Seguidas: si no caben, se estrecha la línea entera (hasta la mitad).
+            // Following one another: if they do not fit, the whole line is squeezed (down to half).
             let run_on = h.tabs.is_empty();
             let total: f32 = columns.iter().map(|(_, b)| b.width).sum::<f32>()
                 + self.l.x(COLUMN_GAP) * columns.len().saturating_sub(1) as f32;
-            // Lo de la derecha, al final del hueco; lo demás llega hasta donde
-            // empieza. Si no caben juntas, se estrechan a la vez (la misma
-            // escala, nunca una encima de la otra); si ni a la mitad caben, la
-            // derecha no va.
+            // The right-hand part, at the end of the slot; the rest reaches
+            // where it starts. If they do not fit together, they are squeezed at the same time
+            // (the same scale, never one on top of the other); if not even at half they fit,
+            // the right-hand one does not go.
             let mut width = c.w;
             let right_part = if right_part.trim().is_empty() {
                 None
@@ -1999,8 +1999,8 @@ impl DrawnCard<'_> {
                     let scale = (self.l.x(c.w) / joined).min(1.0);
                     (scale >= 0.5).then_some((b, scale))
                 }
-                // Con tabuladores, la derecha comparte sitio con la última
-                // columna (la que llega hasta ella): las dos a la vez.
+                // With tab stops, the right-hand part shares room with the last
+                // column (the one that reaches it): both at the same time.
                 Some(b) => {
                     let last = columns.last().map(|(j, col)| {
                         let x = column_bounds(&h.tabs, c.x, c.w, &[*j])[0].0;
@@ -2071,8 +2071,8 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// El indicador de cara a la izquierda del título (sol/luna de las
-    /// transformables, triángulos de las MDFC). Devuelve cuánto ocupa (mm).
+    /// The face indicator to the left of the title (sun/moon on
+    /// transform cards, triangles on MDFCs). Returns how much it takes up (mm).
     fn indicator_mark(&mut self, ind: FaceIndicator) -> f32 {
         let Some((_, t)) = self.slot("titulo") else {
             return 0.0;
@@ -2123,9 +2123,9 @@ fn style_name(s: DesignStyle) -> &'static str {
     }
 }
 
-/// El estilo que toca: el del diseño con los cambios del layout que pide la
-/// carta (`ficha`) o un layout completo del pack (`saga`, `batalla`…). Si el
-/// pack no lo trae, el estilo normal con el aviso.
+/// The style that applies: the design's with the changes of the layout the
+/// card asks for (`ficha`) or a complete layout of the pack (`saga`, `batalla`…). If the
+/// pack does not bring it, the normal style with the warning.
 pub(super) fn style_for(
     rec: &Resources<'_>,
     style: DesignStyle,
@@ -2134,7 +2134,7 @@ pub(super) fn style_for(
     facts: Option<&Facts>,
     warnings: &mut Vec<DesignWarning>,
 ) -> Result<StyleDef, DesignError> {
-    // Un estilo propio del pack, si lo tiene; si no, el de serie con aviso.
+    // A pack's own style, if it has it; if not, the stock one with a warning.
     let from_pack = own.and_then(|id| match rec.pack.style(id) {
         Ok(e) => Some(e),
         Err(_) => {
@@ -2142,9 +2142,9 @@ pub(super) fn style_for(
             None
         }
     });
-    // Un estilo de serie que el pack no trae: uno propio del pack que lo
-    // sustituya (`Pack::propio_para`); si no tiene, el del pack de la casa
-    // (sus capas se buscan allí); si tampoco, el despejado del pack.
+    // A stock style the pack does not bring: one of the pack's own that
+    // substitutes it (`Pack::substitute_for`); if it has none, the house pack's
+    // (its layers are looked up there); if neither, the pack's borderless.
     let factory = Pack::shared_factory_default();
     let base = match from_pack {
         Some(e) => e,
@@ -2152,7 +2152,7 @@ pub(super) fn style_for(
             .pack
             .style(style_name(style))
             .or_else(|e| {
-                // Un pack con estilos propios (Balatro) pinta con uno suyo.
+                // A pack with own styles (Balatro) paints with one of its own.
                 rec.pack
                     .substitute_for(style_name(style))
                     .and_then(|id| rec.pack.style(id).ok())
@@ -2166,8 +2166,8 @@ pub(super) fn style_for(
             .or_else(|_| rec.pack.style("borderless"))
             .map_err(|_| DesignError::Canvas)?,
     };
-    // La clase sin layout propio en el pack: la caja alta, como las demás
-    // cartas con secciones.
+    // A class without its own layout in the pack: the tall box, like the other
+    // cards with sections.
     let layout = match layout {
         Some("clase")
             if !base.layouts.contains_key("clase") && rec.pack.layout("clase").is_none() =>
@@ -2176,10 +2176,10 @@ pub(super) fn style_for(
         }
         l => l,
     };
-    // Las fichas de un pack sin marco de ficha salen con el estilo del propio
-    // pack, tal cual, para que se vean como el resto de cartas del tema (nunca
-    // con el marco de la casa), y sin aviso; y como las demás cartas, con lo
-    // que elija `layoutSi` (la ficha sin caja del Original).
+    // The tokens of a pack without a token frame come out with the pack's own
+    // style, as is, so that they look like the rest of the cards of the theme (never
+    // with the house frame), and without a warning; and like the other cards, with whatever
+    // `layoutSi` chooses (the Original's boxless token).
     let layout = match layout {
         Some("ficha")
             if !base.layouts.contains_key("ficha") && rec.pack.layout("ficha").is_none() =>
@@ -2188,9 +2188,9 @@ pub(super) fn style_for(
         }
         l => l,
     };
-    // Sin un layout pedido por la carta (saga, ficha con marco propio…): el
-    // de la variante elegida si el estilo tiene uno con su id; si no, el
-    // primero de `layoutSi` que cumpla la carta (tierra no básica…).
+    // Without a layout asked for by the card (saga, token with own frame…): that
+    // of the chosen variant if the style has one with its id; if not, the
+    // first of `layoutSi` the card meets (nonbasic land…).
     let by_card: Option<String> = match (layout, facts) {
         (None, Some(h)) => h
             .variant
@@ -2226,11 +2226,11 @@ pub(super) fn style_for(
         } else if let Some(full) = rec.pack.layout(l) {
             e = full.clone();
         } else if let Some(full) = Pack::shared_factory_default().and_then(|p| p.layout(l)) {
-            // Un pack de antes sin este layout: el de la casa (sus capas se
-            // buscan también en el pack de la casa).
+            // An earlier pack without this layout: the house one (its layers are
+            // also looked up in the house pack).
             e = full.clone();
         } else {
-            // La variante alta es opcional: sin ella, la caja normal.
+            // The tall variant is optional: without it, the normal box.
             if l != "alto" {
                 warnings.push(DesignWarning::PackWithoutLayout { layout: l.into() });
             }
@@ -2239,8 +2239,8 @@ pub(super) fn style_for(
     Ok(e)
 }
 
-/// Qué etiqueta lleva una cara: su rareza (`rare`…), `legendary` si es
-/// legendaria o su tipo de tierra básica (`mountain`…), según `contenido`.
+/// Which label a face has: its rarity (`rare`…), `legendary` if it is
+/// legendary or its basic land type (`mountain`…), according to `content`.
 pub(super) fn label_value(card: &CardData, face: usize, content: Option<&str>) -> Option<String> {
     let card_type = card
         .faces
@@ -2265,8 +2265,8 @@ pub(super) fn label_value(card: &CardData, face: usize, content: Option<&str>) -
     }
 }
 
-/// Los colores de una cara (o de la carta) en orden WUBRG. Una carta sin
-/// color (una tierra), los de su identidad: los que produce.
+/// The colors of a face (or of the card) in WUBRG order. A card without
+/// color (a land), those of its identity: those it produces.
 pub(super) fn wubrg_colors(e: &EffectiveDesign, face: usize) -> Vec<String> {
     let card = &e.design.card;
     let own_ones = card
@@ -2283,14 +2283,14 @@ pub(super) fn wubrg_colors(e: &EffectiveDesign, face: usize) -> Vec<String> {
         .collect()
 }
 
-/// Lo que se sabe de una cara para las condiciones del pack (sin lo que
-/// depende del marco elegido: corona, cinta y emblema, que pone `pintar_cara`).
+/// What is known about a face for the pack conditions (without what
+/// depends on the chosen frame: crown, ribbon and emblem, which `paint_face` sets).
 pub(super) fn facts_of(e: &EffectiveDesign, face: usize, lang: DesignLang) -> Facts {
     let card = &e.design.card;
     let f = card.faces.get(face).or_else(|| card.faces.first());
     let card_type = f.map(|f| f.type_line.en.to_lowercase()).unwrap_or_default();
-    // Lo mismo que llena la caja: las reglas que se pintan y el sabor si se
-    // enseña.
+    // The same as what fills the box: the rules that are painted and the flavor if
+    // shown.
     let flavor = e.design.options.show_flavor
         && e.design
             .faces
@@ -2321,15 +2321,15 @@ pub(super) fn facts_of(e: &EffectiveDesign, face: usize, lang: DesignLang) -> Fa
     }
 }
 
-/// Rellena las fichas del pie.
+/// Fills in the footer placeholders.
 pub(super) fn footer_text(e: &EffectiveDesign, lang: DesignLang, original: &str) -> String {
     templated_footer(e, lang, original, e.footer.template.get(lang))
 }
 
-/// Dónde empieza y hasta dónde puede llegar (mm) cada columna con texto de
-/// una línea del pie (`indices`: su número de columna en la plantilla): en su
-/// tabulador, hasta donde empieza la siguiente que lleve texto; la última,
-/// hasta el final del hueco.
+/// Where each column with text of a footer line starts and how far it can
+/// reach (mm) (`indices`: its column number in the template): at its
+/// tab stop, up to where the next one with text starts; the last one,
+/// up to the end of the slot.
 fn column_bounds(tabs: &[f32], x: f32, w: f32, indices: &[usize]) -> Vec<(f32, f32)> {
     let tab = |j: usize| {
         x + if j == 0 {
@@ -2348,8 +2348,8 @@ fn column_bounds(tabs: &[f32], x: f32, w: f32, indices: &[usize]) -> Vec<(f32, f
         .collect()
 }
 
-/// El pie con la plantilla del pack (`plantillaPie`) si la colección no ha
-/// puesto una propia.
+/// The footer with the pack's template (`plantillaPie`) if the collection has not
+/// set its own.
 pub(super) fn pack_footer(
     e: &EffectiveDesign,
     lang: DesignLang,
@@ -2378,8 +2378,8 @@ fn templated_footer(
     let p = &e.footer;
     let language = super::engine_texts::footer_code(lang);
     let mut t = template.to_string();
-    // Universo, año y créditos: si la plantilla no los pone, van a la derecha
-    // de la última línea (como el «™ & ©» de las cartas impresas).
+    // Universe, year and credits: if the template does not place them, they go to the right
+    // of the last line (like the "™ & ©" of printed cards).
     if !["{credit}", "{universe}", "{year}"]
         .iter()
         .any(|k| template.contains(k))
@@ -2416,7 +2416,7 @@ fn templated_footer(
     t
 }
 
-/// La fuerza/resistencia (o lealtad, o defensa) de una cara.
+/// The power/toughness (or loyalty, or defense) of a face.
 fn pt_text(f: &super::model::FaceData) -> Option<String> {
     match (&f.power, &f.toughness) {
         (Some(p), Some(t)) => Some(format!("{p}/{t}")),
@@ -2424,7 +2424,7 @@ fn pt_text(f: &super::model::FaceData) -> Option<String> {
     }
 }
 
-/// El indicador de cara de las cartas de doble cara.
+/// The face indicator of double-faced cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum FaceIndicator {
     Sun,
@@ -2433,22 +2433,22 @@ pub(super) enum FaceIndicator {
     Back,
 }
 
-/// Cómo se pinta una cara (o una pieza de una carta compuesta).
+/// How a face (or a piece of a composite card) is painted.
 pub(super) struct PieceOptions {
     pub(super) face: usize,
     pub(super) body: Body,
-    /// Lienzo transparente (piezas que se pegan sobre otra cosa).
+    /// Transparent canvas (pieces pasted on top of something else).
     pub(super) transparent: bool,
     pub(super) width_px: u32,
     pub(super) height_px: u32,
     pub(super) indicator: Option<FaceIndicator>,
-    /// MDFC: la franja con el tipo y el coste de la otra cara.
+    /// MDFC: the strip with the type and cost of the other face.
     pub(super) other_face: Option<(String, String)>,
     pub(super) no_footer: bool,
     pub(super) no_art: bool,
-    /// Aventura: la cara del libro (va dentro de la caja de reglas).
+    /// Adventure: the book's face (goes inside the rules box).
     pub(super) adventure: Option<usize>,
-    /// El libro a la derecha (Preparar) en vez de a la izquierda.
+    /// The book on the right (Prepare) instead of on the left.
     pub(super) book_on_right: bool,
 }
 
@@ -2470,23 +2470,23 @@ impl PieceOptions {
     }
 }
 
-/// Una cara pintada.
+/// A painted face.
 pub(super) struct Piece {
     pub(super) px: Pixmap,
     pub(super) warnings: Vec<DesignWarning>,
     pub(super) missing: Vec<String>,
-    /// El hueco de la ilustración en fracciones del lienzo (x, y, ancho,
-    /// alto), si lo tiene.
+    /// The art slot in fractions of the canvas (x, y, width,
+    /// height), if it has one.
     pub(super) art: Option<[f32; 4]>,
-    /// Cuánto sigue la ilustración por debajo de su hueco (extensión del
-    /// difuminado), en fracciones del alto del lienzo.
+    /// How far the art continues below its slot (fade
+    /// extension), in fractions of the canvas height.
     pub(super) art_extension: f32,
-    /// Cómo se ve girada la ilustración en el hueco (grados, positivo a la
-    /// derecha): la mitad de abajo de una Secuela, 90; una partida, -90.
+    /// How turned the art looks in the slot (degrees, positive to the
+    /// right): the bottom half of an Aftermath, 90; a split card, -90.
     pub(super) art_rotation: f32,
 }
 
-/// Las líneas de la caja de una mazmorra: salas en filas.
+/// The lines of a dungeon's box: rooms in rows.
 fn face_content(
     d: &super::model::CardDesign,
     o: &PieceOptions,
@@ -2514,7 +2514,7 @@ fn face_content(
     bodies::content_for(o.body, &rules_text, flavor, lang)
 }
 
-/// Los planos llevan el símbolo del caos delante de su habilidad de caos.
+/// Planes have the chaos symbol in front of their chaos ability.
 fn with_chaos(rules: &str) -> String {
     rules
         .lines()
@@ -2536,8 +2536,8 @@ fn with_chaos(rules: &str) -> String {
         .join("\n")
 }
 
-/// Pinta una cara de una carta diseñada sobre el estilo dado (que ya trae
-/// sus huecos, capas y medida).
+/// Paints a face of a designed card on the given style (which already brings
+/// its slots, layers and size).
 pub(super) fn paint_face(
     engine: &mut Engine,
     e: &EffectiveDesign,
@@ -2559,7 +2559,7 @@ pub(super) fn paint_face(
     let (a, b) = frame_colors_for(e, face, rec.pack, is_image_frame(&style));
     let blend = b.as_ref().map_or(a, |b| Tones::mix_tones(&a, b));
 
-    // La caja de reglas: la del estilo, o la que pida el diseño.
+    // The rules box: the style's, or the one the design asks for.
     let box_mode = match &e.frame.rules_box {
         RulesBox::Auto => match style.default_box {
             DefaultBox::Tint => (blend.tint, 0.80),
@@ -2567,15 +2567,15 @@ pub(super) fn paint_face(
         },
         RulesBox::Dark => ([20, 20, 20, 255], 0.85),
         RulesBox::Light => ([242, 236, 220, 255], 0.92),
-        // Con opacidad propia (`#rrggbbaa`) manda ella; sin ella, el 80 % de
-        // siempre.
+        // With its own opacity (`#rrggbbaa`) that one rules; without it, the usual
+        // 80 %.
         RulesBox::Tint { hex } => match rgba(hex) {
             Some(c) if hex.len() == 9 => ([c[0], c[1], c[2], 255], f32::from(c[3]) / 255.0),
             Some(c) => (c, 0.80),
             None => (blend.tint, 0.80),
         },
     };
-    // Más opaca si se pide en los ajustes finos.
+    // More opaque if asked for in the fine tuning.
     let boost = e.fine_tuning.rules_box_opacity as f32;
     let box_mode = (box_mode.0, box_mode.1 + (1.0 - box_mode.1) * boost);
     let box_ink = if luminance(box_mode.0) * box_mode.1 + (1.0 - box_mode.1) * 0.2 > 0.5 {
@@ -2607,15 +2607,15 @@ pub(super) fn paint_face(
         vars.insert(k.to_string(), hex(c));
     }
     vars.insert("opacidadCaja".into(), format!("{}", box_mode.1));
-    // Para los marcos con la caja en la imagen (Original): cuánto oscurecerla.
+    // For frames with the box in the image (Original): how much to darken it.
     vars.insert("refuerzoCaja".into(), format!("{boost}"));
-    // La caja de reglas a medida (ajustes finos): cuánto sube su borde de
-    // arriba. Los marcos fijos lo usan en sus huecos y en sus SVG.
+    // The custom-sized rules box (fine tuning): how far its top edge
+    // goes up. Fixed frames use it in their slots and their SVGs.
     let box_raise = e.fine_tuning.rules_box_height.unwrap_or(0.0) as f32;
     vars.insert("subeCaja".into(), format!("{box_raise}"));
-    // Cuánto sigue la ilustración por debajo de su ventana (el negro del
-    // marco empieza ese tanto más abajo). Con un difuminado propio, la
-    // extensión también es la propia; sin él, las dos del marco.
+    // How far the art continues below its window (the frame's
+    // black starts that much lower). With its own fade, the
+    // extension is its own too; without it, both are the frame's.
     let art_extension = match e.fine_tuning.art_fade {
         Some(_) => e.fine_tuning.art_fade_extension.unwrap_or(0.0) as f32,
         None => e
@@ -2647,15 +2647,15 @@ pub(super) fn paint_face(
         other_pack: e.other_pack,
     };
     c.warnings.append(&mut warnings);
-    // Con un tinte pedido sobre la caja pintada en la imagen, el texto de las
-    // reglas toma el color que se lee sobre él.
+    // With a tint asked for over the box painted in the image, the rules
+    // text takes the color that reads over it.
     if c.requested_box_tint.is_some() && c.style.layers.iter().any(|k| k.rules_box_tint) {
         if let Some(h) = c.style.slots.get_mut("reglas") {
             h.color = Some(hex(box_ink));
         }
     }
 
-    // ── Reglas: maquetar primero, porque la caja que crece mueve el resto.
+    // ── Rules: lay out first, because the growing box moves the rest.
     if d.faces
         .get(face)
         .is_some_and(|f| f.texts(lang).rules_override.is_some())
@@ -2686,8 +2686,8 @@ pub(super) fn paint_face(
         }
     };
     let mut pt = pt_text(&data);
-    // Leveler: la F/R de base va en la franja de «Subir de nivel», como las
-    // de cada rango, y la carta se queda sin la caja de abajo (como impresa).
+    // Leveler: the base P/T goes in the "Level up" band, like those
+    // of each range, and the card is left without the bottom box (as printed).
     if o.body == Body::Leveler {
         if let Content::Sections { sections, .. } = &mut content {
             if let Some(s) = sections.first_mut().filter(|s| s.pt.is_none()) {
@@ -2695,19 +2695,19 @@ pub(super) fn paint_face(
             }
         }
     }
-    // MDFC: la franja de la otra cara se lleva un poco de la caja.
+    // MDFC: the other-face strip takes a bit from the box.
     let strip = if o.other_face.is_some() { 2.6 } else { 0.0 };
 
     let rules_slot = c.style.slots.get("reglas").cloned();
     let dynamic_box = c.style.text_box.clone();
     let mut rules_text: Option<(LaidContent, MmRect)> = None;
-    // La caja que crece, en su alto máximo (altura dinámica apagada): el texto
-    // se centra en ella como en las cajas fijas.
+    // The growing box, at its maximum height (dynamic height off): the text
+    // is centered in it as in fixed boxes.
     let mut fixed_growing_box = false;
     let mut rules_box_mm: Option<MmRect> = None;
     if let Some(h) = rules_slot {
         let (st, _) = c.slot_text_style(&h);
-        // La letra mínima legible: 6 pt de cuerpo.
+        // The minimum legible font: 6 pt size.
         let min_size = c.l.x(6.0 * MM_PER_PT);
         let step = c.l.x(0.1 * MM_PER_PT);
         let k = c.l.kx;
@@ -2720,11 +2720,11 @@ pub(super) fn paint_face(
                 super::pack::NumExpr::Num(n) => *n,
                 super::pack::NumExpr::Expr(_) => 5.95,
             };
-            // Encaja el texto en una caja de hasta `max` mm: primero en la
-            // altura cómoda (`comodo`) con la letra hasta el 75 %; si no
-            // cabe, en la máxima con la letra entera (y bajando lo que haga
-            // falta). Con un tamaño elegido a mano en los ajustes finos, ese
-            // manda.
+            // Fits the text in a box of up to `max` mm: first in the
+            // comfortable height (`comfort`) with the font down to 75 %; if it does not
+            // fit, in the maximum one with the full font (and shrinking as much as
+            // needed). With a size chosen by hand in the fine tuning, that one
+            // rules.
             let mut fit_into = |max: f32, comfort: Option<f32>| {
                 let mut pad_bottom = din.pad_bottom + strip;
                 let comfortable = comfort
@@ -2758,8 +2758,8 @@ pub(super) fn paint_face(
                     ),
                 };
                 let mut text_height = fitted.0.height() / c.l.ky;
-                // Si el último renglón llega a la caja de fuerza/resistencia,
-                // se deja ese hueco libre por abajo.
+                // If the last line reaches the power/toughness box,
+                // that space is left free at the bottom.
                 if pt.is_some() {
                     if let Some(pt_slot) = c.style.slots.get("fr") {
                         let pt_x = pt_slot.x.evaluate(&BTreeMap::new()).unwrap_or(48.0);
@@ -2785,14 +2785,14 @@ pub(super) fn paint_face(
                 }
                 (fitted, text_height, pad_bottom)
             };
-            // La caja a medida (ajustes finos): más alta, crece por arriba y
-            // el texto tiene más sitio; más baja, el texto se vuelve a encajar
-            // en ella (con la letra más pequeña si hace falta).
+            // The custom-sized box (fine tuning): taller, it grows upwards and
+            // the text has more room; shorter, the text is fitted into it
+            // again (with a smaller font if needed).
             let raise = c.fine_tuning.rules_box_height.unwrap_or(0.0) as f32;
             let plus = raise.max(0.0);
-            // Sin altura dinámica (la pide el usuario en los ajustes finos o
-            // la trae el marco de serie), la caja es siempre del alto máximo
-            // del marco y la letra solo baja si ni así cabe.
+            // Without dynamic height (the user asks for it in the fine tuning or
+            // the frame brings it by default), the box is always the frame's
+            // maximum height and the font only shrinks if not even so it fits.
             let fixed = c
                 .fine_tuning
                 .rules_box_dynamic
@@ -2867,10 +2867,10 @@ pub(super) fn paint_face(
                 step,
                 k,
             );
-            // Altura dinámica pedida en un marco de caja fija (la de serie
-            // es la fija): si el texto cabe, la caja se acorta lo que sobra
-            // (hasta lo que dejan los ajustes finos: 10 mm menos). El marco
-            // la sigue por `subeCaja`; si no lo usa, no pasa nada.
+            // Dynamic height asked for on a fixed-box frame (the default
+            // is fixed): if the text fits, the box shortens by what is left over
+            // (up to what the fine tuning allows: 10 mm less). The frame
+            // follows it through `subeCaja`; if it does not use it, nothing happens.
             if c.fine_tuning.rules_box_dynamic == Some(true) && fitted.1 <= 0.0 {
                 let raise = c.nums.get("subeCaja").copied().unwrap_or(0.0);
                 let needed = fitted.0.height() / c.l.ky + 1.0;
@@ -2919,16 +2919,16 @@ pub(super) fn paint_face(
         }
     }
 
-    // ── El fondo de la ventana del arte (debajo de la ilustración). En la
-    // carta sin ilustración (el arrastre en vivo) no: taparía el arte que la
-    // pantalla pone debajo.
+    // ── The background of the art window (below the art). Not on the
+    // card without art (live dragging): it would cover the art the
+    // screen puts underneath.
     if !o.no_art && !c.style.background.is_empty() {
         let background = c.style.background.clone();
         let facts = c.facts.clone();
         c.paint_layers(&background, &facts);
     }
 
-    // ── Ilustración.
+    // ── Art.
     let mut art_slot = None;
     let mut slot_extension = 0.0;
     let mut arte_pintado = None;
@@ -2941,8 +2941,8 @@ pub(super) fn paint_face(
             w: ev(&h.w),
             h: ev(&h.h),
         };
-        // Con la extensión del difuminado, la ilustración sigue por debajo
-        // de su ventana (hasta el final de la carta como mucho).
+        // With the fade extension, the art continues below
+        // its window (to the end of the card at most).
         let art = MmRect {
             h: (window.h + art_extension).min(h_mm - window.y),
             ..window
@@ -2966,7 +2966,7 @@ pub(super) fn paint_face(
                 .and_then(|a| rec.images.image(&a.image.blob).map(|i| (i, a.framing)));
             match &img {
                 Some((i, f)) => paint_art(&mut c.l, i, r, f, extended),
-                // Sin ilustración, el fondo del estilo si trae; si no, el gris.
+                // Without art, the style's background if it brings one; if not, the gray one.
                 None if c.style.background.is_empty() => {
                     no_art(&mut c.l, (art.x, art.y, art.w, art.h))
                 }
@@ -2978,8 +2978,8 @@ pub(super) fn paint_face(
             .fine_tuning
             .art_fade
             .map_or(c.style.art_fade, |v| v as f32);
-        // El difuminado empieza donde siempre y acaba al final de la
-        // extensión.
+        // The fade starts where it always does and ends at the end of the
+        // extension.
         if art.w > 0.0 && art.h > 0.0 {
             fade_bottom(&mut c.l, (art.x, art.y, art.w, art.h), fade + extended);
         }
@@ -2989,7 +2989,7 @@ pub(super) fn paint_face(
         let _ = c.l.svg(&window_svg(c.l.w_mm, c.l.h_mm, &v, radius));
     }
 
-    // ── Capas.
+    // ── Layers.
     let crown = match e.frame.crown {
         OnOffAuto::On => true,
         OnOffAuto::Off => false,
@@ -3013,8 +3013,8 @@ pub(super) fn paint_face(
         ..c.facts.clone()
     };
     let layers = c.style.layers.clone();
-    // La curva de la ventana dibujada en una capa de imagen: con un radio
-    // propio, se rehace encima de esa capa (y debajo de las siguientes).
+    // The window curve drawn in an image layer: with its own
+    // radius, it is redone on top of that layer (and below the following ones).
     let repainting = match (c.style.art_window.clone(), e.fine_tuning.art_radius) {
         (Some(v), Some(radius)) if !v.repaint.is_empty() => Some((v, radius as f32)),
         _ => None,
@@ -3030,7 +3030,7 @@ pub(super) fn paint_face(
     }
     c.paint_layers(&layers[cut..], &cond);
 
-    // ── Textos.
+    // ── Texts.
     let squeeze = e.squeeze_min as f32;
     let cost_end = if d.card.is_token() {
         None
@@ -3047,7 +3047,7 @@ pub(super) fn paint_face(
             lang,
         });
     }
-    // El indicador de cara empuja el título a la derecha.
+    // The face indicator pushes the title to the right.
     if let Some(ind) = o.indicator {
         let shift = c.indicator_mark(ind);
         if let Some(t) = c.style.slots.get_mut("titulo") {
@@ -3059,8 +3059,8 @@ pub(super) fn paint_face(
             }
         }
     }
-    // El coste solo le quita sitio al título si van a la misma altura (en
-    // algunos marcos va debajo, centrado).
+    // The cost only takes room from the title if they are at the same height (on
+    // some frames it goes below, centered).
     let cost_beside = match (c.slot("titulo"), c.slot("coste")) {
         (Some((_, t)), Some((_, k))) => k.y < t.y + t.h && t.y < k.y + k.h,
         _ => false,
@@ -3079,7 +3079,7 @@ pub(super) fn paint_face(
         c.line("cinta", &p, None, squeeze);
     }
     let card_type = data.type_line.get(lang).clone();
-    // Lo mismo con la etiqueta (la píldora de la rareza) en la línea de tipo.
+    // The same with the label (the rarity pill) on the type line.
     let type_width = match (c.slot("tipo"), c.label_rect(&d.card, face)) {
         (Some((_, t)), Some(e)) if e.y < t.y + t.h && t.y < e.y + e.h && e.x > t.x => {
             Some(t.w.min(e.x - 0.6 - t.x))
@@ -3106,9 +3106,9 @@ pub(super) fn paint_face(
         .and_then(|t| rgba(t))
         .unwrap_or(WHITE);
     if let Some((laid, spot)) = &rules_text {
-        // En las cajas fijas (también la que crece con la altura dinámica
-        // apagada), el texto normal va centrado en vertical; las secciones
-        // que reparten llenan la caja.
+        // In fixed boxes (also the growing one with dynamic height
+        // off), normal text goes centered vertically; sections
+        // that share the height fill the box.
         let distributes = matches!(
             content,
             Content::Sections {
@@ -3150,7 +3150,7 @@ pub(super) fn paint_face(
             c.paint_dungeon(&note, &rooms, text_box, &st, ink);
         }
     }
-    // Vanguard: los modificadores de mano y vida.
+    // Vanguard: the hand and life modifiers.
     for (slot, value, es, en) in [
         ("mano", &d.card.hand_modifier, "Mano", "Hand"),
         ("vida", &d.card.life_modifier, "Vida", "Life"),
@@ -3176,7 +3176,7 @@ pub(super) fn paint_face(
         c.footer(&footer);
     }
 
-    // ── Avisos.
+    // ── Warnings.
     let missing = DesignWarning::MissingFonts { lang };
     if !c.engine.fonts.has_writing_system(lang.writing_system()) && !c.warnings.contains(&missing) {
         c.warnings.push(missing);
@@ -3195,8 +3195,8 @@ pub(super) fn paint_face(
 }
 
 impl DrawnCard<'_> {
-    /// MDFC: la pestaña de abajo a la izquierda con el tipo y el coste de la
-    /// otra cara.
+    /// MDFC: the tab at the bottom left with the type and cost of the
+    /// other face.
     fn other_face_strip(&mut self, card_type: &str, cost: &str, text_box: MmRect, ink: Color) {
         let (h, y) = (2.2, text_box.y + text_box.h - 2.45);
         let w = (text_box.w * 0.62).min(34.0);
@@ -3227,7 +3227,7 @@ impl DrawnCard<'_> {
         );
     }
 
-    /// Un texto corto alineado a la izquierda en `x`, centrado en `cy` (mm).
+    /// A short text left-aligned at `x`, centered on `cy` (mm).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn left_text(
         &mut self,
@@ -3310,7 +3310,7 @@ mod tests {
 
     #[test]
     fn pixel_art_without_smoothing() {
-        // Un damero de 2×2 ampliado ×3: bloques de 3×3 exactos.
+        // A 2×2 checkerboard enlarged ×3: exact 3×3 blocks.
         let img = RgbaImage::from_fn(2, 2, |x, y| {
             if (x + y) % 2 == 0 {
                 image::Rgba([0, 0, 0, 255])
@@ -3322,7 +3322,7 @@ mod tests {
         for (x, y, p) in g.enumerate_pixels() {
             assert_eq!(p, img.get_pixel(x / 3, y / 3), "({x},{y})");
         }
-        // Y al reducir bloques de 2×2 a 1 píxel, el color del bloque, sin halos.
+        // And when reducing 2×2 blocks to 1 pixel, the block color, without halos.
         let shrunk = rescale_pixel(&rescale_pixel(&img, 4, 4).unwrap(), 2, 2).unwrap();
         assert_eq!(shrunk, img);
     }
@@ -3349,12 +3349,12 @@ mod tests {
         assert!(paint(LayerBlend::Multiply) < 100);
     }
 
-    /// El color medio de una paleta del pack.
+    /// The average color of a pack palette.
     fn mid_color(pack: &Pack, key: &str) -> [u8; 4] {
         rgba(&pack.def.palettes[key].mid).unwrap()
     }
 
-    /// Una carta normal de una cara con esos colores y ese tipo.
+    /// A normal single-faced card with those colors and that type.
     fn card(colors: &[&str], card_type: &str) -> EffectiveDesign {
         let mut d = test_design();
         d.card.layout = "normal".into();
@@ -3371,7 +3371,7 @@ mod tests {
         (a.mid, b.map(|b| b.mid))
     }
 
-    // ── Colores del marco ──
+    // ── Frame colors ──
 
     #[test]
     fn one_color_gives_its_palette_without_gradient() {
@@ -3407,20 +3407,20 @@ mod tests {
     #[test]
     fn colorless_land_uses_identity_or_land_palette() {
         let p = house_pack();
-        // Sin identidad: el marco de tierra.
+        // Without identity: the land frame.
         let e = card(&[], "Land");
         assert_eq!(frame(&e, &p), (mid_color(&p, "land"), None));
-        // Con un color de identidad: ese color.
+        // With one identity color: that color.
         let mut e = card(&[], "Land — Forest");
         e.design.card.color_identity = vec!["G".into()];
         assert_eq!(frame(&e, &p), (mid_color(&p, "G"), None));
-        // Con dos: degradado.
+        // With two: gradient.
         e.design.card.color_identity = vec!["G".into(), "W".into()];
         assert_eq!(
             frame(&e, &p),
             (mid_color(&p, "G"), Some(mid_color(&p, "W")))
         );
-        // Una tierra artefacto sin identidad es tierra, no artefacto.
+        // An artifact land without identity is land, not artifact.
         let e = card(&[], "Artifact Land");
         assert_eq!(frame(&e, &p), (mid_color(&p, "land"), None));
     }
@@ -3432,7 +3432,7 @@ mod tests {
         assert_eq!(frame(&e, &p), (mid_color(&p, "artifact"), None));
         let e = card(&[], "Creature — Eldrazi");
         assert_eq!(frame(&e, &p), (mid_color(&p, "colorless"), None));
-        // Letras que no son colores se ignoran.
+        // Letters that are not colors are ignored.
         let e = card(&["C", "X"], "Creature — Eldrazi");
         assert_eq!(frame(&e, &p), (mid_color(&p, "colorless"), None));
     }
@@ -3443,7 +3443,7 @@ mod tests {
         let mut e = card(&[], "Instant");
         e.design.card.colors = vec!["R".into()];
         assert_eq!(frame(&e, &p), (mid_color(&p, "R"), None));
-        // Una cara que no existe también cae a los de la carta.
+        // A face that does not exist also falls back to the card's.
         let (a, b) = frame_colors(&e, 5, &p);
         assert_eq!((a.mid, b.is_none()), (mid_color(&p, "R"), true));
     }
@@ -3468,7 +3468,7 @@ mod tests {
             hex: "#102030".into(),
         };
         assert_eq!(frame(&e, &p), ([16, 32, 48, 255], None));
-        // Un color propio mal escrito sale gris, sin romper.
+        // A badly written custom color comes out gray, without breaking.
         e.frame.color = FrameColor::Custom { hex: "azul".into() };
         assert_eq!(frame(&e, &p), ([128, 128, 128, 255], None));
     }
@@ -3490,7 +3490,7 @@ mod tests {
         assert!(luminance(t.dark) < luminance(m));
         assert!(luminance(t.tint) < luminance(t.dark));
         assert!(luminance(t.text_box) > luminance(t.light));
-        // Mezclar en los extremos da cada color.
+        // Mixing at the ends gives each color.
         assert_eq!(mix(m, WHITE, 0.0), m);
         assert_eq!(mix(m, WHITE, 1.0), WHITE);
         assert!((luminance(WHITE) - 1.0).abs() < 1e-4);
@@ -3507,14 +3507,14 @@ mod tests {
         let two = defs(&a, Some(&b), &Tones::mix_tones(&a, &b));
         assert!(two.contains(r#"id="marco" x1="0" y1="0" x2="1" y2="0""#));
         assert!(two.contains(&hex(b.mid)));
-        // Las variables de ejemplo traen todo lo que usan las capas.
+        // The sample variables bring everything the layers use.
         let v = sample_vars();
         for k in ["defs", "tintaCaja", "yReglas", "altoReglas", "yTipo04"] {
-            assert!(v.contains_key(k), "falta {k}");
+            assert!(v.contains_key(k), "missing {k}");
         }
     }
 
-    // ── Estilo según el layout ──
+    // ── Style according to the layout ──
 
     fn resources<'a>(pack: &'a Pack, s: &'a Symbols) -> Resources<'a> {
         Resources {
@@ -3527,7 +3527,7 @@ mod tests {
     #[test]
     fn pack_own_style_or_its_base() {
         let mut p = house_pack();
-        // «prueba»: el clásico con otro radio, heredando del clásico.
+        // "prueba": classic with another radius, inheriting from classic.
         let mut own = p.style("classic").unwrap().clone();
         own.radius = 9.0;
         own.base = Some("classic".into());
@@ -3545,7 +3545,7 @@ mod tests {
         .unwrap();
         assert_eq!(e, own);
         assert!(warnings.is_empty());
-        // Otro pack sin ese estilo: el clásico, con aviso.
+        // Another pack without that style: classic, with a warning.
         let q = house_pack();
         let e = style_for(
             &resources(&q, &s),
@@ -3569,7 +3569,7 @@ mod tests {
     fn layout_by_card_and_by_variant() {
         let mut p = house_pack();
         let mut classic = p.style("classic").unwrap().clone();
-        // «noBasica»: otra ventana de arte; «sinCaja»: la variante.
+        // "noBasica": another art window; "sinCaja": the variant.
         let mut nonbasic = super::super::pack::LayoutDef::default();
         let mut art = classic.art.clone();
         art.y = super::super::pack::NumExpr::Num(1.0);
@@ -3602,13 +3602,13 @@ mod tests {
             ..Facts::default()
         };
         assert_eq!(Some(&given(land.clone()).art), nonbasic.art.as_ref());
-        // La variante elegida manda.
+        // The chosen variant rules.
         let chosen = given(Facts {
             variant: Some("sinCaja".into()),
             ..land.clone()
         });
         assert_eq!(Some(&chosen.art), variant.art.as_ref());
-        // Una básica o una criatura: el normal.
+        // A basic or a creature: the normal one.
         let normal = p.style("classic").unwrap().art.clone();
         assert_eq!(
             given(Facts {
@@ -3621,9 +3621,9 @@ mod tests {
         assert_eq!(given(Facts::default()).art, normal);
     }
 
-    /// La ficha del Original: sin reglas ni sabor, sin caja (la barra del tipo
-    /// abajo); con texto, la caja de siempre. También cuando la carta pide el
-    /// layout `ficha`, que el Original no trae.
+    /// The Original token: without rules or flavor, no box (the type bar
+    /// at the bottom); with text, the usual box. Also when the card asks for the
+    /// `ficha` layout, which the Original does not bring.
     #[test]
     fn original_token_without_text_has_no_box() {
         use crate::design::pack::{ORIGINAL, ORIGINAL_IMAGES};
@@ -3670,7 +3670,7 @@ mod tests {
             assert_eq!(with_text.layers, token.layers);
             assert!(with_text.layers.iter().any(|c| c.rules_box_tint));
         }
-        // El despejado no cambia por no tener texto.
+        // Borderless does not change for having no text.
         let borderless = style_for(
             &r,
             DesignStyle::Borderless,
@@ -3729,7 +3729,7 @@ mod tests {
 
     #[test]
     fn without_pack_style_fingerprint_is_unchanged() {
-        // Los diseños de antes no llevan el campo: su JSON (y su huella) es igual.
+        // Earlier designs do not have the field: their JSON (and fingerprint) is the same.
         let d = test_design();
         assert!(d.pack_style.is_none());
         let json = serde_json::to_string(&d).unwrap();
@@ -3778,7 +3778,7 @@ mod tests {
         assert!(warnings.is_empty());
         for (k, v) in &base.slots {
             let expected = def.slots.get(k).unwrap_or(v);
-            assert_eq!(&e.slots[k], expected, "hueco {k}");
+            assert_eq!(&e.slots[k], expected, "slot {k}");
         }
         assert_eq!(&e.art, def.art.as_ref().unwrap_or(&base.art));
         assert_eq!(&e.layers, def.layers.as_ref().unwrap_or(&base.layers));
@@ -3842,7 +3842,7 @@ mod tests {
                 layout: "inventado".into()
             }]
         );
-        // El arte completo no trae «ficha»: su propio estilo, sin aviso.
+        // Full art does not bring "ficha": its own style, without a warning.
         let mut warnings = Vec::new();
         let e = style_for(
             &resources(&p, &s),
@@ -3909,13 +3909,13 @@ mod tests {
         let asks = |p: &Pack, style| {
             style_for(&resources(p, &s), style, None, None, None, &mut Vec::new()).unwrap()
         };
-        // Sin decir cuál, el primero por id de los basados en el clásico.
+        // Without saying which, the first by id of those based on classic.
         assert_eq!(asks(&p, DesignStyle::Classic), other);
         p.def.default_style = Some("joker".into());
         assert_eq!(asks(&p, DesignStyle::Classic), own);
-        // Ninguno se basa en el extendido: el de por defecto.
+        // None is based on extended: the default one.
         assert_eq!(asks(&p, DesignStyle::Extended), own);
-        // El que el pack sí trae, el suyo.
+        // The one the pack does bring, its own.
         assert_eq!(
             &asks(&p, DesignStyle::Borderless),
             p.style("borderless").unwrap()
@@ -3931,7 +3931,7 @@ mod tests {
             .unwrap()
             .layouts
             .remove("ficha");
-        // Un estilo del pack distinto del de la casa, para notar el cambio.
+        // A pack style different from the house one, to notice the change.
         p.def.styles.get_mut("borderless").unwrap().radius = 9.0;
         let s = Symbols::empty();
         let mut warnings = Vec::new();
@@ -3944,7 +3944,7 @@ mod tests {
             &mut warnings,
         )
         .unwrap();
-        // Nada del marco de la casa: el estilo del pack, tal cual.
+        // Nothing of the house frame: the pack's style, as is.
         assert_eq!(&e, p.style("borderless").unwrap());
         assert!(warnings.is_empty());
     }
@@ -3971,15 +3971,15 @@ mod tests {
         };
         let mut e = card(&["U"], "Instant");
         let bold = paint_with(&mut engine, &e);
-        // Pedir 700 es lo mismo que el pack (que ya pone negrita).
+        // Asking for 700 is the same as the pack (which already sets bold).
         e.weights.title = Some(700.0);
         assert_eq!(paint_with(&mut engine, &e), bold);
-        // Sin negrita, el título cambia.
+        // Without bold, the title changes.
         e.weights.title = Some(400.0);
         assert_ne!(paint_with(&mut engine, &e), bold);
     }
 
-    // ── Marcos de imagen ──
+    // ── Image frames ──
 
     #[test]
     fn palette_of_image_frames() {
@@ -3987,14 +3987,14 @@ mod tests {
         assert_eq!(frame_key(&card(&["R", "G"], "Instant"), 0), "gold");
         assert_eq!(frame_key(&card(&["W", "U", "B"], "Instant"), 0), "gold");
         assert_eq!(frame_key(&card(&[], "Artifact"), 0), "artifact");
-        // Color propio: el marco neutro, teñido.
+        // Custom color: the neutral frame, tinted.
         let mut e = card(&["R"], "Instant");
         e.frame.color = FrameColor::Custom {
             hex: "#123456".into(),
         };
         assert_eq!(frame_key(&e, 0), "colorless");
         assert_eq!(frame_extra(&e), FrameExtra::Tint([0x12, 0x34, 0x56, 255]));
-        // Degradado a mano: la primera paleta y, fundida, la segunda.
+        // Gradient by hand: the first palette and, faded in, the second.
         e.frame.color = FrameColor::Gradient {
             a: Palette::R,
             b: Palette::U,
@@ -4006,15 +4006,15 @@ mod tests {
     #[test]
     fn image_frames_get_matching_drawn_pieces() {
         let p = house_pack();
-        // Dos colores en automático: el marco de imagen va en oro, y la cinta
-        // y lo demás dibujado también (no el degradado).
+        // Two colors in automatic: the image frame goes gold, and the ribbon
+        // and the other drawn stuff too (not the gradient).
         let e = card(&["W", "U"], "Creature — Wall");
         let (a, b) = frame_colors_for(&e, 0, &p, true);
         assert_eq!((a.mid, b.is_none()), (mid_color(&p, "gold"), true));
-        // En los marcos dibujados, el degradado de siempre.
+        // On drawn frames, the usual gradient.
         let (_, b) = frame_colors_for(&e, 0, &p, false);
         assert!(b.is_some());
-        // Un degradado elegido a mano se respeta (la imagen se funde igual).
+        // A gradient chosen by hand is respected (the image fades the same).
         let mut e = e;
         e.frame.color = FrameColor::Gradient {
             a: Palette::W,
@@ -4030,8 +4030,8 @@ mod tests {
         img.put_pixel(1, 0, image::Rgba([128, 128, 128, 255]));
         img.put_pixel(2, 0, image::Rgba([255, 255, 255, 255]));
         tint_image(&mut img, [0, 200, 100, 255]);
-        // El negro sigue negro y el blanco, blanco; el gris medio toma el
-        // color. La transparencia no cambia.
+        // Black stays black and white, white; the middle gray takes the
+        // color. Transparency does not change.
         assert_eq!(img.get_pixel(0, 0).0, [0, 0, 0, 200]);
         assert_eq!(img.get_pixel(2, 0).0, [255, 255, 255, 255]);
         let mid = img.get_pixel(1, 0).0;
@@ -4094,7 +4094,7 @@ mod tests {
             e.fine_tuning = f.clamped();
             assert_ne!(paint_with(&e), base, "{f:?}");
         }
-        // Al 100 %, como sin tocar.
+        // At 100 %, as if untouched.
         e.fine_tuning = FineTuning {
             title_size: Some(1.0),
             footer_line_spacing: Some(1.0),
@@ -4105,8 +4105,8 @@ mod tests {
 
     #[test]
     fn gradient_fades_left_to_right() {
-        // 63 px de ancho = 1 px por mm: transparente hasta el 35 %, entero
-        // desde el 65 %.
+        // 63 px wide = 1 px per mm: transparent up to 35 %, full
+        // from 65 %.
         let mut img = RgbaImage::from_pixel(63, 1, image::Rgba([255, 0, 0, 255]));
         fade_in_to_the_right(&mut img, 0.0, 1.0);
         assert_eq!(img.get_pixel(10, 0).0[3], 0);
@@ -4137,12 +4137,12 @@ mod tests {
             RenderTarget::Print,
         )
         .unwrap();
-        // 10 px por mm. El marco cubre la carta (no se ve el arte)…
+        // 10 px per mm. The frame covers the card (the art does not show)…
         assert_eq!(r.image.get_pixel(15, 400).0, [10, 20, 30, 255]);
-        // …y la caja de F/R va en su zona (40, 70, 10×5 mm).
+        // …and the P/T box goes in its area (40, 70, 10×5 mm).
         assert_eq!(r.image.get_pixel(402, 702).0, [200, 0, 0, 255]);
         assert_eq!(r.image.get_pixel(395, 702).0, [10, 20, 30, 255]);
-        // Sin fuerza/resistencia no hay caja.
+        // Without power/toughness there is no box.
         e.design.card.faces[0].power = None;
         e.design.card.faces[0].toughness = None;
         let r = render(
@@ -4161,7 +4161,7 @@ mod tests {
 
     #[test]
     fn png_layer_paints_only_its_fragment_and_mask() {
-        // Un PNG mitad rojo y mitad verde; una máscara opaca a la izquierda.
+        // A half red, half green PNG; a mask opaque on the left.
         let halves = |a: [u8; 4], b: [u8; 4]| {
             let img = RgbaImage::from_fn(2, 1, |x, _| image::Rgba(if x == 0 { a } else { b }));
             Arc::new(crate::imaging::encode::png(&img).unwrap())
@@ -4175,12 +4175,12 @@ mod tests {
         crate::design::pack::tests::with_json(&mut f, |v| {
             v["estilos"]["borderless"]["capas"] = serde_json::json!([
                 { "png": "marco{color}.png" },
-                // La mitad derecha (verde) en un cuadro de arriba a la izquierda.
+                // The right half (green) in a square at the top left.
                 { "png": "mitades.png", "desde": { "x": 31.5, "y": 0, "w": 31.5, "h": 88 },
                   "en": { "x": 0, "y": 0, "w": 10, "h": 10 } },
-                // Sin `en`: en su sitio (la mitad derecha de la carta, abajo).
+                // Without `en`: in its place (the right half of the card, bottom).
                 { "png": "mitades.png", "desde": { "x": 31.5, "y": 60, "w": 31.5, "h": 28 } },
-                // Entera, pero solo lo que deja la máscara (la mitad izquierda).
+                // Whole, but only what the mask lets through (the left half).
                 { "png": "mitades.png", "mascara": "mascara.png",
                   "en": { "x": 0, "y": 30, "w": 63, "h": 20 } }
             ]);
@@ -4202,7 +4202,7 @@ mod tests {
             RenderTarget::Print,
         )
         .unwrap();
-        // 10 px por mm.
+        // 10 px per mm.
         let px = |x, y| r.image.get_pixel(x, y).0;
         assert_eq!(px(50, 50), [0, 255, 0, 255]);
         assert_eq!(px(150, 50), [10, 20, 30, 255]);
@@ -4214,7 +4214,7 @@ mod tests {
 
     #[test]
     fn zoom_below_1_fits_whole_image_and_fills_with_edge() {
-        // Una imagen de 40×20 blanca con el centro rojo, en un hueco de 40×20 mm.
+        // A 40×20 white image with a red center, in a 40×20 mm slot.
         let img = RgbaImage::from_fn(40, 20, |x, y| {
             if (10..30).contains(&x) && (5..15).contains(&y) {
                 image::Rgba([220, 20, 20, 255])
@@ -4232,8 +4232,8 @@ mod tests {
             let c = l.px.pixel(x, y).unwrap();
             [c.red(), c.green(), c.blue()]
         };
-        // Centrada a la mitad: el rojo en el centro y blanco alrededor (los
-        // bordes alargados), también en las esquinas del hueco.
+        // Centered at half: red in the middle and white around it (the
+        // stretched edges), also in the corners of the slot.
         assert!(px(200, 100)[0] > 200 && px(200, 100)[1] < 60);
         for (x, y) in [(5, 5), (395, 5), (5, 195), (395, 195), (120, 100)] {
             assert!(px(x, y).iter().all(|v| *v > 240), "{x},{y}: {:?}", px(x, y));
@@ -4241,7 +4241,7 @@ mod tests {
         assert_eq!(edge_color(&img), [255, 255, 255]);
     }
 
-    // ── Textos ──
+    // ── Texts ──
 
     #[test]
     fn footer_fills_every_placeholder() {
@@ -4260,8 +4260,8 @@ mod tests {
             footer_text(&e, DesignLang::Es, "Dusk"),
             "007|M|Dusk|RTS|ES|S.J.|Pablo|Tensura|2026|{PINCEL}|{ESTRELLA}"
         );
-        // Cada idioma con su plantilla; una ficha repetida se rellena las dos
-        // veces y una que no existe se queda tal cual.
+        // Each language with its template; a repeated placeholder is filled in both
+        // times and one that does not exist stays as is.
         assert_eq!(
             footer_text(&e, DesignLang::En, ""),
             "007|M||RTS|EN|S.J.|Pablo|Tensura|2026|{PINCEL}|{ESTRELLA}|007|{otra}"
@@ -4286,20 +4286,20 @@ mod tests {
             t.ends_with("{PINCEL} {>}Monster Hunter · © 2026 Capcom"),
             "{t}"
         );
-        // Solo el año.
+        // Only the year.
         e.footer.universe.clear();
         e.footer.credit.clear();
         assert!(footer_text(&e, DesignLang::Es, "").ends_with("{>}© 2026"));
-        // Si la plantilla pone alguno, manda ella.
+        // If the template places any, it rules.
         e.footer.template.es = "{num}\t{year}".into();
         assert_eq!(footer_text(&e, DesignLang::Es, ""), "0002\t2026");
     }
 
     #[test]
     fn last_footer_column_reaches_the_end() {
-        // El de fábrica: tabuladores en 8 y 10,6 mm. En la segunda línea
-        // («MH2 • ES» y el artista) el artista llega al final del hueco, no
-        // al tabulador que viene detrás (que esa línea no usa).
+        // The factory one: tab stops at 8 and 10.6 mm. On the second line
+        // ("MH2 • ES" and the artist) the artist reaches the end of the slot, not
+        // the tab stop that comes after (which that line does not use).
         let close_to = |l: Vec<(f32, f32)>, e: &[(f32, f32)]| {
             assert_eq!(l.len(), e.len(), "{l:?}");
             for ((a, b), (c, d)) in l.iter().zip(e) {
@@ -4313,12 +4313,12 @@ mod tests {
             column_bounds(&[8.0, 10.6], 4.0, 50.0, &[0, 1]),
             &[(4.0, 11.6), (12.0, 54.0)],
         );
-        // En la primera, cada una hasta la siguiente.
+        // On the first one, each up to the next.
         close_to(
             column_bounds(&[8.0, 10.6], 4.0, 50.0, &[0, 1, 2]),
             &[(4.0, 11.6), (12.0, 14.2), (14.6, 54.0)],
         );
-        // Una columna vacía en medio no cuenta.
+        // An empty column in the middle does not count.
         close_to(
             column_bounds(&[8.0, 10.6], 4.0, 50.0, &[0, 2]),
             &[(4.0, 14.2), (14.6, 54.0)],
@@ -4331,12 +4331,12 @@ mod tests {
         let mut pack = Pack::factory_default().unwrap().def;
         pack.footer_template
             .insert("en".into(), "{set} • {lang} {num}\t{brush} {artist}".into());
-        // Sin el del idioma, el inglés.
+        // Without that of the language, the English one.
         assert_eq!(
             pack_footer(&e, DesignLang::Es, "Dusk", &pack),
             "AKH • ES 0002\t{PINCEL} "
         );
-        // La de la colección manda.
+        // The collection's rules.
         e.footer.template.es = "{num}".into();
         assert_eq!(pack_footer(&e, DesignLang::Es, "Dusk", &pack), "0002");
     }
@@ -4385,12 +4385,12 @@ mod tests {
             pt_text(&face(None, None, None, Some("5"))).as_deref(),
             Some("5")
         );
-        // La F/R manda sobre la lealtad.
+        // P/T takes precedence over loyalty.
         assert_eq!(
             pt_text(&face(Some("1"), Some("1"), Some("3"), None)).as_deref(),
             Some("1/1")
         );
-        // Solo la fuerza no vale: no se pinta media caja.
+        // Power alone is not enough: half a box is not painted.
         assert_eq!(pt_text(&face(Some("2"), None, None, None)), None);
         assert_eq!(pt_text(&FaceData::default()), None);
     }
@@ -4410,7 +4410,7 @@ mod tests {
             with_chaos("Siempre que lances caos, roba."),
             "{CHAOS} Siempre que lances caos, roba."
         );
-        // Ya con su símbolo, o con la frase en medio, no se toca.
+        // Already with its symbol, or with the phrase in the middle, it is not touched.
         assert_eq!(
             with_chaos("{CHAOS} Whenever chaos ensues, draw."),
             "{CHAOS} Whenever chaos ensues, draw."
@@ -4422,14 +4422,14 @@ mod tests {
         assert_eq!(with_chaos(""), "");
     }
 
-    // ── Píxeles ──
+    // ── Pixels ──
 
     #[test]
     fn rounded_mask_leaves_corners_out() {
         let m = rounded_mask(40, 60, 8.0).unwrap();
         let a = |x: u32, y: u32| m.data()[(y * 40 + x) as usize];
         for (x, y) in [(0, 0), (39, 0), (0, 59), (39, 59)] {
-            assert_eq!(a(x, y), 0, "esquina ({x}, {y})");
+            assert_eq!(a(x, y), 0, "corner ({x}, {y})");
         }
         assert_eq!(a(20, 30), 255);
         assert_eq!(a(0, 30), 255);

@@ -1,12 +1,12 @@
-//! **Borrador de un diseño** a partir de la carta de Scryfall.
+//! **Draft of a design** from the Scryfall card.
 //!
-//! El inglés sale del Oracle (Scryfall lo trae en cualquier impresión) y cada
-//! otro idioma, de la impresión en ese idioma: la misma si la carta del deck
-//! ya lo está; si no, la más reciente; si no, la del mismo set y número. Sin
-//! ninguna, el Oracle con el aviso `sinTextoOficial`. El español se baja
-//! siempre (como antes de haber más idiomas); los demás, solo el idioma de
-//! diseño del deck (`anadir_idioma`). Rumano, polaco, neerlandés y ucraniano
-//! no tienen cartas: no se busca nada y la línea de tipo sale de las tablas.
+//! English comes from the Oracle text (Scryfall brings it in any printing) and every other language
+//! from the printing in that language: the same one if the deck card already is in it; otherwise,
+//! the most recent; otherwise, the one with the same set and number. Without any, the Oracle text
+//! with the `sinTextoOficial` notice. Spanish is always downloaded (as before there were more
+//! languages); the others, only the design language of the deck (`add_language`). Romanian, Polish,
+//! Dutch and Ukrainian have no cards: nothing is searched for and the type line comes from the
+//! tables.
 
 use proxy_core::design::draft::{next_number, translated_type_line};
 use proxy_core::design::model::*;
@@ -21,7 +21,7 @@ use crate::store::db::Db;
 
 use super::translation::translate_type_line;
 
-/// Layouts cuyas caras se diseñan por separado (las de `card_faces`).
+/// Layouts whose faces are designed separately (those of `card_faces`).
 fn has_separate_faces(layout: &str) -> bool {
     matches!(
         layout,
@@ -38,7 +38,7 @@ fn has_separate_faces(layout: &str) -> bool {
     )
 }
 
-/// La carta de Scryfall vinculada a una del deck.
+/// The Scryfall card linked to one of the deck.
 pub fn linked_scryfall_id(c: &DeckCard) -> Option<&str> {
     match &c.source {
         CardSource::Scryfall { scryfall_id } | CardSource::Token { scryfall_id } => {
@@ -49,8 +49,8 @@ pub fn linked_scryfall_id(c: &DeckCard) -> Option<&str> {
     }
 }
 
-/// La carta de otra fuente vinculada a una propia del deck que no tiene una
-/// de Scryfall (una ficha de Cockatrice).
+/// The card from another source linked to a custom card of the deck that has no Scryfall one (a
+/// Cockatrice token).
 pub fn external_ref(c: &DeckCard) -> Option<&ExternalRef> {
     match &c.source {
         CardSource::Custom {
@@ -61,9 +61,9 @@ pub fn external_ref(c: &DeckCard) -> Option<&ExternalRef> {
     }
 }
 
-/// La instantánea de una ficha de Cockatrice (Scryfall no la tiene): su
-/// nombre, tipo, texto y F/R en inglés, con el español y los demás idiomas
-/// marcados como sin texto oficial (avisa y se escriben a mano).
+/// The snapshot of a Cockatrice token (Scryfall does not have it): its name, type, text and P/T in
+/// English, with Spanish and the other languages marked as having no official text (it warns and
+/// they are written by hand).
 pub fn cockatrice_data(
     f: &crate::sources::cockatrice::CockatriceToken,
     lang: DesignLang,
@@ -98,7 +98,7 @@ pub fn cockatrice_data(
         ..ScryCard::default()
     };
     let mut d = data_of(&en, None, now);
-    // Sin texto, tampoco le falta el español.
+    // Without text, it does not lack Spanish either.
     d.textless_es = !f.text.trim().is_empty();
     if !matches!(lang, DesignLang::Es | DesignLang::En) {
         add_language(&mut d, &en, lang, None);
@@ -111,8 +111,8 @@ pub fn cockatrice_data(
     d
 }
 
-/// La carta con los campos del editor: de la caché si los tiene; si no, se
-/// pide otra vez y se guarda.
+/// The card with the editor fields: from the cache if it has them; otherwise, it is requested again
+/// and saved.
 pub async fn full_card<A: CardApi>(db: &Db, api: &A, id: &str) -> AppResult<ScryCard> {
     if let Some((c, _)) = cache::read(db, id)? {
         if c.complete_for_design() {
@@ -127,7 +127,7 @@ pub async fn full_card<A: CardApi>(db: &Db, api: &A, id: &str) -> AppResult<Scry
     Ok(c)
 }
 
-/// La impresión española de una carta (`impresion` en español).
+/// The Spanish printing of a card (`printing` in Spanish).
 pub async fn spanish_printing<A: CardApi>(
     db: &Db,
     api: &A,
@@ -136,13 +136,12 @@ pub async fn spanish_printing<A: CardApi>(
     printing(db, api, c, DesignLang::Es).await
 }
 
-/// La impresión de una carta en `lang`, si existe: la de la propia carta si
-/// ya está en ese idioma; si no, **la más reciente** (el texto vigente, que
-/// en las reediciones corrige plantillas viejas); si no, la del mismo set y
-/// número. Si esa impresión no trae la línea de tipo (Scryfall se la deja en
-/// blanco en algunas), se toma la de otra carta del idioma con el mismo tipo
-/// en inglés, para que no salga «Land» en una carta en español. En inglés y
-/// en los idiomas sin cartas impresas no hay nada que buscar.
+/// The printing of a card in `lang`, if it exists: that of the card itself if it is already in that
+/// language; otherwise, **the most recent** (the current text, which in reprints fixes old
+/// templates); otherwise, the one with the same set and number. If that printing does not bring the
+/// type line (Scryfall leaves it blank in some), that of another card of the language with the same
+/// type in English is taken, so that "Land" does not show up on a card in Spanish. In English and
+/// in the languages without printed cards there is nothing to search for.
 pub async fn printing<A: CardApi>(
     db: &Db,
     api: &A,
@@ -159,9 +158,9 @@ pub async fn printing<A: CardApi>(
     Ok(p)
 }
 
-/// Rellena en `es` (la impresión en el idioma `codigo`) las líneas de tipo
-/// que le faltan. Sin red o sin otra carta con ese tipo, se queda como
-/// estaba (luego se prueba con las tablas sin red; si no, el inglés).
+/// Fills in `es` (the printing in language `language_code`) the type lines it lacks. Without
+/// network or without another card with that type, it stays as it was (then the offline tables are
+/// tried; failing that, English).
 async fn complete_type_line<A: CardApi>(api: &A, en: &ScryCard, es: &mut ScryCard, code: &str) {
     if es.card_faces.is_empty() {
         if es.printed_type_line.is_none() {
@@ -225,8 +224,7 @@ fn has_printed_text(c: &ScryCard) -> bool {
         || c.printed_type_line.is_some()
 }
 
-/// Línea de tipo, reglas y nombre impresos de una cara (o de la carta, con
-/// `i = None`) en una impresión.
+/// Type line, rules and printed name of a face (or of the card, with `i = None`) in a printing.
 fn printed_fields(
     p: Option<&ScryCard>,
     i: Option<usize>,
@@ -237,8 +235,8 @@ fn printed_fields(
             (
                 f.and_then(|f| f.printed_type_line.clone()),
                 f.and_then(|f| f.printed_text.as_deref().map(clean)),
-                // Alguna impresión trae en cada cara el nombre de la carta
-                // entera («Dusk // Dawn»): ese no vale para la cara.
+                // Some printing brings the name of the whole card on each face ("Dusk // Dawn"):
+                // that one is no good for the face.
                 f.and_then(|f| f.printed_name.clone())
                     .filter(|n| !n.contains(" // ")),
             )
@@ -269,8 +267,8 @@ fn face_of(en: &ScryCard, es: Option<&ScryCard>, i: Option<usize>) -> FaceData {
         .unwrap_or_else(|| en.colors.clone());
     FaceData {
         name,
-        // Las caras traen su coste (la de detrás de una transformable, vacío);
-        // las cartas de una cara, el de arriba.
+        // The faces bring their cost (the back one of a transforming card, empty); single-faced
+        // cards, the one above.
         mana_cost: match fe {
             Some(f) => f.mana_cost.clone().unwrap_or_default(),
             None => en.mana_cost.clone().unwrap_or_default(),
@@ -283,7 +281,7 @@ fn face_of(en: &ScryCard, es: Option<&ScryCard>, i: Option<usize>) -> FaceData {
             others: Default::default(),
         },
         rules: ByLang {
-            // Una carta sin texto (una tierra básica) tampoco lo tiene en español.
+            // A card without text (a basic land) does not have it in Spanish either.
             es: rules_es.unwrap_or_else(|| rules_en.clone()),
             en: rules_en,
             others: Default::default(),
@@ -298,7 +296,7 @@ fn face_of(en: &ScryCard, es: Option<&ScryCard>, i: Option<usize>) -> FaceData {
     }
 }
 
-/// La instantánea mecánica.
+/// The mechanical snapshot.
 pub fn data_of(en: &ScryCard, es: Option<&ScryCard>, now: i64) -> CardData {
     let faces = if has_separate_faces(&en.layout) && en.card_faces.len() >= 2 {
         let mut faces: Vec<FaceData> = (0..en.card_faces.len())
@@ -343,8 +341,8 @@ pub fn data_of(en: &ScryCard, es: Option<&ScryCard>, now: i64) -> CardData {
     }
 }
 
-/// Las impresiones de las MDFC traen al final de cada cara la pestaña de la
-/// otra («Tierra / {T}: Agrega {R}.»); el motor ya la pinta.
+/// The MDFC printings bring at the end of each face the tab of the other one ("Tierra / {T}: Agrega
+/// {R}."); the engine already paints it.
 fn strip_mdfc_tab(faces: &mut [FaceData]) {
     strip_mdfc_tab_in(faces, DesignLang::Es);
 }
@@ -371,11 +369,10 @@ fn strip_mdfc_tab_in(faces: &mut [FaceData], lang: DesignLang) {
     }
 }
 
-/// Añade a la instantánea los textos de `lang` (ni español ni inglés, que
-/// hace `datos`) de la impresión `p` en ese idioma. Sin impresión, el
-/// idioma queda marcado como sin texto (cae al Oracle) y la línea de tipo
-/// sale de las tablas sin red, si se sabe. La carta fundida de un meld (la
-/// segunda cara) se queda con el inglés.
+/// Adds to the snapshot the texts of `lang` (neither Spanish nor English, which `data_of` handles)
+/// from printing `p` in that language. Without a printing, the language is marked as textless (it
+/// falls back to the Oracle text) and the type line comes from the offline tables, if known. The
+/// melded card of a meld (the second face) keeps English.
 pub fn add_language(d: &mut CardData, en: &ScryCard, lang: DesignLang, p: Option<&ScryCard>) {
     if matches!(lang, DesignLang::Es | DesignLang::En) {
         return;
@@ -396,8 +393,7 @@ pub fn add_language(d: &mut CardData, en: &ScryCard, lang: DesignLang, p: Option
             .unwrap_or_else(|| f.type_line.en.clone());
         *f.type_line.get_mut(lang) = kind;
         if p.is_some() {
-            // Una carta sin texto (una tierra básica) tampoco lo tiene en
-            // otro idioma.
+            // A card without text (a basic land) does not have it in another language either.
             *f.rules.get_mut(lang) = rules.unwrap_or_else(|| f.rules.en.clone());
         } else {
             f.rules.others.remove(&lang);
@@ -414,8 +410,8 @@ pub fn add_language(d: &mut CardData, en: &ScryCard, lang: DesignLang, p: Option
     d.set_textless(lang, without);
 }
 
-/// La instantánea completa de una carta para diseñar en `lang`: el inglés,
-/// el español, la carta fundida de un meld y, si es otro, ese idioma.
+/// The complete snapshot of a card for designing in `lang`: English, Spanish, the melded card of a
+/// meld and, if it is another one, that language.
 pub async fn full_data<A: CardApi>(
     db: &Db,
     api: &A,
@@ -432,9 +428,9 @@ pub async fn full_data<A: CardApi>(
     Ok(d)
 }
 
-/// Los textos de `lang` (ni español ni inglés) de un diseño que aún no los
-/// tiene: el nombre temático, si se puso uno en inglés o en español (si no,
-/// el impreso en ese idioma o el inglés), y el sabor.
+/// The texts of `lang` (neither Spanish nor English) of a design that does not have them yet: the
+/// thematic name, if one was set in English or in Spanish (otherwise, the printed one in that
+/// language or the English one), and the flavor text.
 pub fn fill_texts(d: &mut CardDesign, lang: DesignLang) {
     if matches!(lang, DesignLang::Es | DesignLang::En) {
         return;
@@ -474,8 +470,8 @@ pub fn fill_texts(d: &mut CardDesign, lang: DesignLang) {
     }
 }
 
-/// Meld: la carta fundida de esta parte (de Scryfall, con su española si la
-/// hay) y si su mitad de arriba va en el dorso de esta.
+/// Meld: the melded card of this part (from Scryfall, with its Spanish one if there is one) and
+/// whether its top half goes on the back of this one.
 pub async fn melded<A: CardApi>(
     db: &Db,
     api: &A,
@@ -492,8 +488,7 @@ pub async fn melded<A: CardApi>(
     }
     let res = full_card(db, api, &part.id).await?;
     let res_es = spanish_printing(db, api, &res).await?;
-    // La parte que comparte número con la fundida (15a ↔ 15b) lleva la
-    // mitad de arriba.
+    // The part that shares its number with the melded card (15a ↔ 15b) carries the top half.
     let num = |s: &str| {
         s.trim_end_matches(|c: char| c.is_ascii_alphabetic())
             .to_string()
@@ -502,7 +497,7 @@ pub async fn melded<A: CardApi>(
     Ok(Some((res, res_es, top)))
 }
 
-/// Añade la carta fundida como segunda cara.
+/// Adds the melded card as a second face.
 pub fn with_melded(mut d: CardData, f: Option<(ScryCard, Option<ScryCard>, bool)>) -> CardData {
     if let Some((res, res_es, top)) = f {
         d.faces.push(face_of(&res, res_es.as_ref(), None));
@@ -511,8 +506,8 @@ pub fn with_melded(mut d: CardData, f: Option<(ScryCard, Option<ScryCard>, bool)
     d
 }
 
-/// El estilo de partida: paisaje para las tierras básicas; si no, el de la
-/// colección o el despejado.
+/// The starting style: full art for basic lands; otherwise, that of the collection or the
+/// borderless one.
 fn initial_style(d: &CardData, collection_data: Option<&Collection>) -> DesignStyle {
     let basic = d
         .faces
@@ -525,7 +520,7 @@ fn initial_style(d: &CardData, collection_data: Option<&Collection>) -> DesignSt
     }
 }
 
-/// Monta el borrador de una carta del deck.
+/// Assembles the draft of a deck card.
 pub fn assemble_draft(
     card: &DeckCard,
     data: CardData,
@@ -561,8 +556,7 @@ pub fn assemble_draft(
         status: DesignStatus::Draft,
         collection: collection_data.map(|c| c.id.clone()),
         style: initial_style(&data, collection_data),
-        // El estilo propio del pack de la colección (no en las básicas, que
-        // van en paisaje).
+        // The pack's own style of the collection (not on basics, which use full art).
         pack_style: (initial_style(&data, collection_data) != DesignStyle::FullArt)
             .then(|| collection_data.and_then(|c| c.default_pack_style.clone()))
             .flatten(),
@@ -629,7 +623,7 @@ mod tests {
             (face.power.as_deref(), face.toughness.as_deref()),
             (Some("0"), Some("1"))
         );
-        // Sin impresiones en otros idiomas: avisa y se escriben a mano.
+        // Without printings in other languages: it warns and they are written by hand.
         assert!(d.textless_es && d.is_textless_in(DesignLang::Fr));
         assert!(d.has_language(DesignLang::Fr));
     }
@@ -637,7 +631,7 @@ mod tests {
     #[test]
     fn spanish_dusk_dawn_gives_two_aftermath_faces() {
         let es = dusk_es();
-        // La impresión española trae también el Oracle en inglés.
+        // The Spanish printing also brings the Oracle text in English.
         let d = data_of(&es, Some(&es), 1);
         assert_eq!(d.faces.len(), 2);
         assert!(!d.textless_es);
@@ -682,7 +676,7 @@ mod tests {
         assert_eq!(b.design.faces[0].texts.en.name, "Progenitus");
     }
 
-    /// Solo sabe contestar a la búsqueda de una carta española por su tipo.
+    /// It only knows how to answer the search for a Spanish card by its type.
     struct TypesApi(Vec<ScryCard>);
 
     impl CardApi for TypesApi {
@@ -712,7 +706,7 @@ mod tests {
             "id":"e","name":"Rogue's Passage","lang":"en","set":"hoc","collector_number":"212",
             "layout":"normal","type_line":"Land","oracle_text":"{T}: Add {C}."
         }));
-        // Como la de FIC: tiene el texto impreso pero no el tipo.
+        // Like the FIC one: it has the printed text but not the type.
         let mut es = en.clone();
         es.lang = "es".into();
         es.printed_text = Some("{T}: Agrega {C}.".into());
@@ -726,14 +720,14 @@ mod tests {
         assert_eq!(d.faces[0].type_line.es, "Tierra");
         assert_eq!(d.faces[0].type_line.en, "Land");
 
-        // Sin ninguna con ese tipo (o sin red) se queda como estaba.
+        // Without any with that type (or without network) it stays as it was.
         let mut lone = es.clone();
         lone.printed_type_line = None;
         complete_type_line(&TypesApi(Vec::new()), &en, &mut lone, "es").await;
         assert_eq!(lone.printed_type_line, None);
     }
 
-    /// Apunta cada búsqueda y contesta con lo que tenga.
+    /// Records every search and answers with what it has.
     struct RecordingApi(std::sync::Mutex<Vec<String>>, Vec<ScryCard>);
 
     impl CardApi for RecordingApi {
@@ -794,8 +788,8 @@ mod tests {
         );
         assert!(!d.is_textless_in(DesignLang::Fr) && d.has_language(DesignLang::Fr));
 
-        // En rumano no hay cartas: ninguna búsqueda, reglas en inglés y el
-        // tipo, si se sabe, de las tablas.
+        // There are no cards in Romanian: no searches, rules in English and the type, if known,
+        // from the tables.
         let api = RecordingApi(Default::default(), Vec::new());
         assert!(printing(&db, &api, &en, DesignLang::Ro)
             .await
@@ -808,8 +802,8 @@ mod tests {
             d.faces[0].rules.get(DesignLang::Ro),
             "Protection from everything."
         );
-        // «Legendary Creature — Hydra Avatar»: el tipo sale de la tabla y los
-        // subtipos de criatura, que no se saben sin red, se quedan en inglés.
+        // "Legendary Creature — Hydra Avatar": the type comes from the table and the creature
+        // subtypes, which cannot be known offline, stay in English.
         assert_eq!(
             d.faces[0].type_line.get(DesignLang::Ro),
             "Creatură legendară — Hydra Avatar"
@@ -838,13 +832,13 @@ mod tests {
     }
 }
 
-/// Prueba en vivo (red): `cargo test --lib borrador::en_vivo -- --ignored --nocapture`.
+/// Live test (network): `cargo test --lib draft::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;
     use crate::scryfall::client::Scryfall;
 
-    /// *Llanowar Elves* en alemán: nombre y tipo oficiales.
+    /// *Llanowar Elves* in German: official name and type.
     #[tokio::test]
     #[ignore]
     async fn llanowar_elves_in_german() {
@@ -857,7 +851,7 @@ mod live_tests {
         let en = full_card(&db, &api, &r[0].id).await.unwrap();
         let d = full_data(&db, &api, &en, DesignLang::De).await.unwrap();
         println!("{:#?}", d.faces[0]);
-        // El nombre alemán vigente (la impresión más reciente).
+        // The current German name (the most recent printing).
         assert_eq!(
             d.faces[0].printed_name(DesignLang::De),
             Some("Llanowarelfen")
@@ -868,9 +862,9 @@ mod live_tests {
         );
     }
 
-    /// Las cartas de prueba de los dorados de layouts (Fase 5): baja sus
-    /// datos de Scryfall y los deja en `proxy-core/tests/dorados/layouts/datos`.
-    /// `cargo test --lib borrador::en_vivo::datos_de_layouts -- --ignored`.
+    /// The test cards of the layout golden tests (Phase 5): downloads their data from Scryfall and
+    /// leaves it in `proxy-core/tests/dorados/layouts/datos`. `cargo test --lib
+    /// draft::live_tests::data_for_layouts -- --ignored`.
     #[tokio::test]
     #[ignore]
     async fn data_for_layouts() {
@@ -918,7 +912,7 @@ mod live_tests {
         for (file_stem, q) in cards {
             let r = api.search(q, false, 1).await.unwrap();
             let Some(c) = r.first() else {
-                println!("{file_stem}: no está");
+                println!("{file_stem}: not found");
                 continue;
             };
             let en = full_card(&db, &api, &c.id).await.unwrap();
@@ -927,7 +921,7 @@ mod live_tests {
             let d = with_melded(data_of(&en, es.as_ref(), 0), f);
             let json = serde_json::to_string_pretty(&d).unwrap();
             std::fs::write(dir.join(format!("{file_stem}.json")), json).unwrap();
-            println!("{file_stem}: {} ({} caras)", d.layout, d.faces.len());
+            println!("{file_stem}: {} ({} faces)", d.layout, d.faces.len());
         }
     }
 
@@ -936,23 +930,23 @@ mod live_tests {
     async fn progenitus_and_arcades_in_spanish() {
         let db = Db::in_memory().unwrap();
         let api = Scryfall::new().unwrap();
-        // Progenitus (Conflux, en inglés): busca la impresión española.
+        // Progenitus (Conflux, in English): looks for the Spanish printing.
         let search_results = api
             .search("!\"Progenitus\" set:con", false, 1)
             .await
             .unwrap();
         let t = std::time::Instant::now();
         let en = full_card(&db, &api, &search_results[0].id).await.unwrap();
-        println!("carta: {:?}", t.elapsed());
+        println!("card: {:?}", t.elapsed());
         let t = std::time::Instant::now();
         let es = spanish_printing(&db, &api, &en).await.unwrap();
-        println!("española: {:?}", t.elapsed());
+        println!("Spanish: {:?}", t.elapsed());
         let d = data_of(&en, es.as_ref(), 0);
         println!("{:#?}", d.faces[0]);
         assert!(!d.textless_es);
         assert!(d.faces[0].rules.es.contains("Progenitus"));
         assert!(d.faces[0].type_line.es.starts_with("Criatura legendaria"));
-        // La caché vieja (sin `full_art`) se vuelve a pedir.
+        // The old cache (without `full_art`) is requested again.
         assert!(cache::read(&db, &en.id)
             .unwrap()
             .unwrap()

@@ -1,4 +1,4 @@
-//! Encuentros (G6): el marcador y el cambio de cartas con el banquillo.
+//! Matches (G6): the score and swapping cards with the sideboard.
 
 mod common;
 
@@ -46,13 +46,13 @@ fn only_1_3_and_5_are_offered() {
 fn best_of_three_is_won_at_two() {
     let mut e = Match::new_card(3).unwrap();
     assert_eq!(e.needed(), 2);
-    // Primera partida en curso: aún sin terminar.
+    // First game in progress: not finished yet.
     let s = e.state(2, None);
     assert_eq!(
         (s.score.clone(), s.plays, s.finished),
         (vec![0, 0], 0, false)
     );
-    // Termina: la cuenta ya cuenta la de ahora, sin cerrarla.
+    // It ends: the count already includes the current one, without closing it.
     let s = e.state(2, Some(&[A]));
     assert_eq!((s.score, s.plays, s.finished), (vec![1, 0], 1, false));
     e.close(vec![A]);
@@ -60,7 +60,7 @@ fn best_of_three_is_won_at_two() {
     let s = e.state(2, None);
     assert_eq!(s.score, vec![1, 1]);
     assert!(!s.finished);
-    // La tercera, para B: 1–2.
+    // The third, for B: 1–2.
     let s = e.state(2, Some(&[B]));
     assert_eq!(s.score, vec![1, 2]);
     assert!(s.finished);
@@ -98,12 +98,12 @@ fn a_team_wins_together() {
 fn loser_starts_the_next_one() {
     assert_eq!(Match::next_first(2, &[A]), Some(B));
     assert_eq!(Match::next_first(2, &[B]), Some(A));
-    // Un equipo ganador deja empezar al primero de los que perdieron.
+    // A winning team lets the first of those who lost start.
     assert_eq!(
         Match::next_first(4, &[PlayerId(0), PlayerId(1)]),
         Some(PlayerId(2))
     );
-    // Tablas: al azar.
+    // Draw: at random.
     assert_eq!(Match::next_first(2, &[]), None);
 }
 
@@ -115,7 +115,7 @@ fn swapping_two_cards_leaves_them_in_next_game_library() {
         .iter()
         .filter(|c| c.section == TableSection::Deck)
         .count();
-    // Entran dos del banquillo (una añadida a la de siempre) y salen dos tierras.
+    // Two come in from the sideboard (one added to the usual one) and two lands go out.
     let mut extra = d
         .cards
         .iter()
@@ -135,12 +135,12 @@ fn swapping_two_cards_leaves_them_in_next_game_library() {
     let p = initialize("p".into(), cfg, 7, 0).unwrap();
     let cards = in_game(&p, A);
     for id in &enters {
-        assert!(cards.contains(id), "{id} debería estar en el mazo");
+        assert!(cards.contains(id), "{id} should be in the deck");
     }
     for id in &leaves {
-        assert!(!cards.contains(id), "{id} debería estar fuera");
+        assert!(!cards.contains(id), "{id} should be out");
     }
-    // El resto sigue donde estaba y el tamaño es el mismo.
+    // The rest stays where it was and the size is the same.
     assert!(cards.contains(&"deck-Forest 2".to_string()));
     assert_eq!(count(&p, A), before);
 }
@@ -162,7 +162,7 @@ fn swap_validates_before_changing_anything() {
         ),
         Err(MatchError::Duplicate("deck-Pyroblast".into()))
     );
-    // Lo que sale tiene que estar en el mazo (no en el banquillo, ni ser el comandante).
+    // What goes out has to be in the deck (not in the sideboard, nor be the commander).
     assert!(matches!(
         swap(
             &mut d,
@@ -175,7 +175,7 @@ fn swap_validates_before_changing_anything() {
         swap(&mut d, &one_item("deck-Yusri"), &one_item("deck-Pyroblast")),
         Err(MatchError::NotInDeck(_))
     ));
-    // Lo que entra tiene que estar en el banquillo.
+    // What comes in has to be in the sideboard.
     assert!(matches!(
         swap(
             &mut d,
@@ -188,7 +188,7 @@ fn swap_validates_before_changing_anything() {
         swap(&mut d, &one_item("deck-Forest 0"), &one_item("no-existe")),
         Err(MatchError::NotInSideboard(_))
     ));
-    // Y si una de dos falla, no se ha movido ninguna.
+    // And if one of two fails, none has moved.
     assert!(swap(
         &mut d,
         &["deck-Forest 0".to_string(), "deck-Forest 1".to_string()],

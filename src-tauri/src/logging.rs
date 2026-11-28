@@ -1,6 +1,5 @@
-//! El registro de la app (`app_log_dir/proxy-builder.log`): cada petición de
-//! red queda apuntada, para poder comprobar que un deck guardado no descarga
-//! nada (DoD-5).
+//! The app log (`app_log_dir/proxy-builder.log`): every network request is recorded, so that it can
+//! be checked that a saved deck downloads nothing (DoD-5).
 
 use std::fs::OpenOptions;
 use std::path::Path;

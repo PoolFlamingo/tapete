@@ -1,12 +1,11 @@
-//! **Encontrar la carta en la foto**: sus cuatro esquinas, aunque esté girada,
-//! en perspectiva o con fondo.
+//! **Finding the card in the photo**: its four corners, even if it is rotated, in
+//! perspective or with a background.
 //!
-//! Como un escáner de documentos: la foto en grises a 480 px, desenfocada; los
-//! bordes (Sobel) por encima de un percentil; sus contornos; de cada contorno
-//! grande, el polígono convexo simplificado hasta cuatro vértices (o, si no
-//! sale, el rectángulo mínimo que lo encierra si lo llena bien); y de esos
-//! cuadriláteros, el mayor con la proporción de una carta (63 × 88 mm, con
-//! margen para la perspectiva).
+//! Like a document scanner: the photo in grays at 480 px, blurred; the edges (Sobel)
+//! above a percentile; their contours; of each large contour, the convex polygon
+//! simplified down to four vertices (or, if that does not work out, the minimum
+//! rectangle enclosing it if it fills it well); and of those quadrilaterals, the largest
+//! with a card's proportion (63 × 88 mm, with a margin for perspective).
 
 use image::RgbaImage;
 use rten_imageproc::{
@@ -17,22 +16,20 @@ use rten_tensor::NdTensor;
 
 use super::{reduced_gray, Corners, GrayImage, Point, ASPECT_RATIO};
 
-/// Lado mayor de la imagen en la que se busca (en píxeles).
+/// Longer side of the image searched in (in pixels).
 pub const WORK_SIDE: u32 = 480;
 
-/// Lo poco que puede ocupar la carta en la foto (fracción del área).
+/// The least the card may occupy in the photo (fraction of the area).
 const MIN_AREA: f32 = 0.08;
 
-/// Cuánto puede alejarse su proporción de la de una carta (relativo): la
-/// perspectiva acorta un lado. Una carta vista desde abajo llega a un 18 %;
-/// una pantalla de 16:9 queda a un 21 %.
+/// How far its proportion may be from a card's (relative): perspective shortens one
+/// side. A card seen from below reaches 18 %; a 16:9 screen is 21 % off.
 const ASPECT_TOLERANCE: f32 = 0.20;
 
-/// Qué parte de los píxeles se toma como borde (los más marcados).
+/// Which share of the pixels is taken as edge (the most marked ones).
 const EDGE_PERCENTILE: f32 = 0.86;
 
-/// Las esquinas de la carta en la foto, en píxeles de la original, o `None`
-/// si no se ve ninguna.
+/// The card's corners in the photo, in pixels of the original, or `None` if none is seen.
 pub fn detect(img: &RgbaImage) -> Option<Corners> {
     let (g, sx, sy) = reduced_gray(img, WORK_SIDE);
     let q = to_gray(&g)?;
@@ -42,7 +39,7 @@ pub fn detect(img: &RgbaImage) -> Option<Corners> {
     }))
 }
 
-/// La detección sobre la imagen reducida (en sus píxeles).
+/// Detection on the reduced image (in its pixels).
 pub(crate) fn to_gray(g: &GrayImage) -> Option<Corners> {
     let (w, h) = (g.width, g.height);
     if w < 16 || h < 16 {
@@ -79,7 +76,7 @@ pub(crate) fn to_gray(g: &GrayImage) -> Option<Corners> {
     best.map(|(_, q)| q)
 }
 
-/// Magnitud del gradiente (Sobel 3 × 3); el borde de la imagen queda a 0.
+/// Gradient magnitude (3 × 3 Sobel); the image border stays at 0.
 fn sobel(p: &[f32], w: usize, h: usize) -> Vec<f32> {
     let mut m = vec![0.0f32; w * h];
     for y in 1..h - 1 {
@@ -93,8 +90,8 @@ fn sobel(p: &[f32], w: usize, h: usize) -> Vec<f32> {
     m
 }
 
-/// Los píxeles de borde (por encima del percentil, y no del ruido de una foto
-/// lisa), engordados un píxel para cerrar los huecos del contorno.
+/// The edge pixels (above the percentile, and not from the noise of a flat photo),
+/// thickened by one pixel to close the gaps in the contour.
 fn threshold(m: &[f32], w: usize, h: usize) -> NdTensor<bool, 2> {
     let mut order: Vec<f32> = m.to_vec();
     let k = ((order.len() as f32 * EDGE_PERCENTILE) as usize).min(order.len() - 1);
@@ -116,7 +113,7 @@ fn threshold(m: &[f32], w: usize, h: usize) -> NdTensor<bool, 2> {
     mask
 }
 
-/// Área de un polígono (fórmula del cordón), en valor absoluto.
+/// Area of a polygon (shoelace formula), in absolute value.
 fn polygon_area(p: &[PointF]) -> f32 {
     let n = p.len();
     if n < 3 {
@@ -137,15 +134,15 @@ fn perimeter(p: &[PointF]) -> f32 {
         .sum()
 }
 
-/// Cuatro vértices para el casco convexo: simplificándolo poco a poco o, si
-/// no sale, el rectángulo mínimo que lo encierra (una esquina tapada por un
-/// dedo, una funda con las esquinas muy redondas).
+/// Four vertices for the convex hull: simplifying it little by little or, if that does
+/// not work out, the minimum rectangle enclosing it (a corner covered by a finger, a
+/// sleeve with very round corners).
 fn quad(hull: &[PointF], area: f32) -> Option<Vec<PointF>> {
     if hull.len() < 4 {
         return None;
     }
-    // Douglas-Peucker conserva siempre el primer punto: se empieza por el más
-    // alejado del centro, que es una esquina (si no, recorta una).
+    // Douglas-Peucker always keeps the first point: we start at the one farthest from the
+    // center, which is a corner (otherwise, it cuts one off).
     let (cx, cy) = (
         hull.iter().map(|p| p.x).sum::<f32>() / hull.len() as f32,
         hull.iter().map(|p| p.y).sum::<f32>() / hull.len() as f32,
@@ -167,7 +164,7 @@ fn quad(hull: &[PointF], area: f32) -> Option<Vec<PointF>> {
         match s.len() {
             4 => {
                 let a = polygon_area(&s);
-                // Que no se haya comido un trozo grande del contorno.
+                // That it has not eaten a large chunk of the contour.
                 return (a > 0.85 * area && a < 1.15 * area).then_some(s);
             }
             n if n < 4 => break,
@@ -178,13 +175,13 @@ fn quad(hull: &[PointF], area: f32) -> Option<Vec<PointF>> {
     (area >= 0.85 * r.area()).then(|| r.corners().to_vec())
 }
 
-/// Lo que el contorno queda por fuera del borde de verdad, en píxeles de la
-/// imagen reducida: el desenfoque y el engordado de un píxel lo ensanchan.
+/// How far the contour lies outside the real edge, in pixels of the reduced image: the
+/// blur and the one-pixel thickening widen it.
 const BAND: f32 = 2.0;
 
-/// ¿Tiene la proporción de una carta (contando con la perspectiva)? Se mide
-/// sin la banda del contorno: con ella, todo rectángulo parece más cuadrado
-/// (una pantalla de 16:9 pasaba por carta).
+/// Does it have a card's proportion (counting perspective)? It is measured without the
+/// contour band: with it, every rectangle looks squarer (a 16:9 screen passed for a
+/// card).
 fn looks_like_card(q: &[PointF]) -> bool {
     let l = |i: usize| q[i].distance(q[(i + 1) % 4]);
     let (a, b) = (
@@ -198,10 +195,10 @@ fn looks_like_card(q: &[PointF]) -> bool {
     (ratio - ASPECT_RATIO).abs() <= ASPECT_RATIO * ASPECT_TOLERANCE
 }
 
-/// Las pone en el sentido del reloj empezando por la esquina de arriba a la
-/// izquierda de la carta: el primer lado es uno de los cortos, el que queda
-/// más arriba en la foto (o el de la izquierda si la carta está tumbada). Una
-/// carta boca abajo sale al revés; lo arregla quien lee (`girar180`).
+/// Puts them clockwise starting at the card's top left corner: the first side is one of
+/// the short ones, the one that is higher up in the photo (or the left one if the card
+/// is lying down). An upside-down card comes out reversed; whoever reads it fixes it
+/// (`rotate180`).
 pub(crate) fn sort(q: &[PointF]) -> Option<Corners> {
     if q.len() != 4 {
         return None;
@@ -211,14 +208,14 @@ pub(crate) fn sort(q: &[PointF]) -> Option<Corners> {
         q.iter().map(|p| p.y).sum::<f32>() / 4.0,
     );
     let mut p: Vec<Point> = q.iter().map(|p| Point { x: p.x, y: p.y }).collect();
-    // Con la y hacia abajo, el ángulo creciente va en el sentido del reloj.
+    // With y pointing down, the increasing angle goes clockwise.
     p.sort_by(|a, b| {
         (a.y - cy)
             .atan2(a.x - cx)
             .total_cmp(&(b.y - cy).atan2(b.x - cx))
     });
     let l = |i: usize| p[i].distance(p[(i + 1) % 4]);
-    // Los lados cortos: 0 y 2, o 1 y 3.
+    // The short sides: 0 and 2, or 1 and 3.
     let short_ones = if l(0) + l(2) <= l(1) + l(3) {
         [0, 2]
     } else {
@@ -252,7 +249,7 @@ mod tests {
     use super::super::{extra_tests, Point};
     use super::*;
 
-    /// Cada esquina esperada tiene una detectada a menos de `tolerancia` px.
+    /// Each expected corner has a detected one less than `tolerance` px away.
     fn same_ones(detected_ones: &Corners, expected_values: &Corners, tolerance: f32) -> bool {
         expected_values
             .iter()
@@ -263,18 +260,18 @@ mod tests {
         let card = extra_tests::card(1);
         let corners = extra_tests::tapped(500.0, 420.0, 600.0, degrees);
         let photo = extra_tests::photo(&card, 1000, 840, corners);
-        let d = detect(&photo).unwrap_or_else(|| panic!("sin carta a {degrees}°"));
+        let d = detect(&photo).unwrap_or_else(|| panic!("no card at {degrees}°"));
         assert!(
             same_ones(&d, &corners, 600.0 * 0.02),
-            "{degrees}°: {d:?} frente a {corners:?}"
+            "{degrees}°: {d:?} versus {corners:?}"
         );
-        // El primer lado es corto y va en el sentido del reloj.
+        // The first side is short and goes clockwise.
         assert!(
             d[0].distance(d[1]) < d[1].distance(d[2]),
             "{degrees}°: {d:?}"
         );
         let cruz = (d[1].x - d[0].x) * (d[2].y - d[1].y) - (d[1].y - d[0].y) * (d[2].x - d[1].x);
-        assert!(cruz > 0.0, "{degrees}°: no va en el sentido del reloj");
+        assert!(cruz > 0.0, "{degrees}°: does not go clockwise");
     }
 
     #[test]
@@ -287,7 +284,7 @@ mod tests {
             extra_tests::tapped(500.0, 420.0, 600.0, 0.0),
         ))
         .expect("carta");
-        // De frente, la primera es la de arriba a la izquierda.
+        // Head-on, the first one is the top left one.
         assert!(d[0].x < 400.0 && d[0].y < 300.0, "{d:?}");
     }
 
@@ -343,7 +340,7 @@ mod tests {
 
     #[test]
     fn a_16_9_screen_is_not_a_card() {
-        // Una tele o un móvil de frente: 16:9 = 0,5625, fuera del margen.
+        // A head-on TV or phone: 16:9 = 0.5625, outside the margin.
         let photo = RgbaImage::from_fn(1000, 800, |x, y| {
             if (300..525).contains(&x) && (200..600).contains(&y) {
                 image::Rgba([220, 220, 220, 255])
@@ -356,7 +353,7 @@ mod tests {
 
     #[test]
     fn a_non_card_rectangle_is_rejected() {
-        // Una caja apaisada de 2:1 no es una carta.
+        // A 2:1 landscape box is not a card.
         let photo = RgbaImage::from_fn(1000, 800, |x, y| {
             if (200..800).contains(&x) && (250..550).contains(&y) {
                 image::Rgba([220, 220, 220, 255])

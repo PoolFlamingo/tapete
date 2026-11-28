@@ -1,11 +1,10 @@
-//! **Fichas en español → su nombre en Scryfall.** Scryfall casi no tiene
-//! fichas en otros idiomas, y las fichas se llaman por su tipo («Warrior»,
-//! «Treasure»). Una carta propia de ficha en español («Ficha de criatura —
-//! Guerrero») se busca por la traducción de su tipo.
+//! **Tokens in Spanish → their name in Scryfall.** Scryfall has almost no tokens in other
+//! languages, and tokens are named after their type ("Warrior", "Treasure"). A custom token card in
+//! Spanish ("Ficha de criatura — Guerrero") is looked up by the translation of its type.
 
 use crate::commands::identify::normalize;
 
-/// Los tipos de ficha más comunes (sin tildes, en minúsculas → inglés).
+/// The most common token types (without accents, in lowercase → English).
 const TYPES: &[(&str, &str)] = &[
     ("angel", "Angel"),
     ("ardilla", "Squirrel"),
@@ -79,8 +78,7 @@ const TYPES: &[(&str, &str)] = &[
     ("zombi", "Zombie"),
 ];
 
-/// El nombre en Scryfall de una ficha a partir de una palabra (su tipo, en
-/// español o ya en inglés).
+/// The Scryfall name of a token from a word (its type, in Spanish or already in English).
 pub fn english_token_name(word: &str) -> Option<String> {
     let n = normalize(word);
     if n.len() < 3 || n.contains(' ') {
@@ -89,15 +87,15 @@ pub fn english_token_name(word: &str) -> Option<String> {
     if let Some((_, english)) = TYPES.iter().find(|(spanish, _)| *spanish == n) {
         return Some((*english).to_string());
     }
-    // Ya en inglés («Token Creature — Warrior»).
+    // Already in English ("Token Creature — Warrior").
     TYPES
         .iter()
         .find(|(_, english)| normalize(english) == n)
         .map(|(_, english)| (*english).to_string())
 }
 
-/// Los nombres de ficha que se deducen de lo leído: la última palabra de la
-/// línea de tipo («Ficha de criatura Guerrero» → `Warrior`) y el título.
+/// The token names deduced from what was read: the last word of the type line ("Ficha de criatura
+/// Guerrero" → `Warrior`) and the title.
 pub fn candidates<'a>(text_lines: impl IntoIterator<Item = &'a String>) -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     for l in text_lines {

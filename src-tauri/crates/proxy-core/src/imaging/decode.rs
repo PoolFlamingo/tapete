@@ -1,4 +1,4 @@
-//! Decodificar a RGBA8, con la orientación EXIF aplicada.
+//! Decoding to RGBA8, with the EXIF orientation applied.
 
 use std::io::Cursor;
 
@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn a_giant_image_is_rejected() {
-        // Cabecera PNG de 13.000 × 10 (no hace falta el resto: el límite salta antes).
+        // PNG header of 13,000 × 10 (the rest is not needed: the limit triggers first).
         let mut v = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
         v.extend_from_slice(&13u32.to_be_bytes());
         v.extend_from_slice(b"IHDR");

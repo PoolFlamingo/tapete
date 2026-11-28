@@ -1,5 +1,5 @@
-//! **Trabajos largos** (resolver una lista, exportar un PDF): cada uno tiene
-//! un id y una bandera de cancelación. La pantalla los sigue por eventos.
+//! **Long jobs** (resolving a list, exporting a PDF): each one has an id and a cancel flag. The
+//! frontend follows them through events.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -12,7 +12,7 @@ pub struct Jobs {
 }
 
 impl Jobs {
-    /// Da de alta un trabajo y devuelve su id y su bandera de cancelación.
+    /// Registers a job and returns its id and its cancel flag.
     pub fn register(&self) -> (u32, Arc<AtomicBool>) {
         let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
         let b = Arc::new(AtomicBool::new(false));
@@ -22,7 +22,7 @@ impl Jobs {
         (id, b)
     }
 
-    /// Pide que se pare. Devuelve `false` si el trabajo ya no existe.
+    /// Asks it to stop. Returns `false` if the job no longer exists.
     pub fn cancel(&self, id: u32) -> bool {
         self.flags
             .lock()

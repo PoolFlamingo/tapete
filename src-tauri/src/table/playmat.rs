@@ -1,10 +1,10 @@
-//! **El tapete de la mesa**: una imagen de fondo por deck (o una general de
-//! reserva), gratis y del usuario. Va al almacén de blobs como cualquier
-//! imagen subida y se protege del borrado en `blob_refs` con
-//! `owner_kind = 'mesa'` (no `deck`: `store/decks.rs` reescribe las
-//! referencias `deck` de un deck cada vez que se guarda). Sus ajustes de
-//! pantalla (velo y desenfoque) van con él en `app_settings`
-//! (`mesa.tapete.<deck>` y `mesa.tapete`).
+//! **The table playmat**: a background image per deck (or a general
+//! fallback one), free and the user's own. It goes into the blob store like any
+//! uploaded image and is protected from deletion in `blob_refs` with
+//! `owner_kind = 'mesa'` (not `deck`: `store/decks.rs` rewrites a deck's
+//! `deck` references every time it is saved). Its screen
+//! settings (veil and blur) go with it in `app_settings`
+//! (`mesa.tapete.<deck>` and `mesa.tapete`).
 
 use mesa::model::ImageRef;
 use proxy_core::model::ImageOrigin;
@@ -17,7 +17,7 @@ use crate::scryfall::client::CardApi;
 use crate::state::AppState;
 use crate::store::settings;
 
-/// El ancho máximo de un tapete preparado.
+/// The maximum width of a prepared playmat.
 pub const PLAYMAT_WIDTH: u32 = 1920;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -25,7 +25,7 @@ pub const PLAYMAT_WIDTH: u32 = 1920;
 #[ts(export)]
 pub struct Playmat {
     pub blob: String,
-    /// 0–90: cuánto se oscurece para que se lean las cartas.
+    /// 0–90: how much it is darkened so that the cards can be read.
     #[serde(rename = "velo")]
     pub veil: u8,
     /// 0–20 px.
@@ -33,21 +33,21 @@ pub struct Playmat {
     pub blur: u8,
 }
 
-/// De dónde sale un tapete nuevo.
+/// Where a new playmat comes from.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum PlaymatSource {
-    /// Una imagen del equipo.
+    /// An image from the device.
     #[serde(rename = "fichero")]
     File {
         #[serde(rename = "ruta")]
         path: String,
     },
-    /// La ilustración (`art_crop`) de una carta de Scryfall.
+    /// The art (`art_crop`) of a Scryfall card.
     #[serde(rename_all = "camelCase")]
     Scryfall { scryfall_id: String },
-    /// Una imagen que ya está en el almacén.
+    /// An image already in the store.
     Blob { blob: String },
 }
 
@@ -62,12 +62,12 @@ fn owner(deck: Option<&str>) -> &str {
     deck.unwrap_or("general")
 }
 
-/// El tapete propio de un deck (sin el general de reserva).
+/// A deck's own playmat (without the general fallback).
 pub fn own(state: &AppState, deck: Option<&str>) -> AppResult<Option<Playmat>> {
     Ok(settings::get(&state.db, &key(deck))?.and_then(|j| serde_json::from_str(&j).ok()))
 }
 
-/// El tapete que sale con este deck: el suyo o el general.
+/// The playmat that comes out with this deck: its own or the general one.
 pub fn of_deck(state: &AppState, deck: &str) -> AppResult<Option<Playmat>> {
     match own(state, Some(deck))? {
         Some(t) => Ok(Some(t)),
@@ -89,7 +89,7 @@ pub fn save(state: &AppState, deck: Option<&str>, t: Option<&Playmat>) -> AppRes
             )?;
             let j = serde_json::to_string(t)
                 .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-            // La conexión se suelta antes de `settings::set`, que la vuelve a pedir.
+            // The connection is released before `settings::set`, which requests it again.
             drop(c);
             settings::set(&state.db, &key(deck), &j)
         }
@@ -100,7 +100,7 @@ pub fn save(state: &AppState, deck: Option<&str>, t: Option<&Playmat>) -> AppRes
     }
 }
 
-/// Mete la imagen elegida en el almacén y devuelve su huella.
+/// Puts the chosen image into the store and returns its fingerprint.
 pub async fn import_file<A: CardApi>(
     state: &AppState,
     api: &A,
@@ -141,7 +141,7 @@ pub async fn import_file<A: CardApi>(
     }
 }
 
-/// El tapete preparado para la mesa (reducido a `ANCHO_TAPETE`).
+/// The playmat prepared for the table (shrunk to `PLAYMAT_WIDTH`).
 pub fn for_table(state: &AppState, blob: &str) -> AppResult<ImageRef> {
     let key = format!("t-{blob}");
     if let Some(r) = images::from_index(state, &key) {
@@ -184,7 +184,7 @@ mod tests {
             veil: 40,
             blur: 2,
         };
-        // Antes se quedaba esperando la conexión que ya tenía cogida.
+        // It used to stay waiting for the connection it already held.
         save(&s, Some("d1"), Some(&t)).unwrap();
         assert_eq!(own(&s, Some("d1")).unwrap(), Some(t.clone()));
         assert_eq!(of_deck(&s, "d1").unwrap(), Some(t));

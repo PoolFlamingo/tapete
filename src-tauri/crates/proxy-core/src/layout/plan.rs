@@ -1,34 +1,33 @@
-//! **El plan de páginas** (`PagePlan`): dónde va cada carta en cada cara de
-//! cada hoja, en milímetros.
+//! **The page plan** (`PagePlan`): where each card goes on each side of each sheet, in
+//! millimeters.
 //!
-//! 🛑 Es la ÚNICA geometría del producto. La vista previa la pinta y el PDF la
-//! dibuja; ninguno de los dos calcula posiciones por su cuenta.
+//! 🛑 It is the product's ONLY geometry. The preview paints it and the PDF draws it;
+//! neither of the two computes positions on its own.
 //!
-//! ## Modos de DFC (tabla de verdad del plan, Step 1.3)
+//! ## DFC modes (the plan's truth table, Step 1.3)
 //!
-//! | dúplex | pares DFC | qué sale para una DFC                         | reverso de una no-DFC |
-//! |--------|-----------|-----------------------------------------------|-----------------------|
-//! | no     | no        | solo la cara 0 (aviso)                        | —                     |
-//! | no     | sí        | cara 0 y cara 1 en casillas seguidas          | —                     |
-//! | sí     | no        | cara 0 delante, cara 1 en su reverso          | reverso del deck      |
-//! | sí     | sí        | caras seguidas; ambas con el reverso del deck | reverso del deck      |
+//! | duplex | DFC pairs | what comes out for a DFC                     | back of a non-DFC     |
+//! |--------|-----------|----------------------------------------------|-----------------------|
+//! | no     | no        | only face 0 (warning)                        | —                     |
+//! | no     | yes       | face 0 and face 1 in consecutive slots       | —                     |
+//! | yes    | no        | face 0 in front, face 1 on its back          | deck back             |
+//! | yes    | yes       | consecutive faces; both with the deck back   | deck back             |
 //!
-//! `DfcFilter::HideDfc` quita las DFC del plan.
+//! `DfcFilter::HideDfc` removes DFCs from the plan.
 //!
-//! ## Dúplex
+//! ## Duplex
 //!
-//! Tras cada hoja frontal va su hoja trasera (F1, B1, F2, B2…). Eje de
-//! volteo:
+//! After each front sheet comes its back sheet (F1, B1, F2, B2…). Flip axis:
 //!
-//! | orientación | borde      | reverso                                  |
-//! |-------------|------------|------------------------------------------|
-//! | vertical    | largo      | espejo horizontal (`x' = W − x − w`)      |
-//! | vertical    | corto      | espejo vertical (`y' = H − y − h`) + 180° |
-//! | apaisada    | largo      | espejo vertical + 180°                    |
-//! | apaisada    | corto      | espejo horizontal                         |
+//! | orientation | edge      | back                                     |
+//! |-------------|-----------|------------------------------------------|
+//! | portrait    | long      | horizontal mirror (`x' = W − x − w`)     |
+//! | portrait    | short     | vertical mirror (`y' = H − y − h`) + 180° |
+//! | landscape   | long      | vertical mirror + 180°                   |
+//! | landscape   | short     | horizontal mirror                        |
 //!
-//! Los desplazamientos del reverso van en el marco frontal y se suman ANTES
-//! del espejo (`model::RowOffsets`).
+//! The back's offsets are in the front frame and are added BEFORE the mirror
+//! (`model::RowOffsets`).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -37,7 +36,7 @@ use super::grid::{grid, Grid, RectMm};
 use super::LayoutError;
 use crate::model::{BackSpec, Deck, DfcFilter, Duplex, FaceImage, PrintSettings};
 
-/// Qué cara de la hoja es una página.
+/// Which side of the sheet a page is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -46,49 +45,48 @@ pub enum SheetSide {
     Back,
 }
 
-/// Qué cara de la carta enseña una casilla.
+/// Which side of the card a slot shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum SlotFace {
-    /// El frente de la carta (con sus retoques).
+    /// The card's front (with its adjustments).
     Front,
-    /// La cara trasera de una DFC puesta como carta aparte (pares DFC).
+    /// The back face of a DFC placed as a separate card (DFC pairs).
     DfcFace,
-    /// El dorso de la carta en una hoja trasera.
+    /// The card back on a back sheet.
     Back,
 }
 
-/// Una casilla ocupada.
+/// An occupied slot.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Slot {
-    /// Posición en el orden de las casillas frontales de la página
-    /// (fila a fila, de izquierda a derecha).
+    /// Position in the order of the page's front slots (row by row, left to right).
     pub index: u32,
-    /// Fila FRONTAL a la que pertenece (también en las hojas traseras).
+    /// FRONT row it belongs to (on back sheets too).
     pub row: u32,
     pub col: u32,
     pub card_id: String,
     pub face: SlotFace,
-    /// `None` = casilla sin imagen (hueco, imagen pendiente o sin reverso).
+    /// `None` = slot without an image (blank slot, pending image or no back).
     pub image: Option<FaceImage>,
-    /// Si se aplican los retoques de la carta (solo al frente).
+    /// Whether the card's adjustments apply (only to the front).
     pub apply_edits: bool,
-    /// Rectángulo de corte.
+    /// Cut rectangle.
     pub trim: RectMm,
-    /// Hasta dónde se pinta la imagen (trim + sangrado recortado).
+    /// How far the image is painted (trim + trimmed bleed).
     pub bleed: RectMm,
-    /// Sangrado completo que trae el render por cada lado (mm).
+    /// Full bleed the render carries on each side (mm).
     pub bleed_full_mm: f64,
-    /// El idioma del sello de Tapete de esta casilla (`sello::idioma_de_carta`): lo usan la
-    /// miniatura y el PDF, así la pantalla no decide nada.
+    /// The language of this slot's Tapete seal (`seal::card_language`): used by the
+    /// thumbnail and the PDF, so the screen decides nothing.
     #[serde(rename = "sello")]
     pub seal: crate::design::model::DesignLang,
 }
 
-/// Un segmento de guía de corte, en milímetros.
+/// A cut guide segment, in millimeters.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -103,30 +101,30 @@ pub struct LineMm {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Page {
-    /// Índice de la página en el PDF (0, 1, 2…).
+    /// Index of the page in the PDF (0, 1, 2…).
     pub index: u32,
-    /// Hoja física a la que pertenece (0, 1, 2…).
+    /// Physical sheet it belongs to (0, 1, 2…).
     pub sheet: u32,
     pub side: SheetSide,
     pub width_mm: f64,
     pub height_mm: f64,
     pub slots: Vec<Slot>,
     pub guides: Vec<LineMm>,
-    /// Hoja de cartas grandes (planos, planes, Vanguard): su propia rejilla.
+    /// Sheet of large cards (planes, schemes, Vanguard): its own grid.
     #[serde(default)]
     pub big: bool,
 }
 
-/// Algo que conviene avisar al usuario.
+/// Something the user should be warned about.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum PlanWarning {
-    /// Sin dúplex ni pares: estas DFC salen sin su cara trasera.
+    /// Without duplex or pairs: these DFCs come out without their back face.
     DfcWithoutBack { count: u32 },
-    /// Dúplex sin reverso por defecto: estas cartas salen con el dorso en blanco.
+    /// Duplex without a default back: these cards come out with a blank back.
     MissingDefaultBack { count: u32 },
-    /// Las cartas grandes no caben en este papel: se quedan fuera.
+    /// The large cards do not fit on this paper: they are left out.
     BigCardsDoNotFit { count: u32 },
 }
 
@@ -135,38 +133,38 @@ pub enum PlanWarning {
 #[ts(export)]
 pub struct PagePlan {
     pub grid: Grid,
-    /// Trims de todas las casillas frontales sin desplazamientos (para pintar
-    /// los huecos vacíos de la última página).
+    /// Trims of all the front slots without offsets (to paint the empty slots of the last
+    /// page).
     pub cells: Vec<RectMm>,
     pub pages: Vec<Page>,
     pub sheets: u32,
-    /// Cartas colocadas (cada casilla frontal ocupada cuenta una).
+    /// Cards placed (each occupied front slot counts as one).
     pub placed: u32,
     pub warnings: Vec<PlanWarning>,
-    /// La rejilla y las casillas de las hojas de cartas grandes, si las hay.
-    /// Van al final, sin mezclarse con las normales.
+    /// The grid and slots of the large-card sheets, if any.
+    /// They go at the end, without mixing with the normal ones.
     #[serde(default)]
     pub big_grid: Option<Grid>,
     #[serde(default)]
     pub big_cells: Vec<RectMm>,
 }
 
-/// Lo que va en una casilla frontal antes de colocarlo.
+/// What goes in a front slot before placing it.
 struct Item {
     card_id: String,
     face: SlotFace,
     image: Option<FaceImage>,
     apply_edits: bool,
     back: Option<FaceImage>,
-    /// La carta tiene dorso que imprimir (los huecos en blanco no).
+    /// The card has a back to print (blank slots do not).
     has_back: bool,
-    /// Carta grande (va en sus propias hojas).
+    /// Large card (goes on its own sheets).
     large: bool,
     seal: crate::design::model::DesignLang,
 }
 
-/// ¿Es una carta grande? Solo las diseñadas lo saben (un plano de Scryfall
-/// sin diseño sale con la imagen a la medida normal).
+/// Is it a large card? Only designed ones know (a Scryfall plane without a design comes
+/// out with the image at normal size).
 pub fn is_large(c: &crate::model::DeckCard) -> bool {
     c.design.as_ref().is_some_and(|d| {
         d.card.oversized
@@ -176,7 +174,7 @@ pub fn is_large(c: &crate::model::DeckCard) -> bool {
     })
 }
 
-/// Construye la secuencia de casillas frontales según la tabla de modos DFC.
+/// Builds the sequence of front slots according to the DFC modes table.
 fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
     let s = &deck.settings;
     let duplex = s.duplex != Duplex::Off;
@@ -223,8 +221,8 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
         }
 
         let large = is_large(c);
-        // Una carta grande sin dorso propio no lleva el del deck salvo que
-        // se pida (sus reversos no son los de las cartas normales).
+        // A large card without its own back does not carry the deck's unless asked for (their
+        // backs are not those of normal cards).
         let normal_back =
             if large && !s.big_cards_back && !matches!(c.back, BackSpec::Custom { .. }) {
                 None
@@ -267,9 +265,8 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
     out
 }
 
-/// Lados del sangrado (izquierda, derecha, arriba, abajo) de la casilla
-/// `(row, col)` en el marco frontal: completo hacia el exterior de la rejilla,
-/// `min(bleed, gap/2)` hacia otra carta.
+/// Bleed sides (left, right, top, bottom) of slot `(row, col)` in the front frame: full
+/// towards the outside of the grid, `min(bleed, gap/2)` towards another card.
 fn bleed_sides(g: &Grid, row: u32, col: u32, bleed: f64, gap: f64) -> [f64; 4] {
     let inner = bleed.min(gap / 2.0);
     let l = if col == 0 { bleed } else { inner };
@@ -292,9 +289,9 @@ fn enlarge(trim: RectMm, [l, r, t, b]: [f64; 4], width: f64, height: f64) -> Rec
     }
 }
 
-/// Guías de corte de una página frontal: en los márgenes, a la altura de cada
-/// línea de corte. Las de arriba siguen a la primera fila, las de abajo a la
-/// última, y las laterales a cada fila (que puede llevar su desplazamiento).
+/// Cut guides of a front page: in the margins, at the height of each cut line. The top
+/// ones follow the first row, the bottom ones the last, and the side ones each row
+/// (which may have its offset).
 fn guides(
     slots_per_row: &[Vec<RectMm>],
     width: f64,
@@ -376,7 +373,7 @@ fn guides(
     out
 }
 
-/// Las hojas de un tramo de casillas (normales o grandes) con su rejilla.
+/// The sheets of a run of slots (normal or large) with their grid.
 #[allow(clippy::too_many_arguments)]
 fn paginate(
     items: &[&Item],
@@ -403,7 +400,7 @@ fn paginate(
             let base = cells[i];
             let sides = bleed_sides(g, row, col, s.bleed_mm, s.gap_mm);
 
-            // Frente.
+            // Front.
             let off = s.row_offsets.front_row(row as usize);
             let trim = RectMm {
                 x: base.x + off.x_mm,
@@ -425,7 +422,7 @@ fn paginate(
                 seal: it.seal,
             });
 
-            // Dorso.
+            // Back.
             if duplex && it.has_back {
                 let off = s.row_offsets.back_row(row as usize);
                 let pre = RectMm {
@@ -434,8 +431,8 @@ fn paginate(
                     ..base
                 };
                 let [l, r, t, b] = if s.bleed_on_backs { sides } else { [0.0; 4] };
-                // El dorso se refleja en x y no se gira jamás: el contenido
-                // sale siempre derecho, también en el PDF.
+                // The back is mirrored in x and never rotated: the content always comes out upright,
+                // in the PDF too.
                 let trim_b = RectMm {
                     x: width - pre.x - pre.w,
                     ..pre
@@ -488,8 +485,8 @@ fn paginate(
                 width_mm: width,
                 height_mm: height,
                 slots: backs_found,
-                // Las guías van solo en el frente: en el dorso, al trasluz, se
-                // confundirían con las del otro lado.
+                // The guides go only on the front: on the back, held up to the light, they would be
+                // confused with those of the other side.
                 guides: Vec::new(),
                 big,
             });
@@ -505,9 +502,8 @@ fn grid_cells(g: &Grid, cw: f64, ch: f64, gap: f64) -> Vec<RectMm> {
         .collect()
 }
 
-/// Calcula el plan de páginas de un deck. Las cartas grandes (planos,
-/// planes, Vanguard) van al final en hojas propias, con su rejilla y el
-/// mismo papel, márgenes y separación.
+/// Computes a deck's page plan. Large cards (planes, schemes, Vanguard) go at the end on
+/// their own sheets, with their grid and the same paper, margins and spacing.
 pub fn plan(deck: &Deck) -> Result<PagePlan, LayoutError> {
     let s: &PrintSettings = &deck.settings;
     let (width, height) = s.paper.oriented_mm(s.landscape);
@@ -553,7 +549,7 @@ pub fn plan(deck: &Deck) -> Result<PagePlan, LayoutError> {
                 big_grid = Some(g2);
                 big_cells = c2;
             }
-            // En un papel pequeño no caben: las normales salen igual.
+            // On small paper they do not fit: the normal ones come out all the same.
             Err(_) => warnings.push(PlanWarning::BigCardsDoNotFit {
                 count: large_ones.len() as u32,
             }),
@@ -662,7 +658,7 @@ mod tests {
         let p = plan(&deck(n(9), s)).unwrap();
         let front_face = &p.pages[0].slots[0];
         let back = &p.pages[1].slots[0];
-        // (fila 0, col 0) → su dorso cae donde está la columna 2.
+        // (row 0, col 0) → its back falls where column 2 is.
         assert!(near(back.trim.x, p.cells[2].x), "{back:?}");
         assert!(near(back.trim.y, front_face.trim.y));
         assert_eq!(back.image, Some(img("b")));
@@ -678,7 +674,7 @@ mod tests {
             };
             let p = plan(&deck(n(9), s)).unwrap();
             let back = &p.pages[1].slots[0];
-            // Siempre espejo en x: la fila no cambia.
+            // Always a mirror in x: the row does not change.
             assert!(near(back.trim.y, p.pages[0].slots[0].trim.y), "{back:?}");
         }
     }
@@ -691,7 +687,7 @@ mod tests {
 
     #[test]
     fn back_offset_is_measured_from_front() {
-        // +1 mm en x (marco frontal) mueve el dorso −1 mm en la página trasera.
+        // +1 mm in x (front frame) moves the back −1 mm on the back page.
         let mut s = PrintSettings {
             duplex: Duplex::LongEdge,
             ..Default::default()
@@ -746,7 +742,7 @@ mod tests {
         let s = &p.pages[0].slots;
         assert!(near(s[0].bleed.right(), s[1].bleed.x));
         assert!(near(s[0].bleed.bottom(), s[3].bleed.y));
-        // Hacia fuera, el sangrado completo.
+        // Outwards, the full bleed.
         assert!(near(s[0].bleed.x, s[0].trim.x - 1.0));
     }
 
@@ -809,7 +805,7 @@ mod tests {
         }
     }
 
-    // ── Tabla de modos DFC ──────────────────────────────────────────────
+    // ── DFC modes table ─────────────────────────────────────────────────
 
     #[test]
     fn dfc_without_duplex_prints_front_and_warns() {
@@ -900,13 +896,13 @@ mod tests {
         s.cut_guides.enabled = true;
         let p = plan(&deck(n(9), s)).unwrap();
         let g = &p.pages[0].guides;
-        // 3 columnas × 2 bordes × (arriba + abajo) + 3 filas × 2 bordes × (izq + der)
+        // 3 columns × 2 edges × (top + bottom) + 3 rows × 2 edges × (left + right)
         assert_eq!(g.len(), 12 + 12);
         assert!(p.pages[1].guides.is_empty());
         for l in g {
             assert!(l.x1 >= 0.0 && l.x2 <= 210.0 && l.y1 >= 0.0 && l.y2 <= 297.0);
         }
-        // Las de arriba terminan justo encima del borde de la primera fila.
+        // The top ones end just above the edge of the first row.
         assert!(g.iter().any(|l| near(l.y2, 14.5) && near(l.y1, 9.5)));
     }
 
@@ -941,26 +937,26 @@ mod tests {
         }
     }
 
-    /// 60 cartas normales y 10 planos (paso 5.11): las hojas normales y
-    /// después las de planos, con su medida exacta.
+    /// 60 normal cards and 10 planes (step 5.11): the normal sheets and then the plane ones,
+    /// with their exact size.
     #[test]
     fn big_cards_go_last_on_their_own_sheets() {
         let mut cards: Vec<DeckCard> = (0..60).map(|i| card(&format!("n{i}"))).collect();
-        // Mezcladas en el deck: el plan las saca al final igual.
+        // Mixed in the deck: the plan puts them at the end all the same.
         for i in 0..10 {
             cards.insert(i * 6, flat_one(&format!("p{i}")));
         }
         let s = PrintSettings::default();
         let p = plan(&deck(cards, s)).unwrap();
         let g2 = p.big_grid.clone().unwrap();
-        assert_eq!((g2.cols, g2.rows), (2, 2), "A4: 4 planos por hoja");
+        assert_eq!((g2.cols, g2.rows), (2, 2), "A4: 4 planes per sheet");
         let normal_ones: Vec<_> = p.pages.iter().filter(|x| !x.big).collect();
         let large_ones: Vec<_> = p.pages.iter().filter(|x| x.big).collect();
-        assert_eq!(normal_ones.len(), 7, "60 cartas de 9 en 9");
-        assert_eq!(large_ones.len(), 3, "10 planos de 4 en 4");
+        assert_eq!(normal_ones.len(), 7, "60 cards, 9 at a time");
+        assert_eq!(large_ones.len(), 3, "10 planes, 4 at a time");
         assert!(
             p.pages.iter().position(|x| x.big) == Some(7),
-            "las grandes, al final"
+            "the large ones, at the end"
         );
         for pg in &large_ones {
             for sl in &pg.slots {
@@ -975,7 +971,7 @@ mod tests {
         assert_eq!(p.placed, 70);
     }
 
-    /// Sin cartas grandes, el plan es exactamente el de antes.
+    /// Without large cards, the plan is exactly the earlier one.
     #[test]
     fn without_big_cards_plan_is_unchanged() {
         let cards: Vec<DeckCard> = (0..20).map(|i| card(&format!("n{i}"))).collect();
@@ -985,7 +981,7 @@ mod tests {
         assert_eq!(p.pages.len(), 3);
     }
 
-    /// En un papel donde no cabe una carta grande, las normales salen igual.
+    /// On paper where a large card does not fit, the normal ones come out all the same.
     #[test]
     fn normal_cards_print_even_if_big_do_not_fit() {
         let s = PrintSettings {

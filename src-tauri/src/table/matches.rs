@@ -1,9 +1,9 @@
-//! **El encuentro en la sesión**: el marcador de «al mejor de 1, 3 o 5», el
-//! cambio de cartas con el banquillo entre partidas y el paso a la
-//! siguiente. Las cuentas son puras y viven en `mesa::encuentro` (el motor);
-//! aquí solo se unen a la sesión. No cambian la `Partida` (así `Accion` y
-//! `Cambio` siguen igual): la siguiente se abre con el mismo reemplazo que
-//! «Otra partida», pero con los mazos ya cambiados y el marcador al día.
+//! **The match in the session**: the "best of 1, 3 or 5" score, the
+//! swapping of cards with the sideboard between games and moving on to the
+//! next one. The counts are pure and live in `mesa::matches` (the engine);
+//! here they are only joined to the session. They do not change the `Game` (so `Action` and
+//! `Change` stay the same): the next one opens with the same replacement as
+//! "Another game", but with the decks already changed and the score up to date.
 
 use mesa::matches::{swap, Match, MatchState};
 use mesa::setup::TableSection;
@@ -14,12 +14,12 @@ use ts_rs::TS;
 use super::session::{game, now_ms, seed, NetSession, Session};
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Una carta del mazo o del banquillo, para el diálogo de cambios.
+/// A card of the deck or sideboard, for the swap dialog.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SideboardCard {
-    /// El id de la carta en el deck (lo que se manda para cambiarla).
+    /// The card's id in the deck (what is sent to swap it).
     pub id: String,
     #[serde(rename = "nombre")]
     pub name: String,
@@ -35,15 +35,15 @@ pub struct SideboardView {
     pub sideboard: Vec<SideboardCard>,
 }
 
-/// Por qué empieza quien empieza la partida de ahora.
+/// Why whoever starts the current game starts it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum StartReason {
-    /// Se eligió al preparar la partida.
+    /// Chosen when setting up the game.
     #[serde(rename = "elegido")]
     Chosen,
-    /// Perdió la partida anterior del encuentro.
+    /// Lost the previous game of the match.
     #[serde(rename = "perdio")]
     Lost,
 }
@@ -58,20 +58,20 @@ pub struct Starter {
     pub reason: StartReason,
 }
 
-/// Lo que la pantalla necesita saber de cómo empieza y va la partida.
+/// What the screen needs to know about how the game starts and goes.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MatchView {
-    /// El marcador; `None` si se juega una partida suelta.
+    /// The score; `None` if a single game is being played.
     #[ts(optional)]
     #[serde(rename = "estado")]
     pub state: Option<MatchState>,
-    /// Quién empieza la siguiente (el que perdió), si se sabe.
+    /// Who starts the next one (the one who lost), if known.
     #[ts(optional)]
     #[serde(rename = "primero")]
     pub first: Option<PlayerId>,
-    /// Quién empieza la partida de ahora y por qué (`None`: se sorteó).
+    /// Who starts the current game and why (`None`: it was drawn).
     #[ts(optional)]
     #[serde(rename = "empieza")]
     pub starter: Option<Starter>,
@@ -82,12 +82,12 @@ fn rejection(reason: &str) -> AppError {
 }
 
 impl Session {
-    /// Quién ganó la partida de ahora, si ya terminó (vacío = tablas).
+    /// Who won the current game, if it already ended (empty = a draw).
     fn current_winners(&self) -> Option<Vec<PlayerId>> {
         self.game().end.as_ref().map(|f| f.winners.clone())
     }
 
-    /// Cómo va la partida: el marcador del encuentro (si lo hay) y quién empieza.
+    /// How the game is going: the match score (if there is one) and who starts.
     pub fn match_view(&self) -> MatchView {
         let n = self.game().players.len();
         let current = self.current_winners();
@@ -104,9 +104,9 @@ impl Session {
         }
     }
 
-    /// Quién empieza la partida que se abre ahora y por qué: en la primera,
-    /// el que se eligió al empezar (si se eligió); en las siguientes de un
-    /// encuentro, el que perdió la anterior. `None`: lo sortea el motor.
+    /// Who starts the game opening now and why: in the first one,
+    /// whoever was chosen on starting (if chosen); in the following ones of a
+    /// match, whoever lost the previous one. `None`: the engine draws it.
     fn starter(&self) -> Option<Starter> {
         let n = self.game().players.len();
         match self.current_match.as_ref().and_then(|e| e.closed.last()) {
@@ -121,25 +121,25 @@ impl Session {
         }
     }
 
-    /// El jugador que se fuerza a empezar la partida que se abre ahora.
+    /// The player forced to start the game opening now.
     pub(super) fn first(&self) -> Option<PlayerId> {
         self.starter().map(|e| e.player)
     }
 
-    /// Lo que hay que cumplir para tocar el banquillo o seguir: ser quien
-    /// lleva la partida, que haya encuentro y que la partida ya haya
-    /// terminado. Devuelve quién ganó.
+    /// What has to hold to touch the sideboard or go on: being who
+    /// runs the game, there being a match and the game having already
+    /// ended. Returns who won.
     fn between_games(&self) -> AppResult<Vec<PlayerId>> {
-        // En red, quien lleva los mazos de todos es el anfitrión; el
-        // invitado cambia el suyo por el anfitrión (`banquillo_de`).
+        // Over the network, whoever holds everyone's decks is the host; the
+        // guest swaps its own through the host (`sideboard_of`).
         if matches!(self.net, Some(NetSession::Guest(_))) {
             return Err(rejection("invitado"));
         }
         if self.current_match.is_none() {
             return Err(rejection("sin_encuentro"));
         }
-        // Un anfitrión que heredó la partida no tiene los mazos de los demás
-        // (cada uno guarda el suyo): no puede abrir la siguiente.
+        // A host that inherited the game does not have the others' decks
+        // (each one keeps their own): it cannot open the next one.
         if self.decks.len() != self.game().players.len() {
             return Err(rejection("sin_mazos"));
         }
@@ -147,7 +147,7 @@ impl Session {
             .ok_or_else(|| rejection("sin_terminar"))
     }
 
-    /// En red, quien juega desde esta pantalla solo toca su propio mazo.
+    /// Over the network, whoever plays from this screen only touches their own deck.
     fn require_mine(&self, player: PlayerId) -> AppResult<()> {
         if self.net.is_some() && player != self.me {
             return Err(rejection("ajeno"));
@@ -155,14 +155,14 @@ impl Session {
         Ok(())
     }
 
-    /// El mazo y el banquillo de un jugador, para elegir qué cambiar.
+    /// A player's deck and sideboard, to choose what to swap.
     pub fn sideboard(&self, player: PlayerId) -> AppResult<SideboardView> {
         self.require_mine(player)?;
         self.sideboard_of(player)
     }
 
-    /// Lo mismo, sin mirar de quién es esta pantalla: el anfitrión lo usa
-    /// para el invitado que se lo pide.
+    /// The same, without looking at whose screen this is: the host uses it
+    /// for the guest that asks.
     pub fn sideboard_of(&self, player: PlayerId) -> AppResult<SideboardView> {
         self.between_games()?;
         let deck = self
@@ -188,8 +188,8 @@ impl Session {
         })
     }
 
-    /// Cambia cartas entre el mazo y el banquillo de un jugador para la
-    /// partida siguiente (el tamaño del mazo no cambia).
+    /// Swaps cards between a player's deck and sideboard for the
+    /// next game (the deck size does not change).
     pub fn swap_sideboard(
         &mut self,
         player: PlayerId,
@@ -200,7 +200,7 @@ impl Session {
         self.swap_sideboard_of(player, leaves, enters)
     }
 
-    /// Lo mismo, sin mirar de quién es esta pantalla (ver `banquillo_de`).
+    /// The same, without looking at whose screen this is (see `sideboard_of`).
     pub fn swap_sideboard_of(
         &mut self,
         player: PlayerId,
@@ -215,8 +215,8 @@ impl Session {
         swap(deck, &leaves, &enters).map_err(|e| rejection("cambio").with("detalle", e.to_string()))
     }
 
-    /// Cierra la partida de ahora, suma su resultado al marcador y abre la
-    /// siguiente con los mazos como estén. Empieza el que perdió.
+    /// Closes the current game, adds its result to the score and opens the
+    /// next one with the decks as they are. Whoever lost starts.
     pub fn next_game(&mut self) -> AppResult<()> {
         let winners = self.between_games()?;
         let n = self.game().players.len();
@@ -230,12 +230,12 @@ impl Session {
         let first = Match::next_first(n, &winners);
         let p = game(&self.config, &self.decks, seed(), first)?;
         let done = self.log.replace(self.me, p, now_ms())?;
-        // Hasta aquí nada ha cambiado si algo falló: ahora sí, el marcador.
+        // Up to here nothing has changed if something failed: now yes, the score.
         if let Some(e) = &mut self.current_match {
             e.close(winners);
         }
-        // Los invitados llevan el marcador por su cuenta: se les manda antes
-        // de la partida nueva, para que al llegar esta ya lo tengan al día.
+        // The guests keep the score on their own: it is sent to them before
+        // the new game, so that when it arrives they already have it up to date.
         if let Some(NetSession::Host(a)) = &self.net {
             a.broadcast_match(self.current_match.clone(), self.config.first);
         }
@@ -253,7 +253,7 @@ mod tests {
     use mesa::model::{Outcome, WinMethod, Zone, ZoneRef};
     use mesa::setup::TableCard;
 
-    /// Dos jugadores al mejor de tres, con 60 cartas y 3 de banquillo cada uno.
+    /// Two players in a best of three, with 60 cards and 3 sideboard ones each.
     fn two_player_match() -> Session {
         let mut c = config();
         c.best_of = Some(3);
@@ -329,16 +329,16 @@ mod tests {
         let mut s = two_player_match();
         assert_eq!(s.match_view().state.unwrap().score, vec![0, 0]);
 
-        // Partida 1: gana el 0. Ya cuenta aunque no se haya cerrado.
+        // Game 1: 0 wins. It already counts even if not closed.
         wins(&mut s, 0);
         let v = s.match_view();
         let e = v.state.clone().unwrap();
         assert_eq!(e.score, vec![1, 0]);
         assert!(!e.finished);
-        // Empieza el que perdió.
+        // Whoever lost starts.
         assert_eq!(v.first, Some(PlayerId(1)));
 
-        // El 0 cambia dos cartas del mazo por dos del banquillo.
+        // 0 swaps two deck cards for two sideboard ones.
         let b = s.sideboard(PlayerId(0)).unwrap();
         assert_eq!((b.deck.len(), b.sideboard.len()), (60, 3));
         let leaves: Vec<String> = b.deck.iter().take(2).map(|c| c.id.clone()).collect();
@@ -347,7 +347,7 @@ mod tests {
             .unwrap();
 
         s.next_game().unwrap();
-        // La partida 2 empieza con el marcador, mano nueva y el que perdió primero.
+        // Game 2 starts with the score, a new hand and the loser first.
         assert_eq!(s.match_view().state.unwrap().score, vec![1, 0]);
         assert!(s.game().end.is_none());
         assert_eq!(s.game().turn.active, PlayerId(1));
@@ -361,15 +361,15 @@ mod tests {
         let en = in_play(&s, 0);
         assert_eq!(en.len(), 60);
         for id in &enters {
-            assert!(en.contains(id), "{id} debería estar en la biblioteca");
+            assert!(en.contains(id), "{id} should be in the library");
         }
         for id in &leaves {
-            assert!(!en.contains(id), "{id} debería haber salido");
+            assert!(!en.contains(id), "{id} should have left");
         }
-        // El otro no tocó nada.
+        // The other one touched nothing.
         assert!(!in_play(&s, 1).iter().any(|c| c.starts_with("banq")));
 
-        // Partida 2: gana el 1 (1–1) y partida 3: gana el 0 → 2–1.
+        // Game 2: 1 wins (1–1) and game 3: 0 wins → 2–1.
         for j in 0..2 {
             s.action(Action::KeepHand { to_bottom: vec![] }, Some(PlayerId(j)))
                 .unwrap();
@@ -386,7 +386,7 @@ mod tests {
         assert_eq!(end.score, vec![2, 1]);
         assert!(end.finished);
         assert_eq!(end.winners, vec![PlayerId(0)]);
-        // Y ya no hay otra.
+        // And there is no other one.
         assert_eq!(
             s.next_game().unwrap_err().params["motivo"],
             "encuentro_terminado"

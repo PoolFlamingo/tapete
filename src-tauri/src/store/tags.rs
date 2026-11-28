@@ -1,6 +1,6 @@
-//! **Organizar la biblioteca**: las etiquetas del usuario (nombre y color) y
-//! lo que se apunta de cada deck sin tocar sus cartas (favorito, notas,
-//! portada). Nada de esto cambia la fecha de modificación del deck.
+//! **Organizing the library**: the user's tags (name and color) and what is recorded about each
+//! deck without touching its cards (favorite, notes, cover). None of this changes the modification
+//! date of the deck.
 
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -10,21 +10,21 @@ use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
 use proxy_core::stats::DeckKind;
 
-/// Colores de etiqueta que entiende la pantalla.
+/// Tag colors the frontend understands.
 pub const COLORS: [&str; 10] = [
     "gray", "red", "orange", "amber", "green", "teal", "sky", "blue", "violet", "pink",
 ];
 
-/// Una etiqueta del usuario.
+/// A user tag.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Tag {
     pub id: String,
     pub name: String,
-    /// Uno de [`COLORES`].
+    /// One of [`COLORS`].
     pub color: String,
-    /// Un id de Iconify (`game-icons:crown`), si se le puso.
+    /// An Iconify id (`game-icons:crown`), if one was set.
     #[serde(default)]
     pub icon: Option<String>,
 }
@@ -33,7 +33,7 @@ fn invalid(reason: &str) -> AppError {
     AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
 }
 
-/// Nombre limpio (sin espacios de más, hasta 40 caracteres) y color válido.
+/// Clean name (without extra spaces, up to 40 characters) and valid color.
 fn clean(name: &str, color: &str) -> AppResult<(String, String)> {
     let name: String = name.split_whitespace().collect::<Vec<_>>().join(" ");
     let name: String = name.chars().take(40).collect();
@@ -48,7 +48,7 @@ fn clean(name: &str, color: &str) -> AppResult<(String, String)> {
     Ok((name, color))
 }
 
-/// Todas, por nombre.
+/// All of them, by name.
 pub fn list(db: &Db) -> AppResult<Vec<Tag>> {
     let c = db.conn()?;
     let mut st =
@@ -84,8 +84,7 @@ fn find_by_name(db: &Db, name: &str) -> AppResult<Option<Tag>> {
         .optional()?)
 }
 
-/// Crea una etiqueta. Si ya hay una con ese nombre (sin mirar mayúsculas),
-/// devuelve esa.
+/// Creates a tag. If there is already one with that name (ignoring case), it returns that one.
 pub fn create(db: &Db, name: &str, color: &str) -> AppResult<Tag> {
     let (name, color) = clean(name, color)?;
     if let Some(t) = find_by_name(db, &name)? {
@@ -104,7 +103,7 @@ pub fn create(db: &Db, name: &str, color: &str) -> AppResult<Tag> {
     Ok(t)
 }
 
-/// Cambia nombre y color. Un nombre que ya tiene otra etiqueta no vale.
+/// Changes name and color. A name another tag already has is not valid.
 pub fn update(db: &Db, id: &str, name: &str, color: &str) -> AppResult<Tag> {
     let (name, color) = clean(name, color)?;
     if find_by_name(db, &name)?.is_some_and(|t| t.id != id) {
@@ -128,7 +127,7 @@ pub fn update(db: &Db, id: &str, name: &str, color: &str) -> AppResult<Tag> {
     })
 }
 
-/// Pone o quita el icono (un id de Iconify).
+/// Sets or removes the icon (an Iconify id).
 pub fn set_icon(db: &Db, id: &str, icon: Option<&str>) -> AppResult<()> {
     if icon.is_some_and(|i| !crate::icons::valid_id(i)) {
         return Err(invalid("icono"));
@@ -142,13 +141,13 @@ pub fn set_icon(db: &Db, id: &str, icon: Option<&str>) -> AppResult<()> {
     Ok(())
 }
 
-/// Borra la etiqueta (y se la quita a sus decks).
+/// Deletes the tag (and removes it from its decks).
 pub fn delete(db: &Db, id: &str) -> AppResult<()> {
     db.conn()?.execute("DELETE FROM tags WHERE id = ?1", [id])?;
     Ok(())
 }
 
-/// Pone las etiquetas `poner` y quita `quitar` a todos los `decks`.
+/// Adds the tags `add` and removes `to_remove` from all the `decks`.
 pub fn tag_decks(db: &Db, decks: &[String], add: &[String], to_remove: &[String]) -> AppResult<()> {
     let mut c = db.conn()?;
     let tx = c.transaction()?;
@@ -173,7 +172,7 @@ pub fn tag_decks(db: &Db, decks: &[String], add: &[String], to_remove: &[String]
     Ok(())
 }
 
-/// Las etiquetas de un deck (con nombre y color, para llevarlas en un `.pbdeck`).
+/// The tags of a deck (with name and color, to carry them in a `.pbdeck`).
 pub fn of_deck(db: &Db, deck: &str) -> AppResult<Vec<Tag>> {
     let c = db.conn()?;
     let mut st = c.prepare(
@@ -193,7 +192,7 @@ pub fn of_deck(db: &Db, deck: &str) -> AppResult<Vec<Tag>> {
     Ok(v)
 }
 
-/// Marca o desmarca como favoritos.
+/// Marks or unmarks as favorites.
 pub fn set_pinned(db: &Db, decks: &[String], enabled: bool) -> AppResult<()> {
     let mut c = db.conn()?;
     let tx = c.transaction()?;
@@ -214,7 +213,7 @@ fn ensure_found(n: usize, id: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Las notas del deck (texto libre, hasta 4000 caracteres).
+/// The deck notes (free text, up to 4000 characters).
 pub fn set_notes(db: &Db, deck: &str, text: &str) -> AppResult<()> {
     let text: String = text.trim_end().chars().take(4000).collect();
     let n = db
@@ -223,12 +222,12 @@ pub fn set_notes(db: &Db, deck: &str, text: &str) -> AppResult<()> {
     ensure_found(n, deck)
 }
 
-/// Los idiomas que se pueden elegir para un deck (los de la Biblioteca).
+/// The languages that can be chosen for a deck (those of the Library).
 pub const LANGUAGES: [&str; 12] = [
     "es", "en", "fr", "de", "it", "pt", "ja", "ko", "ru", "zhs", "zht", "ph",
 ];
 
-/// El idioma de varios decks elegido a mano (`None`: el que se calcula).
+/// The language of several decks chosen by hand (`None`: the computed one).
 pub fn set_language(db: &Db, decks: &[String], lang: Option<&str>) -> AppResult<()> {
     if let Some(l) = lang {
         if !LANGUAGES.contains(&l) {
@@ -249,8 +248,8 @@ pub fn set_language(db: &Db, decks: &[String], lang: Option<&str>) -> AppResult<
     Ok(())
 }
 
-/// El formato de varios decks elegido a mano (`None`: el que se deduce). No
-/// toca `updated_at`: no cambia el deck.
+/// The format of several decks chosen by hand (`None`: the deduced one). It does not touch
+/// `updated_at`: the deck does not change.
 pub fn set_kind(db: &Db, decks: &[String], kind: Option<DeckKind>) -> AppResult<()> {
     let text = kind.map(crate::store::decks::kind_to_text);
     let mut c = db.conn()?;
@@ -265,7 +264,7 @@ pub fn set_kind(db: &Db, decks: &[String], kind: Option<DeckKind>) -> AppResult<
     Ok(())
 }
 
-/// La carta de la portada (`None`: la primera).
+/// The cover card (`None`: the first one).
 pub fn set_cover(db: &Db, deck: &str, card: Option<&str>) -> AppResult<()> {
     let n = db.conn()?.execute(
         "UPDATE decks SET cover_card_id = ?2 WHERE id = ?1",
@@ -295,7 +294,7 @@ mod tests {
         let b = create(&db, "commander", "blue").unwrap();
         assert_eq!(a, b);
         assert_eq!(list(&db).unwrap().len(), 1);
-        // Color desconocido: gris. Nombre vacío: no.
+        // Unknown color: gray. Empty name: no.
         assert_eq!(create(&db, "Otra", "fucsia").unwrap().color, "gray");
         assert_eq!(
             create(&db, "   ", "red").unwrap_err().code,
@@ -310,7 +309,7 @@ mod tests {
         create(&db, "Inglés", "blue").unwrap();
         let e = update(&db, &a.id, "inglés", "red").unwrap_err();
         assert_eq!(e.params["motivo"], "tag_repetido");
-        // El mismo nombre con otras mayúsculas, en la misma etiqueta, sí.
+        // The same name with different case, on the same tag, yes.
         let a2 = update(&db, &a.id, "ESPAÑOL", "green").unwrap();
         assert_eq!((a2.name.as_str(), a2.color.as_str()), ("ESPAÑOL", "green"));
         assert_eq!(
@@ -325,7 +324,7 @@ mod tests {
         let a = create(&db, "A", "red").unwrap();
         let b = create(&db, "B", "blue").unwrap();
         tag_decks(&db, &ids, &[a.id.clone(), b.id.clone()], &[]).unwrap();
-        // Repetir no duplica; un deck o etiqueta que no existe se ignora.
+        // Repeating does not duplicate; a deck or tag that does not exist is ignored.
         tag_decks(
             &db,
             &[ids[0].clone(), "no".into()],
@@ -345,7 +344,7 @@ mod tests {
         assert_eq!(from(&ids[0]), ab);
         assert_eq!(from(&ids[1]), vec![b.id.clone()]);
         assert_eq!(of_deck(&db, &ids[0]).unwrap().len(), 2);
-        // Borrar la etiqueta se la quita a todos; borrar un deck, sus filas.
+        // Deleting the tag removes it from all; deleting a deck, its rows.
         delete(&db, &b.id).unwrap();
         decks::delete(&db, &ids[0]).unwrap();
         let n: i64 = db
@@ -353,7 +352,7 @@ mod tests {
             .unwrap()
             .query_row("SELECT COUNT(*) FROM deck_tags", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(n, 1); // el deck 2 con «A»
+        assert_eq!(n, 1); // deck 2 with "A"
     }
 
     #[test]
@@ -399,7 +398,7 @@ mod tests {
         );
         let e = set_language(&db, &ids, Some("klingon")).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
-        // La copia se lleva el idioma.
+        // The copy takes the language.
         let copy = decks::duplicate(&db, &ids[1], "Copia").unwrap();
         assert_eq!(
             decks::language_of(&db, &copy.id).unwrap().as_deref(),

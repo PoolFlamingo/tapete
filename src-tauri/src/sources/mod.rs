@@ -1,11 +1,9 @@
-//! **Fuentes de cartas aparte de Scryfall.** Hoy, la base de fichas de
-//! Cockatrice (`cockatrice`): fichas que Scryfall no tiene («Kelp»).
+//! **Card sources other than Scryfall.** Today, the Cockatrice token database (`cockatrice`):
+//! tokens Scryfall does not have ("Kelp").
 //!
-//! Todo lo que se baja de estas fuentes pasa por `Externo`, un cliente HTTP
-//! con lista cerrada: solo https, solo unos sitios y rutas concretos (también
-//! en cada redirección), con tope de tamaño leído por partes y sin guardar
-//! nunca los bytes tal cual (las imágenes se decodifican y se vuelven a
-//! codificar).
+//! Everything downloaded from these sources goes through `ExternalFetcher`, an HTTP client with a
+//! closed list: https only, only specific sites and paths (also on every redirect), with a size cap
+//! read in parts and never saving the bytes as they are (images are decoded and re-encoded).
 
 pub mod cockatrice;
 pub mod mtgio;
@@ -24,51 +22,50 @@ use proxy_core::model::{
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 
-/// Lo único que se puede bajar de fuera: sitio y principio de la ruta.
+/// The only thing that can be downloaded from outside: site and start of the path.
 const ALLOWED: &[(&str, &str)] = &[
-    // El catálogo de fichas de Cockatrice.
+    // The Cockatrice token catalog.
     ("raw.githubusercontent.com", "/Cockatrice/Magic-Token/"),
-    // Las imágenes de las fichas que Scryfall no tiene (las que enlaza el
-    // catálogo, 19/10/2026).
+    // The images of the tokens Scryfall does not have (those the catalog links to, 2026-10-19).
     (
         "raw.githubusercontent.com",
         "/SlightlyCircuitous/image-storage/",
     ),
     ("cdn.staticneo.com", "/w/mtg/"),
     ("i.imgur.com", "/"),
-    // Nombres en otros idiomas (`mtgio`, `mtgjson`).
+    // Names in other languages (`mtgio`, `mtgjson`).
     ("api.magicthegathering.io", "/v1/cards"),
-    // Los packs de marcos descargables (`diseno/descargables.rs`).
+    // The downloadable frame packs (`design/downloadable_packs.rs`).
     (
         "raw.githubusercontent.com",
         "/PoolFlamingo/proxy-builder-packs/",
     ),
     ("mtgjson.com", "/api/v5/"),
-    // Los temas de tweakcn y sus letras de Google Fonts (`temas.rs`).
+    // The tweakcn themes and their Google Fonts fonts (`themes.rs`).
     ("tweakcn.com", "/r/themes/"),
     ("fonts.googleapis.com", "/css"),
     ("fonts.gstatic.com", "/s/"),
-    // Las imágenes de Scryfall de las cartas de los demás en la mesa en red
-    // (`red/imagenes.rs`): sin pasar por la API ni por su limitador.
+    // The Scryfall images of other players' cards at the online table (`net/images.rs`): without
+    // going through the API or its limiter.
     ("cards.scryfall.io", "/"),
-    // Los iconos de Iconify del selector (`iconos.rs`).
+    // The Iconify icons of the picker (`icons.rs`).
     ("api.iconify.design", "/"),
 ];
 
 const BROWSER_AGENT: &str =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 
-/// Tope de una imagen.
+/// Cap of an image.
 pub const MAX_IMAGE: usize = 15 * 1024 * 1024;
-/// Lado máximo de una imagen antes de decodificarla (como el almacén de blobs).
+/// Maximum side of an image before decoding it (like the blob store).
 const MAX_SIDE: usize = 12_000;
-/// Desde cuánto se pasa a JPEG un PNG (los de fuera suelen ser fotos grandes).
+/// From what size a PNG is turned into JPEG (those from outside are usually large photos).
 const LARGE_PNG: usize = 2 * 1024 * 1024;
-/// Medida a la que se dejan las imágenes grandes (la de las de Scryfall).
+/// Size large images are left at (that of the Scryfall ones).
 const WIDTH: u32 = 745;
 const HEIGHT: u32 = 1040;
 
-/// ¿Se puede pedir esta URL?
+/// Can this URL be requested?
 pub fn is_allowed(url: &Url) -> bool {
     url.scheme() == "https"
         && url.port().is_none()
@@ -79,8 +76,8 @@ pub fn is_allowed(url: &Url) -> bool {
         })
 }
 
-/// La URL de una fuente, completada (las hay sin esquema: «//i.imgur.com/…»)
-/// y comprobada contra la lista.
+/// The URL of a source, completed (some come without a scheme: "//i.imgur.com/…") and checked
+/// against the list.
 pub fn allowed_url(text: &str) -> AppResult<Url> {
     let text = text.trim();
     let full_url = if text.starts_with("//") {
@@ -103,7 +100,7 @@ fn not_allowed(url: &str) -> AppError {
 
 use crate::error::network_error;
 
-/// El cliente HTTP para las fuentes de fuera.
+/// The HTTP client for outside sources.
 pub struct ExternalFetcher {
     http: reqwest::Client,
 }
@@ -113,7 +110,7 @@ impl ExternalFetcher {
         let http = crate::tls::reqwest(reqwest::Client::builder())
             .user_agent(crate::tls::USER_AGENT)
             .timeout(Duration::from_secs(20))
-            // Cada salto se vuelve a comprobar: una redirección no saca de la lista.
+            // Every hop is checked again: a redirect does not lead out of the list.
             .redirect(Policy::custom(|attempt| {
                 if attempt.previous().len() >= 3 {
                     attempt.error("demasiadas redirecciones")
@@ -128,14 +125,14 @@ impl ExternalFetcher {
         Ok(ExternalFetcher { http })
     }
 
-    /// Los bytes de una URL permitida, como mucho `tope` (leídos por partes:
-    /// lo que pase del tope corta la descarga).
+    /// The bytes of an allowed URL, at most `cap` (read in parts: whatever goes past the cap cuts
+    /// off the download).
     pub async fn download(&self, url: &str, cap: usize) -> AppResult<Vec<u8>> {
         self.download_with(url, cap, None).await
     }
 
-    /// Como `bajar`, presentándose como un navegador: Google Fonts solo da
-    /// woff2 a los que conoce.
+    /// Like `download`, presenting itself as a browser: Google Fonts only gives woff2 to those it
+    /// knows.
     pub async fn download_as_browser(&self, url: &str, cap: usize) -> AppResult<Vec<u8>> {
         self.download_with(url, cap, Some(BROWSER_AGENT)).await
     }
@@ -172,9 +169,8 @@ impl ExternalFetcher {
         Ok(out)
     }
 
-    /// Baja una URL permitida a un fichero, por partes (sin tenerla entera en
-    /// memoria), como mucho `tope`. Devuelve su SHA-256 en hexadecimal.
-    /// `progreso(bajados, total)` según llega.
+    /// Downloads an allowed URL to a file, in parts (without holding it whole in memory), at most
+    /// `cap`. Returns its SHA-256 in hexadecimal. `on_progress(downloaded, total)` as it arrives.
     pub async fn download_to_file(
         &self,
         url: &str,
@@ -230,9 +226,9 @@ fn too_large(url: &str) -> AppError {
         .with("url", url)
 }
 
-/// Una imagen de fuera lista para el almacén: decodificada y vuelta a
-/// codificar (nunca los bytes tal cual). JPEG al 95 % si venía en JPEG o si es
-/// un PNG grande (reducido a 745 × 1040 como mucho); si no, PNG.
+/// An outside image ready for the store: decoded and re-encoded (never the bytes as they are). JPEG
+/// at 95 % if it came as JPEG or if it is a large PNG (reduced to 745 × 1040 at most); otherwise,
+/// PNG.
 pub fn sanitize_image(bytes: &[u8]) -> AppResult<Vec<u8>> {
     let measures = imagesize::blob_size(bytes)
         .map_err(|_| AppError::new(ErrorCode::Image).with("motivo", "no_es_imagen"))?;
@@ -254,9 +250,8 @@ pub fn sanitize_image(bytes: &[u8]) -> AppResult<Vec<u8>> {
     }
 }
 
-/// Como `limpiar_imagen`, pero guardando la proporción (un tapete apaisado
-/// no se deforma) y siempre en JPEG 85: se reduce, si hace falta, para caber
-/// en `ancho_max` × `alto_max`.
+/// Like `sanitize_image`, but keeping the proportion (a landscape playmat is not deformed) and
+/// always as JPEG 85: it is reduced, if needed, to fit in `max_width` × `max_height`.
 pub fn sanitize_image_to(bytes: &[u8], max_width: u32, max_height: u32) -> AppResult<Vec<u8>> {
     let measures = imagesize::blob_size(bytes)
         .map_err(|_| AppError::new(ErrorCode::Image).with("motivo", "no_es_imagen"))?;
@@ -278,8 +273,8 @@ pub fn sanitize_image_to(bytes: &[u8], max_width: u32, max_height: u32) -> AppRe
     Ok(encode::jpeg(&img, 85)?)
 }
 
-/// Una ficha de Cockatrice para las rejillas de búsqueda (miniatura por el
-/// protocolo, que la baja con `Externo`).
+/// A Cockatrice token for the search grids (thumbnail through the protocol, which downloads it with
+/// `ExternalFetcher`).
 pub fn cockatrice_summary(
     state: &AppState,
     f: &cockatrice::CockatriceToken,
@@ -308,21 +303,20 @@ pub fn cockatrice_summary(
     }
 }
 
-/// Los nombres en inglés de una carta escrita en otro idioma (código de
-/// Scryfall), por las fuentes que no son Scryfall: el índice de MTGJSON si se
-/// descargó (en Ajustes) y, si no, magicthegathering.io (en línea, lento).
-/// Vacío si no se encuentra o no hay red.
+/// The English names of a card written in another language (Scryfall code), through the sources
+/// that are not Scryfall: the MTGJSON index if it was downloaded (in Settings) and, otherwise,
+/// magicthegathering.io (online, slow). Empty if not found or there is no network.
 pub async fn english_names(state: &AppState, name: &str, language: &str) -> Vec<String> {
-    // Primero el índice de MTGJSON, si se descargó (local y rápido).
+    // First the MTGJSON index, if it was downloaded (local and fast).
     if let Some(v) = mtgjson::english_names(&state.paths.cache, name, language) {
         return v;
     }
     mtgio::english_names(&state.external, name, language).await
 }
 
-/// Las fichas de Cockatrice para estos textos, como resultados de búsqueda:
-/// las que se llaman así (`exactas`) o las que lo llevan en el nombre. Sin
-/// catálogo (sin red la primera vez) no hay ninguna: no es un error.
+/// The Cockatrice tokens for these texts, as search results: those with exactly that name (`exact`)
+/// or those that carry it in the name. Without a catalog (no network the first time) there are
+/// none: it is not an error.
 pub async fn search_cockatrice(
     state: &AppState,
     texts: &[String],
@@ -331,7 +325,7 @@ pub async fn search_cockatrice(
     let catalog = match cockatrice::catalog(&state.external, &state.paths.cache).await {
         Ok(c) => c,
         Err(e) => {
-            tracing::warn!(codigo = ?e.code, "sin el catálogo de Cockatrice");
+            tracing::warn!(codigo = ?e.code, "without the Cockatrice catalog");
             return Vec::new();
         }
     };
@@ -352,8 +346,7 @@ pub async fn search_cockatrice(
     out
 }
 
-/// Lo que sabe de sí una carta vinculada a una ficha de Cockatrice (o
-/// añadida desde allí).
+/// What a card linked to a Cockatrice token (or added from there) knows about itself.
 pub fn cockatrice_meta(f: &cockatrice::CockatriceToken) -> CardMeta {
     CardMeta {
         name: f.name.clone(),
@@ -365,8 +358,8 @@ pub fn cockatrice_meta(f: &cockatrice::CockatriceToken) -> CardMeta {
     }
 }
 
-/// Una ficha de Cockatrice como carta del deck: una propia con la imagen
-/// bajada de allí y el vínculo a la ficha. Prueba sus imágenes por orden.
+/// A Cockatrice token as a deck card: a custom one with the image downloaded from there and the
+/// link to the token. Tries its images in order.
 pub async fn cockatrice_card(state: &AppState, id: &str) -> AppResult<DeckCard> {
     let catalog = cockatrice::catalog(&state.external, &state.paths.cache).await?;
     let f = catalog

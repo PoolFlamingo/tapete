@@ -1,8 +1,7 @@
-//! Los eventos guardados con versiones anteriores del catálogo se siguen
-//! leyendo (A4): las repeticiones viejas y las partidas guardadas dependen
-//! de ello. `catalogo/v<N>.json` se escribe una vez con su versión
-//! (`PB_CATALOGO_ESCRIBIR=1 cargo test -p mesa --test catalogo`) y no se
-//! toca nunca más.
+//! Events saved with earlier catalogue versions are still read (A4): old replays and
+//! saved games depend on it. `catalogo/v<N>.json` is written once with its version
+//! (`PB_CATALOGO_ESCRIBIR=1 cargo test -p mesa --test catalogo`) and is never touched
+//! again.
 
 mod common;
 
@@ -28,13 +27,13 @@ fn sample_events() -> Vec<Event> {
         t,
     )
     .unwrap();
-    // Sin las restauraciones (llevan la partida entera).
+    // Without the restores (they carry the whole game).
     let mut events: Vec<Event> = r
         .events
         .into_iter()
         .filter(|e| !matches!(e.change, mesa::Change::Restore { .. }))
         .collect();
-    // Lo que añadió cada versión, a mano, por si el azar no lo generó (v2: `TomarControl`).
+    // What each version added, by hand, in case randomness did not generate it (v2: `TakeControl`).
     let last = events.last().cloned().unwrap();
     events.push(Event {
         seq: last.seq + 1,
@@ -47,7 +46,7 @@ fn sample_events() -> Vec<Event> {
         },
         ..last
     });
-    // v3: las notas.
+    // v3: notes.
     for (k, action) in [
         Action::AddNote {
             text: "2 de maná rojo".into(),
@@ -61,7 +60,7 @@ fn sample_events() -> Vec<Event> {
             private: false,
         },
         Action::RemoveNote { id: 1 },
-        // v4: el fantasma como uno más y las notas atadas a cartas.
+        // v4: the ghost as one more player and notes attached to cards.
         Action::GhostPoison { delta: 2 },
         Action::Place {
             cards: vec![(mesa::CardId(1), mesa::model::Pos::is_new(10, 20))],
@@ -79,14 +78,14 @@ fn sample_events() -> Vec<Event> {
             card: Some(mesa::CardId(1)),
         },
         Action::AttachNote { id: 2, card: None },
-        // v5: las frases amigables del chat.
+        // v5: the friendly chat phrases.
         Action::QuickNotice {
             kind: mesa::action::QuickMessage::GoodGame,
         },
         Action::QuickNotice {
             kind: mesa::action::QuickMessage::BeRightBack,
         },
-        // v6: más rivales imaginados en solitario.
+        // v6: more imagined opponents in solo play.
         Action::AddGhost,
         Action::OtherGhostLife {
             ghost: 0,
@@ -104,13 +103,13 @@ fn sample_events() -> Vec<Event> {
             kind: mesa::model::ArrowKind::Attack,
         },
         Action::RemoveGhost { ghost: 0 },
-        // v7: quitar una sola flecha.
+        // v7: removing a single arrow.
         Action::RemoveArrow {
             from: mesa::model::Endpoint::Card(mesa::CardId(1)),
             to: mesa::model::Endpoint::Ghost,
             kind: mesa::model::ArrowKind::Attack,
         },
-        // v8: cambiar el tapete a media partida.
+        // v8: changing the playmat mid-game.
         Action::ChangePlaymat {
             playmat: Some(mesa::model::ImageRef::Custom {
                 sha256: "ab".repeat(32),
@@ -143,7 +142,7 @@ fn events_of_every_version_still_read() {
     }
     for v in 1..=CATALOG_VERSION {
         let txt = std::fs::read_to_string(format!("{dir}/v{v}.json"))
-            .unwrap_or_else(|_| panic!("falta catalogo/v{v}.json"));
+            .unwrap_or_else(|_| panic!("missing catalogo/v{v}.json"));
         let evs: Vec<Event> = serde_json::from_str(&txt).unwrap();
         assert!(!evs.is_empty());
     }

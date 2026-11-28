@@ -1,17 +1,17 @@
-//! **Líneas de tipo sin red** en los idiomas de diseño (el español tiene su
-//! propia gramática en `borrador::tipo_en_espanol`). Evitan que salga «Land»
-//! en una carta en polaco cuando Scryfall no trae la línea impresa.
+//! **Type lines without network** in the design languages (Spanish has its
+//! own grammar in `draft::spanish_type_line`). They avoid "Land" showing up
+//! on a card in Polish when Scryfall does not bring the printed line.
 //!
-//! Para no inventar una gramática por idioma (géneros, casos), las tablas
-//! guardan **frases enteras** por combinación habitual («Legendary Land»,
-//! «Basic Land»…) y los subtipos más comunes. Fuera de eso, `None`: manda lo
-//! que imprimió Scryfall, o el inglés.
+//! So as not to invent a grammar per language (genders, cases), the tables
+//! store **whole phrases** per common combination ("Legendary Land",
+//! "Basic Land"…) and the most common subtypes. Outside that, `None`: what
+//! Scryfall printed prevails, or the English.
 //!
-//! En los idiomas con cartas impresas, cada frase sale de una carta real en
-//! Scryfall (anotada al lado; el sustantivo de «Planeswalker» solo, de su
-//! forma legendaria, porque no hay ninguno sin ella). Rumano, polaco,
-//! neerlandés y ucraniano no tienen cartas: sus tablas las escribió el
-//! desarrollo y van **sin fuente oficial**.
+//! In languages with printed cards, each phrase comes from a real card on
+//! Scryfall (noted alongside; the noun of "Planeswalker" alone, from its
+//! legendary form, because there is none without it). Romanian, Polish,
+//! Dutch and Ukrainian have no cards: development wrote their tables
+//! and they have **no official source**.
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -23,12 +23,12 @@ use super::model::DesignLang;
 struct TypeTable {
     types: &'static [(&'static str, &'static str)],
     subtypes: &'static [(&'static str, &'static str)],
-    /// Entre los tipos y los subtipos (« — »; el chino, « ～»).
+    /// Between the types and the subtypes (" — "; Chinese, " ～").
     separator: &'static str,
-    /// Entre dos subtipos; `None` si el idioma cambia el orden y solo se
-    /// sabe uno («Druido Elfo» en italiano).
+    /// Between two subtypes; `None` if the language changes the order and only
+    /// one is known ("Druido Elfo" in Italian).
     union: Option<&'static str>,
-    /// Entre los dos últimos subtipos, si no es la unión (« et » en francés).
+    /// Between the last two subtypes, if it is not the joiner (" et " in French).
     last_union: Option<&'static str>,
 }
 
@@ -86,7 +86,7 @@ const DE: TypeTable = TypeTable {
         ("Legendary Creature", "Legendäre Kreatur"),   // Aatchik, Emerald Radian (DFT 187)
         ("Artifact", "Artefakt"),                      // Abandoned Sarcophagus (C20 236)
         ("Legendary Artifact", "Legendäres Artefakt"), // Ace's Baseball Bat (WHO 170)
-        ("Enchantment", "Verzauberung"),               // de la legendaria
+        ("Enchantment", "Verzauberung"),               // from the legendary one
         ("Legendary Enchantment", "Legendäre Verzauberung"), // The Sibsig Ceremony (TDM 340)
         ("Instant", "Spontanzauber"),                  // Abandon Reason (J25 513)
         ("Legendary Instant", "Legendärer Spontanzauber"), // Isildur's Fateful Strike (LTR 356)
@@ -165,7 +165,7 @@ const IT: TypeTable = TypeTable {
         ("Trap", "Trappola"),             // Mindbreak Trap (OTP 12)
     ],
     separator: " — ",
-    // Llanowar Elves: «Creatura — Druido Elfo» (el orden cambia).
+    // Llanowar Elves: «Creatura — Druido Elfo» (the order changes).
     union: None,
     last_union: None,
 };
@@ -426,7 +426,7 @@ const ZHT: TypeTable = TypeTable {
     last_union: None,
 };
 
-// ── Sin fuente oficial (no hay cartas impresas en estos idiomas) ───────────
+// ── No official source (there are no printed cards in these languages) ─────
 
 const RO: TypeTable = TypeTable {
     types: &[
@@ -639,11 +639,11 @@ fn table(lang: DesignLang) -> Option<&'static TypeTable> {
     })
 }
 
-/// Lo que Scryfall imprime en cada idioma (`scripts/tipos-impresos.mjs`): la
-/// parte de tipos entera («Legendary Artifact Creature») y cada subtipo suelto.
-/// Cubre todas las combinaciones de tipos y supertipos que existen en cartas
-/// reales y casi todos los subtipos; las tablas escritas a mano de arriba
-/// quedan para los idiomas sin cartas (rumano, polaco, neerlandés, ucraniano).
+/// What Scryfall prints in each language (`scripts/tipos-impresos.mjs`): the
+/// whole types part ("Legendary Artifact Creature") and each subtype on its own.
+/// It covers every combination of types and supertypes that exists on real
+/// cards and almost all subtypes; the hand-written tables above
+/// remain for the languages without cards (Romanian, Polish, Dutch, Ukrainian).
 #[derive(Default, Deserialize)]
 struct PrintedTypes {
     #[serde(default)]
@@ -670,8 +670,8 @@ fn printed_types(lang: DesignLang) -> Option<&'static PrintedTypes> {
     .get(lang.code())
 }
 
-/// El español no tiene tabla a mano (la gramática está en
-/// `borrador::tipo_en_espanol`): solo cómo se juntan los subtipos.
+/// Spanish has no hand-written table (the grammar is in
+/// `draft::spanish_type_line`): only how subtypes are joined.
 const ES: TypeTable = TypeTable {
     types: &[],
     subtypes: &[],
@@ -681,10 +681,10 @@ const ES: TypeTable = TypeTable {
     last_union: None,
 };
 
-/// La línea de tipo en `lang` (que no sea el inglés) de una en inglés, sin
-/// red. Los tipos salen de lo que imprimió Scryfall o, si no, de las frases de
-/// la tabla; un subtipo que no se sabe se deja en inglés (mejor «Créature —
-/// Eldrazi» que toda la línea sin traducir). `None` si los tipos no se saben.
+/// The type line in `lang` (other than English) of an English one, without
+/// network. The types come from what Scryfall printed or, if not, from the phrases of
+/// the table; an unknown subtype is left in English (better "Créature —
+/// Eldrazi" than the whole line untranslated). `None` if the types are unknown.
 pub fn type_line_in(en: &str, lang: DesignLang) -> Option<String> {
     let t = if lang == DesignLang::Es {
         &ES
@@ -717,7 +717,7 @@ pub fn type_line_in(en: &str, lang: DesignLang) -> Option<String> {
         let joined = match (n, t.union) {
             (0, _) => return None,
             (1, _) => words[0].to_string(),
-            // El idioma cambia el orden de los subtipos y no se sabe cuál toca.
+            // The language changes the order of the subtypes and it is not known which applies.
             (_, None) => words.join(" "),
             (_, Some(u)) => match t.last_union {
                 Some(y) => format!("{}{y}{}", words[..n - 1].join(u), words[n - 1]),
@@ -742,7 +742,7 @@ mod tests {
                 continue;
             }
             let t = table(l).unwrap();
-            // Las combinaciones que no pueden faltar en ninguno.
+            // The combinations that cannot be missing in any of them.
             for k in [
                 "Land",
                 "Legendary Land",
@@ -755,7 +755,7 @@ mod tests {
                 "Legendary Planeswalker",
                 "Basic Land",
             ] {
-                assert!(t.types.iter().any(|(x, _)| *x == k), "{l:?}: falta «{k}»");
+                assert!(t.types.iter().any(|(x, _)| *x == k), "{l:?}: missing «{k}»");
             }
             for k in [
                 "Plains",
@@ -768,7 +768,7 @@ mod tests {
             ] {
                 assert!(
                     t.subtypes.iter().any(|(x, _)| *x == k),
-                    "{l:?}: falta «{k}»"
+                    "{l:?}: missing «{k}»"
                 );
             }
             assert!(type_line_in("Basic Land — Forest", l).is_some(), "{l:?}");
@@ -797,7 +797,7 @@ mod tests {
             type_line_in("Land — Plains Forest", DesignLang::Zhs).as_deref(),
             Some("地 ～平原／树林")
         );
-        // El italiano cambia el orden de los subtipos: con dos, van como vienen.
+        // Italian changes the order of the subtypes: with two, they go as they come.
         assert_eq!(
             type_line_in("Land — Island Swamp", DesignLang::It).as_deref(),
             Some("Terra — Isola Palude")
@@ -806,17 +806,17 @@ mod tests {
             type_line_in("Sorcery", DesignLang::Pl).as_deref(),
             Some("Czar")
         );
-        // Criaturas (demasiados subtipos): el subtipo se queda en inglés.
+        // Creatures (too many subtypes): the subtype stays in English.
         assert_eq!(
             type_line_in("Creature — Eldrazi", DesignLang::Fr).as_deref(),
             Some("Créature — eldrazi")
         );
-        // Los tipos mezclados salen de lo que imprimió Scryfall.
+        // Mixed types come from what Scryfall printed.
         assert_eq!(
             type_line_in("Artifact Creature — Golem", DesignLang::Fr).as_deref(),
             Some("Créature-artefact — golem")
         );
-        // Un subtipo que ninguna carta trae suelto se queda en inglés.
+        // A subtype that no card has on its own stays in English.
         assert_eq!(
             type_line_in("Creature — Xyzzy", DesignLang::Fr).as_deref(),
             Some("Créature — Xyzzy")

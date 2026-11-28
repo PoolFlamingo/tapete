@@ -1,17 +1,17 @@
-//! **Un jugador invitado**: se conecta al anfitrión con el código, manda su
-//! deck y, cuando empieza la partida, guarda una copia entera (la
-//! `Bienvenida`) que pone al día con cada evento, en orden de `seq`. La
-//! pantalla recibe lo mismo que en solitario (vista y parches de la sesión).
+//! **A guest player**: connects to the host with the code, sends its
+//! deck and, when the game starts, keeps a whole copy (the
+//! `Welcome`) that it updates with each event, in `seq` order. The
+//! screen receives the same as in solo play (the session's view and patches).
 //!
-//! - Sus intenciones llevan un `id` creciente y se guardan hasta que llega el
-//!   evento que las confirma (o su rechazo); al reconectar se reenvían y el
-//!   anfitrión tira las que ya aplicó.
-//! - Un hueco en los `seq` → pide desde el que falta. Un evento que no
-//!   encaja o una huella distinta → pide la partida entera.
-//! - Si se corta: hasta 5 intentos con espera creciente (1, 2, 4, 8, 16 s);
-//!   mientras, la pantalla sabe que se está reconectando. Con código
-//!   directo, a los 3 intentos se busca al anfitrión que sigue
-//!   (`sucesion::buscar`, Fase K).
+//! - Their intents carry an increasing `id` and are kept until the
+//!   event that confirms them arrives (or their rejection); on reconnecting they are resent and the
+//!   host drops those it already applied.
+//! - A gap in the `seq`s → asks from the missing one. An event that does not
+//!   fit or a different fingerprint → asks for the whole game.
+//! - If it drops: up to 5 attempts with a growing wait (1, 2, 4, 8, 16 s);
+//!   meanwhile, the screen knows it is reconnecting. With a direct
+//!   code, after 3 attempts the host that carries on is looked for
+//!   (`succession::find`, Phase K).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -37,18 +37,18 @@ use crate::table::session::{Received, Session};
 const ATTEMPTS: u32 = 5;
 const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Lo que guarda la sesión del invitado para hablar con el anfitrión.
+/// What the guest session keeps to talk to the host.
 pub struct Guest {
     pub epoch: u32,
-    /// De qué unión es (un bucle viejo no toca la sesión de otra).
+    /// Which join it belongs to (an old loop does not touch another's session).
     pub join: u64,
     pub(crate) tx: mpsc::UnboundedSender<ToHost>,
     next: u64,
-    /// Intenciones mandadas y aún sin confirmar.
+    /// Intents sent and not yet confirmed.
     pub pending: BTreeMap<u64, Action>,
-    /// Quién es quién (para seguir de anfitrión si el de ahora se va).
+    /// Who is who (to carry on as host if the current one leaves).
     pub nodes: Vec<PlayerNode>,
-    /// Quien espera la respuesta del anfitrión sobre el banquillo.
+    /// Whoever is waiting for the host's answer about the sideboard.
     pub sideboard: Option<tokio::sync::oneshot::Sender<Result<SideboardView, String>>>,
 }
 
@@ -65,8 +65,8 @@ impl Guest {
         }
     }
 
-    /// Le pide algo del banquillo al anfitrión (`PideBanquillo` o
-    /// `CambiaBanquillo`); la respuesta llega por el canal que devuelve.
+    /// Asks the host for something about the sideboard (`AskSideboard` or
+    /// `SwapSideboard`); the answer arrives through the channel it returns.
     pub fn ask_sideboard(
         &mut self,
         question: ToHost,
@@ -79,7 +79,7 @@ impl Guest {
         Ok(rx)
     }
 
-    /// Manda una intención al anfitrión.
+    /// Sends an intent to the host.
     pub fn send(&mut self, action: Action) -> AppResult<()> {
         self.next += 1;
         let id = self.next;
@@ -93,7 +93,7 @@ impl Guest {
         self.pending.remove(&id);
     }
 
-    /// Tras volver a conectar: las que no llegaron a confirmarse.
+    /// After reconnecting: those that were never confirmed.
     pub fn resend(&self) {
         for (id, action) in &self.pending {
             let _ = self.tx.send(ToHost::Intent {
@@ -104,19 +104,19 @@ impl Guest {
     }
 }
 
-/// Con qué se entra a una partida.
+/// What a game is entered with.
 #[derive(Clone)]
 pub struct JoinInfo {
     pub code: Code,
     pub nickname: String,
     pub role: RoomRole,
-    /// El deck (los espectadores no traen).
+    /// The deck (spectators bring none).
     pub deck: Option<TableDeck>,
 }
 
 static JOINS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-/// Si la sesión de la mesa es la de esta unión (o aún no hay ninguna).
+/// Whether the table session is this join's (or there is none yet).
 fn is_mine<M: Table>(table: &M, join: u64) -> bool {
     table.with_session(|m| match m.as_ref().map(|s| &s.net) {
         None => true,
@@ -125,21 +125,21 @@ fn is_mine<M: Table>(table: &M, join: u64) -> bool {
     })
 }
 
-/// La conexión recién hecha y la primera respuesta del anfitrión.
+/// The freshly made connection and the host's first response.
 pub(super) type FirstReply = (Connection, SendStream, RecvStream, FromHost);
 
-/// Cómo acabó una conexión con el anfitrión.
+/// How a connection with the host ended.
 enum Ending {
-    /// Se cortó: se intenta volver.
+    /// It dropped: try to return.
     Dropped,
     Closed,
     Refused(String),
-    /// El anfitrión se fue a propósito y dice quién sigue (Fase K).
+    /// The host left on purpose and says who carries on (Phase K).
     Handover(super::succession::Handover),
 }
 
-/// Conecta, manda el `Hola` y espera la primera respuesta (si es un
-/// rechazo, error con su motivo).
+/// Connects, sends the `Hello` and waits for the first response (if it is a
+/// rejection, an error with its reason).
 pub(super) async fn connect(
     ep: &Endpoint,
     u: &JoinInfo,
@@ -179,23 +179,23 @@ pub(super) async fn connect(
     Ok((conn, tx, rx, first_one))
 }
 
-/// Una unión en marcha: por dónde mandar y la tarea que la atiende.
+/// A join in progress: where to send and the task that serves it.
 #[derive(Debug)]
 pub struct GuestLink {
     pub tx: mpsc::UnboundedSender<ToHost>,
     pub task: tokio::task::AbortHandle,
-    /// La conexión de ahora con el anfitrión (cambia al reconectar): por
-    /// ella se le piden las imágenes.
+    /// The current connection with the host (changes on reconnecting): images
+    /// are requested through it.
     pub current: Arc<std::sync::Mutex<Option<Connection>>>,
-    /// Se va a propósito: el bucle no vuelve a conectar.
+    /// Leaves on purpose: the loop does not reconnect.
     leaving: Arc<std::sync::atomic::AtomicBool>,
-    /// El nombre que se puso después de unirse: al reconectar se entra con él.
+    /// The name set after joining: on reconnecting it enters with it.
     nickname: Arc<std::sync::Mutex<Option<String>>>,
 }
 
 impl GuestLink {
-    /// Cambia cómo se llama en la sala de espera: se lo dice al anfitrión,
-    /// que se lo cuenta a todos. Devuelve el nombre ya limpio.
+    /// Changes its name in the waiting room: tells the host,
+    /// which tells everyone. Returns the already cleaned name.
     pub fn change_nickname(&self, nickname: &str) -> String {
         let clean = super::host::clean_player_nickname(nickname);
         if clean.is_empty() {
@@ -210,7 +210,7 @@ impl GuestLink {
         clean
     }
 
-    /// Cambia el deck con el que se juega, en la sala de espera.
+    /// Changes the deck being played with, in the waiting room.
     pub fn change_deck(&self, deck: TableDeck) {
         let _ = self.tx.send(ToHost::Preparation { deck });
     }
@@ -222,19 +222,19 @@ impl GuestLink {
         }
     }
 
-    /// Se despide del anfitrión y deja de atenderlo.
+    /// Says goodbye to the host and stops serving it.
     pub async fn leave_game(self) {
         self.leaving
             .store(true, std::sync::atomic::Ordering::SeqCst);
         let _ = self.tx.send(ToHost::Goodbye);
-        // Un momento para que el adiós salga antes de cortar.
+        // A moment so that the goodbye goes out before cutting.
         tokio::time::sleep(Duration::from_millis(150)).await;
         self.task.abort();
     }
 }
 
-/// Se une a una partida: conecta (o devuelve por qué no) y deja una tarea
-/// atendiendo al anfitrión hasta que acabe.
+/// Joins a game: connects (or returns why not) and leaves a task
+/// serving the host until it ends.
 pub async fn join_game<M: Table>(ep: Endpoint, u: JoinInfo, table: M) -> AppResult<GuestLink> {
     let (conn, mut tx, rx, first_one) = connect(&ep, &u, None, 1, false).await?;
     if let Some(deck) = &u.deck {
@@ -245,8 +245,8 @@ pub async fn join_game<M: Table>(ep: Endpoint, u: JoinInfo, table: M) -> AppResu
     Ok(continue_with(ep, u, table, (conn, tx, rx, first_one)))
 }
 
-/// Deja una tarea atendiendo a un anfitrión con el que ya se conectó (al
-/// unirse o, en un traspaso, el anfitrión de antes que se une al nuevo).
+/// Leaves a task serving a host already connected to (on
+/// joining or, in a handover, the former host joining the new one).
 pub(super) fn continue_with<M: Table>(
     ep: Endpoint,
     u: JoinInfo,
@@ -284,7 +284,7 @@ pub(super) fn continue_with<M: Table>(
     }
 }
 
-/// Lo que el bucle de una unión comparte con quien lo lanzó.
+/// What the loop of a join shares with whoever launched it.
 struct Channels {
     output: mpsc::UnboundedSender<ToHost>,
     input: Arc<Mutex<mpsc::UnboundedReceiver<ToHost>>>,
@@ -318,12 +318,12 @@ async fn accept_loop<M: Table>(
             *c = Some(conn.clone());
         }
         let end = handle(&conn, tx, rx, m, &table, join, &output, &input, &u).await;
-        // Sin conexión hasta que vuelva (la sala del servidor lo mira para
-        // avisar de que el host se cayó).
+        // Without a connection until it returns (the server room looks at it to
+        // report that the host dropped).
         if let Ok(mut c) = connection.lock() {
             *c = None;
         }
-        // Otra unión (o esta app pasó a anfitrión), o se va: esta ya no manda.
+        // Another join (or this app became host), or it is leaving: this one no longer rules.
         if !is_mine(&table, join) || leaving.load(std::sync::atomic::Ordering::SeqCst) {
             return;
         }
@@ -342,13 +342,13 @@ async fn accept_loop<M: Table>(
             Ending::Handover(t) => handover = Some(t),
             Ending::Dropped => {}
         }
-        // Si cambió su nombre en la sala, vuelve con el nuevo.
+        // If they changed their name in the room, they return with the new one.
         if let Some(a) = nickname.lock().ok().and_then(|a| a.clone()) {
             u.nickname = a;
         }
-        // Volver a conectar, con el último evento que se tiene. Con código
-        // directo se prueba menos: luego se busca al anfitrión que sigue. Si
-        // se fue a propósito, no se espera a nadie: se busca al que sigue.
+        // Reconnect, with the last event held. With a direct
+        // code fewer attempts are made: then the host that carries on is looked for. If
+        // it left on purpose, nobody is waited for: the one that carries on is looked for.
         let attempts = if handover.is_some() {
             0
         } else if super::succession::can_hand_over_game(&u) {
@@ -400,7 +400,7 @@ async fn accept_loop<M: Table>(
         if current.is_none() && is_mine(&table, join) {
             match super::succession::find(&ep, &mut u, &table, handover).await {
                 Some(super::succession::Search::Connected(c)) => current = Some(c),
-                // Esta app sigue de anfitrión: este bucle ya no hace falta.
+                // This app carries on as host: this loop is no longer needed.
                 Some(super::succession::Search::Host) => return,
                 None => {}
             }
@@ -414,7 +414,7 @@ async fn accept_loop<M: Table>(
     }
 }
 
-/// Le llega a quien esperaba lo del banquillo.
+/// It reaches whoever was waiting for the sideboard thing.
 fn answer_sideboard<M: Table>(table: &M, r: Result<SideboardView, String>) {
     table.with_session(|m| {
         if let Some(Some(crate::table::session::NetSession::Guest(i))) =
@@ -427,7 +427,7 @@ fn answer_sideboard<M: Table>(table: &M, r: Result<SideboardView, String>) {
     });
 }
 
-/// El anfitrión cerró la partida: la pantalla se entera y se olvida.
+/// The host closed the game: the screen is told and it is forgotten.
 fn close<M: Table>(table: &M) {
     table.with_session(|m| {
         if let Some(s) = m.as_mut() {
@@ -443,7 +443,7 @@ fn close<M: Table>(table: &M) {
     });
 }
 
-/// Atiende una conexión con el anfitrión hasta que se corta o se cierra.
+/// Serves a connection with the host until it drops or closes.
 #[allow(clippy::too_many_arguments)]
 async fn handle<M: Table>(
     conn: &Connection,
@@ -456,7 +456,7 @@ async fn handle<M: Table>(
     input: &Arc<Mutex<mpsc::UnboundedReceiver<ToHost>>>,
     u: &JoinInfo,
 ) -> Ending {
-    // Lo que sale hacia el anfitrión, por su propia tarea.
+    // What goes out to the host, through its own task.
     let input2 = input.clone();
     let writer = tokio::spawn(async move {
         let mut e = input2.lock().await;
@@ -466,22 +466,22 @@ async fn handle<M: Table>(
             }
         }
     });
-    // Los streams que abra el anfitrión piden imágenes de esta app.
+    // The streams the host opens request images from this app.
     let images = tokio::spawn(super::images::serve_connection(
         conn.clone(),
         table.clone(),
         None,
     ));
-    // Las imágenes de los demás, de antemano (sin esperar a que se jueguen).
+    // The others' images, in advance (without waiting for them to be played).
     let preload = tokio::spawn(super::images::preload_guest(table.clone(), conn.clone()));
-    // Latidos, enlaces y movimiento en vivo, por datagramas (E7, E10).
+    // Heartbeats, links and live movement, by datagrams (E7, E10).
     let latency = tokio::spawn(super::latency::handle_guest(
         conn.clone(),
         table.clone(),
         std::sync::Arc::new(super::latency::now_ms),
         super::latency::HEARTBEAT_EVERY,
     ));
-    // Tras volver, las intenciones que no se llegaron a confirmar.
+    // After returning, the intents that were never confirmed.
     table.with_session(|m| {
         if let Some(Some(crate::table::session::NetSession::Guest(i))) = m.as_ref().map(|s| &s.net)
         {
@@ -495,7 +495,7 @@ async fn handle<M: Table>(
             None => match read_from_host(&mut rx).await {
                 Ok(m) => m,
                 Err(e) => {
-                    tracing::info!(error = %e, "se cortó la conexión con el anfitrión");
+                    tracing::info!(error = %e, "the connection with the host dropped");
                     break Ending::Dropped;
                 }
             },
@@ -514,7 +514,7 @@ async fn handle<M: Table>(
     end
 }
 
-/// Lo que hace el invitado con un mensaje del anfitrión.
+/// What the guest does with a message from the host.
 fn receive<M: Table>(
     m: FromHost,
     table: &M,
@@ -533,8 +533,8 @@ fn receive<M: Table>(
             let fresh = table.with_session(|m| match m.as_mut() {
                 Some(s) if matches!(s.net, Some(crate::table::session::NetSession::Guest(_))) => {
                     if let Some(crate::table::session::NetSession::Guest(i)) = &mut s.net {
-                        // Puede ser otra unión (el anfitrión cambió): desde
-                        // ahora, esta.
+                        // It may be another join (the host changed): from
+                        // now on, this one.
                         i.epoch = epoch;
                         i.nodes = nodes;
                         i.join = join;
@@ -546,8 +546,8 @@ fn receive<M: Table>(
                 _ => {
                     let mut inv = Guest::create(epoch, join, output.clone());
                     inv.nodes = nodes;
-                    // El anfitrión de antes que sigue de invitado (Fase K): la
-                    // pantalla ya estaba suscrita a su sesión.
+                    // The former host that carries on as a guest (Phase K): the
+                    // screen was already subscribed to its session.
                     let channel = m.as_mut().and_then(Session::take_channel);
                     let mut fresh = Session::as_guest(*game, me, inv);
                     let existed = channel.is_some();
@@ -561,8 +561,8 @@ fn receive<M: Table>(
             if fresh {
                 table.notify(NetNotice::Started);
             }
-            // Desde aquí, si se cae, puede volver (`vuelta.rs`); con el código
-            // del anfitrión de ahora, que tras un traspaso es otro.
+            // From here on, if it drops, it can return (`rejoin.rs`); with the code
+            // of the current host, which after a handover is another one.
             if u.role == RoomRole::Player {
                 table.remember_rejoin(Some(u));
             }
@@ -590,7 +590,7 @@ fn receive<M: Table>(
                 Some(Received::Gap(from)) => {
                     let _ = output.send(ToHost::Ask { from_seq: from });
                 }
-                // Que mande la partida entera.
+                // Have it send the whole game.
                 Some(Received::OutOfSync) => {
                     let _ = output.send(ToHost::Ask { from_seq: 0 });
                 }

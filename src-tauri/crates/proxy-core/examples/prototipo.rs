@@ -1,11 +1,11 @@
-//! **Prototipo de la Fase 0** (Paso 0.3 del plan de la 2.0): compone tres
-//! cartas (despejado, extendido y paisaje) con marcos SVG provisionales y
-//! varias combinaciones de letras, y mide tiempos de render.
+//! **Phase 0 prototype** (Step 0.3 of the 2.0 plan): composes three
+//! cards (borderless, extended and landscape) with provisional SVG frames and
+//! several font combinations, and measures render times.
 //!
-//! No es código de la app: es la puerta visual antes de construir el motor
-//! de verdad (Fase 2), que tomará de aquí lo aprobado.
+//! This is not app code: it is the visual gate before building the real
+//! engine (Phase 2), which will take what was approved from here.
 //!
-//! `cargo run --release -p proxy-core --example prototipo -- <letras> <simbolos> <artes> <salida>`
+//! `cargo run --release -p proxy-core --example prototipo -- <fonts> <symbols> <arts> <output>`
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::too_many_arguments)]
 
@@ -22,14 +22,14 @@ use proxy_core::design::{Color, MM_PER_PT};
 use resvg::usvg;
 use tiny_skia::{IntSize, Pixmap, PixmapPaint, Transform};
 
-// ── Combinaciones de letras ────────────────────────────────────────────────
+// ── Font combinations ──────────────────────────────────────────────────────
 
 struct Combo {
     id: &'static str,
     name: &'static str,
     title: (&'static str, f32),
     rules: &'static str,
-    /// Altura de mayúscula / cuerpo de cada letra (para igualar tamaños).
+    /// Cap height / size of each font (to even out sizes).
     title_cap: f32,
     rules_cap: f32,
     files: &'static [&'static str],
@@ -79,14 +79,14 @@ const COMBOS: &[Combo] = &[
 
 const FOOTER_FONT: &str = "Montserrat";
 
-// ── Paletas de marco ───────────────────────────────────────────────────────
+// ── Frame palettes ─────────────────────────────────────────────────────────
 
 #[derive(Clone, Copy)]
 struct PaletteColors {
     light: &'static str,
     mid: &'static str,
     dark: &'static str,
-    /// Tinte de la caja de reglas (RGB).
+    /// Tint of the rules box (RGB).
     tint: (u8, u8, u8),
 }
 
@@ -109,11 +109,11 @@ const WHITE: PaletteColors = PaletteColors {
     tint: (40, 40, 40),
 };
 
-// ── Lienzo ─────────────────────────────────────────────────────────────────
+// ── Canvas ─────────────────────────────────────────────────────────────────
 
 struct Canvas {
     px: Pixmap,
-    /// Píxeles por milímetro.
+    /// Pixels per millimeter.
     k: f32,
 }
 
@@ -131,19 +131,19 @@ impl Canvas {
     fn pt(&self, pt: f32) -> f32 {
         pt * MM_PER_PT * self.k
     }
-    /// Cuerpo en px para que la mayúscula mida `cap_mm`.
+    /// Size in px so that the capital letter measures `cap_mm`.
     fn cap(&self, cap_mm: f32, ratio: f32) -> f32 {
         cap_mm / ratio * self.k
     }
 
-    /// Pinta un SVG con unidades en mm (viewBox 0 0 63 88).
+    /// Paints an SVG with units in mm (viewBox 0 0 63 88).
     fn svg(&mut self, svg: &str) {
         let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).unwrap();
         let s = self.k * 63.0 / tree.size().width();
         resvg::render(&tree, Transform::from_scale(s, s), &mut self.px.as_mut());
     }
 
-    /// La ilustración cubriendo `(x, y, w, h)` en mm.
+    /// The art covering `(x, y, w, h)` in mm.
     fn art(&mut self, path: &Path, x: f32, y: f32, w: f32, h: f32) {
         let img = image::open(path).unwrap().to_rgba8();
         let (tw, th) = (self.mm(w).round() as u32, self.mm(h).round() as u32);
@@ -213,7 +213,7 @@ fn premultiply(rgba: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-// ── Utilidades de texto ────────────────────────────────────────────────────
+// ── Text utilities ─────────────────────────────────────────────────────────
 
 struct Ctx {
     fonts: Fonts,
@@ -237,8 +237,8 @@ impl Ctx {
         }
     }
 
-    /// Una línea centrada en vertical en `cy` (mm), desde `x` (mm), con
-    /// estrechado si no cabe en `ancho` (mm). Con sombra opcional.
+    /// A line centered vertically on `cy` (mm), starting at `x` (mm), squeezed if it
+    /// does not fit in `width` (mm). With an optional shadow.
     fn line(
         &mut self,
         l: &mut Canvas,
@@ -286,7 +286,7 @@ impl Ctx {
         w / l.k
     }
 
-    /// El coste de maná, alineado a la derecha en `x_fin`; devuelve dónde empieza.
+    /// The mana cost, right-aligned at `end_x`; returns where it starts.
     fn cost(&self, l: &mut Canvas, cost: &str, end_x: f32, cy: f32, side: f32) -> f32 {
         let symbols: Vec<&str> = cost
             .split('}')
@@ -298,7 +298,7 @@ impl Ctx {
         let mut x = end_x - total;
         let x0 = x;
         for s in symbols {
-            // Sombra bajo cada símbolo, como en las cartas impresas.
+            // Shadow under each symbol, as on printed cards.
             proxy_core::design::symbols::circle(
                 &mut l.px.as_mut(),
                 mm(l.k, x + side / 2.0 - 0.12),
@@ -327,7 +327,7 @@ impl Ctx {
     }
 }
 
-// ── Carta de prueba ────────────────────────────────────────────────────────
+// ── Sample card ────────────────────────────────────────────────────────────
 
 struct DrawnCard {
     name: &'static str,
@@ -359,7 +359,7 @@ const MILIM: DrawnCard = DrawnCard {
     pt: Some("3/5"),
 };
 
-// ── Despejado ──────────────────────────────────────────────────────────────
+// ── Borderless ─────────────────────────────────────────────────────────────
 
 fn borderless(
     cx: &mut Ctx,
@@ -372,13 +372,13 @@ fn borderless(
     let white = [255, 255, 255, 255];
     l.art(art, 0.0, 0.0, 63.0, 83.0);
 
-    // Reglas: la caja crece hasta la altura estándar y luego baja la letra.
+    // Rules: the box grows up to the standard height and only then does the font shrink.
     let text_x = 5.95;
     let text_width = 56.15 - text_x;
     let background = 83.0;
     let pad_top = 0.95;
     let pad_bottom = 0.75;
-    let max_rules = 27.4; // caja de reglas estándar (sin la barra de tipo)
+    let max_rules = 27.4; // standard rules box (without the type bar)
     let min_rules = 12.0;
     let e = cx.style(
         cx.combo.rules,
@@ -454,7 +454,7 @@ fn borderless(
     );
     l.svg(&svg);
 
-    // Título y coste.
+    // Title and cost.
     let title_cy = 6.68;
     let cost_x = cx.cost(l, c.cost, 57.1, title_cy, 2.35);
     let (fam, weight) = cx.combo.title;
@@ -470,7 +470,7 @@ fn borderless(
         true,
     );
 
-    // Tipo y emblema.
+    // Type and emblem.
     let type_cy = type_y + 3.0;
     let type_style = cx.style(fam, weight, l.cap(1.95, cx.combo.title_cap), white);
     cx.line(
@@ -485,7 +485,7 @@ fn borderless(
     );
     l.image(emblem, 52.1, type_cy - 1.6, 4.7, 3.2);
 
-    // Reglas.
+    // Rules.
     paint_text_box(
         &mut l.px.as_mut(),
         &fitted.text_box,
@@ -496,7 +496,7 @@ fn borderless(
         &cx.symbols,
     );
 
-    // Fuerza/resistencia.
+    // Power/toughness.
     if let Some(pt) = c.pt {
         let e = cx.style(
             fam,
@@ -516,7 +516,7 @@ fn borderless(
         );
     }
 
-    // Pie.
+    // Footer.
     let gray = [235, 235, 235, 255];
     cx.footer(
         l,
@@ -531,7 +531,7 @@ fn borderless(
     );
 }
 
-// ── Extendido ──────────────────────────────────────────────────────────────
+// ── Extended ───────────────────────────────────────────────────────────────
 
 fn extended(
     cx: &mut Ctx,
@@ -635,7 +635,7 @@ fn extended(
         l.pt(6.0),
         l.pt(0.1),
     );
-    // Centrado en vertical en la caja, como las cartas impresas.
+    // Centered vertically in the box, as on printed cards.
     let free = (26.6 - 1.4 - 2.6) - fitted.text_box.height / l.k;
     paint_text_box(
         &mut l.px.as_mut(),
@@ -670,7 +670,7 @@ fn extended(
     );
 }
 
-// ── Paisaje ────────────────────────────────────────────────────────────────
+// ── Landscape ──────────────────────────────────────────────────────────────
 
 fn full_art(cx: &mut Ctx, l: &mut Canvas, art: &Path, emblem: &Path) {
     l.art(art, 0.0, 0.0, 63.0, 81.4);
@@ -726,7 +726,7 @@ fn full_art(cx: &mut Ctx, l: &mut Canvas, art: &Path, emblem: &Path) {
     );
 }
 
-// ── Principal ──────────────────────────────────────────────────────────────
+// ── Main ───────────────────────────────────────────────────────────────────
 
 fn load_symbols(dir: &Path) -> Symbols {
     let mut s = Symbols::empty();
@@ -737,7 +737,7 @@ fn load_symbols(dir: &Path) -> Symbols {
             let _ = s.load(&name, &std::fs::read(&p).unwrap());
         }
     }
-    // Los iconos del pie, propios.
+    // The footer icons, our own.
     s.load("ESTRELLA", br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#ebebeb" d="M50 8 L61 38 L93 38 L67 57 L77 89 L50 70 L23 89 L33 57 L7 38 L39 38 Z"/></svg>"##).unwrap();
     s.load("PINCEL", br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#ebebeb" d="M2 46 C14 32 34 30 46 42 L94 22 C100 20 102 30 96 32 L52 58 C46 76 22 82 2 70 C12 64 14 54 2 46 Z"/></svg>"##).unwrap();
     s
@@ -790,9 +790,9 @@ fn main() {
             l.px.save_png(output.join(format!("{}-reino{suffix}.png", combo.id)))
                 .unwrap();
         }
-        println!("{} listo", combo.name);
+        println!("{} done", combo.name);
 
-        // Tiempos (solo con la primera combinación).
+        // Timings (only with the first combination).
         if combo.id == "a" {
             for width in [600u32, 2232] {
                 let t = Instant::now();
@@ -808,9 +808,9 @@ fn main() {
                         GOLD,
                     );
                 }
-                println!("despejado a {width} px: {:?} por carta", t.elapsed() / n);
+                println!("borderless at {width} px: {:?} per card", t.elapsed() / n);
             }
-            // Solo el texto (sin decodificar el arte), que es lo que mide el plan.
+            // Text only (without decoding the art), which is what the plan measures.
             for width in [600u32, 2232] {
                 let l = Canvas::create(width);
                 let e = cx.style(
@@ -845,7 +845,7 @@ fn main() {
                         &cx.symbols,
                     );
                 }
-                println!("caja de reglas a {width} px: {:?}", t.elapsed() / 10);
+                println!("rules box at {width} px: {:?}", t.elapsed() / 10);
             }
             let _ = &VELDANAVA;
         }

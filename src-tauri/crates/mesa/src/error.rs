@@ -1,7 +1,7 @@
-//! Por qué una intención no vale.
+//! Why an intent is not valid.
 //!
-//! Es un dato, no prosa: la pantalla lo traduce por su nombre (la app lo
-//! convierte en `AppError { code: "Rejected", params: { motivo } }`).
+//! It is data, not prose: the screen translates it by its name (the app turns it into
+//! `AppError { code: "Rejected", params: { motivo } }`).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -9,31 +9,31 @@ use ts_rs::TS;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, thiserror::Error)]
 #[ts(export)]
 pub enum Rejection {
-    /// Algo de lo nombrado (carta, jugador, zona, reacción) no existe o no
-    /// está donde la acción dice.
-    #[error("no existe")]
+    /// Something named (card, player, zone, reaction) does not exist or is not where the
+    /// action says.
+    #[error("does not exist")]
     #[serde(rename = "NoExiste")]
     NotFound,
-    /// El actor no puede tocar eso (las cartas que controla otro, la
-    /// biblioteca de otro…), salvo con «Todos tocan todo».
-    #[error("sin permiso")]
+    /// The actor cannot touch that (cards controlled by someone else, someone else's
+    /// library…), unless "Everyone touches everything".
+    #[error("not allowed")]
     #[serde(rename = "SinPermiso")]
     NotPermitted,
-    /// La zona de la que se quiere sacar está vacía.
-    #[error("zona vacía")]
+    /// The zone to take from is empty.
+    #[error("empty zone")]
     #[serde(rename = "ZonaVacia")]
     EmptyZone,
-    /// Solo el jugador activo puede hacerlo (pasar el turno).
-    #[error("fuera de turno")]
+    /// Only the active player can do it (passing the turn).
+    #[error("out of turn")]
     #[serde(rename = "FueraDeTurno")]
     OutOfTurn,
-    /// Un número fuera de lo razonable (1.000 fichas, 500 caracteres…).
-    #[error("límite")]
+    /// A number beyond reason (1,000 tokens, 500 characters…).
+    #[error("limit")]
     #[serde(rename = "Limite")]
     Limit,
-    /// La acción no tiene sentido ahora (mulligan con la partida empezada,
-    /// deshacer lo de otro…).
-    #[error("no se puede")]
+    /// The action makes no sense now (mulligan with the game started, undoing someone
+    /// else's…).
+    #[error("not possible")]
     #[serde(rename = "NoSePuede")]
     NotAllowed,
 }

@@ -1,23 +1,23 @@
-//! **Enlaces `tapete://` y `proxybuilder://`**: un enlace de invitación abre la app con el
-//! código ya puesto. Desde la retirada de las salas del servidor (plan Tapete, D7):
+//! **`tapete://` and `proxybuilder://` links**: an invitation link opens the app with the code
+//! already filled in. Since the server rooms were removed (Tapete plan, D7):
 //!
-//! - `tapete://unirse/<código directo>` (`PB1-…`): «Jugar en red» con el código puesto.
-//! - `tapete://amigo/<código de amigo>` (`TAP-XXXX-XXXX`): «Amigos» con el código puesto.
+//! - `tapete://unirse/<direct code>` (`PB1-…`): "Play online" with the code filled in.
+//! - `tapete://amigo/<friend code>` (`TAP-XXXX-XXXX`): "Friends" with the code filled in.
 //!
-//! `proxybuilder://` se sigue aceptando con el mismo formato (los enlaces ya enviados y las
-//! versiones anteriores a la 4.0, que lo generaban). El enlace **no hace nada por sí solo**:
-//! Rust solo comprueba el código y se lo pasa a la pantalla; unirse o pedir amistad lo pulsa la
-//! persona. Cualquier otra cosa (otro esquema, otra ruta, un código mal formado, un enlace
-//! enorme) se ignora.
+//! `proxybuilder://` is still accepted with the same format (links already sent and versions before
+//! 4.0, which generated it). The link **does nothing on its own**: Rust only checks the code and
+//! passes it to the frontend; joining or sending a friend request is clicked by the person.
+//! Anything else (another scheme, another path, a malformed code, a huge link) is ignored.
 //!
-//! Los enlaces que la app genera para compartir son los de la web
-//! (`https://tapete.zodhub.app/join/<código>` y `/friend/<código>`), que abren la app con el
-//! esquema que entienda la versión de cada uno o llevan a descargarla.
+//! The links the app generates for sharing are the web ones
+//! (`https://tapete.zodhub.app/join/<code>` and `/friend/<code>`), which open the app with the
+//! scheme each person's version understands, or lead to downloading it.
 //!
-//! Se escucha aquí, en Rust (`tauri-plugin-deep-link`, y `tauri-plugin-single-instance` para
-//! que una segunda instancia lance el enlace a la primera en Windows y Linux), y a la pantalla
-//! le llega el evento `enlace://entrante`. Si el enlace es el que abrió la app, la pantalla aún
-//! no escucha: queda guardado y lo pide con `enlace_pendiente`.
+//! They are listened for here, in Rust (`tauri-plugin-deep-link`, and
+//! `tauri-plugin-single-instance` so that a second instance hands the link to the first one on
+//! Windows and Linux), and the frontend receives the `enlace://entrante` event. If the link is the
+//! one that opened the app, the frontend is not listening yet: it is kept and the frontend asks for
+//! it with `deep_link_pending`.
 
 use std::sync::Mutex;
 
@@ -27,34 +27,34 @@ use ts_rs::TS;
 
 use crate::state::AppState;
 
-/// El esquema del nombre nuevo (el que abre la web).
+/// The scheme of the new name (the one the web opens).
 pub const SCHEME: &str = "tapete";
-/// Los esquemas que se aceptan, los dos registrados en `tauri.conf.json`
-/// (`plugins.deep-link`, escritorio y móvil) y en el `intent-filter` de Android.
+/// The accepted schemes, both registered in `tauri.conf.json` (`plugins.deep-link`, desktop and
+/// mobile) and in the Android `intent-filter`.
 pub const SCHEMES: [&str; 2] = ["proxybuilder", SCHEME];
-/// La web que abre la app (y lleva a descargarla si no está).
+/// The web that opens the app (and leads to downloading it if it is not there).
 pub const WEB: &str = "https://tapete.zodhub.app";
-/// Un enlace más largo que esto no es de la app (un código directo cabe en 4 KiB).
+/// A link longer than this is not from the app (a direct code fits in 4 KiB).
 const MAX_LINK: usize = 4_200;
 const MAX_GAME_CODE: usize = 4_096;
 
-/// Lo que trae un enlace.
+/// What a link carries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "tipo", content = "codigo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum IncomingLink {
-    /// Un código directo de partida (`PB1-…`).
+    /// A direct game code (`PB1-…`).
     #[serde(rename = "unirse")]
     Join(String),
-    /// Un código de amigo, ya normalizado (`TAP-XXXX-XXXX`).
+    /// A friend code, already normalized (`TAP-XXXX-XXXX`).
     #[serde(rename = "amigo")]
     Friend(String),
 }
 
 const CROCKFORD: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-/// El código de amigo como lo guarda el servidor: 8 caracteres de Crockford (con o sin `TAP-`,
-/// guiones, espacios; I y L se leen como 1 y O como 0) → `TAP-XXXX-XXXX`.
+/// The friend code as the server stores it: 8 Crockford characters (with or without `TAP-`, dashes,
+/// spaces; I and L read as 1 and O as 0) → `TAP-XXXX-XXXX`.
 pub fn friend_code(text: &str) -> Option<String> {
     let t = text.trim();
     let t = t
@@ -74,8 +74,8 @@ pub fn friend_code(text: &str) -> Option<String> {
         .then(|| format!("TAP-{}-{}", &c[..4], &c[4..]))
 }
 
-/// El código de amigo de lo que se pega o se lee de un QR: el código suelto, el enlace de la web
-/// (`…/friend/<código>`) o el de la app (`tapete://amigo/<código>`).
+/// The friend code in what is pasted or read from a QR: the bare code, the web link
+/// (`…/friend/<code>`) or the app link (`tapete://amigo/<code>`).
 pub fn pasted_friend_code(text: &str) -> Option<String> {
     let t = text.trim();
     if t.len() > MAX_LINK {
@@ -89,7 +89,7 @@ pub fn pasted_friend_code(text: &str) -> Option<String> {
     })
 }
 
-/// Un código directo de partida con pinta de serlo (Rust lo comprueba de verdad al unirse).
+/// A direct game code that looks like one (Rust really checks it when joining).
 fn game_code(text: &str) -> Option<String> {
     let rest = text.strip_prefix("PB1-")?;
     (rest.len() >= 8
@@ -100,7 +100,7 @@ fn game_code(text: &str) -> Option<String> {
     .then(|| text.to_string())
 }
 
-/// Lo que trae un enlace `tapete://…` o `proxybuilder://…`, o `None` si no es de la app.
+/// What a `tapete://…` or `proxybuilder://…` link carries, or `None` if it is not from the app.
 pub fn read(link: &str) -> Option<IncomingLink> {
     if link.len() > MAX_LINK {
         return None;
@@ -109,12 +109,12 @@ pub fn read(link: &str) -> Option<IncomingLink> {
     if !SCHEMES.iter().any(|e| scheme.eq_ignore_ascii_case(e)) {
         return None;
     }
-    // Sin la consulta ni el fragmento.
+    // Without the query or the fragment.
     let rest = rest.split(['?', '#']).next()?;
     let mut parts = rest.trim_matches('/').split('/');
     let path = parts.next()?;
     let code = parts.next()?;
-    // Ni nada más detrás.
+    // Nor anything else after it.
     if parts.next().is_some() {
         return None;
     }
@@ -127,7 +127,7 @@ pub fn read(link: &str) -> Option<IncomingLink> {
     }
 }
 
-/// El enlace que lo pendiente (por si la pantalla aún no escucha).
+/// The pending link (in case the frontend is not listening yet).
 static PENDING: Mutex<Option<IncomingLink>> = Mutex::new(None);
 
 fn pending() -> std::sync::MutexGuard<'static, Option<IncomingLink>> {
@@ -137,8 +137,8 @@ fn pending() -> std::sync::MutexGuard<'static, Option<IncomingLink>> {
     }
 }
 
-/// Llegan enlaces (de la primera instancia o de una segunda): el primero que vale se guarda y
-/// se avisa a la pantalla, y la ventana pasa al frente.
+/// Links arrive (from the first instance or from a second one): the first valid one is kept and the
+/// frontend is notified, and the window comes to the front.
 pub fn receive<S: AsRef<str>>(app: &AppHandle, links: impl IntoIterator<Item = S>) {
     let Some(e) = links.into_iter().find_map(|e| read(e.as_ref())) else {
         return;
@@ -153,21 +153,21 @@ pub fn receive<S: AsRef<str>>(app: &AppHandle, links: impl IntoIterator<Item = S
     }
 }
 
-/// El enlace pendiente, una sola vez: la pantalla lo pide al arrancar.
+/// The pending link, only once: the frontend asks for it at startup.
 #[tauri::command]
 pub fn deep_link_pending(_state: tauri::State<'_, AppState>) -> Option<IncomingLink> {
     pending().take()
 }
 
-/// El enlace de la web para invitar a una partida con un código directo: sin las IP del
-/// anfitrión (solo el relé), como en las invitaciones a amigos.
+/// The web link to invite to a game with a direct code: without the host's IPs (only the relay), as
+/// in invitations to friends.
 #[tauri::command]
 pub fn deep_link_invitation(code: String) -> crate::error::AppResult<String> {
     let relay_only = crate::net::code::relay_only(code.trim())?;
     Ok(format!("{WEB}/join/{relay_only}"))
 }
 
-/// El enlace de la web para que alguien te añada de amigo.
+/// The web link for somebody to add you as a friend.
 #[tauri::command]
 pub fn deep_link_friend(code: String) -> Option<String> {
     friend_code(&code).map(|c| format!("{WEB}/friend/{c}"))
@@ -206,7 +206,7 @@ mod tests {
                 "{e}"
             );
         }
-        // I, L y O se leen como 1, 1 y 0.
+        // I, L and O are read as 1, 1 and 0.
         assert_eq!(friend_code("ILO0ABCD").as_deref(), Some("TAP-1100-ABCD"));
     }
 
@@ -234,7 +234,7 @@ mod tests {
         for e in SCHEMES {
             assert!(
                 manifest.contains(&format!("<data android:scheme=\"{e}\" />")),
-                "{e} en el AndroidManifest"
+                "{e} in the AndroidManifest"
             );
         }
     }

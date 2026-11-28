@@ -1,22 +1,20 @@
-//! **El icono de la app en el color del tema.** La pantalla manda los cuatro
-//! colores del `<Logo>` (el primario del tema, oscurecido en degradado, y la
-//! carta casi blanca) con `app_icono` cada vez que cambia el tema; aquí se
-//! pinta el logo con ellos (`proxy_core::icono`) y:
+//! **The app icon in the theme color.** The frontend sends the four colors of `<Logo>` (the theme
+//! primary, darkened as a gradient, and the almost white card) with `app_icon` every time the theme
+//! changes; here the logo is painted with them (`proxy_core::icon`) and:
 //!
-//! - se pone de icono de cada ventana (la barra de tareas en Windows y en los
-//!   escritorios Linux que usan el de la ventana), y a los 6 s otra vez
-//!   (`reavisar`), para los paneles que pintan el del tema de iconos;
-//! - en Linux, además, se deja en el tema de iconos del usuario
-//!   (`~/.local/share/icons/hicolor/<lado>/apps/proxy-builder.png`), que manda
-//!   sobre el del sistema: así cambian también el menú, el escritorio y los
-//!   paneles que usan el icono del `.desktop` (Cinnamon); y los accesos
-//!   directos del escritorio apuntan a un PNG del color. Con los colores de
-//!   fábrica se borra todo y vuelve el del paquete;
-//! - se guardan los colores (`app_settings` `app.icono`) y al arrancar se
-//!   vuelven a poner antes de enseñar la ventana: la app abre ya con su color.
+//! - it is set as the icon of every window (the taskbar on Windows and on the Linux desktops that
+//!   use the window one), and again after 6 s (`notify_again`), for the panels that paint the icon
+//!   theme one;
+//! - on Linux it is also left in the user's icon theme
+//!   (`~/.local/share/icons/hicolor/<side>/apps/proxy-builder.png`), which takes precedence over
+//!   the system one: this way the menu, the desktop and the panels that use the `.desktop` icon
+//!   (Cinnamon) change too; and the desktop shortcuts point to a PNG of the color. With the factory
+//!   colors everything is removed and the package one comes back;
+//! - the colors are saved (`app_settings` `app.icono`) and at startup they are set again before
+//!   showing the window: the app already opens with its color.
 //!
-//! El nombre `proxy-builder` es el del icono que instala el paquete (`Icon=`
-//! del `.desktop`): no se renombra nunca (invariantes del cambio de nombre).
+//! The name `proxy-builder` is that of the icon the package installs (`Icon=` in the `.desktop`):
+//! it is never renamed (invariants of the name change).
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -28,7 +26,7 @@ use crate::store::settings;
 
 const KEY: &str = "app.icono";
 
-/// Los colores del logo en `#rrggbb`, como los manda la pantalla.
+/// The logo colors as `#rrggbb`, as the frontend sends them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -55,11 +53,11 @@ impl IconColorsHex {
     }
 }
 
-/// Cada cambio de color sube este número: el segundo aviso al panel
-/// (`reavisar`) solo va si no ha llegado otro color después.
+/// Every color change raises this number: the second notification to the panel (`notify_again`)
+/// only goes out if no other color has arrived since.
 static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Al arrancar: el icono con los colores guardados (si los hay).
+/// At startup: the icon with the saved colors (if there are any).
 pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
     let saved = settings::get(&st.db, KEY)
         .ok()
@@ -68,8 +66,8 @@ pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
         .and_then(|c| c.colors());
     #[cfg(target_os = "linux")]
     {
-        // Lo del sistema, al día, sin frenar el arranque (y la copia del
-        // lanzador que dejaban versiones de prueba, fuera).
+        // Bring the system side up to date without slowing down startup (and remove the launcher
+        // copy that test versions used to leave).
         let app = app.clone();
         let data = st.paths.data.clone();
         let c = saved.unwrap_or(proxy_core::icon::FACTORY);
@@ -80,7 +78,7 @@ pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
     }
 }
 
-/// Pone el icono con `hex`, lo guarda y (en Linux) lo deja en el tema de iconos.
+/// Sets the icon with `hex`, saves it and (on Linux) leaves it in the icon theme.
 pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<()> {
     let c = hex
         .colors()
@@ -90,8 +88,8 @@ pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<(
     if settings::get(&st.db, KEY)?.as_deref() != Some(json.as_str()) {
         settings::set(&st.db, KEY, &json)?;
     }
-    // Primero el tema de iconos y luego la ventana: al cambiar el icono de la
-    // ventana el panel vuelve a buscar el del lanzador en el tema.
+    // First the icon theme and then the window: when the window icon changes, the panel looks up
+    // the launcher one in the theme again.
     #[cfg(target_os = "linux")]
     update_linux_theme(app, &st.paths.data, &c);
     set_on_windows(app, &c, 256);
@@ -99,13 +97,12 @@ pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<(
     Ok(())
 }
 
-/// **Los avisos de después al panel.** El de Cinnamon (`grouped-window-list`)
-/// pinta el icono del lanzador cada vez que cambia el de la ventana
-/// (`notify::icon`), pero recarga el `.desktop` un momento después de que
-/// cambie, y GTK solo vuelve a leer el tema si han pasado 5 s: el primer aviso
-/// puede pintar el viejo. A los 2 y a los 6 s se vuelve a poner el icono de la
-/// ventana (a otra medida, para que sea otro y avise) y el panel lo pinta ya
-/// con el lanzador recargado. Si entretanto llegó otro color, no se hace.
+/// **The later notifications to the panel.** The Cinnamon one (`grouped-window-list`) paints the
+/// launcher icon every time the window one changes (`notify::icon`), but it reloads the `.desktop`
+/// a moment after it changes, and GTK only reads the theme again if 5 s have passed: the first
+/// notification may paint the old one. After 2 and 6 s the window icon is set again (at another
+/// size, so that it is a different one and notifies) and the panel then paints it with the reloaded
+/// launcher. If another color arrived in the meantime, it is not done.
 fn notify_again(app: &AppHandle, c: proxy_core::icon::IconColors) {
     use std::sync::atomic::Ordering;
     let g = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
@@ -121,7 +118,7 @@ fn notify_again(app: &AppHandle, c: proxy_core::icon::IconColors) {
     });
 }
 
-/// El icono de cada ventana, de `lado` px (en el móvil no hay).
+/// The icon of every window, `side` px (there is none on mobile).
 #[allow(unused_variables)]
 fn set_on_windows(app: &AppHandle, c: &proxy_core::icon::IconColors, side: u32) {
     #[cfg(desktop)]
@@ -134,17 +131,17 @@ fn set_on_windows(app: &AppHandle, c: &proxy_core::icon::IconColors, side: u32) 
         let rgba = img.into_raw();
         for v in app.webview_windows().values() {
             if let Err(e) = v.set_icon(tauri::image::Image::new_owned(rgba.clone(), w, h)) {
-                tracing::warn!("no se pudo poner el icono de la ventana: {e}");
+                tracing::warn!("could not set the window icon: {e}");
             }
         }
     }
 }
 
-/// Los lados que se dejan en el tema de iconos (los mismos que instala el paquete y algunos más).
+/// The sizes left in the icon theme (the same ones the package installs and a few more).
 #[cfg(target_os = "linux")]
 const ICON_SIZES: [u32; 8] = [16, 24, 32, 48, 64, 128, 256, 512];
 
-/// El tema de iconos del usuario y los accesos directos del escritorio.
+/// The user's icon theme and the desktop shortcuts.
 #[cfg(target_os = "linux")]
 fn update_linux_theme(
     app: &AppHandle,
@@ -161,8 +158,8 @@ fn update_linux_theme(
         update_desktop_shortcuts(&desktop, png.as_deref(), &png_dir);
     }
     launcher(&data, png.as_deref());
-    // Los PNG de colores viejos, pero no los últimos: el panel o el gestor de
-    // archivos pueden estar pintando aún uno de ellos (si se borra, sale un hueco).
+    // The old color PNGs, but not the latest ones: the panel or the file manager may still be
+    // painting one of them (if it is deleted, a gap shows).
     prune_old_pngs(&png_dir, 8);
     let root = data.join("icons").join("hicolor");
     let is_factory = *c == proxy_core::icon::FACTORY;
@@ -173,7 +170,7 @@ fn update_linux_theme(
             .join("apps")
             .join("proxy-builder.png");
         if is_factory {
-            // El de fábrica es el del paquete: se quita el nuestro.
+            // The factory one is the package one: ours is removed.
             changed |= std::fs::remove_file(&path).is_ok();
             continue;
         }
@@ -195,24 +192,24 @@ fn update_linux_theme(
         }
         match crate::store::blobs::write_atomic(&path, &png) {
             Ok(()) => changed = true,
-            Err(e) => tracing::warn!(codigo = ?e.code, "no se pudo dejar el icono en el tema"),
+            Err(e) => tracing::warn!(codigo = ?e.code, "could not leave the icon in the theme"),
         }
     }
-    // GTK vuelve a leer el tema cuando cambia la fecha de su carpeta; también
-    // deja sin valor una `icon-theme.cache` vieja.
+    // GTK reads the theme again when the date of its folder changes; it also invalidates an old
+    // `icon-theme.cache`.
     if changed {
         let _ =
             std::fs::File::open(&root).and_then(|f| f.set_modified(std::time::SystemTime::now()));
     }
 }
 
-/// La marca de nuestra copia del lanzador: solo se toca o se borra la que la lleva.
+/// The mark of our copy of the launcher: only the one that carries it is touched or deleted.
 #[cfg(target_os = "linux")]
 const LAUNCHER_MARK: &str = "# Tapete: el icono con el color del tema (src-tauri/src/icono.rs).";
 
-/// El PNG del color en `dir_png` (un nombre por color: una ruta nueva que el
-/// panel y el gestor de archivos no tienen en caché), marcado como el más
-/// nuevo. `None` con los colores de fábrica (vuelve el icono del paquete).
+/// The color PNG in `png_dir` (one name per color: a new path that neither the panel nor the file
+/// manager has cached), marked as the newest one. `None` with the factory colors (the package icon
+/// comes back).
 #[cfg(target_os = "linux")]
 fn color_png(
     png_dir: &std::path::Path,
@@ -239,7 +236,7 @@ fn color_png(
     Some(png)
 }
 
-/// Deja en `dir_png` solo los `deja` PNG más nuevos.
+/// Leaves in `png_dir` only the `keep` newest PNGs.
 #[cfg(target_os = "linux")]
 fn prune_old_pngs(png_dir: &std::path::Path, keep: usize) {
     let Ok(rd) = std::fs::read_dir(png_dir) else {
@@ -255,14 +252,13 @@ fn prune_old_pngs(png_dir: &std::path::Path, keep: usize) {
     }
 }
 
-/// **El lanzador.** El menú y la barra de Cinnamon pintan el icono del
-/// `.desktop`, y vigilan las carpetas de lanzadores: una copia del `.desktop`
-/// del sistema en `~/.local/share/applications` (que manda sobre él) con
-/// `Icon=` al PNG del color hace que recarguen la app con su icono nuevo.
-/// Lleva `TryExec`, así que sin la app instalada el menú la esconde; se rehace
-/// desde la del sistema en cada arranque; con los colores de fábrica (`None`)
-/// se borra (si es nuestra) y vuelve la del paquete. Sin `.desktop` del
-/// sistema (AppImage, pruebas sin instalar) no se hace nada.
+/// **The launcher.** The Cinnamon menu and bar paint the icon of the `.desktop`, and they watch the
+/// launcher folders: a copy of the system `.desktop` in `~/.local/share/applications` (which takes
+/// precedence over it) with `Icon=` pointing to the color PNG makes them reload the app with its
+/// new icon. It carries `TryExec`, so without the app installed the menu hides it; it is rebuilt
+/// from the system one at every startup; with the factory colors (`None`) it is deleted (if it is
+/// ours) and the package one comes back. Without a system `.desktop` (AppImage, tests without
+/// installing) nothing is done.
 #[cfg(target_os = "linux")]
 fn launcher(data: &std::path::Path, png: Option<&std::path::Path>) {
     const FILE_NAME: &str = "Tapete.desktop";
@@ -274,7 +270,7 @@ fn launcher(data: &std::path::Path, png: Option<&std::path::Path>) {
         }
         return;
     };
-    // Una copia ajena (la escribió la persona) no se toca.
+    // A copy that is not ours (the person wrote it) is not touched.
     if copy.exists() && !is_ours {
         return;
     }
@@ -296,13 +292,13 @@ fn launcher(data: &std::path::Path, png: Option<&std::path::Path>) {
             let _ = std::fs::create_dir_all(dir);
         }
         if let Err(e) = crate::store::blobs::write_atomic(&copy, text.as_bytes()) {
-            tracing::warn!(codigo = ?e.code, "no se pudo escribir el lanzador con el icono");
+            tracing::warn!(codigo = ?e.code, "could not write the launcher with the icon");
         }
     }
 }
 
-/// La copia del `.desktop` del sistema con `Icon=` en `png`, la marca y
-/// `TryExec` (si no lo traía, el programa de `Exec`).
+/// The copy of the system `.desktop` with `Icon=` set to `png`, the mark and `TryExec` (if it had
+/// none, the program from `Exec`).
 #[cfg(target_os = "linux")]
 fn launcher_text(original: &str, png: &std::path::Path) -> String {
     let mut text = String::new();
@@ -336,14 +332,12 @@ fn launcher_text(original: &str, png: &std::path::Path) -> String {
     text
 }
 
-/// **Los accesos directos del escritorio** (copias del `.desktop` que la
-/// persona dejó allí): el gestor de archivos busca su `Icon=proxy-builder` en
-/// el tema de iconos solo de vez en cuando; con `Icon=` apuntando al PNG del
-/// color lo repinta al momento (vigila la carpeta). Solo los que abren esta
-/// app (`Exec=proxy-builder`) y cuyo icono es el del paquete o uno nuestro;
-/// solo se cambia esa línea, escribiendo sobre el mismo fichero (conserva el
-/// permiso de ejecución, la posición y la confianza). Con `None` (los colores
-/// de fábrica), vuelve a `Icon=proxy-builder`.
+/// **The desktop shortcuts** (copies of the `.desktop` that the person left there): the file
+/// manager looks up their `Icon=proxy-builder` in the icon theme only from time to time; with
+/// `Icon=` pointing to the color PNG it repaints it right away (it watches the folder). Only those
+/// that open this app (`Exec=proxy-builder`) and whose icon is the package one or one of ours; only
+/// that line is changed, writing over the same file (which keeps the execute permission, the
+/// position and the trust). With `None` (the factory colors), it goes back to `Icon=proxy-builder`.
 #[cfg(target_os = "linux")]
 fn update_desktop_shortcuts(
     desktop: &std::path::Path,
@@ -365,14 +359,14 @@ fn update_desktop_shortcuts(
         };
         if let Some(fresh) = shortcut_with_icon(&text, png, png_dir) {
             if let Err(e) = std::fs::write(&path, fresh) {
-                tracing::warn!("no se pudo cambiar el icono del acceso directo: {e}");
+                tracing::warn!("could not change the shortcut icon: {e}");
             }
         }
     }
 }
 
-/// El texto de un acceso directo con su icono cambiado, o `None` si no es de
-/// esta app, su icono es otro o ya está bien.
+/// The text of a shortcut with its icon changed, or `None` if it is not from this app, its icon is
+/// another one or it is already fine.
 #[cfg(target_os = "linux")]
 fn shortcut_with_icon(
     text: &str,
@@ -435,12 +429,12 @@ mod tests {
             fresh,
             shortcut.replace("Icon=proxy-builder", "Icon=/d/icono/abc.png")
         );
-        // Otro color, y de vuelta al de fábrica.
+        // Another color, and back to the factory one.
         let other = shortcut_with_icon(&fresh, Some(std::path::Path::new("/d/icono/def.png")), dir)
             .unwrap();
         assert!(other.contains("Icon=/d/icono/def.png"));
         assert_eq!(shortcut_with_icon(&other, None, dir).unwrap(), shortcut);
-        // Ya bien, de otra app o con un icono que puso la persona: no se toca.
+        // Already fine, from another app or with an icon the person set: not touched.
         assert_eq!(shortcut_with_icon(shortcut, None, dir), None);
         assert_eq!(
             shortcut_with_icon(

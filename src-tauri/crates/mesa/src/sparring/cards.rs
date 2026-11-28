@@ -1,7 +1,7 @@
-//! **Las cartas del fantasma**: unas 120 cartas reales de interacción de
-//! Commander (`assets/sparring/cartas.json`), cada una con lo que hace, a
-//! qué tipos de carta puede responder y lo que cuesta. Van por nombre: la
-//! app busca la imagen en Scryfall al enseñarla.
+//! **The ghost's cards**: about 120 real Commander interaction cards
+//! (`assets/sparring/cartas.json`), each with what it does, which card types it can
+//! respond to and what it costs. They go by name: the app looks up the image on Scryfall
+//! when showing it.
 
 use std::sync::OnceLock;
 
@@ -11,7 +11,7 @@ use super::threat::{types, Types};
 use super::ReactionKind;
 use crate::model::CardInfo;
 
-/// A qué responde una carta del fantasma.
+/// What a ghost card responds to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Category {
@@ -28,19 +28,19 @@ pub enum Category {
     Instant,
     #[serde(rename = "conjuro")]
     Sorcery,
-    /// Cualquier permanente que no sea tierra.
+    /// Any nonland permanent.
     #[serde(rename = "permanente")]
     Permanent,
-    /// Cualquier hechizo que no sea de criatura.
+    /// Any noncreature spell.
     #[serde(rename = "noCriatura")]
     NonCreature,
-    /// Cualquier hechizo.
+    /// Any spell.
     #[serde(rename = "todo")]
     Everything,
-    /// Cualquier tierra (las que se quitan: las fuertes).
+    /// Any land (those that get removed: the strong ones).
     #[serde(rename = "tierra")]
     Land,
-    /// Una tierra que no es básica.
+    /// A nonbasic land.
     #[serde(rename = "tierraNoBasica")]
     NonBasicLand,
 }
@@ -71,55 +71,55 @@ pub struct GhostCard {
     pub name: String,
     #[serde(rename = "coste")]
     pub cost: String,
-    /// El valor de maná.
+    /// The mana value.
     #[serde(rename = "mv")]
     pub mana_value: u16,
     #[serde(rename = "tipo")]
     pub kind: ReactionKind,
     #[serde(rename = "responde")]
     pub responds: Vec<Category>,
-    /// Lo que quita va al exilio (si no, al cementerio).
+    /// What it removes goes to exile (otherwise, to the graveyard).
     #[serde(default)]
     #[serde(rename = "exilia")]
     pub exiles: bool,
-    /// Se puede lanzar sin pagar su coste (Force of Will, Deadly Rollick).
+    /// Can be cast without paying its cost (Force of Will, Deadly Rollick).
     #[serde(default)]
     #[serde(rename = "gratis")]
     pub free: bool,
-    /// No apunta (sacrificios, Council's Judgment): el antimaleficio no la para.
+    /// Does not target (sacrifices, Council's Judgment): hexproof does not stop it.
     #[serde(default)]
     #[serde(rename = "noApunta")]
     pub not_logged: bool,
-    /// Solo cartas de un color (Vanishing Verse).
+    /// Only cards of one color (Vanishing Verse).
     #[serde(default)]
     #[serde(rename = "monocolor")]
     pub monocolored: bool,
-    /// Valor de maná mínimo o máximo de lo que puede quitar (Despark, Abrupt Decay).
+    /// Minimum or maximum mana value of what it can remove (Despark, Abrupt Decay).
     #[serde(default)]
     #[serde(rename = "mvMin")]
     pub min_mana_value: Option<u16>,
     #[serde(default)]
     #[serde(rename = "mvMax")]
     pub max_mana_value: Option<u16>,
-    /// Lo que de verdad paga si se abarata sola (Blasphemous Act).
+    /// What it really pays if it makes itself cheaper (Blasphemous Act).
     #[serde(default)]
     #[serde(rename = "paga")]
     pub pays: Option<u16>,
-    /// Un barrido de daño (Anger of the Gods, Blasphemous Act): cuánto hace a
-    /// cada criatura. Solo caen las de resistencia conocida que no lo
-    /// aguantan; las demás (resistencia `*`) las resuelve el jugador.
+    /// A damage wipe (Anger of the Gods, Blasphemous Act): how much it deals to each
+    /// creature. Only those with known toughness that cannot withstand it fall; the others
+    /// (toughness `*`) are resolved by the player.
     #[serde(default)]
     #[serde(rename = "dano")]
     pub damage: Option<i32>,
 }
 
 impl GhostCard {
-    /// En la ronda N el fantasma tiene N manás (las gratis, siempre).
+    /// In round N the ghost has N mana (the free ones, always).
     pub fn can_pay(&self, round: u32) -> bool {
         self.free || u32::from(self.pays.unwrap_or(self.mana_value)) <= round
     }
 
-    /// Si puede responder a esta carta (por sus tipos, su coste y sus colores).
+    /// Whether it can respond to this card (by its types, its cost and its colors).
     pub fn valid_for(&self, info: &CardInfo) -> bool {
         let t = types(info);
         let mana_value = info.cmc();
@@ -130,8 +130,8 @@ impl GhostCard {
     }
 }
 
-/// Todas las cartas del fantasma. Si el JSON no se pudiera leer, ninguna (y
-/// el fantasma se calla): nunca un pánico por un dato.
+/// All the ghost's cards. If the JSON could not be read, none (and the ghost stays
+/// quiet): never a panic over a piece of data.
 pub fn all() -> &'static [GhostCard] {
     static CARDS: OnceLock<Vec<GhostCard>> = OnceLock::new();
     CARDS.get_or_init(|| {
@@ -164,7 +164,7 @@ mod tests {
         ] {
             assert!(v.iter().any(|c| c.kind == kind), "{kind:?}");
         }
-        // Los sacrificios nunca apuntan.
+        // Sacrifices never target.
         assert!(v
             .iter()
             .filter(|c| c.kind == ReactionKind::Sacrifice)

@@ -1,15 +1,15 @@
-//! **Diseño de cartas** (la 2.0): el motor que pinta una carta proxy a partir
-//! de los datos de la carta real y de lo temático que pone el usuario.
+//! **Card design** (2.0): the engine that paints a proxy card from
+//! the data of the real card and the themed things the user puts in.
 //!
-//! - `letras`: las letras cargadas (las de la casa y las importadas).
-//! - `texto`: el texto enriquecido (reglas, sabor, símbolos) y su maquetación
-//!   con `parley`, incluido el ajuste para que quepa.
-//! - `simbolos`: los símbolos de maná (SVG de Scryfall) y cómo se pintan.
-//! - `pintar`: pasar un bloque maquetado a píxeles con `tiny-skia`.
+//! - `fonts`: the loaded fonts (the house ones and the imported ones).
+//! - `text`: the rich text (rules, flavor, symbols) and its layout
+//!   with `parley`, including the adjustment so that it fits.
+//! - `symbols`: the mana symbols (Scryfall SVGs) and how they are painted.
+//! - `paint`: turning a laid out block into pixels with `tiny-skia`.
 //!
-//! Todo trabaja en píxeles de la imagen de salida: quien llama convierte de
-//! milímetros con `px_por_mm`. Nada lee letras del sistema: solo las que se
-//! cargan aquí, para que el resultado sea igual en cualquier equipo.
+//! Everything works in pixels of the output image: the caller converts from
+//! millimeters with their pixels per mm. Nothing reads system fonts: only those
+//! loaded here, so that the result is the same on any computer.
 
 pub mod bodies;
 pub mod compose;
@@ -28,23 +28,23 @@ pub mod structure;
 pub mod symbols;
 pub mod text;
 
-/// Lo que puede fallar al diseñar.
+/// What can fail when designing.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DesignError {
-    #[error("el fichero no es una letra válida")]
+    #[error("the file is not a valid font")]
     InvalidFont,
-    #[error("símbolo dañado: {0}")]
+    #[error("damaged symbol: {0}")]
     InvalidSymbol(String),
-    #[error("lienzo de tamaño imposible")]
+    #[error("canvas of impossible size")]
     Canvas,
 }
 
-/// Versión del motor de render: entra en la huella, así que subirla rehace
-/// todos los renders de diseños.
+/// Version of the render engine: it goes into the fingerprint, so raising it redoes
+/// all design renders.
 pub const ENGINE_VERSION: u32 = 5;
 
-/// Puntos tipográficos a milímetros.
+/// Typographic points to millimeters.
 pub const MM_PER_PT: f32 = 25.4 / 72.0;
 
-/// Un color RGBA sin premultiplicar.
+/// An unpremultiplied RGBA color.
 pub type Color = [u8; 4];

@@ -1,6 +1,5 @@
-//! **Las tres fuentes de ilustración** del editor (Pablo, 14/10/2026):
-//! subir/pegar/arrastrar una imagen, el `art_crop` de Scryfall de partida y
-//! recortar la ilustración de una carta ya hecha del deck.
+//! **The three art sources** of the editor (Pablo, 2026-10-14): upload/paste/drag an image, the
+//! Scryfall `art_crop` as a starting point and crop the art of an already made card of the deck.
 
 use image::RgbaImage;
 use proxy_core::design::model::{ArtFraming, ArtRef, ArtSource};
@@ -19,7 +18,7 @@ fn art(image: proxy_core::model::FaceImage, source: ArtSource) -> ArtRef {
     }
 }
 
-/// Una imagen pegada del portapapeles (ya leída por `portapapeles`).
+/// An image pasted from the clipboard (already read by `clipboard`).
 pub fn from_image(state: &AppState, image: &RgbaImage) -> AppResult<ArtRef> {
     let bytes = proxy_core::imaging::encode::png(image)?;
     let img = state
@@ -28,15 +27,15 @@ pub fn from_image(state: &AppState, image: &RgbaImage) -> AppResult<ArtRef> {
     Ok(art(img, ArtSource::Upload))
 }
 
-/// Un fichero ya importado al almacén (subido o arrastrado).
+/// A file already imported into the store (uploaded or dragged).
 pub fn from_blob(state: &AppState, blob: &str) -> AppResult<ArtRef> {
     let (_, img) = state.read_blob(blob)?;
     Ok(art(img, ArtSource::Upload))
 }
 
-/// Dónde se juntan las dos ilustraciones en el `art_crop` de una carta de
-/// dos mitades (`split` en Scryfall: partidas, Fusionar, Habitaciones y
-/// Secuelas), que las trae una al lado de la otra; `None` en las demás.
+/// Where the two pieces of art meet in the `art_crop` of a card with two halves (`split` in
+/// Scryfall: split cards, Fuse, Rooms and Aftermath), which brings them side by side; `None` for
+/// the others.
 fn seam_of(c: &ScryCard) -> Option<f32> {
     use proxy_core::imaging::halves::{AFTERMATH_SEAM, SPLIT_SEAM};
     if c.layout != "split" {
@@ -58,8 +57,8 @@ fn seam_of(c: &ScryCard) -> Option<f32> {
     })
 }
 
-/// El `art_crop` de Scryfall de una carta: el de la cara pedida en las de
-/// doble cara y, en las de dos mitades, solo el trozo de la mitad pedida.
+/// The Scryfall `art_crop` of a card: the one of the requested face in double-faced cards and, in
+/// cards with two halves, only the part of the requested half.
 pub async fn from_scryfall(state: &AppState, scryfall_id: &str, face: usize) -> AppResult<ArtRef> {
     let c =
         crate::design::draft::full_card(&state.db, state.scryfall.as_ref(), scryfall_id).await?;
@@ -87,8 +86,8 @@ pub async fn from_scryfall(state: &AppState, scryfall_id: &str, face: usize) -> 
     Ok(art(img, ArtSource::ScryfallArtCrop { url }))
 }
 
-/// Recorta la zona `(x, y, w, h)` (fracciones de 0 a 1) de una imagen del
-/// almacén, normalmente una carta ya hecha, y la guarda como ilustración.
+/// Crops the area `(x, y, w, h)` (fractions from 0 to 1) of an image in the store, normally an
+/// already made card, and saves it as art.
 pub fn from_card(
     state: &AppState,
     blob: &str,
@@ -143,9 +142,8 @@ mod tests {
         assert!(from_card(&s, &a.image.blob, 0.5, 0.5, 0.0, 0.0).is_err());
     }
 
-    /// Contra Scryfall: cada mitad de una partida y de una Secuela se queda
-    /// con su ilustración, y una flip, con la única que tiene.
-    /// `cargo test -p proxy-builder mitades_en_vivo -- --ignored`.
+    /// Against Scryfall: each half of a split card and of an Aftermath card keeps its own art, and
+    /// a flip card, the only one it has. `cargo test -p proxy-builder halves_live -- --ignored`.
     #[tokio::test]
     #[ignore]
     async fn halves_live() {
@@ -159,17 +157,17 @@ mod tests {
             let s = &s;
             async move { from_scryfall(s, id, face).await.unwrap().image.width }
         };
-        // Fire // Ice: 808 px, mitad y mitad.
+        // Fire // Ice: 808 px, half and half.
         let fire = "18303862-4726-4136-814f-157aa7006579";
         for face in [0, 1] {
             let w = width(fire, face).await;
             assert!((390..404).contains(&w), "{w}");
         }
-        // Dusk // Dawn: 1024 px, la costura en la columna 628.
+        // Dusk // Dawn: 1024 px, the seam at column 628.
         let dusk = "5f2facfb-dfde-4e5b-8f6d-4fabb4c85519";
         assert!((615..628).contains(&width(dusk, 0).await));
         assert!((385..396).contains(&width(dusk, 1).await));
-        // Akki Lavarunner (flip): la imagen entera en las dos.
+        // Akki Lavarunner (flip): the whole image in both.
         let akki = "6ee6cd34-c117-4d7e-97d1-8f8464bfaac8";
         assert_eq!(width(akki, 1).await, width(akki, 0).await);
     }

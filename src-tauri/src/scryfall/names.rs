@@ -1,10 +1,9 @@
-//! **Todos los nombres de carta de Scryfall** (`/catalog/card-names`, ~30 000
-//! nombres en inglés), para reconocer en local cualquier línea que el OCR lea
-//! en una carta propia: el título, el pie (donde muchas ponen el nombre
-//! original) o cualquier otra.
+//! **All Scryfall card names** (`/catalog/card-names`, ~30,000 names in English), to recognize
+//! locally any line the OCR reads on a custom card: the title, the footer (where many put the
+//! original name) or any other one.
 //!
-//! Se descarga la primera vez que hace falta a `app_cache_dir` (se puede
-//! borrar sin perder nada) y se renueva si tiene más de una semana.
+//! It is downloaded the first time it is needed to `app_cache_dir` (it can be deleted without
+//! losing anything) and refreshed if it is more than a week old.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -21,22 +20,20 @@ use crate::store::blobs::write_atomic;
 const FILE_NAME: &str = "scryfall-card-names.json";
 const SETS_FILE_NAME: &str = "scryfall-set-codes.json";
 const EXPIRES_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
-/// Desde cuánto parecido una línea mal leída cuenta como ese nombre.
+/// From what similarity a misread line counts as that name.
 const THRESHOLD: f64 = 0.85;
 
 static INDEX: OnceCell<Arc<NameIndex>> = OnceCell::const_new();
 
-/// Los nombres, por su forma normalizada. Las cartas de dos caras entran
-/// enteras («A // B») y por cada cara.
+/// The names, by their normalized form. Double-faced cards go in whole ("A // B") and by each face.
 #[derive(Debug, Default)]
 pub struct NameIndex {
     exact_names: HashMap<String, String>,
-    /// Los mismos, con las letras que el OCR confunde igualadas (`plegar`).
+    /// The same ones, with the letters OCR confuses made equal (`fold`).
     folded_names: HashMap<String, String>,
 }
 
-/// Iguala lo que el OCR confunde: `l`, `1` y `|` con la `i` («lsland»), y el
-/// `0` con la `o`.
+/// Makes equal what OCR confuses: `l`, `1` and `|` with `i` ("lsland"), and `0` with `o`.
 pub fn fold(normalized: &str) -> String {
     normalized
         .chars()
@@ -48,7 +45,7 @@ pub fn fold(normalized: &str) -> String {
         .collect()
 }
 
-/// Cómo se ha encontrado un nombre en una línea.
+/// How a name has been found in a line.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NameMatch {
     pub name: String,
@@ -86,7 +83,7 @@ impl NameIndex {
         self.exact_names.is_empty()
     }
 
-    /// El nombre que es exactamente esta línea (sin tildes ni signos).
+    /// The name that is exactly this line (without accents or punctuation).
     pub fn exact_name(&self, text_line: &str) -> Option<String> {
         let n = normalize(text_line);
         self.exact_names
@@ -95,10 +92,9 @@ impl NameIndex {
             .cloned()
     }
 
-    /// El nombre con el que empieza la línea, el más largo («Jodah, Archmage
-    /// Eternal S J» → «Jodah, Archmage Eternal»). Solo nombres de dos
-    /// palabras o más, para no confundir «Island» con el principio de una
-    /// frase.
+    /// The name the line starts with, the longest one ("Jodah, Archmage Eternal S J" → "Jodah,
+    /// Archmage Eternal"). Only names of two words or more, so as not to confuse "Island" with the
+    /// start of a sentence.
     pub fn at_start(&self, text_line: &str) -> Option<String> {
         let n = normalize(text_line);
         let words: Vec<&str> = n.split(' ').collect();
@@ -107,9 +103,8 @@ impl NameIndex {
             .find_map(|k| self.exact_names.get(&words[..k].join(" ")).cloned())
     }
 
-    /// El nombre que más se parece, si se parece lo bastante (una letra mal
-    /// leída, una que falta…). Recorre todo el catálogo: solo para unas
-    /// pocas líneas.
+    /// The most similar name, if it is similar enough (a misread letter, a missing one…). It walks
+    /// the whole catalog: only for a few lines.
     pub fn similarity(&self, text_line: &str) -> Option<NameMatch> {
         let n = normalize(text_line);
         let length = n.chars().count();
@@ -119,7 +114,7 @@ impl NameIndex {
         let mut best: Option<(&str, f64)> = None;
         for (key, name) in &self.exact_names {
             let other = key.chars().count();
-            // Con más de un 15 % de diferencia de largo no puede llegar al umbral.
+            // With more than 15 % length difference it cannot reach the threshold.
             if (other as f64 - length as f64).abs() > length.max(other) as f64 * (1.0 - THRESHOLD) {
                 continue;
             }
@@ -135,9 +130,8 @@ impl NameIndex {
     }
 }
 
-/// El índice, cargado una vez por sesión (del disco o de Scryfall). Si falla
-/// (sin red y sin copia), no se queda guardado el fallo: se reintenta la
-/// próxima vez.
+/// The index, loaded once per session (from disk or from Scryfall). If it fails (no network and no
+/// copy), the failure is not kept: it is retried next time.
 pub async fn name_index(scryfall: &Scryfall, cache: &Path) -> AppResult<Arc<NameIndex>> {
     INDEX
         .get_or_try_init(|| async {
@@ -150,9 +144,8 @@ pub async fn name_index(scryfall: &Scryfall, cache: &Path) -> AppResult<Arc<Name
 
 static SETS: OnceCell<Arc<HashSet<String>>> = OnceCell::const_new();
 
-/// Los códigos de todos los sets de Scryfall, en minúsculas: para reconocer
-/// la colección en el pie de una carta propia («NEO • SP»). Como el
-/// catálogo de nombres: en `app_cache_dir`, renovado cada semana.
+/// The codes of all Scryfall sets, in lowercase: to recognize the set in the footer of a custom
+/// card ("NEO • SP"). Like the name catalog: in `app_cache_dir`, refreshed every week.
 pub async fn set_codes(scryfall: &Scryfall, cache: &Path) -> AppResult<Arc<HashSet<String>>> {
     SETS.get_or_try_init(|| async {
         let codes = catalog(&cache.join(SETS_FILE_NAME), || async {
@@ -170,8 +163,8 @@ pub async fn set_codes(scryfall: &Scryfall, cache: &Path) -> AppResult<Arc<HashS
     .cloned()
 }
 
-/// Una lista guardada en `ruta`: la del disco si tiene menos de una semana;
-/// si no, la de `descargar` (y se guarda); sin red, la vieja si la hay.
+/// A list saved at `path`: that on disk if it is less than a week old; otherwise, that of
+/// `download` (and it is saved); without network, the old one if there is one.
 async fn catalog<F, Fut>(path: &Path, download: F) -> AppResult<Vec<String>>
 where
     F: FnOnce() -> Fut,
@@ -199,7 +192,7 @@ where
             write_atomic(path, &json)?;
             Ok(n)
         }
-        // Sin red, la copia vieja vale.
+        // Without network, the old copy will do.
         other => read().ok_or_else(|| {
             other
                 .err()
@@ -234,7 +227,7 @@ mod tests {
             Some("Delver of Secrets // Insectile Aberration")
         );
         assert_eq!(i.exact_name("Rimuru, Rey Demonio"), None);
-        // Lo que el OCR confunde.
+        // What OCR confuses.
         assert_eq!(i.exact_name("lsland").as_deref(), Some("Island"));
         assert_eq!(i.exact_name("S0l Ring").as_deref(), Some("Sol Ring"));
     }
@@ -246,7 +239,7 @@ mod tests {
             i.at_start("Jodah, Archmage Eternal S J").as_deref(),
             Some("Jodah, Archmage Eternal")
         );
-        // Una sola palabra no basta.
+        // A single word is not enough.
         assert_eq!(i.at_start("Island of the dead"), None);
     }
 
@@ -260,7 +253,7 @@ mod tests {
     }
 }
 
-/// Prueba en vivo (red): `cargo test --lib nombres::en_vivo -- --ignored --nocapture`.
+/// Live test (network): `cargo test --lib names::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -272,7 +265,7 @@ mod live_tests {
         std::fs::create_dir_all(&dir).unwrap();
         let s = Scryfall::new().unwrap();
         let i = name_index(&s, &dir).await.unwrap();
-        println!("{} nombres", i.len());
+        println!("{} names", i.len());
         assert_eq!(
             i.exact_name("Jodah, Archmage Eternal").as_deref(),
             Some("Jodah, Archmage Eternal")

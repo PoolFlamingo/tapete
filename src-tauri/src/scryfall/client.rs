@@ -1,15 +1,13 @@
-//! **La única puerta a Scryfall.**
+//! **The only door to Scryfall.**
 //!
-//! - Toda petición a `api.scryfall.com` pasa por el limitador (≥ 100 ms entre
-//!   peticiones); las imágenes de `*.scryfall.io` no tienen ese límite, pero
-//!   van como mucho de 6 en 6.
-//! - 429 y 5xx se reintentan hasta 3 veces (0,5 s, 1 s, 2 s), respetando
-//!   `Retry-After`.
-//! - Cada petición real queda en el registro (`tracing`), para poder comprobar
-//!   que un deck guardado no descarga nada.
-//! - Las búsquedas se recuerdan una hora en memoria (`busquedas`).
+//! - Every request to `api.scryfall.com` goes through the limiter (≥ 100 ms between requests); the
+//!   `*.scryfall.io` images have no such limit, but go at most 6 at a time.
+//! - 429 and 5xx are retried up to 3 times (0.5 s, 1 s, 2 s), respecting `Retry-After`.
+//! - Every real request stays in the log (`tracing`), so that it can be checked that a saved deck
+//!   downloads nothing.
+//! - Searches are remembered for an hour in memory (`searches`).
 //!
-//! El trait `CardApi` permite probar la resolución con un Scryfall de mentira.
+//! The `CardApi` trait allows testing the resolution with a fake Scryfall.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -29,24 +27,24 @@ use crate::error::{http_status_error, network_error, AppError, AppResult, ErrorC
 const API: &str = "https://api.scryfall.com";
 const MAX_RETRIES: u32 = 3;
 const CONCURRENT_DOWNLOADS: usize = 6;
-/// Tope de resultados al seguir páginas de una búsqueda.
+/// Cap on results when following the pages of a search.
 const SEARCH_CAP: usize = 175;
-/// Cuánto se recuerda una búsqueda.
+/// How long a search is remembered.
 const SEARCH_TTL: Duration = Duration::from_secs(60 * 60);
 
-/// Lo que la app necesita de Scryfall.
+/// What the app needs from Scryfall.
 pub trait CardApi: Send + Sync {
     fn collection(&self, ids: &[Identifier]) -> impl Future<Output = AppResult<Collection>> + Send;
     fn card(&self, id: &str) -> impl Future<Output = AppResult<Option<ScryCard>>> + Send;
-    /// `GET /cards/{set}/{número}/{idioma}`.
+    /// `GET /cards/{set}/{number}/{language}`.
     fn card_lang(
         &self,
         set: &str,
         number: &str,
         lang: &str,
     ) -> impl Future<Output = AppResult<Option<ScryCard>>> + Send;
-    /// Búsqueda con la sintaxis de Scryfall; `prints` = todas las impresiones
-    /// (`unique=prints&include_multilingual=true`). Sigue las páginas hasta un tope.
+    /// Search with the Scryfall syntax; `prints` = all printings
+    /// (`unique=prints&include_multilingual=true`). Follows the pages up to a cap.
     fn search(
         &self,
         q: &str,
@@ -68,8 +66,8 @@ impl Scryfall {
         let http = crate::tls::reqwest(Client::builder())
             .user_agent(crate::tls::USER_AGENT)
             .timeout(Duration::from_secs(30))
-            // Holgado: en Windows el TLS también pide la revocación del
-            // certificado (hasta 10 s si la red la frena) dentro de este plazo.
+            // Generous: on Windows TLS also asks for the certificate revocation (up to 10 s if the
+            // network slows it down) within this time limit.
             .connect_timeout(Duration::from_secs(20))
             .build()
             .map_err(network_error)?;
@@ -81,7 +79,7 @@ impl Scryfall {
         })
     }
 
-    /// Hace una petición con ritmo y reintentos. `None` si es 404.
+    /// Makes a request with rate limiting and retries. `None` if it is 404.
     async fn send(
         &self,
         build_request: impl Fn() -> reqwest::RequestBuilder,
@@ -137,16 +135,16 @@ impl Scryfall {
         }
     }
 
-    /// Búsqueda en cualquier idioma pero una por carta (no todas sus
-    /// impresiones): `include_multilingual=true` sin `unique=prints`. Sin el
-    /// tope de `search`: sigue las páginas que haga falta hasta `limit`.
+    /// Search in any language but one per card (not all its printings): `include_multilingual=true`
+    /// without `unique=prints`. Without the cap of `search`: it follows as many pages as needed up
+    /// to `limit`.
     pub async fn search_multilingual(&self, q: &str, limit: usize) -> AppResult<Vec<ScryCard>> {
         self.search_pages(q, &[("include_multilingual", "true")], limit)
             .await
     }
 
-    /// `/cards/search` con estos parámetros, siguiendo las páginas hasta
-    /// `limit`. Si se hizo la misma hace poco, lo de entonces.
+    /// `/cards/search` with these parameters, following the pages up to `limit`. If the same one
+    /// was made recently, what came back then.
     async fn search_pages(
         &self,
         q: &str,
@@ -175,9 +173,9 @@ impl Scryfall {
         Ok(out)
     }
 
-    /// Una página de `/cards/search`, para quien va pidiendo más según se baja
-    /// (la pantalla ya guarda las que tiene: no pasa por `busquedas`). Sin
-    /// resultados, una página vacía.
+    /// One page of `/cards/search`, for whoever asks for more as they scroll down (the frontend
+    /// already keeps the ones it has: it does not go through `searches`). Without results, an empty
+    /// page.
     pub async fn search_page(
         &self,
         q: &str,
@@ -197,7 +195,7 @@ impl Scryfall {
         Ok(p.unwrap_or_default())
     }
 
-    /// Las aclaraciones de reglas de una carta. Sin ninguna, la lista vacía.
+    /// The rulings of a card. Without any, the empty list.
     pub async fn rulings(&self, id: &str) -> AppResult<Vec<Ruling>> {
         let url = format!("{API}/cards/{}/rulings", urlencode(id));
         let l: Option<Rulings> = self.json(|| self.http.get(&url)).await?;
@@ -216,14 +214,14 @@ impl Scryfall {
         Ok(c.map(|c| c.data).unwrap_or_default())
     }
 
-    /// Todos los nombres de carta (`/catalog/card-names`).
+    /// All card names (`/catalog/card-names`).
     pub async fn card_names(&self) -> AppResult<Vec<String>> {
         let url = format!("{API}/catalog/card-names");
         let c: Option<Catalog> = self.json(|| self.http.get(&url)).await?;
         Ok(c.map(|c| c.data).unwrap_or_default())
     }
 
-    /// Los símbolos de maná y de texto (`/symbology`): código y SVG.
+    /// The mana and text symbols (`/symbology`): code and SVG.
     pub async fn symbology(&self) -> AppResult<Vec<CardSymbol>> {
         let url = format!("{API}/symbology");
         let l: Option<SymbolList> = self.json(|| self.http.get(&url)).await?;
@@ -238,7 +236,7 @@ impl Scryfall {
     }
 }
 
-/// Un símbolo de `/symbology`.
+/// A symbol from `/symbology`.
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, PartialEq, Eq)]
 pub struct CardSymbol {
     pub symbol: String,
@@ -261,7 +259,7 @@ impl CardApi for Scryfall {
     }
 
     async fn card(&self, id: &str) -> AppResult<Option<ScryCard>> {
-        // El id puede venir de un deck recibido: que no se convierta en otra ruta.
+        // The id may come from a received deck: it must not turn into another path.
         if !crate::table::images::is_scryfall_id(id) {
             return Ok(None);
         }
@@ -302,7 +300,7 @@ impl CardApi for Scryfall {
     }
 }
 
-/// Codifica un trozo de ruta (sets y números pueden llevar `★` o `-`).
+/// Encodes a path segment (sets and numbers may carry `★` or `-`).
 fn urlencode(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
@@ -326,7 +324,7 @@ mod tests {
         assert_eq!(urlencode("DOM-168"), "DOM-168");
     }
 
-    /// Prueba en vivo contra Scryfall: `cargo test -- --ignored scryfall_en_vivo`.
+    /// Live test against Scryfall: `cargo test -- --ignored scryfall_live`.
     #[tokio::test]
     #[ignore]
     async fn scryfall_live() {

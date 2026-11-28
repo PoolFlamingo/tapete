@@ -1,29 +1,28 @@
-//! **El logo de Tapete en los colores del tema**: el mismo SVG del icono de la
-//! app (`src-tauri/icons/icono.svg`) con el paño y la carta en los colores que
-//! le da la pantalla (los del `<Logo>`: el primario del tema oscurecido en
-//! degradado y la carta casi blanca), pintado con resvg. La app lo pone de
-//! icono de la ventana y, en Linux, en el tema de iconos del usuario
-//! (`crate::icono` de la app).
+//! **The Tapete logo in the theme's colors**: the same SVG as the app icon
+//! (`src-tauri/icons/icono.svg`) with the felt and the card in the colors the screen
+//! gives it (those of `<Logo>`: the theme's primary darkened as a gradient and the card
+//! almost white), painted with resvg. The app sets it as the window icon and, on Linux,
+//! in the user's icon theme (the app's `crate::app_icon`).
 
 use image::RgbaImage;
 
-/// El SVG del icono, tal cual (los colores de fábrica, los del tema Nature).
+/// The icon SVG, as is (the default colors, those of the Nature theme).
 const SVG: &str = include_str!("../../../icons/icono.svg");
 
-/// Los cuatro colores del logo (`[r, g, b]`).
+/// The logo's four colors (`[r, g, b]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IconColors {
-    /// Arriba del degradado del paño.
+    /// Top of the felt gradient.
     pub light: [u8; 3],
-    /// El medio del degradado y el fondo.
+    /// The middle of the gradient and the background.
     pub middle: [u8; 3],
-    /// Abajo del degradado.
+    /// Bottom of the gradient.
     pub dark: [u8; 3],
-    /// La mano y la carta.
+    /// The hand and the card.
     pub shape: [u8; 3],
 }
 
-/// Los del icono de la app instalada (los de `icono.svg`).
+/// Those of the installed app's icon (those of `icono.svg`).
 pub const FACTORY: IconColors = IconColors {
     light: [0x1f, 0x7a, 0x45],
     middle: [0x14, 0x53, 0x2d],
@@ -31,7 +30,7 @@ pub const FACTORY: IconColors = IconColors {
     shape: [0xf0, 0xfd, 0xf4],
 };
 
-/// Un `#rrggbb` (sin alfa).
+/// A `#rrggbb` (no alpha).
 pub fn from_hex(s: &str) -> Option<[u8; 3]> {
     let h = s.strip_prefix('#')?;
     if h.len() != 6 || !h.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -45,11 +44,11 @@ fn hex(c: [u8; 3]) -> String {
     format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
 }
 
-/// El SVG con los colores de `c`.
+/// The SVG with `c`'s colors.
 pub fn svg(c: &IconColors) -> String {
     let f = FACTORY;
-    // Primero a marcas y luego a los colores: un color nuevo igual a uno de
-    // fábrica no se vuelve a cambiar.
+    // First to placeholders and then to the colors: a new color equal to a default one is
+    // not changed again.
     let pairs = [
         (f.light, c.light, "\u{1}claro"),
         (f.middle, c.middle, "\u{1}medio"),
@@ -66,8 +65,8 @@ pub fn svg(c: &IconColors) -> String {
     s
 }
 
-/// El icono de `lado` × `lado` px, sin premultiplicar (como lo quieren el PNG
-/// y las ventanas). `None` si el SVG no se entiende (no pasa: es el nuestro).
+/// The `side` × `side` px icon, unpremultiplied (as the PNG and the windows want it).
+/// `None` if the SVG is not understood (it does not happen: it is ours).
 pub fn paint(c: &IconColors, side: u32) -> Option<RgbaImage> {
     let tree = resvg::usvg::Tree::from_str(&svg(c), &resvg::usvg::Options::default()).ok()?;
     let mut canvas = tiny_skia::Pixmap::new(side, side)?;
@@ -92,7 +91,7 @@ mod tests {
     #[test]
     fn factory_is_the_usual_svg() {
         assert_eq!(svg(&FACTORY), SVG);
-        // Cada color de fábrica está en el SVG (si cambia el icono, esto avisa).
+        // Each default color is in the SVG (if the icon changes, this warns).
         for c in [FACTORY.light, FACTORY.middle, FACTORY.dark, FACTORY.shape] {
             assert!(SVG.contains(&hex(c)), "{}", hex(c));
         }
@@ -110,7 +109,7 @@ mod tests {
         assert!(!s.contains("#14532d") && s.contains("#9a3412") && s.contains("#fff7ed"));
         let img = paint(&orange, 64).unwrap();
         assert_eq!(img.dimensions(), (64, 64));
-        // En la esquina de abajo, el paño (opaco y naranja, no verde).
+        // In the bottom corner, the felt (opaque and orange, not green).
         let p = img.get_pixel(8, 56);
         assert_eq!(p[3], 255);
         assert!(p[0] > p[1], "{p:?}");

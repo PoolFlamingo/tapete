@@ -1,20 +1,20 @@
-//! **Amigos y mensajes** con el servidor de Tapete (plan Tapete, Fase D): solicitudes de
-//! amistad, mensajes cifrados de extremo a extremo e invitaciones a partidas. La partida sigue
-//! siendo P2P con iroh: el servidor solo guarda quién es amigo de quién y bytes que no puede leer.
+//! **Friends and messages** with the Tapete server (Tapete plan, Phase D): friend
+//! requests, end-to-end encrypted messages and invitations to games. The game itself is still
+//! P2P with iroh: the server only stores who is friends with whom and bytes it cannot read.
 //!
-//! - `firma.rs`: la firma de cada petición (`X-Tapete-*`), con los vectores del servidor.
-//! - `cifrado.rs`: la clave de cifrado derivada de la identidad, cada mensaje y el número de
-//!   seguridad.
-//! - `cliente.rs`: las rutas del API.
-//! - `sincronizar.rs`: el bucle de `sync` y lo que hace con cada respuesta.
-//! - `directo.rs`: los avisos en directo del servidor (`/events`, SSE), que despiertan ese bucle.
-//! - `avisar.rs`: el aviso del sistema con la app abierta; `fondo.rs`, con la app cerrada
-//!   (Android, WorkManager).
+//! - `signature.rs`: the signature of each request (`X-Tapete-*`), with the server's vectors.
+//! - `encryption.rs`: the encryption key derived from the identity, each message and the safety
+//!   number.
+//! - `client.rs`: the API routes.
+//! - `sync_now.rs`: the `sync` loop and what it does with each response.
+//! - `live.rs`: the server's live notices (`/events`, SSE), which wake that loop.
+//! - `notifications.rs`: the system notification with the app open; `background.rs`, with the app
+//!   closed (Android, WorkManager).
 //!
-//! 🛑 **Nada sale hacia el servidor sin consentimiento** (D0): hasta que la persona entra en
-//! «Amigos» y acepta (`amigos_activar`), la app no lo llama; al salir (`amigos_desactivar`) deja
-//! de hacerlo y puede pedir que borre su clave. La identidad es la de la red (iroh): no hay otra
-//! clave que guardar.
+//! 🛑 **Nothing goes out to the server without consent** (D0): until the person enters
+//! "Friends" and accepts (`friends_enable`), the app does not call it; on leaving
+//! (`friends_disable`) it stops doing so and can ask for its key to be deleted. The identity is the
+//! networking one (iroh): there is no other key to keep.
 
 pub mod background;
 pub mod client;
@@ -37,44 +37,44 @@ use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
 
-/// Ajustes guardados (`app_settings`).
+/// Saved settings (`app_settings`).
 pub(crate) const ACTIVE: &str = "amigos.activo";
 pub(crate) const CURSOR: &str = "amigos.cursor";
 pub(crate) const HELLO: &str = "amigos.hola";
 pub(crate) const CODE: &str = "amigos.codigo";
 
-/// Un amigo, como lo pinta la pantalla.
+/// A friend, as the screen paints them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FriendView {
-    /// Su identidad (clave ed25519 en hex).
+    /// Their identity (ed25519 key in hex).
     #[serde(rename = "clave")]
     pub key: String,
-    /// El nombre con el que se presenta (el suyo, igual para todos).
+    /// The name they introduce themselves with (theirs, the same for everyone).
     #[serde(rename = "apodo")]
     pub nickname: String,
-    /// El que le puse yo, solo para mí (`amigos_alias`). La pantalla lo enseña antes que `apodo`.
+    /// The one I gave them, only for me (`amigos_alias`). The screen shows it before `apodo`.
     pub alias: Option<String>,
-    /// Una nota mía sobre él (como en el LoL), solo para mí.
+    /// A note of mine about them (as in LoL), only for me.
     #[serde(rename = "nota")]
     pub note: Option<String>,
-    /// Visto hace menos de 2,5 minutos, o con la app abierta ahora mismo.
+    /// Seen less than 2.5 minutes ago, or with the app open right now.
     #[serde(rename = "enLinea")]
     pub online: bool,
-    /// Cuándo se le vio por última vez (ISO), si se sabe.
+    /// When they were last seen (ISO), if known.
     #[serde(rename = "visto")]
     pub seen: Option<String>,
-    /// Su clave de cifrado viene firmada por su identidad: se le puede escribir.
+    /// Their encryption key comes signed by their identity: they can be written to.
     #[serde(rename = "claveValida")]
     pub key_valid: bool,
-    /// Se comprobó el número de seguridad.
+    /// The safety number was checked.
     #[serde(rename = "verificado")]
     pub verified: bool,
-    /// Su clave cambió desde la última vez: se avisa hasta que se mira (plan D3).
+    /// Their key changed since last time: a warning is shown until it is looked at (plan D3).
     #[serde(rename = "claveCambio")]
     pub key_changed: bool,
-    /// 12 cifras, iguales en los dos equipos («1234 5678 9012»).
+    /// 12 digits, the same on both devices («1234 5678 9012»).
     #[serde(rename = "numeroSeguridad")]
     pub safety_number: String,
     #[serde(rename = "sinLeer")]
@@ -94,7 +94,7 @@ pub struct RequestView {
     pub created: Option<String>,
 }
 
-/// Un aviso del servidor («hay versión nueva», «mantenimiento el sábado»).
+/// A notice from the server ("new version available", "maintenance on Saturday").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -103,23 +103,23 @@ pub struct NoticeView {
     /// `info` · `warning` · `critical`.
     #[serde(rename = "nivel")]
     pub level: String,
-    /// Por idioma (`es`, `en`): la pantalla elige.
+    /// Per language (`es`, `en`): the screen chooses.
     #[serde(rename = "textos")]
     pub texts: BTreeMap<String, String>,
 }
 
-/// Todo lo de amigos que enseña la pantalla. Llega entero con el evento `amigos://estado`.
+/// Everything about friends that the screen shows. It arrives whole with the `amigos://estado` event.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FriendsState {
-    /// La persona aceptó usar el servidor (D0).
+    /// The person accepted using the server (D0).
     #[serde(rename = "activo")]
     pub active: bool,
-    /// Mi código de amigo (`TAP-XXXX-XXXX`), si ya se dio de alta.
+    /// My friend code (`TAP-XXXX-XXXX`), if already registered.
     #[serde(rename = "codigo")]
     pub code: Option<String>,
-    /// Mi identidad (para el QR y el número de seguridad).
+    /// My identity (for the QR and the safety number).
     #[serde(rename = "clave")]
     pub key: String,
     #[serde(rename = "amigos")]
@@ -132,34 +132,34 @@ pub struct FriendsState {
     pub blocked: Vec<String>,
     #[serde(rename = "avisos")]
     pub notices: Vec<NoticeView>,
-    /// El último fallo al hablar con el servidor (se limpia con la siguiente que vaya bien).
+    /// The last failure talking to the server (cleared by the next one that goes well).
     pub error: Option<AppError>,
-    /// Cuándo fue la última sincronización buena (ms).
+    /// When the last good sync was (ms).
     #[ts(type = "number | null")]
     #[serde(rename = "sincronizado")]
     pub synced_at: Option<i64>,
 }
 
-/// El estado de amigos de la app (en `AppState`).
+/// The app's friends state (in `AppState`).
 #[derive(Default)]
 pub struct Friends {
     client: OnceLock<client::FriendsClient>,
     pub(crate) state: Mutex<FriendsState>,
-    /// Lo último que dijo el servidor de cada amigo (para escribirles y descifrar).
+    /// The last thing the server said about each friend (to write to them and decrypt).
     pub(crate) friends: Mutex<BTreeMap<String, client::ServerFriend>>,
     pub(crate) chat_open: AtomicBool,
     pub(crate) in_background: AtomicBool,
     pub(crate) running: AtomicBool,
     pub(crate) wake: Notify,
-    /// La escucha de `/events` está en marcha (`directo.rs`).
+    /// The `/events` listener is running (`live.rs`).
     pub(crate) listening: AtomicBool,
-    /// …y conectada ahora mismo: el `sync` no necesita ir más deprisa con un chat abierto.
+    /// …and connected right now: `sync` does not need to go faster with a chat open.
     pub(crate) live_connected: AtomicBool,
-    /// Corta la conexión de `/events` (segundo plano, salir, otra identidad) o la despierta. Con
-    /// `notify_waiters`, que no deja avisos guardados: un aviso viejo cortaría la siguiente
-    /// conexión nada más abrirse. Lo que se pierda lo ve la propia conexión con cada latido.
+    /// Cuts the `/events` connection (background, exit, another identity) or wakes it. With
+    /// `notify_waiters`, which leaves no stored notices: an old notice would cut the next
+    /// connection as soon as it opened. Whatever is lost the connection itself sees with each heartbeat.
     pub(crate) cut_off: Notify,
-    /// Una sincronización a la vez (el servidor admite 3 peticiones a la vez por clave).
+    /// One sync at a time (the server accepts 3 requests at once per key).
     pub(crate) turn: tokio::sync::Mutex<()>,
 }
 
@@ -176,7 +176,7 @@ impl Friends {
         self.state.lock().map(|e| e.clone()).unwrap_or_default()
     }
 
-    /// Pide una sincronización ya (al abrir un chat, al volver, tras mandar algo).
+    /// Asks for a sync now (on opening a chat, on returning, after sending something).
     pub fn now_please(&self) {
         self.wake.notify_one();
     }
@@ -190,7 +190,7 @@ impl Friends {
 
     pub fn set_background(&self, on: bool) {
         self.in_background.store(on, Ordering::SeqCst);
-        // En segundo plano se cierra `/events`; al volver, se abre otra vez.
+        // In the background `/events` is closed; on returning, it opens again.
         self.cut_off.notify_waiters();
         if !on {
             self.now_please();

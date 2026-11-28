@@ -1,11 +1,11 @@
-//! **El deck de mesa**: de un `Deck` de la biblioteca al `DeckDeMesa` que
-//! recibe el motor, con la imagen final de cada cara preparada
-//! (`imagenes.rs`) y lo que el motor necesita saber de cada carta
-//! (`InfoCarta`, de la caché de Scryfall; lo que falte se pide como en las
-//! estadísticas).
+//! **The table deck**: from a library `Deck` to the `TableDeck` the
+//! engine receives, with the final image of each face prepared
+//! (`images.rs`) and what the engine needs to know about each card
+//! (`CardInfo`, from the Scryfall cache; what is missing is requested as in the
+//! statistics).
 //!
-//! Las caras ya preparadas se reconocen por su clave (la huella del diseño o
-//! la del render): la segunda partida con el mismo deck no pinta nada.
+//! Already prepared faces are recognized by their key (the design fingerprint or
+//! the render one): the second game with the same deck paints nothing.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -32,11 +32,11 @@ use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{Identifier, ScryCard};
 use crate::state::AppState;
 
-/// Cuántas caras se han pintado de verdad (para los tests: la segunda vez,
-/// ninguna).
+/// How many faces have really been painted (for tests: the second time,
+/// none).
 pub static PAINTED: AtomicU32 = AtomicU32::new(0);
 
-/// El id de Scryfall que da los datos de juego de una carta.
+/// The Scryfall id that gives a card's game data.
 fn card_scryfall_id(c: &DeckCard) -> Option<&str> {
     let id = match &c.source {
         CardSource::Scryfall { scryfall_id } | CardSource::Token { scryfall_id } => {
@@ -53,8 +53,8 @@ fn card_scryfall_id(c: &DeckCard) -> Option<&str> {
     })
 }
 
-/// Las cartas de Scryfall de un deck: de la caché y, lo que falte, de la red
-/// (sin red, se juega con lo que haya).
+/// A deck's Scryfall cards: from the cache and, what is missing, from the network
+/// (without a network, one plays with what there is).
 pub async fn data_for<A: CardApi>(
     state: &AppState,
     api: &A,
@@ -93,7 +93,7 @@ pub async fn data_for<A: CardApi>(
                 }
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "mesa sin datos de Scryfall");
+                tracing::warn!(codigo = ?e.code, "table without Scryfall data");
                 break;
             }
         }
@@ -104,7 +104,7 @@ pub async fn data_for<A: CardApi>(
 static BONUS: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"(?i)(?:equipped|enchanted) creature gets \+(\d+)/\+(\d+)").ok());
 
-/// El «+N/+N» fijo de un aura o un equipo (nunca «por cada»).
+/// The flat «+N/+N» of an aura or an equipment (never «for each»).
 fn flat_bonus(text: &str) -> Option<(i32, i32)> {
     let re = BONUS.as_ref()?;
     let m = re.captures(text)?;
@@ -119,7 +119,7 @@ fn flat_bonus(text: &str) -> Option<(i32, i32)> {
     ))
 }
 
-/// Lo que el motor sabe de una carta.
+/// What the engine knows about a card.
 pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let kind = s
         .and_then(|s| s.type_line.clone())
@@ -127,7 +127,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let t = kind.clone().unwrap_or_default().to_lowercase();
     let front = t.split(" // ").next().unwrap_or(&t).to_string();
     let Some(s) = s else {
-        // Sin Scryfall en la caché, una carta diseñada trae sus datos.
+        // Without Scryfall in the cache, a designed card brings its data.
         if let Some(d) = &c.design {
             return design_info(&d.card);
         }
@@ -181,8 +181,8 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     }
 }
 
-/// Lo que hace falta de cada copia elegible de un deck para hacer una lista
-/// para jugar: de Scryfall (la caché o la red) o, si no, de su diseño.
+/// What is needed from each eligible copy of a deck to make a game
+/// list: from Scryfall (the cache or the network) or, if not, from its design.
 pub async fn list_cards<A: CardApi>(
     state: &AppState,
     api: &A,
@@ -258,8 +258,8 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
     }
 }
 
-/// La información de juego de los datos de un diseño (los mismos de Scryfall
-/// guardados en la carta), para cuando la caché no los tiene.
+/// The game information from a design's data (the same Scryfall data
+/// saved in the card), for when the cache does not have it.
 fn design_info(d: &CardData) -> CardInfo {
     let face = d.faces.first();
     let kind = (!d.faces.is_empty()).then(|| {
@@ -307,7 +307,7 @@ fn design_info(d: &CardData) -> CardInfo {
     }
 }
 
-/// Lo que hace falta para pintar las caras de un deck.
+/// What is needed to paint a deck's faces.
 struct Context<'a> {
     state: &'a AppState,
     deck: &'a Deck,
@@ -335,8 +335,8 @@ fn spec(img: &FaceImage, edits: CardEdits, deck: &Deck, back: bool) -> RenderSpe
 }
 
 impl Context<'_> {
-    /// Una imagen del almacén, con sus retoques, como en la vista previa
-    /// (sin sangrado).
+    /// An image from the store, with its touch-ups, as in the preview
+    /// (without bleed).
     fn blob_ref(&self, img: &FaceImage, edits: CardEdits, back: bool) -> AppResult<ImageRef> {
         let sp = spec(img, edits, self.deck, back);
         let key = format!("r-{}", sp.key());
@@ -351,7 +351,7 @@ impl Context<'_> {
         Ok(r)
     }
 
-    /// Una cara de una carta diseñada, pintada por el motor.
+    /// A face of a designed card, painted by the engine.
     fn design_ref(&self, c: &DeckCard, face: u32) -> AppResult<Option<ImageRef>> {
         let Some(d) = &c.design else { return Ok(None) };
         let s = &self.deck.settings;
@@ -375,8 +375,8 @@ impl Context<'_> {
         Ok(Some(r))
     }
 
-    /// Una cara de Scryfall sin retoques: la referencia para que los demás
-    /// la bajen, y la copia local.
+    /// A Scryfall face without touch-ups: the reference for the others to
+    /// download it, and the local copy.
     fn scryfall_ref(&self, c: &DeckCard, img: &FaceImage, face: u8) -> AppResult<Option<ImageRef>> {
         let CardSource::Scryfall { scryfall_id } = &c.source else {
             return Ok(None);
@@ -424,7 +424,7 @@ impl Context<'_> {
         if let Some(r) = self.scryfall_ref(c, img, face)? {
             return Ok(r);
         }
-        // Los retoques son del frente (como en la hoja).
+        // The touch-ups belong to the front (as on the sheet).
         let edits = if face == 0 {
             c.edits
         } else {
@@ -460,8 +460,8 @@ impl Context<'_> {
     }
 }
 
-/// El deck de mesa de un deck de la biblioteca. `progreso(hechas, total)`
-/// se llama por cada carta preparada.
+/// The table deck of a library deck. `progress(done, total)`
+/// is called for each prepared card.
 pub async fn table_deck<A: CardApi>(
     state: &AppState,
     api: &A,
@@ -478,14 +478,14 @@ pub async fn table_deck<A: CardApi>(
         data: &data,
         collections: collections_by_id(state)?,
     };
-    // Sin reverso propio, el de la app (el mismo que sale en las hojas), no
-    // uno dibujado por la pantalla.
+    // Without its own back, the app's (the same one that appears on the sheets), not
+    // one drawn by the screen.
     let back = match &deck.default_back {
         Some(img) => ctx.blob_ref(img, CardEdits::default(), true)?,
         None => match state.blobs.generic_back(&state.db) {
             Ok(img) => ctx.blob_ref(&img, CardEdits::default(), true)?,
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "sin el reverso de la app para la mesa");
+                tracing::warn!(codigo = ?e.code, "no app back for the table");
                 ImageRef::Generic
             }
         },
@@ -525,7 +525,7 @@ pub(crate) mod tests {
     use proxy_core::design::model::{ByLang, CardData, FaceData};
     use proxy_core::model::{CardMeta, PrintSettings, DECK_SCHEMA_VERSION};
 
-    /// Un Scryfall sin red: todo sale de la caché.
+    /// A Scryfall without a network: everything comes from the cache.
     pub struct Offline;
 
     fn offline<T>() -> AppResult<T> {
@@ -582,7 +582,7 @@ pub(crate) mod tests {
             cache: dir.path().join("cache"),
         })
         .unwrap();
-        // De Scryfall sin retoques, con su carta en la caché.
+        // From Scryfall without touch-ups, with its card in the cache.
         let sf: ScryCard = serde_json::from_value(serde_json::json!({
             "id": ID, "name": "Grizzly Bears", "lang": "en", "set": "lea",
             "collector_number": "1", "layout": "normal", "cmc": 2.0,
@@ -602,7 +602,7 @@ pub(crate) mod tests {
         bear.source = CardSource::Scryfall {
             scryfall_id: ID.into(),
         };
-        // Subida y recortada.
+        // Uploaded and cropped.
         let mut own = card(
             "propia",
             s.blobs
@@ -610,7 +610,7 @@ pub(crate) mod tests {
                 .unwrap(),
         );
         own.edits.crop.zoom = 1.3;
-        // Diseñada.
+        // Designed.
         let mut designed = card(
             "disenada",
             s.blobs
@@ -650,7 +650,7 @@ pub(crate) mod tests {
         let m = table_deck(&s, &Offline, &deck, None, &|_, _| {})
             .await
             .unwrap();
-        // Las tres caras y el reverso de la app (el deck no tiene uno propio).
+        // The three faces and the app's back (the deck has none of its own).
         assert_eq!(PAINTED.load(Ordering::SeqCst) - before, 4);
         assert!(matches!(m.back, ImageRef::Custom { .. }), "{:?}", m.back);
         let faces: Vec<&ImageRef> = m.cards.iter().map(|c| &c.origin.faces[0]).collect();
@@ -667,14 +667,14 @@ pub(crate) mod tests {
         assert!(images::scryfall_path(&s, ID, 0).exists());
         assert_eq!(m.cards[0].origin.info.cmc_tenths, Some(20));
         assert!(m.cards[0].origin.info.is_creature);
-        // La segunda vez, nada que pintar y las mismas referencias.
+        // The second time, nothing to paint and the same references.
         let before = PAINTED.load(Ordering::SeqCst);
         let m2 = table_deck(&s, &Offline, &deck, None, &|_, _| {})
             .await
             .unwrap();
         assert_eq!(PAINTED.load(Ordering::SeqCst), before);
         assert_eq!(m, m2);
-        // Y se sirven reducidas.
+        // And they are served shrunk.
         let ImageRef::Custom { sha256, .. } = faces[1] else {
             unreachable!()
         };

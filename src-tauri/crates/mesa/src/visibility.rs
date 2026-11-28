@@ -1,27 +1,26 @@
-//! **Quién ve qué.** Las reglas de visibilidad, en un solo sitio.
+//! **Who sees what.** The visibility rules, in one place.
 //!
-//! Una carta se ve si lo dice su zona o si alguien se la ha enseñado
-//! (`Carta::vista_por`):
-//! - biblioteca, planes y planos: nadie (salvo «de arriba revelada»: la de
-//!   arriba, todos);
-//! - mano y banquillo: el dueño (la mano, todos si la revela y, con equipos,
-//!   sus compañeros salvo que `Variantes::mano_privada_en_equipo` lo impida);
-//! - campo, cementerio, exilio, mando, pila, plano activo y planes en
-//!   marcha: todos, salvo lo que esté boca abajo (eso, solo quien diga
-//!   `vista_por`: el controlador al jugarla boca abajo, nadie si se exilió
-//!   «oculta»).
+//! A card is seen if its zone says so or if someone has shown it to them
+//! (`Card::view_for`):
+//! - library, schemes and planes: no one (except "play with top revealed": the top one,
+//!   everyone);
+//! - hand and sideboard: the owner (the hand, everyone if they reveal it and, with
+//!   teams, their teammates unless `Variants::private_hands_in_team` prevents it);
+//! - battlefield, graveyard, exile, command, stack, active plane and schemes in motion:
+//!   everyone, except what is face down (that, only whoever `view_for` says: the
+//!   controller when playing it face down, no one if it was exiled "hidden").
 //!
-//! Al cambiar de zona, `vista_por` vuelve a `Nadie` (`aplicar.rs`).
+//! When changing zones, `view_for` goes back to `Nobody` (`apply.rs`).
 
 use crate::ids::PlayerId;
 use crate::model::{Card, Game, Zone, ZoneRef};
 
-/// Quién mira la mesa.
+/// Who is looking at the table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Viewer {
     Player(PlayerId),
     Spectator,
-    /// Todo a la vista: solo la repetición de una partida terminada.
+    /// Everything in sight: only the replay of a finished game.
     Everything,
 }
 
@@ -34,8 +33,8 @@ impl Viewer {
     }
 }
 
-/// Si el mirador ve qué cartas hay en la zona (aunque alguna esté boca
-/// abajo). Si no, de esa zona solo sabe cuántas hay.
+/// Whether the viewer sees which cards are in the zone (even if some is face down). If
+/// not, they only know how many there are in that zone.
 pub fn open_zone(p: &Game, zone: &ZoneRef, m: Viewer) -> bool {
     if m == Viewer::Everything {
         return true;
@@ -61,8 +60,8 @@ pub fn open_zone(p: &Game, zone: &ZoneRef, m: Viewer) -> bool {
     }
 }
 
-/// Con equipos (y si no se ha hecho privada), un jugador ve la mano de sus
-/// compañeros sin que nadie se la enseñe. Un espectador nunca.
+/// With teams (and unless made private), a player sees their teammates' hands without
+/// anyone showing them. A spectator never.
 pub fn sees_a_teammates_hand(p: &Game, me: Option<PlayerId>, owner: PlayerId) -> bool {
     let Some(me) = me else { return false };
     if p.variants.private_hands_in_team || me == owner {
@@ -71,8 +70,8 @@ pub fn sees_a_teammates_hand(p: &Game, me: Option<PlayerId>, owner: PlayerId) ->
     matches!(p.team_of(me), Some(e) if p.team_of(owner) == Some(e))
 }
 
-/// Si el mirador conoce la cara de esta carta, que está en `zona`, sitio
-/// `indice`.
+/// Whether the viewer knows the face of this card, which is in `zone`, at position
+/// `index`.
 pub fn sees(p: &Game, c: &Card, zone: &ZoneRef, index: usize, m: Viewer) -> bool {
     if m == Viewer::Everything {
         return true;

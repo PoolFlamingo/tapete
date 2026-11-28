@@ -1,6 +1,6 @@
-//! Pruebas de pasar decks en el mismo proceso: dos nodos de iroh sin relé
-//! (direcciones locales), cada uno con su biblioteca (`AppState`) y un
-//! entorno que apunta lo que la pantalla vería.
+//! Deck transfer tests in the same process: two iroh nodes without a relay
+//! (local addresses), each with its library (`AppState`) and an
+//! environment that records what the screen would see.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -22,14 +22,14 @@ use crate::store::{decks, lineage};
 
 type SenderHook = Arc<dyn Fn(&SenderState) + Send + Sync>;
 
-/// Un equipo de prueba: su biblioteca y lo que la pantalla ha visto.
+/// A test device: its library and what the screen has seen.
 #[derive(Clone)]
 pub(crate) struct TestDevice {
     pub st: Arc<AppState>,
     pub receiver: Arc<Mutex<Vec<ReceiverState>>>,
     pub sender: Arc<Mutex<Vec<SenderState>>>,
     pub on_emit_sender: Arc<Mutex<Option<SenderHook>>>,
-    /// Hace como si hubiera una partida en red.
+    /// Pretends there is a networked game.
     pub game: Arc<std::sync::atomic::AtomicBool>,
     _dir: Arc<tempfile::TempDir>,
 }
@@ -111,8 +111,8 @@ fn card(
     }
 }
 
-/// Un deck guardado: una carta de Scryfall y, si `con_proxies`, una propia
-/// vinculada y otra sin vínculo.
+/// A saved deck: a Scryfall card and, if `with_proxies`, a linked custom one
+/// and an unlinked one.
 pub(crate) fn deck(e: &TestDevice, name: &str, with_proxies: bool, seed: u8) -> Deck {
     let back_image = e.st.blobs.generic_back(&e.st.db).unwrap();
     let mut d = decks::create(&e.st.db, name, Some(back_image)).unwrap();
@@ -163,7 +163,7 @@ pub(crate) async fn wait_for<T>(what: &str, f: impl Fn() -> Option<T>) -> T {
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    panic!("no llegó: {what}");
+    panic!("did not arrive: {what}");
 }
 
 async fn wait_for_state<T: std::fmt::Debug>(
@@ -177,12 +177,12 @@ async fn wait_for_state<T: std::fmt::Debug>(
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    panic!("no llegó: {what}; ahora: {:?}", current());
+    panic!("did not arrive: {what}; now: {:?}", current());
 }
 
 pub(crate) async fn receiver_phase(e: &TestDevice, f: ReceiverPhase) -> ReceiverState {
     wait_for_state(
-        &format!("el receptor en {f:?}"),
+        &format!("the receiver in {f:?}"),
         || receive::state(e),
         |s| s.phase == f,
     )
@@ -191,7 +191,7 @@ pub(crate) async fn receiver_phase(e: &TestDevice, f: ReceiverPhase) -> Receiver
 
 pub(crate) async fn sender_phase(e: &TestDevice, f: SenderPhase) -> SenderState {
     wait_for_state(
-        &format!("el emisor en {f:?}"),
+        &format!("the sender in {f:?}"),
         || send::state(e),
         |s| s.phase == f,
     )
@@ -222,7 +222,7 @@ fn decision(i: u32, choice: Choice, resolution: Option<Resolution>) -> Decision 
     }
 }
 
-/// B abre «Recibir» y devuelve su código.
+/// B opens "Receive" and returns its code.
 async fn open(b: &TestDevice, ep: &Endpoint) -> String {
     receive::open(b, ep.clone(), "Beto", false)
         .await
@@ -249,7 +249,7 @@ async fn three_decks_with_proxies_originals_only_and_rejected() {
     .await
     .unwrap();
 
-    // La oferta, con lo que cuenta cada deck.
+    // The offer, with what each deck contains.
     let s = receiver_phase(&b, ReceiverPhase::Offer).await;
     assert!(s.remote.as_ref().unwrap().fingerprint.len() > 3);
     assert_eq!(s.offer.len(), 3);
@@ -259,7 +259,7 @@ async fn three_decks_with_proxies_originals_only_and_rejected() {
     assert!(s.offer[0].deck.originals_size < s.offer[0].deck.size);
     assert!(s.offer[0].deck.cover.is_some());
     assert!(s.offer.iter().all(|d| d.conflict.is_none()));
-    // Y el emisor ya espera la respuesta.
+    // And the sender is already waiting for the reply.
     let e = sender_phase(&a, SenderPhase::AwaitingReply).await;
     assert_eq!(e.decks.len(), 3);
     assert_eq!(e.remote.unwrap().nickname, "");
@@ -276,7 +276,7 @@ async fn three_decks_with_proxies_originals_only_and_rejected() {
     let end = receiver_phase(&b, ReceiverPhase::Finished).await;
     sender_phase(&a, SenderPhase::Finished).await;
 
-    // En B: dos decks; el rechazado no está.
+    // On B: two decks; the rejected one is not there.
     assert_eq!(names(&b), vec!["Con proxies", "Solo originales"]);
     let list = decks::list(&b.st.db).unwrap();
     let id_of = |n: &str| list.iter().find(|d| d.name == n).unwrap().id.clone();
@@ -286,8 +286,8 @@ async fn three_decks_with_proxies_originals_only_and_rejected() {
     assert_eq!(proxied.cards[1].mark, Some(CardMarker::Optional));
     let without = decks::open(&b.st.db, &id_of("Solo originales")).unwrap();
     assert_eq!(without.cards.len(), 3);
-    // La de Scryfall conserva su imagen; la vinculada espera la suya; la
-    // sin vínculo es un hueco con su nombre.
+    // The Scryfall one keeps its image; the linked one awaits its own; the
+    // unlinked one is a blank slot with its name.
     assert!(without.cards[0].front.is_some());
     assert_eq!(
         without.cards[1].source,
@@ -298,12 +298,12 @@ async fn three_decks_with_proxies_originals_only_and_rejected() {
     assert!(without.cards[1].front.is_none());
     assert_eq!(without.cards[2].source, CardSource::Blank);
     assert_eq!(without.cards[2].meta.name, "Mi carta");
-    // Y el linaje es el de A.
+    // And the lineage is A's.
     assert_eq!(
         lineage::of(&b.st.db, &proxied.id).unwrap().lineage,
         lineage::of(&a.st.db, &d1.id).unwrap().lineage
     );
-    // Los resultados, en las dos pantallas.
+    // The results, on both screens.
     let states: Vec<_> = end
         .results
         .iter()
@@ -323,12 +323,12 @@ async fn three_decks_with_proxies_originals_only_and_rejected() {
             .count(),
         2
     );
-    // En A no ha cambiado nada, y no queda nada en la caché de ninguno.
+    // On A nothing has changed, and nothing is left in either one's cache.
     assert_eq!(decks::list(&a.st.db).unwrap().len(), 3);
     assert!(folder_is_empty(&a));
     assert!(folder_is_empty(&b));
-    // El código era de un solo uso y «Recibir» ya acabó: otro intento falla
-    // al momento, no tras un plazo.
+    // The code was single-use and "Receive" is already over: another attempt fails
+    // at once, not after a timeout.
     let _ = (d1, d2, d3);
 }
 
@@ -380,7 +380,7 @@ async fn optimized_deck_arrives_as_jpeg_and_local_is_unchanged() {
         "jpg"
     );
     assert_eq!((f.width, f.height), (400, 300));
-    // El que envía conserva su PNG.
+    // The sender keeps its PNG.
     assert_eq!(decks::open(&a.st.db, &d.id).unwrap(), d);
     assert!(a.st.blobs.locate(&a.st.db, &own.blob).unwrap().is_some());
     ep_a.close().await;
@@ -394,7 +394,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     let d = deck(&a, "D", false, 1);
     let text = open(&b, &ep_b).await;
 
-    // Un código de partida pegado aquí da su error, sin llamar a nadie.
+    // A game code pasted here gives its error, without calling anyone.
     let c = crate::net::code::Code::from_deck_text(&text).unwrap();
     let game_code = c.to_text().unwrap();
     let e = send::send(
@@ -408,7 +408,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     .unwrap_err();
     assert_eq!(e.params["motivo"], "codigo_de_partida");
 
-    // Un secreto que no es: rechazado, y «Recibir» sigue esperando.
+    // A wrong secret: rejected, and "Receive" goes on waiting.
     let bad = crate::net::code::Code {
         addr: c.addr.clone(),
         secret: crate::net::code::new_secret().unwrap(),
@@ -429,7 +429,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     assert_eq!(receive::state(&b).unwrap().phase, ReceiverPhase::Waiting);
     send::forget(&a);
 
-    // El bueno entra una vez...
+    // The good one gets in once...
     send::send(
         &a,
         ep_a.clone(),
@@ -446,7 +446,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     assert!(decks::list(&b.st.db).unwrap().is_empty());
     send::forget(&a);
 
-    // ...y a la segunda, «Recibir» ya no espera a nadie y se entera al momento.
+    // ...and the second time, "Receive" no longer waits for anyone and finds out at once.
     send::send(
         &a,
         ep_a.clone(),
@@ -464,7 +464,7 @@ async fn used_or_bad_codes_do_not_get_in() {
 async fn node_not_expecting_a_deck_closes_without_reading() {
     let (a, b) = (test_device(), test_device());
     let (ep_a, ep_b) = (node().await, node().await);
-    // B atiende `deck/1` pero no ha abierto «Recibir».
+    // B serves `deck/1` but has not opened "Receive".
     super::register(&b, ep_b.clone());
     let conn = ep_a
         .connect(ep_b.addr(), crate::net::node::ALPN_DECK)
@@ -472,52 +472,52 @@ async fn node_not_expecting_a_deck_closes_without_reading() {
         .unwrap();
     let reason = tokio::time::timeout(Duration::from_secs(5), conn.closed())
         .await
-        .expect("la conexión se cierra");
+        .expect("the connection closes");
     match reason {
         iroh::endpoint::ConnectionError::ApplicationClosed(c) => {
             assert_eq!(c.error_code, super::CLOSE_UNEXPECTED.into());
         }
-        other => panic!("se esperaba un cierre de la app: {other:?}"),
+        other => panic!("expected an application close: {other:?}"),
     }
     assert!(receive::state(&b).is_none());
     let _ = a;
 }
 
-/// Cerrar «Recibir» retira el bucle propio, y con él vivo una conexión de la
-/// mesa (la sucesión del anfitrión) no se corta si hay una partida en red.
+/// Closing "Receive" removes its own loop, and with it alive a table
+/// connection (the host succession) is not cut if there is a networked game.
 #[tokio::test]
 async fn closing_receive_frees_node_without_cutting_game() {
     let (a, b) = (test_device(), test_device());
     let (ep_a, ep_b) = (node().await, node().await);
     let table = crate::net::node::ALPN_TABLE;
 
-    // Sin partida, lo de la mesa se corta al momento.
+    // Without a game, the table stuff is cut at once.
     open(&b, &ep_b).await;
     let conn = ep_a.connect(ep_b.addr(), table).await.unwrap();
     let reason = tokio::time::timeout(Duration::from_secs(5), conn.closed())
         .await
-        .expect("se cierra");
+        .expect("it closes");
     assert!(matches!(
         reason,
         iroh::endpoint::ConnectionError::ApplicationClosed(c)
             if c.error_code == super::CLOSE_UNEXPECTED.into()
     ));
 
-    // Con una partida en red, se retiene sin cerrarla.
+    // With a networked game, it is held without closing it.
     b.game.store(true, std::sync::atomic::Ordering::SeqCst);
     let conn = ep_a.connect(ep_b.addr(), table).await.unwrap();
     assert!(
         tokio::time::timeout(Duration::from_millis(800), conn.closed())
             .await
             .is_err(),
-        "no se cierra"
+        "it does not close"
     );
     drop(conn);
 
-    // Al cerrar «Recibir», el bucle se retira: nadie atiende el nodo.
+    // On closing "Receive", the loop is removed: nobody serves the node.
     receive::close(&b);
     assert!(super::lock(&super::REGISTRY).get(&ep_b.id()).is_none());
-    // Y al cancelar sin intercambio, igual.
+    // And on cancelling without an exchange, the same.
     open(&b, &ep_b).await;
     assert!(super::lock(&super::REGISTRY).get(&ep_b.id()).is_some());
     receive::cancel(&b);
@@ -531,7 +531,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     let (ep_a, ep_b) = (node().await, node().await);
     let mut d = deck(&a, "Mi deck", true, 10);
 
-    // La primera vez, tal cual.
+    // The first time, as is.
     let text = open(&b, &ep_b).await;
     send::send(
         &a,
@@ -549,7 +549,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     let in_b = decks::list(&b.st.db).unwrap();
     assert_eq!(in_b.len(), 1);
     let id_b = in_b[0].id.clone();
-    // B lo hace suyo: etiqueta, notas y favorito.
+    // B makes it its own: tag, notes and favorite.
     let t = crate::store::tags::create(&b.st.db, "Mía", "blue").unwrap();
     crate::store::tags::tag_decks(
         &b.st.db,
@@ -562,7 +562,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     crate::store::tags::set_pinned(&b.st.db, std::slice::from_ref(&id_b), true).unwrap();
     send::forget(&a);
 
-    // A cambia el deck (una carta más) y lo manda otra vez.
+    // A changes the deck (one more card) and sends it again.
     std::thread::sleep(Duration::from_millis(5));
     let extra = card(
         "extra",
@@ -587,10 +587,10 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     .await
     .unwrap();
     let s = receiver_phase(&b, ReceiverPhase::Offer).await;
-    let c = s.offer[0].conflict.clone().expect("ya está aquí");
+    let c = s.offer[0].conflict.clone().expect("it is already here");
     assert_eq!(c.deck_id, id_b);
     assert_eq!(c.newer, super::types::Newer::Incoming);
-    // Sin decir qué hacer, no vale.
+    // Without saying what to do, it is not valid.
     assert!(receive::respond(&b, vec![decision(0, Choice::WithProxies, None)]).is_ok());
     let s = receiver_phase(&b, ReceiverPhase::Error).await;
     assert_eq!(s.error.unwrap().params["motivo"], "falta_resolucion");
@@ -598,7 +598,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     send::forget(&a);
     assert_eq!(decks::open(&b.st.db, &id_b).unwrap().cards.len(), 3);
 
-    // Ahora sí: reemplazar.
+    // Now yes: replace.
     let text = open(&b, &ep_b).await;
     send::send(
         &a,
@@ -618,15 +618,15 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     let end = receiver_phase(&b, ReceiverPhase::Finished).await;
     assert!(end.results[0].replaced);
     let list = decks::list(&b.st.db).unwrap();
-    assert_eq!(list.len(), 1, "sigue habiendo uno");
-    assert_eq!(list[0].id, id_b, "con su id");
+    assert_eq!(list.len(), 1, "there is still one");
+    assert_eq!(list[0].id, id_b, "with its id");
     assert_eq!(list[0].tags, vec![t.id]);
     assert_eq!(list[0].notes, "mis notas");
     assert!(list[0].pinned);
     assert_eq!(decks::open(&b.st.db, &id_b).unwrap().cards.len(), 4);
     send::forget(&a);
 
-    // Y «Guardar los dos» deja los dos, el nuevo con otro linaje.
+    // And "Keep both" leaves both, the new one with another lineage.
     let text = open(&b, &ep_b).await;
     send::send(
         &a,
@@ -655,7 +655,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
 async fn cutting_halfway_leaves_nothing_partial() {
     let (a, b) = (test_device(), test_device());
     let (ep_a, ep_b) = (node().await, node().await);
-    // Un deck de varios cientos de KB (los PNG de prueba van sin comprimir).
+    // A deck of several hundred KB (the test PNGs are uncompressed).
     let back_image = a.st.blobs.generic_back(&a.st.db).unwrap();
     let mut d = decks::create(&a.st.db, "Grande", Some(back_image)).unwrap();
     for i in 0..4u8 {
@@ -676,7 +676,7 @@ async fn cutting_halfway_leaves_nothing_partial() {
         });
     }
     decks::save(&a.st.db, &d).unwrap();
-    // El emisor corta en cuanto ve avanzar el primer paquete.
+    // The sender cuts as soon as it sees the first package progressing.
     let cut_flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (a2, c2) = (a.clone(), cut_flag.clone());
@@ -706,9 +706,9 @@ async fn cutting_halfway_leaves_nothing_partial() {
     sender_phase(&a, SenderPhase::Cancelled).await;
     receiver_phase(&b, ReceiverPhase::Cancelled).await;
     assert!(cut_flag.load(std::sync::atomic::Ordering::SeqCst));
-    // Nada en la biblioteca de B, ni en la caché de los dos.
+    // Nothing in B's library, nor in either one's cache.
     assert!(decks::list(&b.st.db).unwrap().is_empty());
-    wait_for("la caché limpia", || {
+    wait_for("the cache is clean", || {
         (folder_is_empty(&a) && folder_is_empty(&b)).then_some(())
     })
     .await;
@@ -736,7 +736,7 @@ async fn receiver_cancel_stops_the_send() {
     assert!(decks::list(&b.st.db).unwrap().is_empty());
 }
 
-/// Un emisor tramposo: habla el protocolo a mano.
+/// A cheating sender: speaks the protocol by hand.
 mod cheater {
     use super::*;
     use crate::transfer::protocol::{read, write, ToReceiver, ToSender, VERSION};
@@ -778,10 +778,10 @@ mod cheater {
         let text = open(&b, &ep_b).await;
         let c = crate::net::code::Code::from_deck_text(&text).unwrap();
         let (conn, mut tx, _rx) = up_to_offer(&ep_a, c.addr, c.secret).await;
-        // El apodo de fuera, limpio.
+        // The outside nickname, cleaned.
         let s = receive::state(&b).unwrap();
         assert_eq!(s.remote.unwrap().nickname, "Malicioso[31m");
-        // Una trama mayor que el tope ni se lee.
+        // A frame larger than the limit is not even read.
         tx.write_all(&(70_000u32).to_be_bytes()).await.unwrap();
         let s = receiver_phase(&b, ReceiverPhase::Error).await;
         assert_eq!(s.error.unwrap().params["motivo"], "protocolo");
@@ -825,20 +825,20 @@ mod cheater {
         let s = receiver_phase(&b, ReceiverPhase::Error).await;
         assert_eq!(s.error.unwrap().params["motivo"], "sin_espacio");
         assert!(decks::list(&b.st.db).unwrap().is_empty());
-        // El que manda se entera de por qué, no de un «cancelado».
+        // The sender learns why, not a "cancelled".
         let reason = tokio::time::timeout(Duration::from_secs(5), conn.closed())
             .await
-            .expect("la conexión se cierra");
+            .expect("the connection closes");
         match reason {
             iroh::endpoint::ConnectionError::ApplicationClosed(c) => {
                 assert_eq!(c.error_code, super::super::CLOSE_NO_SPACE.into());
             }
-            other => panic!("se esperaba un cierre de la app: {other:?}"),
+            other => panic!("expected an application close: {other:?}"),
         }
         assert_eq!(super::super::cut_reason(&conn), Some("otro_sin_espacio"));
     }
 
-    /// Una oferta que dice pesar más que el disco se corta antes de pedirla.
+    /// An offer claiming to weigh more than the disk is cut before asking.
     #[tokio::test]
     async fn offer_too_big_is_reported_before_receiving() {
         let b = test_device();
@@ -907,7 +907,7 @@ mod cheater {
     }
 }
 
-/// Azar repetible para las pruebas con entradas estropeadas.
+/// Repeatable randomness for the tests with corrupted inputs.
 fn random(seed: u64) -> impl FnMut() -> u64 {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
     move || {
@@ -918,7 +918,7 @@ fn random(seed: u64) -> impl FnMut() -> u64 {
     }
 }
 
-/// Bytes a medio camino entre lo válido y la basura: es lo que llega más hondo.
+/// Bytes halfway between valid and garbage: that is what gets deepest.
 fn corrupted(rng: &mut impl FnMut() -> u64, good: &[u8]) -> Vec<u8> {
     let mut b = good.to_vec();
     for _ in 0..1 + rng() % 6 {
@@ -936,8 +936,8 @@ fn corrupted(rng: &mut impl FnMut() -> u64, good: &[u8]) -> Vec<u8> {
     b
 }
 
-/// Lo que llega de otro equipo, estropeado al azar: nada revienta y lo que pasa
-/// las comprobaciones cumple lo que prometen.
+/// What arrives from another device, randomly corrupted: nothing blows up and what passes
+/// the checks fulfills what they promise.
 #[tokio::test]
 async fn randomly_corrupted_input_never_panics() {
     use super::protocol::{clean_nickname, read, validate_offer, ToReceiver, ToSender};
@@ -982,12 +982,12 @@ async fn randomly_corrupted_input_never_panics() {
             if let Ok(ToReceiver::Offer { decks }) = read::<_, ToReceiver>(&mut &frame[..]).await {
                 if validate_offer(&decks).is_ok() {
                     for d in &decks {
-                        assert!(d.name.chars().all(|c| !c.is_control()), "semilla {seed}");
+                        assert!(d.name.chars().all(|c| !c.is_control()), "seed {seed}");
                     }
                 }
             }
             let _ = read::<_, ToSender>(&mut &frame[..]).await;
-            // También con una longitud que miente.
+            // Also with a length that lies.
             let mut lie = (rng() as u32).to_be_bytes().to_vec();
             lie.extend_from_slice(&body);
             let _ = read::<_, ToReceiver>(&mut &lie[..]).await;
@@ -995,16 +995,16 @@ async fn randomly_corrupted_input_never_panics() {
         let text = String::from_utf8_lossy(&corrupted(&mut rng, code.as_bytes())).into_owned();
         let _ = crate::net::code::Code::from_deck_text(&text);
         let clean = clean_nickname(&text);
-        assert!(clean.chars().all(|c| !c.is_control()), "semilla {seed}");
+        assert!(clean.chars().all(|c| !c.is_control()), "seed {seed}");
         let (_, nickname) = discover::read_announcement(&text);
-        assert!(nickname.chars().all(|c| !c.is_control()), "semilla {seed}");
+        assert!(nickname.chars().all(|c| !c.is_control()), "seed {seed}");
         let _ = receive::sanitize_cover(&text);
     }
 }
 
-/// Un emisor que manda basura a un «Recibir» de verdad: acaba en un estado final,
-/// con la conexión cortada y nada en la biblioteca. Una tarea que reventase dejaría
-/// «Recibir» ocupado para siempre, sin ningún error a la vista.
+/// A sender that sends garbage to a real "Receive": it ends in a final state,
+/// with the connection cut and nothing in the library. A task that blew up would leave
+/// "Receive" busy for ever, without any error in sight.
 #[tokio::test(flavor = "multi_thread")]
 async fn garbage_sender_does_not_hang_receive() {
     use super::protocol::{read, write, ToReceiver, ToSender, VERSION};
@@ -1039,9 +1039,9 @@ async fn garbage_sender_does_not_hang_receive() {
         let garbage: Vec<u8> = (0..n).map(|_| rng() as u8).collect();
         let _ = tx.write_all(&garbage).await;
         let _ = tx.finish();
-        // Sin bytes, un plazo corta; con basura, se corta antes.
+        // Without bytes, a timeout cuts; with garbage, it is cut before.
         wait_for_state(
-            &format!("semilla {seed}: un estado final"),
+            &format!("seed {seed}: a final state"),
             || receive::state(&b),
             |s| {
                 matches!(
@@ -1051,13 +1051,13 @@ async fn garbage_sender_does_not_hang_receive() {
             },
         )
         .await;
-        assert!(decks::list(&b.st.db).unwrap().is_empty(), "semilla {seed}");
+        assert!(decks::list(&b.st.db).unwrap().is_empty(), "seed {seed}");
         conn.close(0u32.into(), b"fin");
     }
 }
 
-/// Pone a B como si se anunciara en la red local (sin mDNS de verdad) y a A como
-/// si lo hubiera visto con este pase.
+/// Sets B as if it were announcing on the local network (without real mDNS) and A as
+/// if it had seen it with this pass.
 fn seen_on_network(a: &TestDevice, b: &TestDevice, ep_b: &Endpoint, seen_pass: Option<String>) {
     {
         let mut g = super::lock(&b.st.pasar.receiver);
@@ -1073,9 +1073,9 @@ fn seen_on_network(a: &TestDevice, b: &TestDevice, ep_b: &Endpoint, seen_pass: O
     ));
 }
 
-/// Sin el pase del anuncio no se llega ni a preguntar a la persona, sea cual sea
-/// el camino por el que venga la conexión; y el motivo no habla de un código que
-/// nadie ha escrito.
+/// Without the announcement pass one does not even get to ask the person, whatever
+/// the path the connection comes through; and the reason does not talk about a code
+/// nobody has typed.
 #[tokio::test]
 async fn without_announcement_pass_nobody_is_asked() {
     let (a, b) = (test_device(), test_device());
@@ -1108,14 +1108,14 @@ async fn without_announcement_pass_nobody_is_asked() {
     }
 }
 
-/// Cerrar «Recibir» mientras aún espera a tener relé no deja uno abierto que no ve
-/// nadie (anunciándose y con el nodo cogido).
+/// Closing "Receive" while it is still waiting for a relay does not leave one open that nobody
+/// sees (announcing itself and holding the node).
 #[tokio::test]
 async fn closing_while_opening_leaves_no_stray_receiver() {
     let b = test_device();
     let ep_b = node().await;
     let (b2, ep2) = (b.clone(), ep_b.clone());
-    // Con relé pedido en un nodo sin relé, se queda esperando.
+    // With a relay requested on a node without a relay, it stays waiting.
     let opening = tokio::spawn(async move { receive::open(&b2, ep2, "Beto", true).await });
     tokio::time::sleep(Duration::from_millis(100)).await;
     receive::close(&b);
@@ -1124,15 +1124,15 @@ async fn closing_while_opening_leaves_no_stray_receiver() {
     assert!(receive::state(&b).is_none());
 }
 
-/// Quien tiene el código puede llegar antes de que el otro atienda (la app de
-/// mensajes delante, sin red para la nuestra): se espera, no falla a la primera.
+/// Whoever has the code may arrive before the other one is serving (the messaging app
+/// in front, without a network for ours): it is waited for, it does not fail right away.
 #[tokio::test]
 async fn with_a_code_sender_waits_for_the_other() {
     let (a, b) = (test_device(), test_device());
     let (ep_a, ep_b) = (node().await, node().await);
     let d = deck(&a, "D", false, 1);
     let text = open(&b, &ep_b).await;
-    // Como si Android hubiera dejado a B sin atender nada.
+    // As if Android had left B without serving anything.
     super::unregister(ep_b.id());
     send::send(
         &a,
@@ -1145,7 +1145,7 @@ async fn with_a_code_sender_waits_for_the_other() {
     .unwrap();
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(send::state(&a).unwrap().phase, SenderPhase::Connecting);
-    // Vuelve: entra solo.
+    // It returns: gets in on its own.
     super::register(&b, ep_b.clone());
     receiver_phase(&b, ReceiverPhase::Offer).await;
     receive::respond(&b, vec![decision(0, Choice::WithProxies, None)]).unwrap();
@@ -1156,8 +1156,8 @@ async fn with_a_code_sender_waits_for_the_other() {
 
 #[tokio::test]
 async fn six_digit_code_accepts_a_local_peer() {
-    // Sin secreto, hace falta el pase del anuncio; aquí se fuerza (sin mDNS de
-    // verdad) para probar la aceptación.
+    // Without a secret, the announcement pass is needed; here it is forced (without real
+    // mDNS) to test the acceptance.
     let (a, b) = (test_device(), test_device());
     let (ep_a, ep_b) = (node().await, node().await);
     let d = deck(&a, "D", false, 1);
@@ -1185,7 +1185,7 @@ async fn six_digit_code_accepts_a_local_peer() {
     receiver_phase(&b, ReceiverPhase::Finished).await;
     assert_eq!(decks::list(&b.st.db).unwrap().len(), 1);
 
-    // Si no se acepta, no entra.
+    // If not accepted, it does not get in.
     send::forget(&a);
     open(&b, &ep_b).await;
     seen_on_network(&a, &b, &ep_b, Some("ab".repeat(16)));
@@ -1207,8 +1207,8 @@ async fn six_digit_code_accepts_a_local_peer() {
     receiver_phase(&b, ReceiverPhase::Waiting).await;
 }
 
-/// El código de pasar un deck vale a distancia: por el relé de n0 y con las
-/// direcciones directas quitadas. Necesita internet: sin él, se salta.
+/// The code for transferring a deck works remotely: through the n0 relay and with the
+/// direct addresses removed. It needs internet: without it, it is skipped.
 #[tokio::test]
 async fn code_works_over_relay_without_direct_addresses() {
     let (a, b) = (test_device(), test_device());
@@ -1221,17 +1221,17 @@ async fn code_works_over_relay_without_direct_addresses() {
     .await
     .is_err()
     {
-        eprintln!("sin relé de n0 desde esta máquina: se salta");
+        eprintln!("no n0 relay from this machine: skipping");
         return;
     }
     let d = deck(&a, "Lejos", true, 70);
     let opened = receive::open(&b, ep_b.clone(), "Beto", true).await.unwrap();
-    // El código lleva el relé, y la pantalla lo sabe.
+    // The code carries the relay, and the screen knows it.
     let c = crate::net::code::Code::from_deck_text(&opened.code).unwrap();
     assert!(c.addr.addrs.iter().any(|x| x.is_relay()));
     assert!(opened.remote_capable);
-    // El que se manda por mensaje no enseña ninguna IP, y es el mismo secreto:
-    // se llega solo por el relé.
+    // The one sent by message shows no IP, and is the same secret:
+    // it is reached only through the relay.
     let message = crate::net::code::Code::from_deck_text(&opened.message_code).unwrap();
     assert!(message.addr.addrs.iter().all(iroh::TransportAddr::is_relay));
     assert!(message.addr.addrs.iter().any(|x| x.is_relay()));
@@ -1254,8 +1254,8 @@ async fn code_works_over_relay_without_direct_addresses() {
     assert_eq!(names(&b), vec!["Lejos"]);
 }
 
-/// Un deck que pesa: `n` imágenes de prueba, con `mb` megas de relleno detrás para
-/// que no haya que generar píxeles (una imagen de verdad con cola sigue valiendo).
+/// A heavy deck: `n` test images, with `mb` megabytes of padding behind so that
+/// no pixels have to be generated (a real image with a tail is still valid).
 fn heavy_deck(e: &TestDevice, name: &str, n: u32, mb: usize) -> Deck {
     let back_image = e.st.blobs.generic_back(&e.st.db).unwrap();
     let mut d = decks::create(&e.st.db, name, Some(back_image)).unwrap();
@@ -1263,7 +1263,7 @@ fn heavy_deck(e: &TestDevice, name: &str, n: u32, mb: usize) -> Deck {
         let mut bytes = png(20, 28, 7);
         let start = bytes.len();
         bytes.resize(start + mb * 1024 * 1024, 0);
-        // Que cada una tenga su huella y no se pueda comprimir.
+        // So that each one has its fingerprint and cannot be compressed.
         let mut x = u64::from(i).wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
         for b in bytes[start..].chunks_mut(8) {
             x ^= x << 13;
@@ -1294,7 +1294,7 @@ fn heavy_deck(e: &TestDevice, name: &str, n: u32, mb: usize) -> Deck {
     d
 }
 
-/// Lo más alto que ha llegado la memoria de este proceso, en MB (Linux).
+/// The highest this process's memory has reached, in MB (Linux).
 fn peak_memory_mb() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .ok()
@@ -1333,7 +1333,7 @@ async fn send_and_measure(
             Some(ReceiverPhase::Finished) => break,
             Some(ReceiverPhase::Error | ReceiverPhase::Cancelled) => {
                 let s = receive::state(b).unwrap();
-                panic!("se ha cortado: {:?} {:?}", s.error, s.progress)
+                panic!("it was cut off: {:?} {:?}", s.error, s.progress)
             }
             _ => tokio::time::sleep(Duration::from_millis(100)).await,
         }
@@ -1342,7 +1342,7 @@ async fn send_and_measure(
     start.elapsed().as_secs_f64()
 }
 
-/// Un nodo con la dirección de relé disponible para `mandar_y_medir`.
+/// A node with the relay address available for `send_and_measure`.
 trait HasRelay {
     fn home_relay_ok(&self) -> bool;
 }
@@ -1353,8 +1353,8 @@ impl HasRelay for Endpoint {
     }
 }
 
-/// Más de los 500 MB de antes, por la red de verdad y sin tener el paquete en
-/// memoria. A mano: `PB_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture mas_de_500_mb`.
+/// More than the former 500 MB, over the real network and without holding the package in
+/// memory. By hand: `PB_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture a_send_over_500_mb`.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn a_send_over_500_mb_arrives_whole() {
@@ -1365,7 +1365,7 @@ async fn a_send_over_500_mb_arrives_whole() {
     let s = send_and_measure(&a, &b, &ep_a, &ep_b, &d).await;
     let peak = peak_memory_mb();
     let total: u32 = 60 * 12;
-    eprintln!("{total} MB en {s:.1} s ({:.0} MB/s); memoria: pico de {peak} MB (antes de enviar {before} MB)", f64::from(total) / s);
+    eprintln!("{total} MB in {s:.1} s ({:.0} MB/s); memory: peak of {peak} MB (before sending {before} MB)", f64::from(total) / s);
     assert_eq!(names(&b), vec!["Pesado"]);
     let arrived = decks::list(&b.st.db).unwrap();
     assert_eq!(
@@ -1374,13 +1374,13 @@ async fn a_send_over_500_mb_arrives_whole() {
     );
     assert!(
         peak.saturating_sub(before) < u64::from(total) / 2,
-        "el paquete no debe estar entero en memoria: de {before} MB a {peak} MB"
+        "the package must not be whole in memory: from {before} MB to {peak} MB"
     );
 }
 
-/// La velocidad por el relé público, sin direcciones directas posibles: lo que
-/// pasaría entre dos móviles cuyas operadoras no dejan abrir camino directo. A mano:
-/// `PB_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture velocidad_por_el_rele`.
+/// The speed over the public relay, with no direct addresses possible: what
+/// would happen between two phones whose carriers do not let a direct path open. By hand:
+/// `PB_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture relay_speed`.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn relay_speed() {
@@ -1402,7 +1402,7 @@ async fn relay_speed() {
         ep_b.online().await;
     })
     .await
-    .expect("sin relé de n0 desde esta máquina");
+    .expect("no n0 relay from this machine");
     let mb = std::env::var("PB_MB")
         .ok()
         .and_then(|v| v.parse::<u32>().ok())
@@ -1411,7 +1411,7 @@ async fn relay_speed() {
     let s = send_and_measure(&a, &b, &ep_a, &ep_b, &d).await;
     let c = ep_a.id().fmt_short();
     eprintln!(
-        "nodo {c}: {} MB por el relé en {s:.1} s = {:.2} MB/s",
+        "node {c}: {} MB through the relay in {s:.1} s = {:.2} MB/s",
         mb.div_ceil(5) * 5,
         f64::from(mb.div_ceil(5) * 5) / s
     );

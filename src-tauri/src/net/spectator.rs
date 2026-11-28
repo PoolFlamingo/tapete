@@ -1,7 +1,7 @@
-//! **Lo que ve un espectador** (E11): no tiene la partida ni ejecuta el
-//! motor. Guarda la vista de espectador que le manda el anfitrión
-//! (`Mirador::Espectador`: de lo oculto, solo cuántas) y le aplica sus
-//! parches; la pantalla la recibe por el mismo canal que una partida.
+//! **What a spectator sees** (E11): they do not have the game or run the
+//! engine. They keep the spectator view the host sends them
+//! (`Viewer::Spectator`: of hidden things, only how many) and apply its
+//! patches; the screen receives it through the same channel as a game.
 
 use std::collections::VecDeque;
 
@@ -12,25 +12,25 @@ use tauri::ipc::Channel;
 use super::protocol::PlayerNode;
 use crate::table::session::TableMessage;
 
-/// Cuántos eventos se guardan para el registro de la pantalla.
+/// How many events are kept for the screen's log.
 const LOG_CAP: usize = 500;
 
 pub struct SpectatorView {
     pub epoch: u32,
     pub view: TableView,
-    /// Los jugadores de la partida, para buscar otro anfitrión (Fase K).
+    /// The game's players, to look for another host (Phase K).
     pub nodes: Vec<PlayerNode>,
     log: VecDeque<Event>,
     channel: Option<Channel<TableMessage>>,
 }
 
-/// Lo que pasó con un parche.
+/// What happened with a patch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PatchOutcome {
     Applied,
-    /// De una época vieja o ya visto: se tira.
+    /// From an old epoch or already seen: dropped.
     Discarded,
-    /// No sigue a la vista que hay: hay que pedirla entera.
+    /// It does not follow the current view: it has to be requested whole.
     Gap,
 }
 
@@ -48,7 +48,7 @@ impl SpectatorView {
     fn send_message(&self, m: TableMessage) {
         if let Some(c) = &self.channel {
             if let Err(e) = c.send(m) {
-                tracing::warn!(error = %e, "no se pudo mandar a la mesa");
+                tracing::warn!(error = %e, "could not send to the table");
             }
         }
     }
@@ -66,17 +66,17 @@ impl SpectatorView {
         self.send_message(self.view_message());
     }
 
-    /// La vista entera (al entrar, al volver, tras un deshacer).
+    /// The whole view (on entering, on returning, after an undo).
     pub fn full_view(&mut self, epoch: u32, view: TableView) {
-        // La época es la del anfitrión que la manda (tras un traspaso puede
-        // ser otra, mayor o menor).
+        // The epoch is that of the host sending it (after a handover it may
+        // be another one, higher or lower).
         self.epoch = epoch;
         self.view = view;
         self.send_message(self.view_message());
     }
 
-    /// Un parche del anfitrión. Sin el evento (no se puede contar), la
-    /// pantalla recibe la vista entera.
+    /// A patch from the host. Without the event (it cannot be told), the
+    /// screen receives the whole view.
     pub fn patch(&mut self, epoch: u32, patch: ViewPatch, event: Option<Event>) -> PatchOutcome {
         if epoch < self.epoch || patch.version <= self.view.version {
             return PatchOutcome::Discarded;

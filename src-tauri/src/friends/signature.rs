@@ -1,27 +1,28 @@
-//! **La firma de cada petición al servidor de Tapete** (contrato v1, `docs/api.md` del
-//! servidor): cuatro cabeceras `X-Tapete-*` con la clave ed25519 de la identidad de la app (la
-//! misma de iroh: no hay otra clave que guardar ni que sellar en Android).
+//! **The signature of each request to the Tapete server** (contract v1, the server's
+//! `docs/api.md`): four `X-Tapete-*` headers with the ed25519 key of the app's identity (the
+//! same as iroh's: there is no other key to keep or to seal on Android).
 //!
-//! Se firma, en UTF-8 y sin `\n` final:
+//! What is signed, in UTF-8 and without a final `\n`:
 //!
 //! ```text
 //! TAPETE-v1
-//! <MÉTODO>
-//! <RUTA?query tal cual viaja>
-//! <timestamp en segundos>
-//! <nonce: 16 bytes en hex>
-//! <sha256 en hex del cuerpo crudo>
+//! <METHOD>
+//! <PATH?query as it travels>
+//! <timestamp in seconds>
+//! <nonce: 16 bytes in hex>
+//! <sha256 in hex of the raw body>
 //! ```
 //!
-//! 🛑 Los vectores de `vectores/firma-v1.json` son una **copia idéntica** de los del servidor
-//! (`tests/vectores/` de `tapete-server`): si no casan, la app y el servidor no se entienden.
+//! 🛑 The vectors in `vectores/firma-v1.json` are an **identical copy** of the server's
+//! (`tests/vectores/` in `tapete-server`): if they do not match, the app and the server do not
+//! understand each other.
 
 use iroh::SecretKey;
 use sha2::{Digest, Sha256};
 
 pub const PREFIX: &str = "TAPETE-v1";
 
-/// Las cabeceras que lleva una petición firmada.
+/// The headers a signed request carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignedHeaders {
     pub key: String,
@@ -38,7 +39,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
     hex(&Sha256::digest(data))
 }
 
-/// La cadena que se firma.
+/// The string that is signed.
 pub fn string_to_sign(
     method: &str,
     path: &str,
@@ -53,7 +54,7 @@ pub fn string_to_sign(
     )
 }
 
-/// Firma una petición con un nonce y una hora dados (los tests los fijan).
+/// Signs a request with a given nonce and time (the tests fix them).
 pub fn sign_with(
     key: &SecretKey,
     method: &str,
@@ -72,11 +73,11 @@ pub fn sign_with(
     }
 }
 
-/// Firma una petición ahora, con un nonce nuevo.
+/// Signs a request now, with a new nonce.
 pub fn sign(key: &SecretKey, method: &str, path: &str, body: &[u8]) -> SignedHeaders {
     let mut nonce = [0u8; 16];
-    // Sin aleatoriedad del sistema no hay nonce fiable: mejor un fallo del servidor
-    // (`replayed_nonce`) que mandar siempre el mismo.
+    // Without system randomness there is no reliable nonce: better a server failure
+    // (`replayed_nonce`) than always sending the same one.
     let _ = getrandom::fill(&mut nonce);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -101,8 +102,8 @@ pub(crate) mod tests {
         serde_json::from_str(include_str!("vectores/firma-v1.json")).unwrap()
     }
 
-    /// Los vectores compartidos con el servidor: la cadena y la firma de la app son, byte a
-    /// byte, las que el servidor espera.
+    /// The vectors shared with the server: the app's string and signature are, byte for
+    /// byte, those the server expects.
     #[test]
     fn server_vectors_match() {
         let v = vectors();
@@ -151,7 +152,7 @@ pub(crate) mod tests {
                     "{name}"
                 );
             } else if test_case["motivo"] == "bad_signature" || test_case["motivo"] == "bad_key" {
-                // Lo que el servidor rechaza tampoco lo da por bueno `verify_strict`.
+                // What the server rejects `verify_strict` does not accept either.
                 let public_key_bytes: [u8; 32] =
                     from_hex(test_case["clavePublica"].as_str().unwrap());
                 let signature: [u8; 64] = from_hex(test_case["firma"].as_str().unwrap());

@@ -1,4 +1,4 @@
-//! Equipos (G4): quién cuenta como oponente y la vida compartida.
+//! Teams (G4): who counts as an opponent and shared life.
 
 mod common;
 
@@ -12,7 +12,7 @@ use mesa::{Action, Log, PlayerId, Rng, TeamId, UndoMode, Viewer};
 const A: TeamId = TeamId(0);
 const B: TeamId = TeamId(1);
 
-/// Cuatro jugadores en dos equipos (0 y 1 contra 2 y 3), todos ya con su mano.
+/// Four players in two teams (0 and 1 against 2 and 3), all already with their hands.
 fn team_table(mode: TeamMode, shared: bool) -> (Log, Rng) {
     team_table_with(mode, shared, false)
 }
@@ -87,7 +87,7 @@ fn without_friendly_fire_drain_spares_teammate() {
         false,
     );
     do_it(&mut r, &mut random, 0, Action::Drain { n: 2 });
-    // El 1 es del equipo del 0: no pierde; el 2 y el 3 pierden 2 cada uno y el 0 gana 4.
+    // 1 is on 0's team: does not lose; 2 and 3 lose 2 each and 0 gains 4.
     assert_eq!(lives(&r), [44, 40, 38, 38]);
 }
 
@@ -179,7 +179,7 @@ fn opponents_exclude_eliminated_players() {
     assert_eq!(
         r.game().opponents(PlayerId(0)),
         vec![PlayerId(2)],
-        "el compañero no cuenta y el eliminado, tampoco"
+        "the teammate does not count and neither does the eliminated one"
     );
 }
 
@@ -203,10 +203,10 @@ fn shared_life_damage_to_one_lowers_the_team() {
     let p = r.game();
     let red = p.teams.iter().find(|e| e.id == A).unwrap();
     assert_eq!(red.shared_life, Some(33));
-    // La de cada jugador no se toca: la que vale es la del equipo.
+    // Each player's is not touched: the one that counts is the team's.
     assert_eq!(life(&r, 0), 40);
     assert_eq!(life(&r, 1), 40);
-    // Y los dos la leen igual en la vista, con la del otro equipo intacta.
+    // And both read it the same in the view, with the other team's intact.
     for me in [0u8, 1, 2] {
         let v = mesa::view(r.game(), Viewer::Player(PlayerId(me)));
         let red = v.general.teams.iter().find(|e| e.id == A).unwrap();
@@ -227,7 +227,7 @@ fn shared_life_drain_hits_each_opponent_and_adds_to_own_team() {
     do_it(&mut r, &mut random, 0, Action::Drain { n: 2 });
     let p = r.game();
     let get = |e| p.teams.iter().find(|x| x.id == e).unwrap().shared_life;
-    // El azul tiene dos oponentes de 0: pierde 2 por cada uno; el rojo gana lo drenado.
+    // Blue has two opponents at 0: loses 2 for each; red gains what was drained.
     assert_eq!(get(B), Some(36));
     assert_eq!(get(A), Some(44));
 }
@@ -248,7 +248,7 @@ fn two_headed_gives_30_shared_life_per_pair() {
     assert_eq!(eq(0), eq(1));
     assert_eq!(eq(2), eq(3));
     assert_ne!(eq(0), eq(2));
-    // Sin fuego amigo.
+    // Without friendly fire.
     assert_eq!(p.opponents(PlayerId(0)), vec![PlayerId(2), PlayerId(3)]);
 }
 
@@ -283,7 +283,7 @@ fn unknown_team_is_an_error_at_start() {
     assert!(initialize("p".into(), c, 1, 0).is_err());
 }
 
-/// Cuántas cartas de la mano de `de` ve `mira` (con sus ids), según su vista.
+/// How many cards of `from`'s hand `looks` sees (with their ids), according to their view.
 fn sees_hand(r: &Log, looks: Viewer, from: u8) -> Option<usize> {
     let v = mesa::view::view(r.game(), looks);
     let z = v
@@ -297,7 +297,7 @@ fn sees_hand(r: &Log, looks: Viewer, from: u8) -> Option<usize> {
                 }
         })
         .unwrap();
-    // `cuantas` siempre llega; los ids y las caras, solo si se ve.
+    // `count` always arrives; the ids and faces, only if seen.
     assert!(z.count > 0);
     z.cards.as_ref().map(|c| c.len())
 }
@@ -311,13 +311,13 @@ fn teammates_see_hands_and_opponents_do_not() {
         false,
     );
     let j = |i: u8| Viewer::Player(PlayerId(i));
-    // El 0 y el 1 son compañeros; el 2 y el 3, rivales de ambos.
+    // 0 and 1 are teammates; 2 and 3, opponents of both.
     assert!(sees_hand(&r, j(0), 1).is_some());
     assert!(sees_hand(&r, j(1), 0).is_some());
     assert!(sees_hand(&r, j(2), 3).is_some());
     assert!(sees_hand(&r, j(0), 2).is_none());
     assert!(sees_hand(&r, j(2), 0).is_none());
-    // Un espectador no ve ninguna.
+    // A spectator sees none.
     assert!(sees_hand(&r, Viewer::Spectator, 0).is_none());
     assert!(sees_hand(&r, Viewer::Spectator, 1).is_none());
 }
@@ -327,7 +327,7 @@ fn two_headed_too_and_without_teams_no_one_sees_other_hands() {
     let (r, _) = team_table(TeamMode::TwoHeadedGiant, true);
     assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 1).is_some());
     assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 2).is_none());
-    // Sin equipos (cada uno por su cuenta) la mano de otro sigue siendo suya.
+    // Without teams (everyone for themselves) someone else's hand is still theirs.
     let p = initialize("p".into(), config(4), 7, 1_000).unwrap();
     let r = Log::new_card(p, UndoMode::Unlimited);
     assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 1).is_none());
@@ -344,7 +344,7 @@ fn private_team_hands_hide_from_teammates() {
     );
     assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 1).is_none());
     assert!(sees_hand(&r, Viewer::Player(PlayerId(1)), 0).is_none());
-    // La propia sí.
+    // Their own, yes.
     assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 0).is_some());
 }
 
@@ -358,7 +358,7 @@ fn draws_show_in_teammate_patch_not_opponent() {
     );
     do_it(&mut r, &mut random, 1, Action::Draw { n: 1 });
     let ok = |m: Viewer| {
-        // La vista tras el evento enseña la mano al compañero y no al rival.
+        // The view after the event shows the hand to the teammate and not to the opponent.
         let v = mesa::view::view(r.game(), m);
         v.zones
             .iter()

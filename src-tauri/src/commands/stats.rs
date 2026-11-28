@@ -1,10 +1,10 @@
-//! Las estadísticas del deck: Rust lee los datos de Scryfall de la caché (y
-//! pide de una vez, por `/cards/collection`, los que falten, los que tengan
-//! precios de más de 24 h y los guardados antes de que la app leyera el texto
-//! de reglas) y el núcleo cuenta.
+//! Deck statistics: Rust reads the Scryfall data from the cache (and
+//! requests in one go, through `/cards/collection`, what is missing, what has
+//! prices older than 24 h and what was saved before the app read rules
+//! text) and the core counts.
 //!
-//! Scryfall no da precio a las impresiones que no están en inglés: para esas
-//! se usa el de la misma impresión en inglés (mismo set y número).
+//! Scryfall gives no price to printings not in English: for those
+//! the price of the same printing in English is used (same set and number).
 
 use std::collections::HashMap;
 
@@ -19,13 +19,13 @@ use crate::scryfall::models::{Identifier, Prices, ScryCard};
 use crate::state::AppState;
 use crate::store::db::Db;
 
-/// Los precios se refrescan si tienen más de un día.
+/// Prices are refreshed if older than a day.
 const PRICES_TTL_MS: i64 = 24 * 60 * 60 * 1000;
-/// Lo que admite `/cards/collection` por petición.
+/// What `/cards/collection` accepts per request.
 const PER_BATCH: usize = 75;
 
-/// La carta de Scryfall que cuenta para las estadísticas: la de Scryfall, la
-/// del token o la vinculada a una imagen propia.
+/// The Scryfall card that counts for the statistics: the Scryfall one, the token's
+/// or the one linked to a custom image.
 fn scryfall_id_of(c: &DeckCard) -> Option<&str> {
     match &c.source {
         CardSource::Scryfall { scryfall_id } | CardSource::Token { scryfall_id } => {
@@ -36,7 +36,7 @@ fn scryfall_id_of(c: &DeckCard) -> Option<&str> {
     }
 }
 
-/// Sin precio normal, el foil (hay impresiones que solo existen en foil).
+/// Without a normal price, the foil one (some printings only exist in foil).
 fn price_pair(p: &Prices) -> (Option<String>, Option<String>) {
     (
         p.eur.clone().or_else(|| p.eur_foil.clone()),
@@ -99,7 +99,7 @@ pub async fn deck_stats(
     compute(&state.db, state.scryfall.as_ref(), &cards, kind).await
 }
 
-/// Un Scryfall que nunca contesta: las cuentas salen solo de la caché.
+/// A Scryfall that never answers: the counts come only from the cache.
 struct Offline;
 
 fn offline_error<T>() -> AppResult<T> {
@@ -126,21 +126,21 @@ impl CardApi for Offline {
     }
 }
 
-/// Las estadísticas con lo que haya en la caché, sin pedir nada (para la
-/// biblioteca: rápido y sin red).
+/// The statistics with whatever is in the cache, without requesting anything (for the
+/// library: fast and without a network).
 pub(crate) async fn compute_offline(db: &Db, cards: &[DeckCard]) -> AppResult<DeckStats> {
     compute(db, &Offline, cards, None).await
 }
 
-/// Lo que hace `deck_stats`, con la caché y el Scryfall que se le den.
+/// What `deck_stats` does, with whatever cache and Scryfall it is given.
 pub(crate) async fn compute<A: CardApi>(
     db: &Db,
     api: &A,
     cards: &[DeckCard],
     kind: Option<DeckKind>,
 ) -> AppResult<DeckStats> {
-    // Solo lo que entra en el mazo: las marcadas como opcionales, banquillo o
-    // variantes de diseño de más se cuentan aparte.
+    // Only what goes into the deck: those marked as optional, sideboard or
+    // extra design variants are counted apart.
     let (cards, set_aside) = proxy_core::model::counted(cards);
     let mut data: HashMap<String, ScryCard> = HashMap::new();
     let mut to_request: Vec<String> = Vec::new();
@@ -158,7 +158,7 @@ pub(crate) async fn compute<A: CardApi>(
                 if !fresh {
                     to_request.push(id.to_string());
                 }
-                // Mientras tanto (y si no hay red), lo que haya vale.
+                // Meanwhile (and if there is no network), whatever there is will do.
                 data.insert(id.to_string(), card);
             }
             None => to_request.push(id.to_string()),
@@ -177,15 +177,15 @@ pub(crate) async fn compute<A: CardApi>(
                     data.insert(fresh_card.id.clone(), fresh_card);
                 }
             }
-            // Sin red se cuenta con la caché.
+            // Without a network it counts with the cache.
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "estadísticas sin refrescar");
+                tracing::warn!(codigo = ?e.code, "statistics not refreshed");
                 break;
             }
         }
     }
 
-    // Los precios de las impresiones en otro idioma, de su versión en inglés.
+    // The prices of printings in another language, from their English version.
     let mut english_prices: HashMap<(String, String), Prices> = HashMap::new();
     let mut english_to_request: Vec<(String, String)> = Vec::new();
     for s in data.values() {
@@ -219,7 +219,7 @@ pub(crate) async fn compute<A: CardApi>(
                 }
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "precios en inglés sin refrescar");
+                tracing::warn!(codigo = ?e.code, "English prices not refreshed");
                 break;
             }
         }
@@ -232,14 +232,14 @@ pub(crate) async fn compute<A: CardApi>(
         .map(|c| {
             let is_token = matches!(c.source, CardSource::Token { .. });
             let card_data = scryfall_id_of(c).and_then(|id| data.get(id));
-            // Una propia vinculada a una ficha también es una ficha.
+            // A custom one linked to a token is also a token.
             let is_token = is_token
                 || card_data.is_some_and(|s| {
                     s.type_line
                         .as_deref()
                         .is_some_and(|t| t.starts_with("Token"))
                 })
-                // Y una vinculada a (o traída de) otra fuente, por su tipo.
+                // And one linked to (or brought from) another source, by its type.
                 || (matches!(&c.source, CardSource::Custom { external: Some(_), .. })
                     && c.meta
                         .type_line
@@ -252,7 +252,7 @@ pub(crate) async fn compute<A: CardApi>(
                     english_prices.get(&(s.set.clone(), s.collector_number.clone())),
                     is_token,
                 ),
-                // Las propias sin vincular cuentan como «sin datos».
+                // Unlinked custom ones count as "no data".
                 None => StatInput {
                     id: c.id.clone(),
                     name: c.meta.name.clone(),
@@ -277,8 +277,8 @@ mod tests {
     use serde_json::json;
     use std::sync::Mutex;
 
-    /// Un Scryfall de mentira que solo sabe de `/cards/collection` y apunta
-    /// lo que se le pide.
+    /// A fake Scryfall that only knows about `/cards/collection` and records
+    /// what it is asked for.
     struct Api {
         cards: Vec<ScryCard>,
         requests: Mutex<Vec<Vec<Identifier>>>,
@@ -342,7 +342,7 @@ mod tests {
         }
     }
 
-    /// Una carta de Scryfall con lo que miran las estadísticas.
+    /// A Scryfall card with what the statistics look at.
     fn test_card(id: &str, kind: &str, eur: Option<&str>) -> ScryCard {
         sample_card(json!({
             "id": id, "name": format!("Carta {id}"), "lang": "en", "set": "m11",
@@ -388,7 +388,7 @@ mod tests {
             .unwrap();
     }
 
-    // ── Piezas sueltas ──
+    // ── Individual pieces ──
 
     #[test]
     fn which_scryfall_card_counts() {
@@ -462,9 +462,9 @@ mod tests {
         );
         assert_eq!(e.oracle_text, "A\nB");
         assert_eq!(e.keywords, ["Flying"]);
-        // Sin precio propio, el de la impresión inglesa.
+        // Without its own price, that of the English printing.
         assert_eq!(e.price_eur.as_deref(), Some("0.50"));
-        // Un set vacío no es un set.
+        // An empty set is not a set.
         assert_eq!(e.set, None);
         assert!(e.is_token);
     }
@@ -484,16 +484,16 @@ mod tests {
             false,
         );
         assert_eq!(e.price_eur.as_deref(), Some("3.00"));
-        // Tampoco para la otra moneda: va todo de la misma impresión.
+        // Nor for the other currency: it all comes from the same printing.
         assert_eq!(e.price_usd, None);
     }
 
-    // ── El cálculo entero ──
+    // ── The whole calculation ──
 
     #[tokio::test]
     async fn requests_only_stale_cards_at_once() {
         let db = Db::in_memory().unwrap();
-        // «b» está en la caché y fresca; «a» no está.
+        // «b» is in the cache and fresh; «a» is not.
         cache::save(&db, &test_card("b", "Instant", Some("1.00"))).unwrap();
         let a = api(vec![
             test_card("a", "Creature — Elf", Some("2.00")),
@@ -508,12 +508,12 @@ mod tests {
         assert_eq!(
             a.requests(),
             vec![vec![Identifier::Id { id: "a".into() }]],
-            "una petición y sin repetir la copia"
+            "one request and without repeating the copy"
         );
         assert_eq!(st.cards, 3);
         assert_eq!(st.unknown, 0);
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
-        // Lo pedido queda en la caché: la segunda vez no se pide nada.
+        // What was requested stays in the cache: the second time nothing is requested.
         let st2 = compute(&db, &a, &cards, None).await.unwrap();
         assert_eq!(a.requests().len(), 1);
         assert_eq!(st2.cards, 3);
@@ -524,7 +524,7 @@ mod tests {
         let db = Db::in_memory().unwrap();
         cache::save(&db, &test_card("viejo", "Instant", Some("1.00"))).unwrap();
         age_cache(&db, "viejo");
-        // Guardada antes de que la app leyera las palabras clave.
+        // Saved before the app read keywords.
         let mut old_card = test_card("antigua", "Instant", Some("1.00"));
         old_card.keywords = None;
         cache::save(&db, &old_card).unwrap();
@@ -545,7 +545,7 @@ mod tests {
                 Identifier::Id { id: "viejo".into() }
             ]
         );
-        // Cuenta el precio nuevo.
+        // The new price counts.
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
     }
 
@@ -558,11 +558,11 @@ mod tests {
         a.offline = true;
         let cards = vec![for_scryfall("1", "b"), for_scryfall("2", "nueva")];
         let st = compute(&db, &a, &cards, None).await.unwrap();
-        // Lo viejo vale; lo que nunca se pidió queda «sin datos».
+        // The old stuff will do; what was never requested stays as "no data".
         assert_eq!(st.cards, 1);
         assert_eq!(st.unknown, 1);
         assert!((st.prices.total_eur - 1.0).abs() < 1e-9);
-        // Al primer fallo se deja de pedir.
+        // After the first failure it stops requesting.
         assert_eq!(a.requests().len(), 1);
     }
 
@@ -597,9 +597,9 @@ mod tests {
                 set: "m11".into(),
                 collector_number: "28".into()
             }],
-            "la inglesa, una vez aunque haya dos copias"
+            "the English one, once even with two copies"
         );
-        // La inglesa queda en la caché: la próxima vez no se pide.
+        // The English one stays in the cache: next time it is not requested.
         compute(&db, &a, &cards, None).await.unwrap();
         assert_eq!(a.requests().len(), 2);
     }
@@ -618,7 +618,7 @@ mod tests {
                     scryfall_id: "goblin".into(),
                 },
             ),
-            // Una propia vinculada a una ficha también es ficha.
+            // A custom one linked to a token is also a token.
             card_copy(
                 "2",
                 CardSource::Custom {
@@ -641,7 +641,7 @@ mod tests {
                 },
             ),
             card_copy("5", CardSource::Blank),
-            // Una ficha de Cockatrice (Kelp): ficha por su tipo.
+            // A Cockatrice token (Kelp): a token by its type.
             {
                 let mut k = card_copy(
                     "6",
@@ -660,8 +660,8 @@ mod tests {
         let st = compute(&db, &a, &cards, None).await.unwrap();
         assert_eq!(st.tokens, 3);
         assert_eq!(st.cards, 1);
-        // La propia sin vincular cuenta como «sin datos», con su nombre; el
-        // hueco en blanco no cuenta para nada.
+        // The unlinked custom one counts as "no data", with its name; the
+        // blank slot does not count at all.
         assert_eq!(st.unknown, 1);
         assert_eq!(st.unknown_cards[0].name, "Propia 4");
         assert_eq!(st.deck_size, 2);
@@ -677,8 +677,8 @@ mod tests {
             external: None,
         };
         let mut cards: Vec<DeckCard> = (0..100).map(|i| card_copy(&i.to_string(), own())).collect();
-        // Una variante de diseño de la primera, una opcional y una del
-        // banquillo: el Commander sigue siendo de 100.
+        // A design variant of the first one, an optional one and a sideboard
+        // one: the Commander deck is still 100.
         let mut variant = card_copy("0", own());
         variant.mark = Some(CardMarker::Variant);
         let mut optional = card_copy("opc", own());

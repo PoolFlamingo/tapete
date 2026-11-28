@@ -1,15 +1,15 @@
-//! **Texto enriquecido y maquetación.**
+//! **Rich text and layout.**
 //!
-//! - `reglas` y `sabor` pasan el texto de Scryfall a párrafos de trozos:
-//!   texto normal, cursiva (recordatorios entre paréntesis, palabras de
-//!   habilidad, sabor) y símbolos `{X}`.
-//! - `Maquetador` los coloca con `parley`. Los símbolos van como cajas en
-//!   línea; los que van seguidos («{2}{U}{U}:») forman **una sola caja** con
-//!   la puntuación pegada, para que nunca se partan entre dos líneas.
-//! - `caja_de_reglas` apila reglas y sabor (con la raya entre medias) y
-//!   `ajustar_reglas` baja la letra hasta que quepa.
-//! - `linea_ajustada` es para el título y la línea de tipo: primero se
-//!   estrecha a lo ancho y solo después baja el tamaño (§3.7 del plan).
+//! - `rules` and `flavor` turn Scryfall text into paragraphs of fragments:
+//!   normal text, italics (reminders in parentheses, ability
+//!   words, flavor) and `{X}` symbols.
+//! - `Typesetter` places them with `parley`. Symbols go as inline
+//!   boxes; consecutive ones ("{2}{U}{U}:") form **a single box** with
+//!   the punctuation attached, so that they are never split between two lines.
+//! - `typeset_rules` stacks rules and flavor (with the divider in between) and
+//!   `fit_rules` shrinks the font until it fits.
+//! - `fitted_line` is for the title and the type line: it is first
+//!   squeezed horizontally and only then the size is reduced (§3.7 of the plan).
 
 use parley::{
     Alignment, AlignmentOptions, FontFamily, FontStyle, FontWeight, InlineBox, InlineBoxKind,
@@ -19,7 +19,7 @@ use parley::{
 use super::fonts::Fonts;
 use super::Color;
 
-/// Un trozo de un párrafo.
+/// A fragment of a paragraph.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Fragment {
     Text { text: String, italic: bool },
@@ -28,14 +28,14 @@ pub enum Fragment {
 
 pub type Paragraph = Vec<Fragment>;
 
-/// Marcas internas (de uso privado de Unicode) de los tramos que van de
-/// otro color: lo marcado a mano con `[[…]]` (resalte) y las palabras de
-/// habilidad del principio de una línea. Las quita `maquetar`, que los pinta
-/// del color del pack (o del normal si el pack no trae colores).
+/// Internal marks (Unicode private use) of the spans that go in
+/// another color: what is marked by hand with `[[…]]` (highlight) and the ability
+/// words at the start of a line. `typeset` removes them and paints them
+/// in the pack's color (or the normal one if the pack does not bring colors).
 const HIGHLIGHT: (char, char) = ('\u{E010}', '\u{E011}');
 const ABILITY: (char, char) = ('\u{E012}', '\u{E013}');
 
-/// Añade `t` a `texto` quitando las marcas y apuntando sus tramos.
+/// Appends `t` to `text` removing the marks and noting their spans.
 fn push_marked(
     text: &mut String,
     t: &str,
@@ -60,7 +60,7 @@ fn push_marked(
     }
 }
 
-/// El párrafo con el texto en mayúsculas (los símbolos, igual).
+/// The paragraph with the text in uppercase (symbols, unchanged).
 pub fn uppercased(p: &Paragraph) -> Paragraph {
     p.iter()
         .map(|t| match t {
@@ -89,9 +89,9 @@ fn push_text(p: &mut Paragraph, text: &str, italic: bool) {
     });
 }
 
-/// Una línea con símbolos y paréntesis en cursiva. `base` es la cursiva de
-/// fuera de los paréntesis (el sabor va entero en cursiva). `[[…]]` marca un
-/// tramo resaltado.
+/// A line with symbols and parentheses in italics. `base` is the italics
+/// outside the parentheses (flavor goes all in italics). `[[…]]` marks a
+/// highlighted span.
 fn line(text: &str, base: bool) -> Paragraph {
     let marked = text
         .replace("[[", &HIGHLIGHT.0.to_string())
@@ -131,8 +131,8 @@ fn line(text: &str, base: bool) -> Paragraph {
     p
 }
 
-/// La palabra de habilidad del principio de una línea («Imprimir — …»,
-/// «Landfall — …»): corta, sin símbolos ni dos puntos.
+/// The ability word at the start of a line ("Imprimir — …",
+/// "Landfall — …"): short, without symbols or colon.
 fn ability_word(text: &str) -> Option<usize> {
     let i = text.find(" — ")?;
     let before = &text[..i];
@@ -140,7 +140,7 @@ fn ability_word(text: &str) -> Option<usize> {
     (words > 0 && words <= 4 && !before.contains(['{', ':', '(', '.', ',', '•'])).then_some(i)
 }
 
-/// El texto de reglas, un párrafo por línea.
+/// The rules text, one paragraph per line.
 pub fn rules(text: &str) -> Vec<Paragraph> {
     text.split('\n')
         .map(str::trim)
@@ -163,8 +163,8 @@ pub fn rules(text: &str) -> Vec<Paragraph> {
         .collect()
 }
 
-/// El texto de sabor: todo en cursiva, un párrafo por línea (la atribución
-/// «—Autor» de Scryfall ya viene en su línea).
+/// The flavor text: all in italics, one paragraph per line (Scryfall's "—Author"
+/// attribution already comes on its own line).
 pub fn flavor(text: &str) -> Vec<Paragraph> {
     text.split('\n')
         .map(str::trim)
@@ -173,8 +173,8 @@ pub fn flavor(text: &str) -> Vec<Paragraph> {
         .collect()
 }
 
-/// Una línea con símbolos `{X}` y nada más (sin cursivas): el pie, la
-/// línea de tipo.
+/// A line with `{X}` symbols and nothing else (no italics): the footer, the
+/// type line.
 pub fn with_symbols(text: &str) -> Paragraph {
     let mut p = Paragraph::new();
     let mut rest = text;
@@ -190,7 +190,7 @@ pub fn with_symbols(text: &str) -> Paragraph {
     p
 }
 
-/// Un párrafo de texto llano, sin cursivas ni símbolos.
+/// A paragraph of plain text, without italics or symbols.
 pub fn plain(text: &str) -> Paragraph {
     vec![Fragment::Text {
         text: text.to_string(),
@@ -198,7 +198,7 @@ pub fn plain(text: &str) -> Paragraph {
     }]
 }
 
-/// Alineación de un bloque.
+/// Alignment of a block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TextAlign {
     #[default]
@@ -207,22 +207,22 @@ pub enum TextAlign {
     End,
 }
 
-/// Cómo se escribe un bloque. Tamaños en píxeles de la salida.
+/// How a block is written. Sizes in output pixels.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextStyle {
     pub family: String,
-    /// 400 normal, 700 negrita (sirve con letras variables).
+    /// 400 normal, 700 bold (works with variable fonts).
     pub weight: f32,
     pub size: f32,
-    /// Interlínea, en múltiplos del tamaño.
+    /// Line spacing, in multiples of the size.
     pub line_spacing: f32,
     pub color: Color,
     pub align: TextAlign,
-    /// Versalitas de verdad si la letra las tiene (`smcp`).
+    /// Real small caps if the font has them (`smcp`).
     pub small_caps: bool,
-    /// El color de lo marcado con `[[…]]` en las reglas (si no, el normal).
+    /// The color of what is marked with `[[…]]` in the rules (if not, the normal one).
     pub highlight: Option<Color>,
-    /// El color de las palabras de habilidad (si no, el normal).
+    /// The color of the ability words (if not, the normal one).
     pub ability: Option<Color>,
 }
 
@@ -235,14 +235,14 @@ impl TextStyle {
     }
 }
 
-/// Lado de los símbolos en el texto, en múltiplos del tamaño de la letra.
+/// Side of the symbols in the text, in multiples of the font size.
 pub const SYMBOL_SIDE: f32 = 0.80;
-/// Separación entre dos símbolos seguidos.
+/// Separation between two consecutive symbols.
 pub const SYMBOL_GAP: f32 = 0.05;
-/// Cuánto baja el símbolo por debajo de la línea base.
+/// How far the symbol drops below the baseline.
 pub const SYMBOL_DROP: f32 = 0.09;
 
-/// Símbolos seguidos que van juntos, con la puntuación que les sigue.
+/// Consecutive symbols that go together, with the punctuation that follows them.
 pub(crate) struct SymbolGroup {
     pub(crate) symbols: Vec<String>,
     pub(crate) side: f32,
@@ -250,18 +250,18 @@ pub(crate) struct SymbolGroup {
     pub(crate) tail: Option<Box<TextBlock>>,
 }
 
-/// Un párrafo ya maquetado.
+/// An already laid out paragraph.
 pub struct TextBlock {
     pub(crate) layout: Layout<Color>,
     pub(crate) groups: Vec<SymbolGroup>,
     pub width: f32,
     pub height: f32,
-    /// Distancia del borde de arriba a la primera línea base.
+    /// Distance from the top edge to the first baseline.
     pub base: f32,
 }
 
 impl TextBlock {
-    /// Hasta dónde llega el último renglón (px desde el borde izquierdo).
+    /// How far the last line reaches (px from the left edge).
     pub fn last_line_width(&self) -> f32 {
         self.layout
             .lines()
@@ -270,16 +270,16 @@ impl TextBlock {
     }
 }
 
-/// Contexto de maquetación (se reutiliza entre bloques).
+/// Layout context (reused between blocks).
 #[derive(Default)]
 pub struct Typesetter {
     lcx: LayoutContext<Color>,
-    /// Caracteres que la letra del pack no tiene y por qué se cambian
-    /// (`"—"` → `"-"`). Lo pone cada render con lo que diga el pack.
+    /// Characters the pack font does not have and what they are replaced with
+    /// (`"—"` → `"-"`). Each render sets it with whatever the pack says.
     pub substitutions: Vec<(String, String)>,
-    /// El idioma del texto: elige entre los respaldos de letras (la forma
-    /// japonesa o china de un ideograma) y las formas locales de la letra.
-    /// En español e inglés no se pone, para que salgan como siempre.
+    /// The language of the text: it chooses among the font fallbacks (the
+    /// Japanese or Chinese form of an ideograph) and the local forms of the font.
+    /// In Spanish and English it is not set, so that they come out as always.
     pub locale: Option<parley::Language>,
 }
 
@@ -303,7 +303,7 @@ impl Typesetter {
         std::borrow::Cow::Owned(s)
     }
 
-    /// Maqueta un párrafo con ancho máximo (`None` = una sola línea).
+    /// Lays out a paragraph with a maximum width (`None` = a single line).
     pub fn typeset(
         &mut self,
         fonts: &mut Fonts,
@@ -311,7 +311,7 @@ impl Typesetter {
         style: &TextStyle,
         width: Option<f32>,
     ) -> TextBlock {
-        // Texto plano y dónde van los grupos de símbolos.
+        // Plain text and where the symbol groups go.
         let mut text = String::new();
         let mut italics: Vec<std::ops::Range<usize>> = Vec::new();
         let mut open_marks: [Option<usize>; 2] = [None, None];
@@ -335,7 +335,7 @@ impl Typesetter {
                         symbols.push(s.clone());
                         i += 1;
                     }
-                    // La puntuación pegada («:», «,», «.») va dentro del grupo.
+                    // Attached punctuation (":", ",", ".") goes inside the group.
                     let mut tail = String::new();
                     if let Some(Fragment::Text { text: t, italic }) = paragraph.get(i) {
                         let n: usize = t
@@ -401,8 +401,8 @@ impl Typesetter {
         if let Some(l) = &self.locale {
             b.push_default(StyleProperty::Locale(Some(*l)));
         }
-        // Cifras de caja alta siempre («3/5», «{2}»): las elzevirianas bajan
-        // de la línea y en una carta quedan mal.
+        // Always lining figures ("3/5", "{2}"): oldstyle ones drop
+        // below the line and look bad on a card.
         b.push_default(StyleProperty::FontFeatures(parley::FontFeatures::from(
             if style.small_caps {
                 "\"lnum\" on, \"smcp\" on"
@@ -415,7 +415,7 @@ impl Typesetter {
                 b.push(StyleProperty::FontStyle(FontStyle::Italic), r);
             }
         }
-        // Los tramos de color (si el pack trae colores; si no, normales).
+        // The color spans (if the pack brings colors; if not, normal ones).
         for (color, ranges) in [style.highlight, style.ability].into_iter().zip(spans) {
             if let Some(c) = color {
                 for r in ranges.into_iter().filter(|r| !r.is_empty()) {
@@ -448,9 +448,9 @@ impl Typesetter {
     }
 }
 
-/// Una línea (título, tipo) ajustada a un ancho: primero se estrecha hasta
-/// `estrechado_min` y, si no basta, baja el tamaño. Devuelve el bloque, el
-/// factor de estrechado y si hubo que bajar el tamaño.
+/// A line (title, type) fitted to a width: first it is squeezed down to
+/// `min_squeeze` and, if that is not enough, the size is reduced. Returns the block, the
+/// squeeze factor and whether the size had to be reduced.
 pub fn fitted_line(
     m: &mut Typesetter,
     fonts: &mut Fonts,
@@ -462,10 +462,10 @@ pub fn fitted_line(
     fitted_line_with_base(m, fonts, paragraph, style, width, min_squeeze, 1.0)
 }
 
-/// Como `linea_ajustada`, pero la línea va siempre estrechada al menos
-/// hasta `base` (1 = sin estrechar), quepa o no: el «estrechado mínimo» de la
-/// colección, para un título más condensado. Si no cabe, se sigue
-/// estrechando hasta `estrechado_min` y después baja el tamaño.
+/// Like `fitted_line`, but the line is always squeezed at least
+/// down to `base` (1 = no squeezing), whether it fits or not: the collection's "minimum
+/// squeeze", for a more condensed title. If it does not fit, it keeps being
+/// squeezed down to `min_squeeze` and then the size is reduced.
 pub fn fitted_line_with_base(
     m: &mut Typesetter,
     fonts: &mut Fonts,
@@ -484,29 +484,29 @@ pub fn fitted_line_with_base(
     if factor >= min_squeeze {
         return (b, factor, false);
     }
-    // Ni estrechando al máximo cabe: se baja el tamaño lo justo.
+    // Not even squeezed to the maximum does it fit: the size is reduced just enough.
     let size = style.size * factor / min_squeeze;
     let b = m.typeset(fonts, paragraph, &style.with_size(size), None);
     let factor = (width / b.width).min(base);
     (b, factor, true)
 }
 
-/// Reglas y sabor maquetados y apilados.
+/// Rules and flavor laid out and stacked.
 pub struct TextBox {
-    /// Cada bloque con su posición vertical (borde de arriba).
+    /// Each block with its vertical position (top edge).
     pub blocks: Vec<(TextBlock, f32)>,
-    /// Dónde va la raya entre reglas y sabor, si hay sabor y reglas.
+    /// Where the divider between rules and flavor goes, if there are flavor and rules.
     pub divider: Option<f32>,
     pub height: f32,
-    /// Tamaño final de la letra (px).
+    /// Final font size (px).
     pub size: f32,
 }
 
-/// Separaciones de la caja de reglas, en múltiplos del tamaño.
+/// Separations of the rules box, in multiples of the size.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spacing {
     pub paragraph: f32,
-    /// Espacio total de la raya del sabor (repartido arriba y abajo).
+    /// Total space of the flavor divider (split above and below).
     pub flavor: f32,
 }
 
@@ -519,7 +519,7 @@ impl Default for Spacing {
     }
 }
 
-/// Maqueta reglas y sabor a un tamaño dado.
+/// Lays out rules and flavor at a given size.
 pub fn typeset_rules(
     m: &mut Typesetter,
     fonts: &mut Fonts,
@@ -564,16 +564,16 @@ pub fn typeset_rules(
     }
 }
 
-/// El resultado de ajustar las reglas.
+/// The result of fitting the rules.
 pub struct FitResult {
     pub text_box: TextBox,
-    /// Lo que sobra por abajo (px) si ni al mínimo cabe; 0 si cabe.
+    /// What overflows at the bottom (px) if it does not fit even at the minimum; 0 if it fits.
     pub excess: f32,
 }
 
-/// Baja la letra de 0,1 pt en 0,1 pt (`paso`, en px) desde `estilo.tam`
-/// hasta `tam_min` hasta que la caja quepa en `alto_max`. Si al mínimo no
-/// cabe, aprieta los párrafos y, si aun así no, devuelve lo que sobra.
+/// Shrinks the font in 0.1 pt steps (`step`, in px) from `style.size`
+/// down to `min_size` until the box fits in `max_height`. If it does not fit at the
+/// minimum, it tightens the paragraphs and, if still not, returns what overflows.
 #[allow(clippy::too_many_arguments)]
 pub fn fit_rules(
     m: &mut Typesetter,
@@ -594,9 +594,9 @@ pub fn fit_rules(
             excess: 0.0,
         };
     }
-    // Búsqueda binaria sobre los pasos (el alto baja con el tamaño).
+    // Binary search over the steps (the height decreases with the size).
     let steps = ((style.size - min_size) / step).floor().max(0.0) as u32;
-    let mut lo = 1u32; // primer paso que se prueba
+    let mut lo = 1u32; // first step that is tried
     let mut hi = steps;
     let mut best: Option<TextBox> = None;
     while lo <= hi {
@@ -619,7 +619,7 @@ pub fn fit_rules(
             excess: 0.0,
         };
     }
-    // Al mínimo: se aprietan los párrafos.
+    // At the minimum: the paragraphs are tightened.
     let tight = Spacing {
         paragraph: 0.12,
         flavor: 0.45,
@@ -666,11 +666,11 @@ mod tests {
     #[test]
     fn ability_word_in_italics() {
         let p = rules("Imprimir — Cuando entre, roba una carta.\nElige uno —\n• Roba.");
-        // Con sus marcas (las quita el maquetador, que la colorea si el pack
-        // trae color de habilidad).
+        // With its marks (the typesetter removes them, and colors it if the pack
+        // brings an ability color).
         assert_eq!(p[0][0], t("\u{E012}Imprimir\u{E013}", true));
         assert_eq!(p[0][1], t(" — Cuando entre, roba una carta.", false));
-        // «Elige uno —» no es palabra de habilidad.
+        // "Elige uno —" is not an ability word.
         assert_eq!(p[1], vec![t("Elige uno —", false)]);
         assert_eq!(p.len(), 3);
     }
@@ -702,7 +702,7 @@ mod tests {
         assert_eq!(rules("Coste {2"), vec![vec![t("Coste {2", false)]]);
     }
 
-    // ── Maquetación ──
+    // ── Layout ──
 
     use crate::design::render::Engine;
 
@@ -763,7 +763,7 @@ mod tests {
 
     #[test]
     fn empty_title_fits_without_squeezing() {
-        // Una carta sin nombre temático todavía: no se estrecha ni se avisa.
+        // A card without a themed name yet: neither squeezed nor warned.
         let mut m = Engine::factory_default().unwrap();
         let (b, f, shrunk) =
             fitted_line(&mut m.m, &mut m.fonts, &plain(""), &style(30.0), 300.0, 0.6);
@@ -780,12 +780,12 @@ mod tests {
         let s = flavor("«Hola.»");
         let both = typeset_rules(&mut m.m, &mut m.fonts, &r, &s, &e, 400.0, sep);
         let divider = both.divider.unwrap();
-        // La raya cae entre el último bloque de reglas y el primero del sabor.
+        // The divider falls between the last rules block and the first flavor one.
         let (b0, y0) = &both.blocks[0];
         assert!(divider > y0 + b0.height && divider < both.blocks[1].1);
         let flavor_only = typeset_rules(&mut m.m, &mut m.fonts, &[], &s, &e, 400.0, sep);
         assert!(flavor_only.divider.is_none());
-        assert_eq!(flavor_only.blocks[0].1, 0.0, "sin hueco arriba");
+        assert_eq!(flavor_only.blocks[0].1, 0.0, "no gap at the top");
         let rules_only = typeset_rules(&mut m.m, &mut m.fonts, &r, &[], &e, 400.0, sep);
         assert!(rules_only.divider.is_none());
         let nothing_laid = typeset_rules(&mut m.m, &mut m.fonts, &[], &[], &e, 400.0, sep);
@@ -821,7 +821,7 @@ mod tests {
         let mut m = Engine::factory_default().unwrap();
         let p = &rules(&"Roba una carta. ".repeat(10))[0];
         let b = m.m.typeset(&mut m.fonts, p, &style(20.0), Some(300.0));
-        assert!(b.height > 40.0, "ocupa varias líneas");
+        assert!(b.height > 40.0, "takes up several lines");
         let end = b.last_line_width();
         assert!(end > 0.0 && end <= 300.0 + 0.5, "{end}");
     }
@@ -842,7 +842,7 @@ mod tests {
             Spacing::default(),
         )
         .height;
-        // Cabe: igual.
+        // It fits: unchanged.
         let a = fit_rules(
             &mut m.m,
             &mut m.fonts,
@@ -855,7 +855,7 @@ mod tests {
             0.5,
         );
         assert_eq!((a.text_box.size, a.excess), (26.0, 0.0));
-        // Apretado: baja, cabe y medio punto más ya no cabría.
+        // Tight: it shrinks, fits and half a point more would no longer fit.
         let max = natural * 0.75;
         let a = fit_rules(&mut m.m, &mut m.fonts, &r, &s, &e, 400.0, max, 10.0, 0.5);
         assert_eq!(a.excess, 0.0);
@@ -870,11 +870,11 @@ mod tests {
             Spacing::default(),
         );
         assert!(bigger.height > max);
-        // Imposible: al mínimo, apretado y diciendo cuánto sobra.
+        // Impossible: at the minimum, tightened and saying how much overflows.
         let a = fit_rules(&mut m.m, &mut m.fonts, &r, &s, &e, 400.0, 10.0, 14.0, 0.5);
         assert_eq!(a.text_box.size, 14.0);
         assert!((a.excess - (a.text_box.height - 10.0)).abs() < 1e-3 && a.excess > 0.0);
-        // Un mínimo por encima del tamaño no hace crecer el texto más de lo pedido.
+        // A minimum above the size does not make the text grow more than asked.
         let a = fit_rules(
             &mut m.m,
             &mut m.fonts,
@@ -898,16 +898,16 @@ mod tests {
             fitted_line_with_base(&mut m.m, &mut m.fonts, &p, &e, 10_000.0, 0.65, 0.9);
         assert_eq!(f, 0.9);
         assert!(!shrunk);
-        // Sin base, como siempre: sin estrechar.
+        // Without a base, as always: no squeezing.
         let (_, f, _) = fitted_line(&mut m.m, &mut m.fonts, &p, &e, 10_000.0, 0.65);
         assert_eq!(f, 1.0);
-        // Si con la base no cabe, se estrecha más, hasta el límite.
+        // If it does not fit with the base, it is squeezed more, up to the limit.
         let just_enough = b.width * 0.8;
         let (_, f, shrunk) =
             fitted_line_with_base(&mut m.m, &mut m.fonts, &p, &e, just_enough, 0.65, 0.9);
         assert!((f - 0.8).abs() < 1e-3, "{f}");
         assert!(!shrunk);
-        // Una base más estrecha que el límite se queda en el límite.
+        // A base narrower than the limit stays at the limit.
         let (_, f, _) = fitted_line_with_base(&mut m.m, &mut m.fonts, &p, &e, 10_000.0, 0.65, 0.3);
         assert_eq!(f, 0.65);
     }

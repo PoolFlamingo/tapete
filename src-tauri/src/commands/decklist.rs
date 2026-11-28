@@ -1,4 +1,4 @@
-//! Leer la lista de cartas que pega el usuario y sacarla del deck en texto.
+//! Reading the card list the user pastes and getting it out of the deck as text.
 
 use std::path::PathBuf;
 
@@ -9,22 +9,22 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::file_access;
 use crate::store::blobs::write_atomic;
 
-/// Lee una lista entera y dice qué es cada línea. Síncrono y barato: se llama
-/// mientras se escribe (con un pequeño retardo en la pantalla).
+/// Reads a whole list and says what each line is. Synchronous and cheap: it is called
+/// while typing (with a small delay on the screen).
 #[tauri::command]
 pub fn parse_decklist(text: String) -> ParsedDecklist {
     decklist::parse(&text)
 }
 
-/// La lista del deck en un formato (para copiarla).
+/// The deck list in one format (to copy it).
 #[tauri::command]
 pub fn deck_list_text(deck: Deck, format: ListFormat) -> String {
     decklist::export_list(&deck, format)
 }
 
-/// Guarda la lista del deck en un `.txt` (el que se elige en el diálogo). En
-/// Android el diálogo da un `content://` sin ruta ni extensión: se escribe tal
-/// cual (el nombre lo puso la persona al elegirlo).
+/// Saves the deck list to a `.txt` (the one chosen in the dialog). On
+/// Android the dialog gives a `content://` with no path or extension: it is written
+/// as is (the person named it when choosing it).
 #[tauri::command]
 pub fn deck_list_save(
     app: tauri::AppHandle,

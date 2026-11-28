@@ -1,6 +1,6 @@
-//! La vista y los parches de una partida de ejemplo, para el test del store
-//! de la pantalla (`src/stores/__tests__/mesa-store.test.ts`): aplicar los
-//! parches sobre la primera vista tiene que dar la última. Se reescribe con
+//! The view and patches of a sample game, for the screen store's test
+//! (`src/stores/__tests__/table-store.test.ts`): applying the patches to the first view
+//! has to give the last one. It is rewritten with
 //! `PB_FIXTURES=1 cargo test -p mesa --test fixtures`.
 
 mod common;

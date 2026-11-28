@@ -1,16 +1,16 @@
-//! **Resolver una intención**: de lo que pide un jugador a un evento.
+//! **Resolving an intent**: from what a player asks for to an event.
 //!
-//! Aquí se mira si el actor puede tocar lo que nombra y se decide el azar
-//! (una semilla nueva para el evento, o las tiradas de los dados). Que todo
-//! lo nombrado exista y encaje lo comprueba `aplicar` al aplicarlo (el
-//! registro lo aplica sobre una copia antes de darlo por bueno).
+//! Here it is checked whether the actor may touch what they name, and the randomness is
+//! decided (a new seed for the event, or the dice rolls). That everything named exists
+//! and fits is checked by `apply` when applying it (the log applies it on a copy before
+//! accepting it).
 //!
-//! Permisos de fábrica (como en una mesa de verdad, pero cada uno lo suyo):
-//! las cartas que controla, su mano, su biblioteca y lo suyo de las demás
-//! zonas; la vida de cualquiera, las flechas, las señales y el chat, todos.
-//! «Todos tocan todo» (`Opciones::todos_tocan_todo`) lo abre. Con
-//! `Opciones::campo_ajeno_protegido` (red) el campo de los demás se cierra: solo
-//! se toca lo que uno controla.
+//! Default permissions (like at a real table, but each their own): the cards they
+//! control, their hand, their library and their things in the other zones; anyone's
+//! life, arrows, signals and chat, everyone.
+//! "Everyone touches everything" (`Options::everyone_touches_everything`) opens it up.
+//! With `Options::others_battlefield_protected` (network) other people's battlefields
+//! are closed: you only touch what you control.
 
 use crate::action::{Action, Actor, Change, Event, Intent, Roll};
 use crate::apply::planar_face;
@@ -19,7 +19,7 @@ use crate::ids::{CardId, PlayerId};
 use crate::model::{Endpoint, Game, Zone, ZoneRef};
 use crate::random::Rng;
 
-/// Caras de dado que se pueden tirar.
+/// Die faces that can be rolled.
 pub const FACES: [u8; 7] = [4, 6, 8, 10, 12, 20, 100];
 
 pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Event, Rejection> {
@@ -63,7 +63,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
             if *count == 0 || *count > 50 || *thumbs > 4 {
                 return Err(Rejection::Limit);
             }
-            // Con N pulgares de Krark se lanzan 2^N y se elige.
+            // With N Krark's Thumbs, 2^N are flipped and one is chosen.
             let at_once = 1usize << thumbs;
             let mut cast_count = Vec::new();
             let times = if *until_lost { 100 } else { *count as usize };
@@ -100,7 +100,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
     })
 }
 
-/// Las acciones que barajan o eligen al azar.
+/// The actions that shuffle or choose at random.
 pub fn needs_random(a: &Action) -> bool {
     use crate::action::{DigRest, DiscardMode, Position};
     match a {
@@ -119,22 +119,21 @@ pub fn needs_random(a: &Action) -> bool {
     }
 }
 
-/// Si el actor puede tocar esta carta. **Como en una mesa de verdad, cada uno
-/// puede hacer lo que quiera** (girar, poner contadores, destruir, exiliar o
-/// devolver lo de otro, contrarrestar su hechizo, reanimar de su cementerio…):
-/// lo que está a la vista (campo, cementerio, exilio, mando, pila) es de
-/// todos. Lo oculto (mano, biblioteca, banquillo) solo lo de uno, o lo de otro
-/// que ya se ve (mirado, revelado): la información oculta es lo único que se
-/// guarda. Lo que se mande a una mano, biblioteca o cementerio va siempre a la
-/// de su dueño.
+/// Whether the actor may touch this card. **Like at a real table, each one can do what
+/// they want** (tap, put counters, destroy, exile or return someone else's, counter
+/// their spell, reanimate from their graveyard…): what is in sight (battlefield,
+/// graveyard, exile, command, stack) belongs to everyone. What is hidden (hand,
+/// library, sideboard) only one's own, or someone else's that is already seen (looked
+/// at, revealed): hidden information is the only thing that is protected. Whatever is
+/// sent to a hand, library or graveyard always goes to its owner's.
 pub fn can_touch(p: &Game, me: PlayerId, id: CardId) -> Result<(), Rejection> {
     let c = p.cards.get(&id).ok_or(Rejection::NotFound)?;
     if p.options.everyone_touches_everything {
         return Ok(());
     }
     let (zone, index) = p.location(id).ok_or(Rejection::NotFound)?;
-    // En red, lo que está en el campo es de quien lo controla (se coge con
-    // `TomarControl`, que todos pueden hacer).
+    // Over the network, what is on the battlefield belongs to whoever controls it (it is
+    // taken with `TakeControl`, which everyone can do).
     if p.options.others_battlefield_protected
         && matches!(
             zone,
@@ -157,11 +156,11 @@ pub fn can_touch(p: &Game, me: PlayerId, id: CardId) -> Result<(), Rejection> {
     }
 }
 
-/// Enseñar o volver a tapar una carta oculta es de quien la tiene: la de una
-/// mano, biblioteca o banquillo, de su dueño; la boca abajo del campo, de quien
-/// la controla; la boca abajo de otra zona a la vista (el exilio), de su dueño.
-/// Haberla visto (porque te la enseñaron o la miraste) no deja pasársela a otros
-/// ni taparla a los demás. Lo que ya está a la vista no tiene nada que enseñar.
+/// Showing or covering again a hidden card belongs to whoever has it: one in a hand,
+/// library or sideboard, to its owner; a face-down one on the battlefield, to whoever
+/// controls it; a face-down one in another visible zone (exile), to its owner. Having
+/// seen it (because it was shown to you or you looked at it) does not let you pass it
+/// on to others or cover it from the rest. What is already in sight has nothing to show.
 fn shows_it(p: &Game, me: PlayerId, id: CardId) -> Result<(), Rejection> {
     if p.options.everyone_touches_everything {
         return Ok(());
@@ -189,16 +188,16 @@ fn all(p: &Game, me: PlayerId, ids: &[CardId]) -> Result<(), Rejection> {
     Ok(())
 }
 
-/// Las zonas de cualquier jugador se pueden mirar o tocar (lo que se ve
-/// después lo decide `visibilidad`): basta con que exista.
+/// Any player's zones can be looked at or touched (what is seen afterwards is decided by
+/// `visibility`): it is enough that it exists.
 fn theirs(p: &Game, _me: PlayerId, from: PlayerId) -> Result<(), Rejection> {
     p.player(from).map(|_| ()).ok_or(Rejection::NotFound)
 }
 
 fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
     match a {
-        // Lo que está en el campo es público: quien quiera lo toma (se ve en el
-        // registro y, si hace falta, el dueño lo recupera igual).
+        // What is on the battlefield is public: whoever wants takes it (it shows in the log
+        // and, if needed, the owner gets it back the same way).
         Action::TakeControl { cards, .. } => {
             for id in cards {
                 p.cards.get(id).ok_or(Rejection::NotFound)?;
@@ -212,9 +211,9 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             if !action.done_on_behalf() {
                 return Err(Rejection::NotAllowed);
             }
-            // Hacer que otro enseñe algo vale (Telepathy, Lantern of Insight, «revela la
-            // de arriba de su biblioteca»); dejar de enseñarlo es de su dueño: lo que otro
-            // enseña a la mesa no lo tapa nadie más.
+            // Making someone else show something is fine (Telepathy, Lantern of Insight, "reveal
+            // the top card of their library"); stopping showing it belongs to its owner: what
+            // someone else shows the table is not covered by anyone else.
             let stop_showing = matches!(
                 **action,
                 Action::HideTop { .. }
@@ -224,8 +223,8 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             if stop_showing && *player != me && !p.options.everyone_touches_everything {
                 return Err(Rejection::NotPermitted);
             }
-            // Con el campo de los demás cerrado, tampoco se le endereza ni se le
-            // ordena el suyo (sería tocar sus cartas sin pasar por `puede_tocar`).
+            // With other people's battlefields closed, theirs is not untapped or arranged for them
+            // either (it would be touching their cards without going through `can_touch`).
             let touches_their_battlefield = matches!(**action, Action::UntapAll | Action::Arrange);
             if touches_their_battlefield
                 && *player != me
@@ -297,14 +296,14 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             all(p, me, rest)
         }
         Action::Arrow { from, .. } => match from {
-            // Una flecha sale de algo mío (o de mí).
+            // An arrow starts from something of mine (or from me).
             Endpoint::Card(c) => {
                 p.cards.get(c).ok_or(Rejection::NotFound)?;
                 Ok(())
             }
             Endpoint::Player(_) | Endpoint::Ghost | Endpoint::OtherGhost(_) => Ok(()),
         },
-        // Cada uno toca solo sus notas.
+        // Each one touches only their own notes.
         Action::EditNote { id, .. } | Action::RemoveNote { id } | Action::AttachNote { id, .. } => {
             let n = p
                 .notes
@@ -329,7 +328,7 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             theirs(p, me, c.owner)
         }
         Action::DecideSparring { .. } | Action::SparringIntensity { .. } => {
-            // El sparring es del solitario: solo con un jugador.
+            // Sparring is for solo play: only with one player.
             if p.players.len() == 1 {
                 Ok(())
             } else {

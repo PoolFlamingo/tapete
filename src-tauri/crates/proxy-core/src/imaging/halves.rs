@@ -1,25 +1,24 @@
-//! **Las dos ilustraciones de una carta de dos mitades.** Scryfall da un solo
-//! `art_crop` para las partidas, las de Fusionar, las Habitaciones y las
-//! Secuelas, con las dos ilustraciones una al lado de la otra (la de la
-//! primera mitad a la izquierda) y siempre de pie, aunque en la carta vayan
-//! giradas. Aquí se corta por la costura para que cada mitad lleve la suya.
+//! **The two illustrations of a two-half card.** Scryfall gives a single `art_crop` for
+//! split cards, Fuse ones, Rooms and Aftermath ones, with the two illustrations side by
+//! side (the first half's on the left) and always upright, even if they are rotated on
+//! the card. Here it is cut at the seam so each half gets its own.
 
 use image::RgbaImage;
 
-/// Dónde se juntan las dos en las partidas, Fusionar y Habitaciones
-/// (fracción del ancho): a la mitad.
+/// Where the two meet in split cards, Fuse and Rooms (fraction of the width): at the
+/// half.
 pub const SPLIT_SEAM: f32 = 0.5;
-/// En las Secuelas: la de arriba es más ancha (Dusk // Dawn, Cut // Ribbons,
-/// Never // Return y Commit // Memory la tienen al 61,2 %).
+/// In Aftermath cards: the top one is wider (Dusk // Dawn, Cut // Ribbons, Never //
+/// Return and Commit // Memory have it at 61.2 %).
 pub const AFTERMATH_SEAM: f32 = 0.612;
-/// Cuánto se busca a cada lado de lo esperado (fracción del ancho).
+/// How far to search on each side of the expected spot (fraction of the width).
 const WINDOW: f32 = 0.03;
 
-/// La columna donde empieza la segunda ilustración, cerca de `esperada`
-/// (fracción del ancho): la del mayor salto de color con la de su izquierda,
-/// tomando la mediana de las filas. Entre dos cuadros distintos salta en casi
-/// todas; un borde fuerte dentro de un cuadro, solo en unas pocas (con la
-/// suma, Commit // Memory se iba 12 px).
+/// The column where the second illustration starts, near `expected_value` (fraction of
+/// the width): the one with the largest color jump from the one to its left, taking the
+/// median of the rows. Between two different pictures it jumps in almost all of them; a
+/// strong edge within one picture, only in a few (with the sum, Commit // Memory was off
+/// by 12 px).
 pub fn seam(img: &RgbaImage, expected_value: f32) -> u32 {
     let (w, h) = img.dimensions();
     let center = (w as f32 * expected_value).round() as i64;
@@ -45,8 +44,8 @@ pub fn seam(img: &RgbaImage, expected_value: f32) -> u32 {
         .unwrap_or(center as u32)
 }
 
-/// La ilustración de la mitad `cual` (0, la de la izquierda; 1, la de la
-/// derecha), sin unos píxeles a cada lado de la costura (el JPEG la emborrona).
+/// The illustration of half `which` (0, the left one; 1, the right one), minus a few
+/// pixels on each side of the seam (the JPEG smears it).
 pub fn half(img: &RgbaImage, expected_value: f32, which: usize) -> RgbaImage {
     let (w, h) = img.dimensions();
     let x = seam(img, expected_value);
@@ -67,7 +66,7 @@ mod tests {
     use super::*;
     use image::Rgba;
 
-    /// Dos «cuadros» con textura (rayas finas) que cambian en `corte`.
+    /// Two textured "pictures" (thin stripes) that change at `cut`.
     fn double(w: u32, h: u32, cut: u32) -> RgbaImage {
         RgbaImage::from_fn(w, h, |x, y| {
             let dash = if (x / 3 + y / 5) % 2 == 0 { 20 } else { 0 };
@@ -101,7 +100,7 @@ mod tests {
 
     #[test]
     fn a_tiny_image_does_not_break() {
-        // Sin sitio para cortar, la imagen entera.
+        // No room to cut, the whole image.
         let img = RgbaImage::new(2, 2);
         assert_eq!(half(&img, SPLIT_SEAM, 1).dimensions(), (2, 2));
         let empty_one = RgbaImage::new(0, 0);

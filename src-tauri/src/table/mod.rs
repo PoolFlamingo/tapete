@@ -1,5 +1,5 @@
-//! **La mesa de juego en la app**: la sesión de partida (con el motor del
-//! crate `mesa`), el deck de mesa con sus imágenes y la partida guardada.
+//! **The game table in the app**: the game session (with the engine of the
+//! `mesa` crate), the table deck with its images and the saved game.
 
 pub mod dice;
 pub mod history;

@@ -1,13 +1,13 @@
-//! **Enviar decks**: el lado de quien manda.
+//! **Sending decks**: the side of whoever sends.
 //!
-//! Se elige a quién (uno de los equipos cerca o un código `PBD1-…` pegado o
-//! leído de un QR), qué decks y en qué modo (`package::Modo`). Después: `Hola` →
-//! `Oferta` (lo que cuenta cada deck, ≤ 64 KiB) → espera lo que elija quien
-//! recibe → un paquete `.pbdeck` por cada deck aceptado, hecho en la caché
-//! justo antes de mandarlo y borrado al acabar.
+//! One chooses to whom (one of the devices nearby or a `PBD1-…` code pasted or
+//! read from a QR), which decks and in which mode (`package::Mode`). Then: `Hello` →
+//! `Offer` (what each deck contains, ≤ 64 KiB) → wait for whatever the receiver
+//! chooses → one `.pbdeck` package for each accepted deck, made in the cache
+//! right before sending it and deleted when done.
 //!
-//! Se puede cancelar en cualquier momento; el otro lado lo ve y no importa
-//! nada de lo que no haya llegado entero.
+//! It can be cancelled at any time; the other side sees it and imports
+//! nothing that has not arrived whole.
 
 use std::time::Duration;
 
@@ -35,26 +35,26 @@ use crate::net::node::ALPN_DECK;
 use crate::package::{self, Mode};
 use crate::store::{decks, lineage};
 
-/// Lo que dura un intento de llamar al otro equipo.
+/// How long an attempt to call the other device lasts.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
-/// Lo que se insiste con un código. Quien lo mandó por mensaje puede tener aún la
-/// app de mensajes delante, y Android deja sin red a la nuestra mientras: en
-/// cuanto vuelva, se encuentran.
+/// How long a code is insisted with. Whoever sent it by message may still have the
+/// messaging app in front, and Android leaves ours without a network meanwhile: as
+/// soon as it returns, they find each other.
 const CODE_RETRY_WINDOW: Duration = Duration::from_secs(3 * 60);
-/// Entre un intento y otro.
+/// Between one attempt and the next.
 const BETWEEN_ATTEMPTS: Duration = Duration::from_secs(3);
 const READY_TIMEOUT: Duration = Duration::from_secs(30);
-/// Con el código de 8 cifras, la persona del otro lado tiene que aceptar.
+/// With the 8-digit code, the person on the other side has to accept.
 const ACCEPT_TIMEOUT: Duration = Duration::from_secs(90);
 const REPLY_TIMEOUT: Duration = Duration::from_secs(15 * 60);
-/// Lo que puede tardar en importar un deck grande quien lo recibe.
+/// How long whoever receives a large deck may take to import it.
 const DONE_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const GOODBYE_TIMEOUT: Duration = Duration::from_secs(15);
 const NOTICE_EVERY: Duration = Duration::from_millis(100);
-/// Las portadas se quitan si la oferta no cabe con ellas.
+/// The covers are removed if the offer does not fit with them.
 const OFFER_WITHOUT_COVERS: usize = FRAME_CAP - 4 * 1024;
 
-/// El envío en marcha (uno por app).
+/// The send in progress (one per app).
 pub(crate) struct DeckSender {
     pub gen: u64,
     pub state: SenderState,
@@ -86,7 +86,7 @@ pub fn state<E: TransferEnv>(e: &E) -> Option<SenderState> {
         .map(|r| r.state.clone())
 }
 
-/// Quita el envío terminado (para empezar otro o cerrar la pantalla).
+/// Removes the finished send (to start another or close the screen).
 pub fn forget<E: TransferEnv>(e: &E) {
     let mut g = lock(&e.app_state().pasar.sender);
     if g.as_ref().is_some_and(|r| is_final(r.state.phase)) {
@@ -94,7 +94,7 @@ pub fn forget<E: TransferEnv>(e: &E) {
     }
 }
 
-/// Cancela el envío en marcha.
+/// Cancels the send in progress.
 pub fn cancel<E: TransferEnv>(e: &E) {
     let (gen, conn, task) = {
         let mut g = lock(&e.app_state().pasar.sender);
@@ -112,13 +112,13 @@ pub fn cancel<E: TransferEnv>(e: &E) {
     mutate(e, gen, |r| r.state.phase = SenderPhase::Cancelled);
 }
 
-/// Un fallo de red sin error de fondo (lo apunta `error::red_sin_http`).
+/// A network failure without an underlying error (recorded by `error::non_http_network_error`).
 fn network_error(reason: &str) -> AppError {
     crate::error::non_http_network_error(reason, None)
 }
 
-/// Los motivos de `Hecho` que se le creen al otro equipo; cualquier otro
-/// texto de fuera pasa a `importar`.
+/// The `Done` reasons believed from the other device; any other
+/// outside text becomes `importar`.
 fn done_reason(m: Option<String>) -> &'static str {
     match m.as_deref() {
         Some("huella") => "huella",
@@ -126,8 +126,8 @@ fn done_reason(m: Option<String>) -> &'static str {
     }
 }
 
-/// Empieza a enviar `ids` a `destino`. Vuelve en cuanto está lanzado; lo que
-/// pase llega por `pasar://emisor`.
+/// Starts sending `ids` to `destination`. Returns as soon as it is launched; whatever
+/// happens arrives through `pasar://emisor`.
 pub async fn send<E: TransferEnv>(
     e: &E,
     ep: Endpoint,
@@ -139,11 +139,11 @@ pub async fn send<E: TransferEnv>(
     if ids.is_empty() || ids.len() > MAX_DECKS {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "decks"));
     }
-    // Los decks tienen que existir ya, antes de llamar a nadie.
+    // The decks have to exist already, before calling anyone.
     for id in &ids {
         decks::open(&st.db, id)?;
     }
-    // A quién.
+    // To whom.
     let target = match destination {
         SendTarget::Code { text } => {
             let c = Code::from_deck_text(&text)?;
@@ -189,7 +189,7 @@ pub async fn send<E: TransferEnv>(
             task: None,
         });
     }
-    // Lo que quedara de un intercambio anterior (si no se está recibiendo).
+    // Whatever was left of a previous exchange (if nothing is being received).
     if lock(&st.pasar.receiver).is_none() {
         let _ = std::fs::remove_dir_all(super::temp_folder(st));
     }
@@ -210,7 +210,7 @@ pub async fn send<E: TransferEnv>(
             }
             Err(Ending::Cancelled) => {
                 mutate(&e2, gen, |r| {
-                    // Un corte de la red no es que nadie haya cancelado.
+                    // A network cut does not mean anybody cancelled.
                     let cut = r.conn.as_ref().and_then(cut_reason);
                     if !is_final(r.state.phase) {
                         match cut {
@@ -225,7 +225,7 @@ pub async fn send<E: TransferEnv>(
                 });
             }
             Err(Ending::Error(err)) => {
-                tracing::warn!(codigo = ?err.code, params = ?err.params, "pasar: se corta el envío");
+                tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: cutting the send");
                 mutate(&e2, gen, |r| {
                     if !is_final(r.state.phase) {
                         r.state.phase = SenderPhase::Error;
@@ -238,7 +238,7 @@ pub async fn send<E: TransferEnv>(
     })
     .abort_handle();
     mutate(e, gen, |r| {
-        // Si ya lo han cancelado mientras arrancaba, no sigue por su cuenta.
+        // If it was already cancelled while starting, it does not go on by itself.
         if is_final(r.state.phase) {
             task.abort();
         } else {
@@ -248,17 +248,17 @@ pub async fn send<E: TransferEnv>(
     Ok(())
 }
 
-/// A quién se llama y con qué se presenta.
+/// Who is called and what it introduces itself with.
 struct DialTarget {
     addr: iroh::EndpointAddr,
-    /// El del código: entra sin preguntar.
+    /// The code one: gets in without asking.
     secret: Option<String>,
-    /// El del anuncio de la red local: la otra persona tiene que aceptar.
+    /// The local network announcement one: the other person has to accept.
     pass: Option<String>,
 }
 
-/// Llama al otro equipo. Con un código se insiste un rato (`INSISTIR_CON_CODIGO`);
-/// en la lista de «cerca», si no contesta es que ya no está.
+/// Calls the other device. With a code it insists for a while (`CODE_RETRY_WINDOW`);
+/// on the "nearby" list, if it does not answer it is no longer there.
 async fn dial(ep: &Endpoint, target: &DialTarget) -> Result<Connection, Ending> {
     let retry_window = if target.secret.is_some() {
         CODE_RETRY_WINDOW
@@ -293,8 +293,8 @@ enum Ending {
 impl From<crate::net::protocol::FrameError> for Ending {
     fn from(e: crate::net::protocol::FrameError) -> Self {
         match e {
-            // El otro cortó (o se fue la red): para esta pantalla es que
-            // se canceló desde allí.
+            // The other one cut (or the network went): for this screen it is that it
+            // was cancelled from there.
             crate::net::protocol::FrameError::Io(_) => Ending::Cancelled,
             other => Ending::Error(
                 AppError::new(ErrorCode::InvalidInput)
@@ -311,8 +311,8 @@ impl From<AppError> for Ending {
     }
 }
 
-/// El nombre de un deck en una oferta de fuera no puede tener saltos de línea
-/// ni ser vacío: el de aquí tampoco los lleva, pero por si acaso.
+/// A deck name in an outside offer cannot have line breaks
+/// or be empty: the local one does not have them either, but just in case.
 fn name_for_offer(n: &str) -> String {
     let clean = clean_long_nickname(n);
     if clean.is_empty() {
@@ -334,7 +334,7 @@ fn clean_long_nickname(n: &str) -> String {
         .collect()
 }
 
-/// La portada del deck para la oferta: un JPEG pequeño en base64.
+/// The deck cover for the offer: a small JPEG in base64.
 fn cover_of(
     current_state: &crate::state::AppState,
     deck: &proxy_core::model::Deck,
@@ -350,7 +350,7 @@ fn cover_of(
     Some(base64::engine::general_purpose::STANDARD.encode(jpeg))
 }
 
-/// Lo que se cuenta de cada deck.
+/// What is told about each deck.
 pub(crate) fn offer_of<E: TransferEnv>(
     e: &E,
     ids: &[String],
@@ -424,8 +424,8 @@ async fn session<E: TransferEnv>(
     let reply = match timeout(wait, read::<_, ToSender>(&mut rx)).await {
         Ok(Ok(r)) => r,
         Ok(Err(crate::net::protocol::FrameError::Io(_))) => {
-            // Sin respuesta y con la conexión cerrada por el otro: no espera
-            // un deck, o es otro intercambio.
+            // No reply and the connection closed by the other one: it is not expecting
+            // a deck, or it is another exchange.
             return Err(match conn.close_reason() {
                 Some(iroh::endpoint::ConnectionError::ApplicationClosed(c))
                     if c.error_code == CLOSE_UNEXPECTED.into() =>
@@ -459,7 +459,7 @@ async fn session<E: TransferEnv>(
         r.state.digits = Some(digits.clone());
     });
 
-    // La oferta.
+    // The offer.
     let mut offer = super::blocking(|| offer_of(e, &ids, mode))?;
     let mut frame = serde_json::to_vec(&ToReceiver::Offer {
         decks: offer.clone(),
@@ -485,7 +485,7 @@ async fn session<E: TransferEnv>(
         r.state.phase = SenderPhase::AwaitingReply;
     });
 
-    // Lo que elige el otro.
+    // What the other one chooses.
     let decisions = tokio::select! {
         r = timeout(REPLY_TIMEOUT, read::<_, ToSender>(&mut rx)) => match r {
             Ok(Ok(ToSender::Reply { decisions: decisiones })) => decisiones,
@@ -518,14 +518,14 @@ async fn session<E: TransferEnv>(
         r.state.results = results.clone();
     });
 
-    // Los paquetes.
+    // The packages.
     let mut done_decks = 0u32;
     for (i, (id, choice)) in ids.iter().zip(&decisions).enumerate() {
         if *choice == Choice::No {
             continue;
         }
         let name = offer[i].name.clone();
-        // Lo que el emisor decidió manda: nunca más proxies de los que quiso.
+        // What the sender decided rules: never more proxies than they wanted.
         let deck_mode = if *choice == Choice::OriginalsOnly {
             Mode::WithoutProxies
         } else {
@@ -533,7 +533,7 @@ async fn session<E: TransferEnv>(
         };
         let temporary = TempFolder::create(st).map_err(|er| Ending::Error(er.into()))?;
         let path = temporary.0.join("deck.pbdeck");
-        // Comprimir puede llevar un rato: se ve cómo va y se puede cancelar.
+        // Compressing can take a while: progress is seen and it can be cancelled.
         let notify = |done_count: u32, total: u32| {
             mutate(e, gen, |r| {
                 if is_final(r.state.phase) {
@@ -593,7 +593,7 @@ async fn session<E: TransferEnv>(
         .await?;
         drop(file);
         drop(temporary);
-        // Quien recibe lo importa y avisa.
+        // The receiver imports it and reports.
         let done = match timeout(DONE_TIMEOUT, read::<_, ToSender>(&mut rx)).await {
             Ok(Ok(ToSender::Done { index, ok, reason })) if index == i as u32 => (ok, reason),
             Ok(Ok(_)) => return Err(Ending::Error(network_error("protocolo"))),
@@ -619,7 +619,7 @@ async fn session<E: TransferEnv>(
     }
     mutate(e, gen, |r| r.state.progress = None);
 
-    // El final.
+    // The end.
     write(&mut tx, &ToReceiver::Finished).await?;
     let _ = tx.finish();
     let _ = timeout(GOODBYE_TIMEOUT, read::<_, ToSender>(&mut rx)).await;
@@ -627,7 +627,7 @@ async fn session<E: TransferEnv>(
     Ok(())
 }
 
-/// El SHA-256 de un fichero, en hexadecimal.
+/// The SHA-256 of a file, in hexadecimal.
 fn fingerprint_of(path: &std::path::Path) -> AppResult<String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;

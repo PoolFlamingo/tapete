@@ -1,5 +1,5 @@
-//! Codificar a JPEG o PNG. El JPEG va sin alfa (las esquinas ya están
-//! rellenas) y con submuestreo de color 4:2:0, que es lo de `image`.
+//! Encoding to JPEG or PNG. The JPEG has no alpha (the corners are already filled) and
+//! uses 4:2:0 chroma subsampling, which is what `image` does.
 
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
@@ -29,7 +29,7 @@ pub fn png(img: &RgbaImage) -> Result<Vec<u8>, ImagingError> {
     Ok(out)
 }
 
-/// Los formatos en que se puede guardar una carta suelta.
+/// The formats a single card can be saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImageEncoding {
     Png,
@@ -40,7 +40,7 @@ pub enum ImageEncoding {
 }
 
 impl ImageEncoding {
-    /// El formato de una extensión (`png`, `jpg`, `jpeg`, `webp`, `tif`…).
+    /// The format of an extension (`png`, `jpg`, `jpeg`, `webp`, `tif`…).
     pub fn from_extension(ext: &str) -> Option<Self> {
         match ext.to_ascii_lowercase().as_str() {
             "png" => Some(Self::Png),
@@ -52,14 +52,14 @@ impl ImageEncoding {
         }
     }
 
-    /// ¿Guarda transparencia? Los que no, reciben la carta sobre blanco.
+    /// Does it keep transparency? Those that do not get the card over white.
     pub fn with_alpha(self) -> bool {
         matches!(self, Self::Png | Self::Webp | Self::Tiff)
     }
 }
 
-/// Codifica una imagen en cualquiera de esos formatos. WebP va sin pérdida;
-/// `calidad` solo cuenta para JPEG.
+/// Encodes an image in any of those formats. WebP is lossless; `quality` only counts
+/// for JPEG.
 pub fn in_format(
     img: &RgbaImage,
     format: ImageEncoding,
@@ -97,7 +97,7 @@ mod tests {
     use crate::imaging::decode::decode;
     use image::Rgba;
 
-    /// Una imagen con degradado y un hueco transparente, siempre igual.
+    /// An image with a gradient and a transparent hole, always the same.
     fn sample() -> RgbaImage {
         RgbaImage::from_fn(31, 17, |x, y| {
             let a = if x < 4 && y < 4 { 0 } else { 255 };
@@ -110,10 +110,10 @@ mod tests {
         let img = sample();
         let a = png(&img).unwrap();
         let b = png(&img).unwrap();
-        // La misma imagen da los mismos bytes (las cachés y los PDF dependen de ello).
+        // The same image gives the same bytes (the caches and PDFs depend on it).
         assert_eq!(a, b);
         assert_eq!(&a[..8], b"\x89PNG\r\n\x1a\n");
-        // Vuelve igual, alfa incluido.
+        // It comes back the same, alpha included.
         assert_eq!(decode(&a).unwrap(), img);
     }
 
@@ -125,16 +125,16 @@ mod tests {
         assert_eq!(&a[..2], &[0xFF, 0xD8]);
         let d = decode(&a).unwrap();
         assert_eq!(d.dimensions(), (31, 17));
-        // El JPEG no lleva alfa: lo transparente sale opaco.
+        // JPEG has no alpha: what is transparent comes out opaque.
         assert!(d.pixels().all(|p| p.0[3] == 255));
     }
 
     #[test]
     fn jpeg_quality_is_clamped() {
         let img = sample();
-        // 0 no es una calidad válida para el codificador: se usa 1.
+        // 0 is not a valid quality for the encoder: 1 is used.
         assert_eq!(jpeg(&img, 0).unwrap(), jpeg(&img, 1).unwrap());
-        // Más calidad, más bytes.
+        // More quality, more bytes.
         assert!(jpeg(&img, 100).unwrap().len() > jpeg(&img, 1).unwrap().len());
         assert_eq!(jpeg(&img, 255).unwrap(), jpeg(&img, 100).unwrap());
     }

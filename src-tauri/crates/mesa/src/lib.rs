@@ -1,23 +1,21 @@
-//! **El motor de la mesa de juego.**
+//! **The game table engine.**
 //!
-//! Qué es: la cuenta de una partida de Magic como en la mesa de la cocina.
-//! Sabe dónde está cada carta y qué se le ha hecho (girada, contadores,
-//! boca abajo…), apunta cada acción como un evento, decide el azar
-//! (barajar, dados) y le dice a cada jugador qué puede ver.
+//! What it is: the account of a game of Magic as on the kitchen table. It knows where
+//! each card is and what has been done to it (tapped, counters, face down…), records
+//! each action as an event, decides the randomness (shuffling, dice) and tells each
+//! player what they can see.
 //!
-//! Qué no es: un juez. 🛑 No hay reglas de Magic (ni maná, ni fases, ni
-//! objetivos legales, ni combate): solo comprueba que la acción tenga
-//! sentido (la carta existe, el actor puede tocarla) y ofrece ayudas que se
-//! pueden apagar (robar y enderezar al empezar el turno, el impuesto del
-//! comandante).
+//! What it is not: a judge. 🛑 There are no Magic rules (no mana, no phases, no legal
+//! targets, no combat): it only checks that the action makes sense (the card exists,
+//! the actor may touch it) and offers helpers that can be turned off (drawing and
+//! untapping at the start of the turn, the commander tax).
 //!
-//! Puro y determinista, como `proxy-core`: sin Tauri, sin red, sin base de
-//! datos, sin reloj y sin azar de fuera. El ciclo es siempre el mismo:
+//! Pure and deterministic, like `proxy-core`: no Tauri, no network, no database, no
+//! clock and no outside randomness. The cycle is always the same:
 //!
-//! `Intencion` → `resolver` → `Evento` → `aplicar` → `Partida` → `vista`
+//! `Intent` → `resolve` → `Event` → `apply` → `Game` → `view`
 //!
-//! y el mismo registro de eventos sirve para el solitario, la red, deshacer
-//! y la repetición.
+//! and the same event log serves solo play, the network, undo and replay.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 

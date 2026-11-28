@@ -1,14 +1,12 @@
-//! **Traducción sin IA** (Fase 7, experimental): cuando una carta no tiene
-//! impresión en un idioma (cualquiera con cartas impresas), se propone su
-//! texto a partir de frases **idénticas** de otras cartas que sí la tienen. El texto que sale es oficial; lo que no
-//! se encuentra se queda en inglés y marcado. Siempre es una sugerencia: nunca
-//! se aplica sola.
+//! **Translation without AI** (Phase 7, experimental): when a card has no printing in a language
+//! (any with printed cards), its text is proposed from **identical** sentences of other cards that
+//! do have it. The resulting text is official; what is not found stays in English and marked. It is
+//! always a suggestion: it is never applied by itself.
 //!
-//! Cómo: el Oracle se parte en frases; cada una se busca en Scryfall
-//! (`o:"frase" lang:<código>`, con `~` para el nombre de la carta); en la
-//! carta encontrada se parten igual su Oracle y su texto impreso, y se toma
-//! la frase que ocupa el mismo sitio. La línea de tipo se busca entera. El
-//! japonés y el chino acaban las frases en «。».
+//! How: the Oracle text is split into sentences; each one is searched in Scryfall (`o:"sentence"
+//! lang:<code>`, with `~` for the card name); in the card found, its Oracle text and its printed
+//! text are split the same way, and the sentence in the same position is taken. The type line is
+//! searched whole. Japanese and Chinese end sentences with "。".
 
 use std::collections::HashMap;
 
@@ -20,26 +18,26 @@ use crate::error::{AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::ScryCard;
 
-/// Una frase y su traducción, si se encontró.
+/// A sentence and its translation, if it was found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SuggestedSentence {
     pub en: String,
-    /// La frase en el idioma pedido, si se encontró.
+    /// The sentence in the requested language, if it was found.
     #[serde(rename = "traducida")]
     pub translated: Option<String>,
 }
 
-/// La propuesta para una cara.
+/// The proposal for a face.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Suggestion {
-    /// La línea de tipo en el idioma pedido, si alguna carta la tiene igual.
+    /// The type line in the requested language, if some card has it identical.
     #[serde(rename = "tipo")]
     pub kind: Option<String>,
-    /// Las reglas con lo encontrado en ese idioma y lo demás en inglés.
+    /// The rules with what was found in that language and the rest in English.
     #[serde(rename = "reglas")]
     pub rules: String,
     #[serde(rename = "frases")]
@@ -49,8 +47,7 @@ pub struct Suggestion {
     pub total: u32,
 }
 
-/// Parte una línea en frases: por el punto que va seguido de espacio,
-/// fuera de paréntesis y comillas.
+/// Splits a line into sentences: at the period followed by a space, outside parentheses and quotes.
 fn line_sentences(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut current = String::new();
@@ -68,7 +65,7 @@ fn line_sentences(line: &str) -> Vec<String> {
             }
             ')' => {
                 depth -= 1;
-                // Un recordatorio entero es una frase.
+                // A whole reminder text is one sentence.
                 if depth == 0 && cs.get(i + 1) == Some(&' ') {
                     out.push(current.trim().to_string());
                     current.clear();
@@ -88,7 +85,7 @@ fn line_sentences(line: &str) -> Vec<String> {
     out
 }
 
-/// Las frases de un texto, línea a línea.
+/// The sentences of a text, line by line.
 pub fn sentences(text: &str) -> Vec<Vec<String>> {
     text.lines()
         .map(str::trim)
@@ -97,7 +94,7 @@ pub fn sentences(text: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// Cambia el nombre (y el corto de las legendarias) por `~`.
+/// Replaces the name (and the short one of legendaries) with `~`.
 fn with_tilde(text: &str, name: &str) -> String {
     let mut t = text.to_string();
     if !name.is_empty() {
@@ -113,8 +110,8 @@ fn flatten_all(v: Vec<Vec<String>>) -> Vec<String> {
     v.into_iter().flatten().collect()
 }
 
-/// En una carta encontrada, la frase que ocupa el sitio de `frase` en su
-/// Oracle. Sus textos se parten igual; si no cuadran, no vale.
+/// In a card found, the sentence that takes the place of `sentence` in its Oracle text. Its texts
+/// are split the same way; if they do not match up, it is no good.
 fn align(c: &ScryCard, sentence: &str) -> Option<String> {
     let oracle = c.oracle_text.as_deref()?;
     let printed = c.printed_text.as_deref()?;
@@ -128,14 +125,13 @@ fn align(c: &ScryCard, sentence: &str) -> Option<String> {
     Some(es[i].clone())
 }
 
-/// Lo que se busca de una frase: sin el punto final y con las comillas
-/// escapadas.
+/// What is searched for a sentence: without the final period and with the quotes escaped.
 fn query(sentence: &str, code: &str) -> String {
     let f = sentence.trim_end_matches('.').replace('"', "\\\"");
     format!("o:\"{f}\" lang:{code} order:released")
 }
 
-/// Scryfall no entendió la búsqueda (un 4xx): esa frase se queda en inglés.
+/// Scryfall did not understand the search (a 4xx): that sentence stays in English.
 fn is_rejected(e: &crate::error::AppError) -> bool {
     e.code == ErrorCode::Network
         && e.params
@@ -144,13 +140,13 @@ fn is_rejected(e: &crate::error::AppError) -> bool {
             .is_some_and(|x| (400..500).contains(&x))
 }
 
-/// Busca la traducción oficial de una frase en otras cartas.
+/// Looks for the official translation of a sentence in other cards.
 async fn translate_sentence<A: CardApi>(
     api: &A,
     sentence: &str,
     code: &str,
 ) -> AppResult<Option<String>> {
-    // Una frase muy corta («Vuela.») está en miles de cartas: igual vale.
+    // A very short sentence ("Flying.") is in thousands of cards: any of them will do.
     let r = match api.search(&query(sentence, code), true, 30).await {
         Ok(r) => r,
         Err(e) if e.code == ErrorCode::NotFound || is_rejected(&e) => return Ok(None),
@@ -160,13 +156,12 @@ async fn translate_sentence<A: CardApi>(
         .iter()
         .filter(|c| c.lang == code && c.printed_text.is_some())
         .collect();
-    // Las más recientes primero: el texto vigente.
+    // The most recent first: the current text.
     candidates.sort_by(|a, b| b.released_at.cmp(&a.released_at));
     Ok(candidates.into_iter().find_map(|c| align(c, sentence)))
 }
 
-/// La línea de tipo en el idioma `codigo` de una carta con la misma línea en
-/// inglés.
+/// The type line in language `code` from a card with the same line in English.
 pub async fn translate_type_line<A: CardApi>(
     api: &A,
     kind: &str,
@@ -186,7 +181,7 @@ pub async fn translate_type_line<A: CardApi>(
         .find_map(|c| c.printed_type_line))
 }
 
-/// ¿Una línea de palabras clave sueltas («Vigilance, reach»)?
+/// A line of standalone keywords ("Vigilance, reach")?
 fn keywords(line: &str) -> Option<Vec<String>> {
     let t = line.trim().trim_end_matches('.');
     if t.contains(['(', '{', ':', '—']) || !t.contains(", ") {
@@ -199,7 +194,7 @@ fn keywords(line: &str) -> Option<Vec<String>> {
     all_short.then_some(parts)
 }
 
-/// Mayúscula la primera letra; las demás palabras clave van en minúscula.
+/// Capitalize the first letter; the other keywords go in lowercase.
 fn capitalize(s: &str, upper: bool) -> String {
     let mut c = s.chars();
     match c.next() {
@@ -209,7 +204,7 @@ fn capitalize(s: &str, upper: bool) -> String {
     }
 }
 
-/// Traduce una frase con lo que ya se buscó.
+/// Translates a sentence with what has already been searched.
 async fn with_cache<A: CardApi>(
     api: &A,
     completed: &mut HashMap<String, Option<String>>,
@@ -220,7 +215,7 @@ async fn with_cache<A: CardApi>(
         return Ok(x.clone());
     }
     let mut x = translate_sentence(api, f, code).await?;
-    // Una lista de palabras clave se traduce palabra a palabra.
+    // A keyword list is translated word by word.
     if x.is_none() {
         if let Some(ps) = keywords(f) {
             let mut es = Vec::new();
@@ -243,7 +238,7 @@ async fn with_cache<A: CardApi>(
     Ok(x)
 }
 
-/// La sugerencia para una cara: su línea de tipo y sus reglas en inglés.
+/// The suggestion for a face: its type line and its rules in English.
 pub async fn suggest<A: CardApi>(
     api: &A,
     name: &str,
@@ -256,7 +251,7 @@ pub async fn suggest<A: CardApi>(
     } else {
         translate_type_line(api, kind, code).await?
     };
-    // El japonés y el chino no separan las frases con espacios.
+    // Japanese and Chinese do not separate sentences with spaces.
     let joiner = if matches!(code, "ja" | "zhs" | "zht") {
         ""
     } else {
@@ -274,8 +269,8 @@ pub async fn suggest<A: CardApi>(
             if t.is_some() {
                 ok += 1;
             }
-            // El `~` vuelve a ser el nombre original: `reglas_efectivas` lo
-            // cambia por el propio también en las reglas a mano.
+            // The `~` becomes the original name again: `effective_rules` replaces it with the
+            // custom one in hand-written rules too.
             let piece = t.clone().unwrap_or_else(|| f.clone()).replace('~', name);
             parts.push(piece);
             list.push(SuggestedSentence {
@@ -311,7 +306,7 @@ mod tests {
             ]
         );
         assert_eq!(f[1], ["~ gets +1/+1.", "Draw a card."]);
-        assert_eq!(f[2].len(), 1, "lo de dentro de las comillas no se parte");
+        assert_eq!(f[2].len(), 1, "what is inside the quotes is not split");
     }
 
     #[test]
@@ -346,8 +341,8 @@ mod tests {
             ..ScryCard::default()
         };
         assert_eq!(align(&c, "Flying.").as_deref(), Some("Vuela."));
-        // El nombre de la otra carta no casa con «~» en español si lleva
-        // artículo: la frase sale igual, con el nombre a cambiar después.
+        // The name of the other card does not match "~" in Spanish if it has an article: the
+        // sentence comes out the same, with the name to be changed afterwards.
         assert!(align(&c, "When ~ enters, draw a card.").is_some());
     }
 
@@ -375,13 +370,13 @@ mod tests {
     fn japanese_ends_sentences_with_its_period() {
         let f = sentences("カードを１枚引く。あなたは３点のライフを得る。");
         assert_eq!(f[0], ["カードを１枚引く。", "あなたは３点のライフを得る。"]);
-        // Lo de dentro de un recordatorio no se parte.
+        // What is inside a reminder text is not split.
         let f = sentences("飛行（このクリーチャーは飛行を持つ。）");
         assert_eq!(f[0].len(), 1);
     }
 }
 
-/// Medida en vivo (red): `cargo test --lib traduccion::en_vivo -- --ignored --nocapture`.
+/// Live measurement (network): `cargo test --lib translation::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -411,7 +406,7 @@ mod live_tests {
             .await
             .unwrap();
             println!(
-                "{} — {}/{} — tipo: {:?}\n{}\n",
+                "{} — {}/{} — type: {:?}\n{}\n",
                 c.name, s.translated, s.total, s.kind, s.rules
             );
             ok += s.translated;

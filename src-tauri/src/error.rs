@@ -1,57 +1,55 @@
-//! **El error que ve la pantalla.**
+//! **The error the frontend sees.**
 //!
-//! Todos los comandos devuelven `Result<T, AppError>`. El error viaja como
-//! JSON `{ code, params }` y React lo traduce con `t()` a partir de `code`
-//! (`src/lib/errores.ts`): Rust nunca escribe prosa para el usuario, así la
-//! app puede contar el error en español o en inglés.
+//! All commands return `Result<T, AppError>`. The error travels as JSON `{ code, params }` and
+//! React translates it with `t()` from `code` (`src/lib/errors.ts`): Rust never writes prose for
+//! the user, so the app can tell the error in Spanish or in English.
 //!
-//! A diferencia de judlex —que mete el código dentro de un `String` porque
-//! tenía 183 comandos que no podía cambiar de firma—, aquí no hay pasado que
-//! preservar y el error es un tipo de verdad.
+//! Unlike judlex (which puts the code inside a `String` because it had 183 commands whose signature
+//! it could not change), there is no past to preserve here and the error is a real type.
 
 use std::collections::BTreeMap;
 
 use serde::Serialize;
 use ts_rs::TS;
 
-/// Qué ha ido mal, en una palabra. La pantalla tiene un texto por cada uno.
+/// What went wrong, in one word. The frontend has a text for each one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub enum ErrorCode {
-    /// Sin conexión o el servidor no responde.
+    /// No connection or the server does not respond.
     Network,
-    /// Scryfall (u otro servicio) pide que bajemos el ritmo.
+    /// Scryfall (or another service) asks us to slow down.
     RateLimited,
-    /// Lo pedido no existe (una carta, un deck, una imagen).
+    /// What was asked for does not exist (a card, a deck, an image).
     NotFound,
-    /// Fallo leyendo o escribiendo en disco.
+    /// Failure reading or writing to disk.
     Io,
-    /// Fallo de la base de datos local.
+    /// Local database failure.
     Db,
-    /// Lo que llega de la pantalla no tiene sentido (p. ej. una carta que no
-    /// cabe en el papel elegido).
+    /// What arrives from the frontend makes no sense (e.g. a card that does not fit on the chosen
+    /// paper).
     InvalidInput,
-    /// El usuario canceló el trabajo.
+    /// The user cancelled the job.
     Cancelled,
-    /// No se pudo generar el PDF.
+    /// The PDF could not be generated.
     Pdf,
-    /// No se pudo leer o procesar una imagen.
+    /// An image could not be read or processed.
     Image,
-    /// Formato de fichero no admitido.
+    /// Unsupported file format.
     Unsupported,
-    /// Hay un trabajo en marcha que impide hacer esto ahora.
+    /// There is a job in progress that prevents doing this now.
     Busy,
-    /// Fallo interno inesperado (un error de programación).
+    /// Unexpected internal failure (a programming error).
     Internal,
-    /// La mesa de juego no acepta esa acción (`params.motivo`: el
-    /// `mesa::Rechazo`, «SinPermiso», «ZonaVacia»…).
+    /// The game table does not accept that action (`params.motivo`: the `mesa::Rejection`,
+    /// "NotPermitted", "EmptyZone"…).
     Rejected,
-    /// El servidor de salas ha dicho que no (`params.code`; Fase F).
+    /// The room server said no (`params.code`; Phase F).
     Server,
 }
 
-/// El error de un comando: un código y, si hace falta, datos para el texto
-/// (`{ "linea": "12" }` → «La línea {linea} no se entiende»).
+/// The error of a command: a code and, if needed, data for the text (`{ "linea": "12" }` → "Line
+/// {linea} is not understood").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS, thiserror::Error)]
 #[ts(export)]
 #[error("{code:?} {params:?}")]
@@ -68,7 +66,7 @@ impl AppError {
         }
     }
 
-    /// Añade un dato para el texto del error.
+    /// Adds a piece of data for the error text.
     pub fn with(mut self, key: &str, value: impl ToString) -> Self {
         self.params.insert(key.to_string(), value.to_string());
         self
@@ -100,11 +98,11 @@ impl From<proxy_core::layout::LayoutError> for AppError {
 
 pub type AppResult<T> = Result<T, AppError>;
 
-/// Un fallo de `reqwest`, con el porqué en `motivo` para que la pantalla no
-/// lo cuente todo como «sin conexión»: `conexion` (no se llegó: DNS,
-/// cortafuegos, antivirus, proxy), `tiempo` (se pasó el plazo) o `respuesta`
-/// (llegó algo que no se entiende). `detalle` lleva la cadena entera de
-/// causas, que `reqwest` esconde en su `Display`, y queda en el registro.
+/// A `reqwest` failure, with the reason in `motivo` so that the frontend does not report everything
+/// as "no connection": `conexion` (it did not get there: DNS, firewall, antivirus, proxy), `tiempo`
+/// (the deadline passed) or `respuesta` (something arrived that cannot be understood). `detalle`
+/// carries the whole chain of causes, which `reqwest` hides in its `Display`, and it stays in the
+/// log.
 pub fn network_error(e: reqwest::Error) -> AppError {
     let reason = if e.is_timeout() {
         "tiempo"
@@ -123,16 +121,15 @@ pub fn network_error(e: reqwest::Error) -> AppError {
         cause = c.source();
     }
     let host = e.url().and_then(|u| u.host_str()).unwrap_or("").to_string();
-    tracing::warn!(%host, reason, %detail, "red: fallo");
+    tracing::warn!(%host, reason, %detail, "network: failure");
     AppError::new(ErrorCode::Network)
         .with("motivo", reason)
         .with("detalle", detail)
 }
 
-/// Un fallo de red que no es de HTTP (iroh, mDNS) con su `motivo`. Como
-/// [`red`], apunta en el registro la cadena entera de causas (y la lleva en
-/// `detalle`); sin error de fondo (un plazo, un rechazo del otro lado), solo
-/// el motivo.
+/// A network failure that is not HTTP (iroh, mDNS) with its `motivo`. Like [`network_error`], it
+/// records the whole chain of causes in the log (and carries it in `detalle`); without an
+/// underlying error (a deadline, a rejection from the other side), only the reason.
 pub fn non_http_network_error(
     reason: &str,
     e: Option<&(dyn std::error::Error + 'static)>,
@@ -146,25 +143,24 @@ pub fn non_http_network_error(
             detail.push_str(&c.to_string());
             cause = c.source();
         }
-        tracing::warn!(reason, %detail, "red: fallo");
+        tracing::warn!(reason, %detail, "network: failure");
         err = err.with("detalle", detail);
     } else {
-        tracing::warn!(reason, "red: fallo");
+        tracing::warn!(reason, "network: failure");
     }
     err
 }
 
-/// El servidor contestó con un estado de error que no se reintenta.
-/// `motivo`: `rechazo` si es 401/403 (lo típico de Cloudflare con una IP que
-/// no le gusta, una VPN o un proxy: el navegador pasa el reto y la app no) o
-/// `estado` para los demás.
+/// The server answered with an error status that is not retried. `motivo`: `rechazo` if it is
+/// 401/403 (typical of Cloudflare with an IP it does not like, a VPN or a proxy: the browser passes
+/// the challenge and the app does not) or `estado` for the others.
 pub fn http_status_error(app_state: reqwest::StatusCode) -> AppError {
     let reason = if matches!(app_state.as_u16(), 401 | 403) {
         "rechazo"
     } else {
         "estado"
     };
-    tracing::warn!(estado = app_state.as_u16(), reason, "red: estado de error");
+    tracing::warn!(estado = app_state.as_u16(), reason, "network: error status");
     AppError::new(ErrorCode::Network)
         .with("motivo", reason)
         .with("estado", app_state.as_u16())
@@ -196,7 +192,7 @@ mod tests {
 
     #[tokio::test]
     async fn no_server_is_a_connection_failure() {
-        // Nadie escucha en el puerto 9 de la máquina: la conexión se rechaza.
+        // Nobody listens on port 9 of the machine: the connection is refused.
         let e = reqwest::Client::new()
             .get("http://127.0.0.1:9/")
             .send()

@@ -1,14 +1,13 @@
-//! **Temas de tweakcn** aparte de los que trae la app (`src/themes.css`): el
-//! registro oficial (`/r/themes/registry.json`) y cualquier tema guardado en
-//! tweakcn por su id o su enlace (`/r/themes/<id>`, también los de la
-//! comunidad, que no tiene listado público: su web va por *server actions*).
+//! **tweakcn themes** besides those the app ships (`src/themes.css`): the official registry
+//! (`/r/themes/registry.json`) and any theme saved on tweakcn by its id or its link
+//! (`/r/themes/<id>`, community ones too, which has no public listing: its web works through
+//! *server actions*).
 //!
-//! Un tema se guarda en `app_data_dir/temas/<id>.json` ya convertido a CSS con
-//! el formato de `src/themes.css` (`[data-theme="tw-<id>"]` y su `.dark`), y
-//! sus letras de Google Fonts se bajan a `app_data_dir/temas/fuentes/` y se
-//! sirven por el protocolo (`/f/<huella>.woff2`): la vista web no sale a
-//! internet. Del JSON solo se toman variables (`cssVars`) con nombre y valor
-//! comprobados: nada de CSS libre.
+//! A theme is saved in `app_data_dir/temas/<id>.json` already converted to CSS with the format of
+//! `src/themes.css` (`[data-theme="tw-<id>"]` and its `.dark`), and its Google Fonts fonts are
+//! downloaded to `app_data_dir/temas/fuentes/` and served through the protocol (`/f/<hash>.woff2`):
+//! the web view does not go out to the internet. From the JSON only variables (`cssVars`) with
+//! checked name and value are taken: no free CSS.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -23,16 +22,16 @@ use crate::store::blobs::write_atomic;
 
 const REGISTRY: &str = "https://tweakcn.com/r/themes/registry.json";
 const THEME_URL: &str = "https://tweakcn.com/r/themes/";
-/// La galería de la comunidad (sin API pública: se abre en el navegador).
+/// The community gallery (without a public API: it is opened in the browser).
 pub const COMMUNITY: &str = "https://tweakcn.com/community";
 const MAX_JSON: usize = 4 * 1024 * 1024;
 const MAX_FONT_BYTES: usize = 2 * 1024 * 1024;
-/// Lo que se pone en el CSS en lugar de la raíz del protocolo, que cambia
-/// según la plataforma: la pantalla lo cambia por la suya.
+/// What is put in the CSS instead of the protocol root, which changes with the platform: the
+/// frontend replaces it with its own.
 pub const BASE: &str = "{{PBIMG}}";
 
-/// Las familias que ya van en la app (`src/fonts.css`) o son del sistema: no
-/// se bajan.
+/// The families that already ship in the app (`src/fonts.css`) or belong to the system: they are
+/// not downloaded.
 const ALREADY_BUNDLED: &[&str] = &[
     "antic",
     "architects daughter",
@@ -103,7 +102,7 @@ struct CssVars {
     dark: BTreeMap<String, String>,
 }
 
-/// Un tema del catálogo, con sus colores para la tarjeta.
+/// A theme of the catalog, with its colors for the card.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -111,30 +110,30 @@ pub struct CatalogTheme {
     pub id: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// Fondo, primario, acento y texto en claro y en oscuro.
+    /// Background, primary, accent and text in light and in dark.
     #[serde(rename = "claro")]
     pub light: Vec<String>,
     #[serde(rename = "oscuro")]
     pub dark: Vec<String>,
-    /// La letra principal (`font-sans`), por su nombre.
+    /// The main font (`font-sans`), by its name.
     #[serde(rename = "letra")]
     pub font: Option<String>,
-    /// El CSS para probarlo sin instalarlo (sin sus letras).
+    /// The CSS for trying it without installing it (without its fonts).
     pub css: String,
 }
 
-/// Un tema instalado.
+/// An installed theme.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct InstalledTheme {
-    /// El de `data-theme` (`tw-<id>`).
+    /// That of `data-theme` (`tw-<id>`).
     pub id: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// Las variables del tema y sus `@font-face` (con `{{PBIMG}}` en las URL).
+    /// The theme variables and its `@font-face` (with `{{PBIMG}}` in the URLs).
     pub css: String,
-    /// El color de la muestra del selector (el primario en oscuro).
+    /// The color of the selector swatch (the primary in dark).
     #[serde(rename = "muestra")]
     pub swatch: String,
 }
@@ -143,12 +142,11 @@ fn invalid(reason: &str) -> AppError {
     AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
 }
 
-/// El id de un tema a partir de lo que pegue el usuario: el id tal cual o un
-/// enlace de tweakcn (`/themes/<id>`, `/r/themes/<id>.json`,
-/// `/editor/theme?theme=<id>`).
+/// The id of a theme from whatever the user pastes: the id as is or a tweakcn link (`/themes/<id>`,
+/// `/r/themes/<id>.json`, `/editor/theme?theme=<id>`).
 pub fn id_from(text: &str) -> Option<String> {
     let t = text.trim();
-    // Un enlace solo vale si es de tweakcn.
+    // A link is only valid if it is from tweakcn.
     if (t.contains('/') || t.contains('=')) && !t.contains("tweakcn.com/") {
         return None;
     }
@@ -173,7 +171,7 @@ pub fn id_from(text: &str) -> Option<String> {
     is_valid.then(|| id.to_string())
 }
 
-/// ¿Es aceptable como nombre de variable CSS?
+/// Is it acceptable as a CSS variable name?
 fn is_valid_name(n: &str) -> bool {
     !n.is_empty()
         && n.len() <= 40
@@ -181,8 +179,8 @@ fn is_valid_name(n: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// ¿Es aceptable como valor? Nada que cierre la declaración o el bloque, ni
-/// `url(`, ni `@`.
+/// Is it acceptable as a value? Nothing that closes the declaration or the block, no `url(` and no
+/// `@`.
 fn is_valid_value(v: &str) -> bool {
     v.len() <= 400
         && !v.contains([';', '{', '}', '<', '>', '\\', '@'])
@@ -201,7 +199,7 @@ fn block(selector: &str, vars: &[(&String, &String)]) -> AppResult<String> {
     Ok(s)
 }
 
-/// El CSS de un tema con el formato de `src/themes.css`.
+/// The CSS of a theme with the format of `src/themes.css`.
 fn to_css(id: &str, v: &CssVars) -> AppResult<String> {
     let sel = format!("[data-theme=\"{id}\"]");
     let light: Vec<_> = v.theme.iter().chain(v.light.iter()).collect();
@@ -213,8 +211,8 @@ fn to_css(id: &str, v: &CssVars) -> AppResult<String> {
     ))
 }
 
-/// La primera familia de una pila de letras (`"Fira Code", monospace` →
-/// `Fira Code`), si no va ya en la app.
+/// The first family of a font stack (`"Fira Code", monospace` → `Fira Code`), if it does not
+/// already ship in the app.
 fn family_to_download(stack: &str) -> Option<String> {
     let f = stack
         .split(',')
@@ -248,7 +246,7 @@ fn fingerprint(b: &[u8]) -> String {
         .collect()
 }
 
-/// El catálogo del registro oficial de tweakcn.
+/// The catalog of the official tweakcn registry.
 pub async fn catalog(external: &ExternalFetcher) -> AppResult<Vec<CatalogTheme>> {
     let b = external.download(REGISTRY, MAX_JSON).await?;
     let r: Registry = serde_json::from_slice(&b).map_err(|_| invalid("tema"))?;
@@ -273,8 +271,7 @@ pub async fn catalog(external: &ExternalFetcher) -> AppResult<Vec<CatalogTheme>>
         .collect())
 }
 
-/// Un tema cualquiera de tweakcn por su id o su enlace, para verlo antes de
-/// instalarlo.
+/// Any tweakcn theme by its id or its link, to see it before installing it.
 pub async fn fetch_remote(external: &ExternalFetcher, text: &str) -> AppResult<CatalogTheme> {
     let id = id_from(text).ok_or_else(|| invalid("tema_enlace"))?;
     let item = item(external, &id).await?;
@@ -295,10 +292,10 @@ async fn item(external: &ExternalFetcher, id: &str) -> AppResult<RegistryItem> {
     serde_json::from_slice(&b).map_err(|_| invalid("tema"))
 }
 
-/// Las `@font-face` (latín) de una familia de Google Fonts, con sus woff2
-/// bajados a `fuentes/` y la URL cambiada por la del protocolo.
+/// The `@font-face` (latin) of a Google Fonts family, with its woff2 files downloaded to `fuentes/`
+/// and the URL replaced with the protocol one.
 async fn fonts_for(external: &ExternalFetcher, dir: &Path, family: &str) -> AppResult<String> {
-    // La API v1 da los pesos que haya (la v2 falla si se pide uno que no está).
+    // API v1 gives whatever weights there are (v2 fails if one that does not exist is requested).
     let url = format!(
         "https://fonts.googleapis.com/css?family={}:300,400,500,600,700&subset=latin,latin-ext&display=swap",
         family.replace(' ', "+")
@@ -327,7 +324,7 @@ async fn fonts_for(external: &ExternalFetcher, dir: &Path, family: &str) -> AppR
             Some(l) => l.clone(),
             None => {
                 let b = external.download(woff, MAX_FONT_BYTES).await?;
-                // Solo woff2 de verdad (la cabecera), nada que no sea una letra.
+                // Only real woff2 (the header), nothing that is not a font.
                 if !b.starts_with(b"wOF2") {
                     return Err(invalid("letra"));
                 }
@@ -342,7 +339,7 @@ async fn fonts_for(external: &ExternalFetcher, dir: &Path, family: &str) -> AppR
     Ok(out)
 }
 
-/// Instala un tema (lo baja con sus letras y lo guarda).
+/// Installs a theme (downloads it with its fonts and saves it).
 pub async fn install(
     external: &ExternalFetcher,
     data: &Path,
@@ -365,9 +362,9 @@ pub async fn install(
             if seen_families.insert(f.clone()) {
                 match fonts_for(external, &fonts_dir, &f).await {
                     Ok(faces) => css.push_str(&faces),
-                    // Una letra que no está en Google Fonts: se queda la de reserva.
+                    // A font that is not on Google Fonts: the fallback one stays.
                     Err(e) => {
-                        tracing::warn!(codigo = ?e.code, familia = %f, "letra del tema sin bajar")
+                        tracing::warn!(codigo = ?e.code, familia = %f, "theme font not downloaded")
                     }
                 }
             }
@@ -392,7 +389,7 @@ pub async fn install(
     Ok(t)
 }
 
-/// Los temas instalados.
+/// The installed themes.
 pub fn installed(data: &Path) -> Vec<InstalledTheme> {
     let Ok(entries) = std::fs::read_dir(folder(data)) else {
         return Vec::new();
@@ -406,7 +403,7 @@ pub fn installed(data: &Path) -> Vec<InstalledTheme> {
     v
 }
 
-/// Quita un tema instalado (sus letras se quedan: pueden ser de otro).
+/// Removes an installed theme (its fonts stay: they may belong to another one).
 pub fn remove(data: &Path, id: &str) -> AppResult<()> {
     let id = id.trim_start_matches("tw-");
     let id = id_from(id).ok_or_else(|| invalid("tema_enlace"))?;
@@ -417,7 +414,7 @@ pub fn remove(data: &Path, id: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Los bytes de una letra bajada (para el protocolo).
+/// The bytes of a downloaded font (for the protocol).
 pub fn font(data: &Path, name: &str) -> AppResult<Vec<u8>> {
     let h = name.trim_end_matches(".woff2");
     if !crate::store::blobs::is_fingerprint(h) {
@@ -505,7 +502,7 @@ mod tests {
     }
 }
 
-/// Prueba en vivo: `cargo test --lib temas::en_vivo -- --ignored --nocapture`.
+/// Live test: `cargo test --lib themes::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -515,12 +512,12 @@ mod live_tests {
     async fn catalog_and_install() {
         let e = ExternalFetcher::new().unwrap();
         let c = catalog(&e).await.unwrap();
-        println!("{} temas en el catálogo", c.len());
+        println!("{} themes in the catalog", c.len());
         let dir = tempfile::tempdir().unwrap();
         let t = install(&e, dir.path(), "https://tweakcn.com/themes/soft-pop")
             .await
             .unwrap();
-        println!("{} ({}): {} bytes de CSS", t.name, t.id, t.css.len());
+        println!("{} ({}): {} bytes of CSS", t.name, t.id, t.css.len());
         assert!(t.css.contains("@font-face"));
         println!(
             "{:?}",

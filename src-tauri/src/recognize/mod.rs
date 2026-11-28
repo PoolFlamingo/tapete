@@ -1,14 +1,13 @@
-//! **Identificar una carta real por una foto** (la de la galería, la que se
-//! suelta en el escritorio o, en Android, el escáner en vivo).
+//! **Identifying a real card from a photo** (one from the gallery, one dropped on desktop or, on
+//! Android, the live scanner).
 //!
-//! 1. `proxy_core::foto::detectar` busca la carta en la foto y
-//!    `enderezar` la deja plana y derecha (sin carta a la vista, la foto
-//!    entera).
-//! 2. El OCR de siempre (`commands::identify::leer_imagen`) lee título y pie,
-//!    y `proponer` busca la carta como con una propia. Si no sale nada, la
-//!    carta estaba boca abajo: se gira y se lee otra vez.
-//! 3. La impresión (`impresion`): la del pie (colección y número) si se lee;
-//!    si no, la de ilustración más parecida entre las de ese nombre.
+//! 1. `proxy_core::photo::detect` looks for the card in the photo and `rectify` leaves it flat and
+//!    upright (without a card in sight, the whole photo).
+//! 2. The usual OCR (`commands::identify::read_image`) reads title and footer, and `propose` looks
+//!    for the card as with a custom one. If nothing comes out, the card was upside down: it is
+//!    rotated and read again.
+//! 3. The printing (`printing`): that of the footer (set and number) if it can be read; otherwise,
+//!    that with the most similar art among those of that name.
 
 pub mod live;
 pub mod printing;
@@ -24,30 +23,30 @@ use crate::commands::identify::{propose, read_image, CardIdentify, Confidence};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 
-/// Ancho de la miniatura de la carta enderezada que ve la pantalla.
+/// Width of the thumbnail of the rectified card the frontend sees.
 const THUMBNAIL_WIDTH: u32 = 300;
 
-/// Cómo se supo la impresión.
+/// How the printing was found out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum MatchedBy {
-    /// El pie: colección y número leídos.
+    /// The footer: set and number read.
     #[serde(rename = "pie")]
     Footer,
-    /// La ilustración más parecida entre las impresiones del nombre.
+    /// The most similar art among the printings of the name.
     #[serde(rename = "imagen")]
     Artwork,
-    /// Solo el nombre (sin red para comparar, o sin imágenes).
+    /// Only the name (no network to compare, or no images).
     #[serde(rename = "nombre")]
     Name,
-    /// No se reconoció ninguna carta.
+    /// No card was recognized.
     #[serde(rename = "nada")]
     Nothing,
 }
 
-/// Una impresión candidata y lo que se aleja su ilustración de la foto
-/// (0 = igual; 1 = nada que ver; `null` si no se comparó).
+/// A candidate printing and how far its art is from the photo (0 = identical; 1 = nothing alike;
+/// `null` if it was not compared).
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -58,37 +57,37 @@ pub struct ScoredPrinting {
     pub distance: Option<f32>,
 }
 
-/// Lo que se ha sacado de una foto.
+/// What has been taken out of a photo.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RecognizedCard {
-    /// Dónde estaba la carta en la foto, en fracciones de su ancho y alto
-    /// (`null`: no se vio y se usó la foto entera).
+    /// Where the card was in the photo, in fractions of its width and height (`null`: it was not
+    /// seen and the whole photo was used).
     #[serde(rename = "esquinas")]
     pub corners: Option<[Point; 4]>,
-    /// La carta enderezada, en pequeño (`data:image/jpeg;base64,…`).
+    /// The rectified card, small (`data:image/jpeg;base64,…`).
     #[serde(rename = "miniatura")]
     pub thumbnail: String,
-    /// Lo leído: los nombres del pie y luego el título.
+    /// What was read: the footer names and then the title.
     #[serde(rename = "lectura")]
     pub read_lines: Vec<String>,
-    /// Cartas (nombres) propuestas, la más probable primero.
+    /// Proposed cards (names), the most likely first.
     #[serde(rename = "candidatas")]
     pub candidates: Vec<CardSummary>,
-    /// La impresión propuesta (id de Scryfall).
+    /// The proposed printing (Scryfall id).
     #[serde(rename = "mejor")]
     pub best: Option<String>,
     #[serde(rename = "confianza")]
     pub confidence: Confidence,
-    /// Las impresiones del nombre propuesto, la más probable primero.
+    /// The printings of the proposed name, the most likely first.
     #[serde(rename = "impresiones")]
     pub printings: Vec<ScoredPrinting>,
     #[serde(rename = "por")]
     pub matched_by: MatchedBy,
 }
 
-/// La foto entera estirada a carta (no se vio ninguna; puede ser ya un escaneo).
+/// The whole photo stretched to card shape (none was seen; it may already be a scan).
 fn whole_photo(img: &RgbaImage) -> RgbaImage {
     image::imageops::resize(
         img,
@@ -98,7 +97,7 @@ fn whole_photo(img: &RgbaImage) -> RgbaImage {
     )
 }
 
-/// Encuentra y endereza la carta. Pesado: va en un hilo aparte.
+/// Finds and rectifies the card. Heavy: it runs on a separate thread.
 pub(crate) fn prepare(img: &RgbaImage) -> (Option<[Point; 4]>, RgbaImage) {
     let corners = photo::detect(img);
     let card = corners
@@ -136,12 +135,12 @@ fn internal_error(e: impl std::fmt::Display) -> AppError {
     AppError::new(ErrorCode::Internal).with("detalle", e.to_string())
 }
 
-/// ¿Ha dado algo esta lectura?
+/// Did this reading give anything?
 fn found_something(r: &CardIdentify) -> bool {
     r.confidence != Confidence::None || r.footer.is_some()
 }
 
-/// Lee la carta y propone; si no sale nada, la lee boca abajo.
+/// Reads the card and proposes; if nothing comes out, reads it upside down.
 async fn read_and_propose(
     state: &AppState,
     card: RgbaImage,
@@ -163,7 +162,7 @@ async fn read_and_propose(
     )
 }
 
-/// Identifica la carta de una foto.
+/// Identifies the card of a photo.
 pub async fn recognize(state: &AppState, img: RgbaImage) -> AppResult<RecognizedCard> {
     let start = std::time::Instant::now();
     let (corners, card) = tauri::async_runtime::spawn_blocking(move || prepare(&img))
@@ -172,13 +171,13 @@ pub async fn recognize(state: &AppState, img: RgbaImage) -> AppResult<Recognized
     tracing::info!(
         carta = corners.is_some(),
         detectar_ms = start.elapsed().as_millis() as u64,
-        "reconocer: foto"
+        "recognize: photo"
     );
     recognize_rectified(state, corners, card).await
 }
 
-/// Identifica una carta ya encontrada y enderezada (`esquinas`, en fracciones
-/// de la foto, solo para enseñarlas).
+/// Identifies an already found and rectified card (`corners`, in fractions of the photo, only to
+/// show them).
 pub async fn recognize_rectified(
     state: &AppState,
     corners: Option<[Point; 4]>,
@@ -195,7 +194,7 @@ pub async fn recognize_rectified(
         "reconocer"
     );
     let confidence = match matched_by {
-        // El pie da la carta exacta (y coincide con el nombre leído).
+        // The footer gives the exact card (and it matches the name read).
         MatchedBy::Footer => Confidence::Exact,
         _ => ident.confidence,
     };
@@ -225,7 +224,7 @@ mod tests {
 
     #[test]
     fn corners_are_photo_fractions() {
-        // Una carta clara de 63 × 88 sobre fondo oscuro.
+        // A light 63 × 88 card on a dark background.
         let img = RgbaImage::from_fn(1000, 1000, |x, y| {
             if (300..615).contains(&x) && (280..720).contains(&y) {
                 image::Rgba([230, 225, 210, 255])
@@ -234,7 +233,7 @@ mod tests {
             }
         });
         let (corners, _) = prepare(&img);
-        let e = corners.expect("carta");
+        let e = corners.expect("card");
         assert!(e
             .iter()
             .all(|p| (0.0..=1.0).contains(&p.x) && (0.0..=1.0).contains(&p.y)));
@@ -244,21 +243,20 @@ mod tests {
         );
     }
 
-    /// Paso 0 del plan: lo que tarda el OCR en leer una carta enderezada, para
-    /// decidir si llega para el escáner en vivo. A mano y en el móvil:
-    /// `PB_DATOS=<carpeta con modelos/> PB_FOTO=<foto> cargo test --lib
-    /// mide_el_ocr -- --ignored --nocapture` (en Android, el binario de test
-    /// compilado con `--target aarch64-linux-android --no-run` y `adb push`).
+    /// Step 0 of the plan: how long OCR takes to read a rectified card, to decide whether it is
+    /// enough for the live scanner. By hand and on the phone: `PB_DATOS=<folder with modelos/>
+    /// PB_FOTO=<photo> cargo test --lib benchmark_ocr -- --ignored --nocapture` (on Android, the
+    /// test binary compiled with `--target aarch64-linux-android --no-run` and `adb push`).
     #[test]
     #[ignore]
     fn benchmark_ocr() {
         let data = std::path::PathBuf::from(std::env::var("PB_DATOS").expect("PB_DATOS"));
-        let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("foto");
+        let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("photo");
         let img = proxy_core::imaging::decode::decode(&photo).expect("decode");
         let t = std::time::Instant::now();
         let (corners, card) = prepare(&img);
         println!(
-            "detectar y enderezar: {:?} (carta: {})",
+            "detect and rectify: {:?} (card: {})",
             t.elapsed(),
             corners.is_some()
         );
@@ -292,38 +290,38 @@ mod tests {
         }
         for (name, mut v) in timings {
             v.sort();
-            println!("{name}: mediana {:?}", v[v.len() / 2]);
+            println!("{name}: median {:?}", v[v.len() / 2]);
         }
     }
 
-    /// La cadena entera contra Scryfall de verdad (red), en una carpeta
-    /// temporal: `PB_MODELOS=<carpeta modelos/ del OCR> PB_FOTO=<foto> cargo
-    /// test --lib reconoce_una_foto_de_verdad -- --ignored --nocapture`.
+    /// The whole chain against the real Scryfall (network), in a temporary folder:
+    /// `PB_MODELOS=<modelos/ folder of the OCR> PB_FOTO=<photo> cargo test --lib
+    /// recognizes_a_real_photo -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn recognizes_a_real_photo() {
         let models = std::path::PathBuf::from(std::env::var("PB_MODELOS").expect("PB_MODELOS"));
-        let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("foto");
+        let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("photo");
         let dir = tempfile::tempdir().expect("tmp");
         let data = dir.path().join("data");
-        std::fs::create_dir_all(data.join("modelos")).expect("modelos");
-        for f in std::fs::read_dir(&models).expect("modelos") {
-            let f = f.expect("fichero").path();
+        std::fs::create_dir_all(data.join("modelos")).expect("models");
+        for f in std::fs::read_dir(&models).expect("models") {
+            let f = f.expect("file").path();
             if let Some(n) = f.file_name() {
-                std::fs::copy(&f, data.join("modelos").join(n)).expect("copiar");
+                std::fs::copy(&f, data.join("modelos").join(n)).expect("copy");
             }
         }
         let state = AppState::open(crate::state::Paths {
             data,
             cache: dir.path().join("cache"),
         })
-        .expect("estado");
+        .expect("state");
         let img = proxy_core::imaging::decode::decode(&photo).expect("decode");
         let t = std::time::Instant::now();
-        let r = tauri::async_runtime::block_on(recognize(&state, img)).expect("reconocer");
+        let r = tauri::async_runtime::block_on(recognize(&state, img)).expect("recognize");
         println!("{:?} en {:?}", r.matched_by, t.elapsed());
-        println!("leído: {:?}", r.read_lines);
-        println!("confianza: {:?}, mejor: {:?}", r.confidence, r.best);
+        println!("read: {:?}", r.read_lines);
+        println!("confidence: {:?}, best: {:?}", r.confidence, r.best);
         for i in r.printings.iter().take(60) {
             println!(
                 "  {} · {} {} {} → {:?}",

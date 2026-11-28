@@ -1,13 +1,13 @@
-//! **Originales en mi idioma** (E9): en los ajustes de cada jugador de la
-//! mesa se puede elegir ver sus cartas con la impresión de Scryfall en el
-//! idioma de la interfaz (con la inglesa de respaldo) en vez de sus proxies.
-//! Es solo de la pantalla de quien lo pide: no se manda a nadie.
+//! **Originals in my language** (E9): in each player's table settings
+//! one can choose to see one's cards with the Scryfall printing in the
+//! interface language (with the English one as fallback) instead of one's proxies.
+//! It is only for the screen of whoever asks: nothing is sent to anyone.
 //!
-//! Cada carta con vínculo a Scryfall (`OrigenCarta.scryfall_id`) se busca por
-//! su set y su número (`CardApi::card_lang`, una petición por carta al ritmo
-//! del limitador) y sus caras se bajan a `app_cache_dir/mesa/s/`, donde ya
-//! las sirve `pbimg://…/m/s/<id>/<cara>/<ancho>`. Las propias sin vínculo y
-//! los tapetes no pasan por aquí.
+//! Each card with a Scryfall link (`CardOrigin.scryfall_id`) is searched by
+//! its set and number (`CardApi::card_lang`, one request per card at the
+//! limiter's pace) and its faces are downloaded to `app_cache_dir/mesa/s/`, where
+//! `pbimg://…/m/s/<id>/<cara>/<ancho>` already serves them. Unlinked custom ones and
+//! playmats do not go through here.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -23,26 +23,26 @@ use crate::scryfall::models::ScryCard;
 
 use super::images::{is_scryfall_id, save_scryfall_in, scryfall_path_in};
 
-/// Lo que la pantalla recibe (`mesa://originales`) cuando una carta ya tiene
-/// su impresión en el idioma pedido.
+/// What the screen receives (`mesa://originales`) when a card already has
+/// its printing in the requested language.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableOriginal {
-    /// La carta de la mesa (su impresión de Scryfall).
+    /// The table card (its Scryfall printing).
     pub scryfall_id: String,
-    /// El idioma pedido (código de Scryfall).
+    /// The requested language (Scryfall code).
     #[serde(rename = "idioma")]
     pub language: String,
-    /// Sus caras en el idioma pedido o, si no existe, en inglés. Vacío: no
-    /// hay otra impresión y la carta se queda como está.
+    /// Its faces in the requested language or, if it does not exist, in English. Empty: there is
+    /// no other printing and the card stays as it is.
     #[serde(rename = "caras")]
     pub faces: Vec<ImageRef>,
 }
 
-/// El código de Scryfall al que se pide cada idioma de la interfaz: los que
-/// no tienen cartas impresas (rumano, polaco, neerlandés, ucraniano) piden
-/// inglés. `None`: un código que no es de la app.
+/// The Scryfall code each interface language is requested with: those that
+/// have no printed cards (Romanian, Polish, Dutch, Ukrainian) request
+/// English. `None`: a code that is not the app's.
 pub fn card_language_for(code: &str) -> Option<&'static str> {
     Some(match code {
         "es" => "es",
@@ -61,9 +61,9 @@ pub fn card_language_for(code: &str) -> Option<&'static str> {
     })
 }
 
-/// La impresión de `carta` en `idioma` o, si no existe, en inglés; con sus
-/// caras ya bajadas. `None` si no hay ninguna de las dos (o es la misma
-/// carta y no hay nada que cambiar).
+/// The printing of `card` in `language` or, if it does not exist, in English; with its
+/// faces already downloaded. `None` if there is neither of the two (or it is the same
+/// card and there is nothing to change).
 pub async fn localize<A: CardApi>(
     api: &A,
     folder: &Path,
@@ -111,8 +111,8 @@ pub async fn localize<A: CardApi>(
     Ok((!faces.is_empty()).then_some(faces))
 }
 
-/// Lo que ya se resolvió (o se está resolviendo) en esta sesión de la app,
-/// por carta e idioma: pedir lo mismo dos veces no repite peticiones.
+/// What was already resolved (or is being resolved) in this app session,
+/// per card and language: asking for the same twice does not repeat requests.
 #[derive(Debug, Clone)]
 enum EntryState {
     InProgress,
@@ -128,8 +128,8 @@ fn memory() -> std::sync::MutexGuard<'static, BTreeMap<(String, String), EntrySt
     }
 }
 
-/// Qué hacer con una carta que se pide: ya está (se reenvía), se está
-/// haciendo (se espera su aviso) o toca resolverla (y se marca en curso).
+/// What to do with a requested card: it is there (sent again), it is being
+/// done (its notice is awaited) or it is time to resolve it (and it is marked in progress).
 pub enum Claim {
     Resend(TableOriginal),
     Resolve,
@@ -153,7 +153,7 @@ pub fn claim(scryfall_id: &str, language: &str) -> Claim {
     }
 }
 
-/// Anota el resultado; si falló, se quita la marca para poder reintentar.
+/// Records the result; if it failed, the mark is removed so it can be retried.
 pub fn finish(scryfall_id: &str, language: &str, faces: Option<Vec<ImageRef>>) {
     let mut m = memory();
     let key = (scryfall_id.to_string(), language.to_string());
@@ -182,8 +182,8 @@ mod tests {
         serde_json::from_value(v).unwrap()
     }
 
-    /// Un Scryfall de mentira: la impresión inglesa y la española de una
-    /// carta, y una de dos caras que solo existe en inglés.
+    /// A fake Scryfall: the English and Spanish printings of a
+    /// card, and a two-faced one that only exists in English.
     struct Fake {
         cards: Vec<ScryCard>,
         downloads: Mutex<Vec<String>>,
@@ -263,7 +263,7 @@ mod tests {
         assert_eq!(faces.len(), 1);
         assert_eq!(id_of(&faces[0]), ES);
         assert!(scryfall_path_in(&dir, ES, 0).exists());
-        // Otra vez: la imagen ya está, no se baja de nuevo.
+        // Again: the image is already there, it is not downloaded again.
         localize(&api, &dir, &en, "es").await.unwrap();
         assert_eq!(api.downloads.lock().unwrap().len(), 1);
     }
@@ -272,7 +272,7 @@ mod tests {
     async fn missing_language_falls_back_to_english() {
         let api = fake();
         let dir = temporary("de");
-        // El alemán no existe: la inglesa, que es la propia carta (no se pregunta por ella).
+        // German does not exist: the English one, which is the card itself (it is not asked for).
         let en = api.cards[0].clone();
         let faces = localize(&api, &dir, &en, "de").await.unwrap().unwrap();
         assert_eq!(id_of(&faces[0]), EN);
@@ -293,7 +293,7 @@ mod tests {
     async fn with_neither_printing_card_stays_as_is() {
         let api = fake();
         let dir = temporary("nada");
-        // Una carta en español que no tiene impresión inglesa ni japonesa.
+        // A card in Spanish that has no English or Japanese printing.
         let lone_card = card(
             json!({"id":ES,"name":"X","lang":"es","set":"zzz","collector_number":"1","layout":"normal"}),
         );
@@ -312,11 +312,11 @@ mod tests {
         let id = "44444444-4444-4444-4444-444444444444";
         assert!(matches!(claim(id, "es"), Claim::Resolve));
         assert!(matches!(claim(id, "es"), Claim::Wait));
-        // Otro idioma es otra cosa.
+        // Another language is another thing.
         assert!(matches!(claim(id, "fr"), Claim::Resolve));
         finish(id, "es", Some(vec![ImageRef::Generic]));
         assert!(matches!(claim(id, "es"), Claim::Resend(_)));
-        // Si falló, se puede reintentar.
+        // If it failed, it can be retried.
         finish(id, "fr", None);
         assert!(matches!(claim(id, "fr"), Claim::Resolve));
     }

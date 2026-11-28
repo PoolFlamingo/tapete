@@ -1,5 +1,5 @@
-//! Quién está fuera de juego (G8): vida, veneno y daño de comandante, con la
-//! vida compartida de los equipos, y que la vista lo cuente.
+//! Who is out of the game (G8): life, poison and commander damage, with the teams'
+//! shared life, and that the view tells it.
 
 mod common;
 
@@ -42,7 +42,7 @@ fn commander(r: &Log, from: u8) -> CardId {
     *r.game()
         .zone(&ZoneRef::from(PlayerId(from), Zone::Command))
         .first()
-        .expect("el comandante está en la zona de mando")
+        .expect("the commander is in the command zone")
 }
 
 fn cause(r: &Log, j: u8) -> Option<Cause> {
@@ -67,7 +67,7 @@ fn at_zero_life_or_less() {
             delta: -39,
         },
     );
-    assert_eq!(cause(&r, 0), None, "con 1 vida sigue en juego");
+    assert_eq!(cause(&r, 0), None, "with 1 life still in play");
     do_it(
         &mut r,
         &mut random,
@@ -110,7 +110,7 @@ fn at_poison_limit() {
 fn twenty_one_from_one_commander_and_says_whose() {
     let (mut r, mut random) = table(3);
     let of_two = commander(&r, 2);
-    // 20 de uno no bastan, ni sumar 11 + 11 de comandantes distintos.
+    // 20 from one are not enough, nor adding 11 + 11 from different commanders.
     do_it(
         &mut r,
         &mut random,
@@ -219,11 +219,11 @@ fn shared_life_uses_the_team_total() {
             delta: -life,
         },
     );
-    // La vida de cada uno no se toca, pero los dos del equipo están fuera.
+    // Each one's life is not touched, but both of the team are out.
     assert_eq!(cause(&r, 0), Some(Cause::Life));
     assert_eq!(cause(&r, 1), Some(Cause::Life));
     assert_eq!(cause(&r, 2), None);
-    // Y el parche lleva también al compañero, que no cambió como jugador.
+    // And the patch also carries the teammate, who did not change as a player.
     let touched = mesa::apply::Touched {
         general: true,
         ..Default::default()
@@ -233,7 +233,7 @@ fn shared_life_uses_the_team_total() {
     assert!(in_patch(1).is_some_and(|j| j.out_of_game == Some(Cause::Life)));
     assert!(
         in_patch(2).is_some_and(|j| j.out_of_game.is_none()),
-        "el otro equipo también va (cambió general), sin avisos"
+        "the other team goes too (general changed), without warnings"
     );
 }
 
@@ -265,26 +265,26 @@ fn keeping_for_absent_player_respects_mulligan() {
     use mesa::absence::default_keep;
     let mut r = Log::new_card(game(2), UndoMode::Unlimited);
     let mut random = Rng::new(5);
-    // Con la mano de 7 y sin mulligans: se queda con todas.
+    // With a hand of 7 and no mulligans: keeps them all.
     let Some(Action::KeepHand { to_bottom }) = default_keep(r.game(), PlayerId(0)) else {
-        panic!("en el mulligan se puede quedar");
+        panic!("in the mulligan one can keep");
     };
     assert!(to_bottom.is_empty());
-    // Dos mulligans (el primero gratis): una al fondo, y se acepta tal cual.
+    // Two mulligans (the first free): one to the bottom, and it is accepted as is.
     do_it(&mut r, &mut random, 0, Action::Mulligan);
     do_it(&mut r, &mut random, 0, Action::Mulligan);
     let Some(a) = default_keep(r.game(), PlayerId(0)) else {
-        panic!("sigue sin decidir");
+        panic!("still undecided");
     };
     match &a {
         Action::KeepHand { to_bottom } => assert_eq!(to_bottom.len(), 1),
         another => panic!("{another:?}"),
     }
     do_it(&mut r, &mut random, 0, a);
-    // Ya decidió: no hay nada que hacer por él; y el otro sigue pendiente.
+    // Already decided: there is nothing to do for them; and the other is still pending.
     assert!(default_keep(r.game(), PlayerId(0)).is_none());
     assert!(default_keep(r.game(), PlayerId(1)).is_some());
-    // Fuera del mulligan tampoco.
+    // Outside the mulligan neither.
     do_it(
         &mut r,
         &mut random,

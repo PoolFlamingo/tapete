@@ -1,20 +1,20 @@
-//! **Avisos con la app cerrada** (plan Tapete, D4b): en Android, WorkManager despierta cada ~15
-//! minutos el `Worker` de `plugins/android-extra` (`AvisosAmigos.kt`), que abre la clave con el
-//! cofre del Keystore y llama aquí por JNI (`Nativo.comprobar`).
+//! **Notifications with the app closed** (Tapete plan, D4b): on Android, WorkManager wakes the
+//! `Worker` of `plugins/android-extra` (`AvisosAmigos.kt`) every ~15 minutes; it opens the key with
+//! the Keystore vault and calls here through JNI (`Nativo.comprobar`).
 //!
-//! 🛑 Aquí **solo se mira**: `GET /sync` sin cursor, sin `ack` y sin tocar la base de datos. Los
-//! mensajes se quedan en el servidor hasta que la app se abre y los recoge como siempre (el
-//! bucle de `sincronizar.rs`); por eso un aviso de aquí nunca se pierde ni se duplica en la
-//! conversación. Se descifra solo para saber si es un mensaje o una invitación: el aviso es
-//! «Mensaje de <apodo>», **nunca** el texto.
+//! 🛑 Here we **only look**: `GET /sync` without a cursor, without `ack` and without touching the
+//! database. The messages stay on the server until the app opens and collects them as usual (the
+//! loop of `sync_now.rs`); that is why a notification from here is never lost or duplicated in the
+//! conversation. It is decrypted only to know whether it is a message or an invitation: the
+//! notification is "Message from <apodo>", **never** the text.
 //!
-//! Lo que se comparte con la app, en `app_data_dir/amigos/`:
-//! - `textos-avisos.json`: los textos ya traducidos que manda la pantalla (`amigos_textos`). Rust
-//!   no escribe prosa: sin ellos no se avisa.
-//! - `alias.json`: los nombres que la persona puso a sus amigos (`amigos_alias`), que salen en el
-//!   aviso en lugar del suyo, como con la app abierta.
-//! - `avisados.json`: los ids de los mensajes ya avisados que siguen en el servidor (así un
-//!   mensaje sin recoger no avisa cada 15 minutos).
+//! What is shared with the app, in `app_data_dir/amigos/`:
+//! - `textos-avisos.json`: the already translated texts the screen sends (`friends_texts`). Rust
+//!   writes no prose: without them nothing is notified.
+//! - `alias.json`: the names the person gave their friends (`amigos_alias`), which appear in the
+//!   notification instead of theirs, as with the app open.
+//! - `avisados.json`: the ids of the already notified messages still on the server (so that an
+//!   uncollected message does not notify every 15 minutes).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -33,11 +33,11 @@ const TEXTS: &str = "textos-avisos.json";
 const NOTIFIED: &str = "avisados.json";
 const ALIAS: &str = "alias.json";
 
-/// Un aviso para el sistema, ya escrito.
+/// A notification for the system, already written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemNotification {
-    /// La identidad del amigo: un aviso por amigo (el siguiente sustituye al anterior).
+    /// The friend's identity: one notification per friend (the next one replaces the previous one).
     #[serde(rename = "amigo")]
     pub friend: String,
     #[serde(rename = "titulo")]
@@ -51,7 +51,7 @@ struct Notified {
     ids: Vec<String>,
 }
 
-/// Guarda los textos de los avisos para cuando la app esté cerrada.
+/// Saves the notification texts for when the app is closed.
 pub fn save_texts(data: &Path, t: &NoticeTexts) -> AppResult<()> {
     let folder = data.join(FOLDER);
     std::fs::create_dir_all(&folder)?;
@@ -61,7 +61,7 @@ pub fn save_texts(data: &Path, t: &NoticeTexts) -> AppResult<()> {
     Ok(())
 }
 
-/// Guarda los nombres puestos a los amigos para cuando la app esté cerrada.
+/// Saves the names given to friends for when the app is closed.
 pub fn save_aliases(data: &Path, alias: &BTreeMap<String, String>) -> AppResult<()> {
     let folder = data.join(FOLDER);
     std::fs::create_dir_all(&folder)?;
@@ -77,8 +77,8 @@ fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
         .and_then(|b| serde_json::from_slice(&b).ok())
 }
 
-/// Lo que hay que avisar de esta respuesta de `sync`, y los ids que quedan avisados (solo los que
-/// siguen en el servidor, así la lista nunca crece más que lo que hay sin recoger).
+/// What has to be notified from this `sync` response, and the ids left as notified (only those
+/// still on the server, so the list never grows beyond what is uncollected).
 pub(crate) fn notifications_for(
     key: &SecretKey,
     s: &Sync,
@@ -86,7 +86,7 @@ pub(crate) fn notifications_for(
     alias: &BTreeMap<String, String>,
     notified: &[String],
 ) -> (Vec<SystemNotification>, Vec<String>) {
-    // Por amigo, si lo último nuevo es una invitación (como `avisar::mensajes_nuevos`).
+    // Per friend, whether the latest new thing is an invitation (like `notifications::new_messages`).
     let mut per_friend: Vec<(String, bool)> = Vec::new();
     let mut remaining = Vec::new();
     for m in &s.messages {
@@ -107,7 +107,7 @@ pub(crate) fn notifications_for(
         let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(&m.ciphertext) else {
             continue;
         };
-        // Lo que no se abre no se avisa (la app lo descartará igual al recogerlo).
+        // What does not open is not notified (the app will discard it anyway when collecting it).
         let Some(card) = encryption::open(key, &from, &bytes) else {
             continue;
         };
@@ -135,7 +135,7 @@ pub(crate) fn notifications_for(
     (notices, remaining)
 }
 
-/// Una vuelta en segundo plano: mira el servidor y devuelve los avisos que hay que enseñar.
+/// One background round: looks at the server and returns the notifications to show.
 pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotification>> {
     let folder = data.join(FOLDER);
     let Some(texts) = read::<NoticeTexts>(&folder.join(TEXTS)) else {
@@ -154,8 +154,8 @@ pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotifica
     Ok(notices)
 }
 
-/// La entrada desde Kotlin: `Nativo.comprobar(datos, clave)` → JSON con los avisos, o `null` si
-/// algo falló (se vuelve a probar en la siguiente vuelta).
+/// The entry point from Kotlin: `Nativo.comprobar(datos, clave)` → JSON with the notifications, or
+/// `null` if something failed (it is tried again in the next round).
 #[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_comprobar<'l>(
@@ -177,7 +177,7 @@ pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_comprobar<'l>(
     let Some(key) = key else {
         return std::ptr::null_mut();
     };
-    // Un pánico no puede cruzar a Java: se queda en `null`.
+    // A panic cannot cross into Java: it stays as `null`.
     let r = std::panic::catch_unwind(|| {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -186,7 +186,7 @@ pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_comprobar<'l>(
         match rt.block_on(check(Path::new(&data), &key)) {
             Ok(a) => serde_json::to_string(&a).ok(),
             Err(e) => {
-                tracing::info!(codigo = ?e.code, "amigos: la comprobación en segundo plano falló");
+                tracing::info!(codigo = ?e.code, "friends: the background check failed");
                 None
             }
         }
@@ -282,13 +282,13 @@ mod tests {
         assert!(notices.iter().all(|a| !a.body.contains("secreto")));
         assert_eq!(remaining, ["1", "2", "3"]);
 
-        // La siguiente vuelta, con lo mismo sin recoger, no avisa otra vez.
+        // The next round, with the same thing uncollected, does not notify again.
         let (notices, remaining2) =
             notifications_for(&me, &s, &texts(), &BTreeMap::new(), &remaining);
         assert!(notices.is_empty());
         assert_eq!(remaining2, remaining);
 
-        // Lo recogido por la app (ya no está en el servidor) sale de la lista.
+        // What the app collected (no longer on the server) leaves the list.
         let s = sync(
             vec![friend(&ana, "Ana")],
             vec![message("4", &ana, &me, text("hola"))],
@@ -320,7 +320,7 @@ mod tests {
         let me = SecretKey::generate();
         let ana = SecretKey::generate();
         let other = SecretKey::generate();
-        // Cifrado para otra persona: no se abre con mi clave.
+        // Encrypted for someone else: it does not open with my key.
         let s = sync(
             vec![friend(&ana, "Ana")],
             vec![message(
@@ -342,7 +342,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        // Sin `textos-avisos.json` no llega a llamar al servidor.
+        // Without `textos-avisos.json` it does not even call the server.
         let r = rt.block_on(check(dir.path(), &SecretKey::generate()));
         assert_eq!(r.unwrap(), Vec::new());
         save_texts(dir.path(), &texts()).unwrap();

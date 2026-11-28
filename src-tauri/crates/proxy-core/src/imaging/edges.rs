@@ -1,5 +1,5 @@
-//! **Oscurecer bordes**: igualar a negro los bordes grisáceos de escaneos
-//! viejos, sin tocar cartas de borde blanco, sin borde o de arte completo.
+//! **Darkening edges**: matching to black the grayish borders of old scans, without
+//! touching white-bordered, borderless or full-art cards.
 
 use image::RgbaImage;
 
@@ -15,14 +15,14 @@ fn saturation(p: [u8; 4]) -> f32 {
     f32::from(max - min) / 255.0
 }
 
-/// Un píxel «de borde»: oscuro y casi sin color.
+/// A "border" pixel: dark and almost colorless.
 fn is_edge_color(p: [u8; 4]) -> bool {
     luma(p) < 0.40 && saturation(p) < 0.25
 }
 
-/// Detección automática: ¿esta carta tiene un borde oscuro uniforme?
-/// Mira el anillo exterior del 1,5 %: borde claro (luma media > 0,55) o muy
-/// variado (desviación > 0,12, arte a sangre) → no se toca.
+/// Automatic detection: does this card have a uniform dark border?
+/// It looks at the outer 1.5 % ring: light border (mean luma > 0.55) or very varied
+/// (deviation > 0.12, full-bleed art) → it is not touched.
 pub fn has_dark_border(img: &RgbaImage) -> bool {
     let (w, h) = img.dimensions();
     let a = ((w as f32) * 0.015).round().max(1.0) as u32;
@@ -51,7 +51,7 @@ pub fn has_dark_border(img: &RgbaImage) -> bool {
     average <= 0.55 && deviation <= 0.12
 }
 
-/// Aplica el oscurecido. Devuelve `false` si la detección automática lo descartó.
+/// Applies the darkening. Returns `false` if automatic detection ruled it out.
 pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
     if e.auto_detect && !has_dark_border(img) {
         return false;
@@ -60,8 +60,8 @@ pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
     let band = ((w as f64) * e.width_pct / 100.0).round().max(1.0) as u32;
     let amount = (e.amount / 100.0).clamp(0.0, 1.0) as f32;
 
-    // Máscara de la zona de borde: desde cada canto hacia dentro, mientras el
-    // píxel sea «de borde» y sin pasar de la banda.
+    // Mask of the border area: from each edge inwards, as long as the pixel is a "border"
+    // one and without going past the band.
     let mut zone = vec![false; (w * h) as usize];
     let mark_it = |x: u32, y: u32, zone: &mut Vec<bool>| zone[(y * w + x) as usize] = true;
     for y in 0..h {

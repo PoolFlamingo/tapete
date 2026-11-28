@@ -1,15 +1,15 @@
-//! **Cartas compuestas** (Fase 5): las que no son una cara normal.
+//! **Composite cards** (Phase 5): those that are not a normal face.
 //!
-//! - Partidas, Fusionar y Habitación: dos minicartas giradas 90°.
-//! - Secuela: la mitad de arriba normal y la de abajo girada a la derecha,
-//!   cada una con su ilustración.
-//! - Flip: dos medias cartas, la de abajo girada 180°, con el arte en medio.
-//! - Batalla: la cara de delante apaisada y girada.
-//! - Meld: el dorso es media carta fundida, girada.
-//! - Cartas grandes: planos (apaisados), planes y Vanguard.
+//! - Split, Fuse and Room: two mini cards turned 90°.
+//! - Aftermath: the top half normal and the bottom one turned to the right,
+//!   each with its own art.
+//! - Flip: two half cards, the bottom one turned 180°, with the art in the middle.
+//! - Battle: the front face landscape and turned.
+//! - Meld: the back is half of the melded card, turned.
+//! - Large cards: planes (landscape), schemes and Vanguard.
 //!
-//! Todas se montan con [`pintar_cara`] sobre lienzos de la medida que toca y
-//! se pegan giradas: un solo motor para todo.
+//! All of them are built with [`paint_face`] on canvases of the right size and
+//! pasted turned: a single engine for everything.
 
 use image::RgbaImage;
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
@@ -25,19 +25,19 @@ use super::render::{
 use super::{engine_texts, DesignError};
 use crate::model::CardSize;
 
-/// Cómo se gira una pieza al pegarla.
+/// How a piece is turned when pasting it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PieceTurn {
     Unchanged,
-    /// 90° a la izquierda: lo de arriba de la pieza queda a la izquierda.
+    /// 90° to the left: the top of the piece ends up on the left.
     Left,
-    /// 90° a la derecha: lo de arriba de la pieza queda a la derecha.
+    /// 90° to the right: the top of the piece ends up on the right.
     Right,
     Half,
 }
 
 impl PieceTurn {
-    /// En grados, como los gira `tiny-skia` (y CSS): positivo, a la derecha.
+    /// In degrees, as `tiny-skia` (and CSS) turn them: positive, to the right.
     fn degrees(self) -> f32 {
         match self {
             PieceTurn::Unchanged => 0.0,
@@ -48,9 +48,9 @@ impl PieceTurn {
     }
 }
 
-/// Pega `src` en el rectángulo `(x, y, w, h)` (px) de `dest`, girada y
-/// encajada sin deformar, centrada. Devuelve la transformación (para saber
-/// dónde queda cada punto de la pieza).
+/// Pastes `src` into the rectangle `(x, y, w, h)` (px) of `dest`, turned and
+/// fitted without distortion, centered. Returns the transform (to know
+/// where each point of the piece ends up).
 fn paste(
     dest: &mut Pixmap,
     src: &Pixmap,
@@ -88,8 +88,8 @@ fn paste(
     t
 }
 
-/// Dónde queda en `dest` (fracciones) el hueco de la ilustración de una
-/// pieza (fracciones de la pieza) pegada con la transformación `t`.
+/// Where in `dest` (fractions) the art slot of a piece (fractions of
+/// the piece) pasted with the transform `t` ends up.
 fn pasted_slot(slot: [f32; 4], src: &Pixmap, t: Transform, dest: &Pixmap) -> [f32; 4] {
     let (sw, sh) = (src.width() as f32, src.height() as f32);
     let [x, y, w, h] = slot;
@@ -104,8 +104,8 @@ fn pasted_slot(slot: [f32; 4], src: &Pixmap, t: Transform, dest: &Pixmap) -> [f3
     [x0 / dw, y0 / dh, (x1 - x0) / dw, (y1 - y0) / dh]
 }
 
-/// El lienzo de una compuesta: negro o, para la capa de la vista en directo,
-/// transparente (la pantalla pone el negro y la ilustración debajo).
+/// The canvas of a composite: black or, for the live preview overlay,
+/// transparent (the screen puts the black and the art underneath).
 fn composite_canvas(width: u32, height: u32, layer: Option<usize>) -> Result<Pixmap, DesignError> {
     let mut l = Pixmap::new(width, height).ok_or(DesignError::Canvas)?;
     if layer.is_none() {
@@ -124,8 +124,8 @@ fn style(
     face_style(rec, e, 0, lang, layout, warnings)
 }
 
-/// El estilo de una cara (las condiciones del pack miran esa cara, en el
-/// idioma que se pinta).
+/// The style of a face (the pack conditions look at that face, in the
+/// language being painted).
 fn face_style(
     rec: &Resources<'_>,
     e: &EffectiveDesign,
@@ -144,7 +144,7 @@ fn face_style(
     )
 }
 
-/// El layout de una cara simple según su cuerpo.
+/// The layout of a simple face according to its body.
 fn face_layout(
     e: &EffectiveDesign,
     face: usize,
@@ -157,8 +157,8 @@ fn face_layout(
     if body == Body::Dungeon {
         return Some("mazmorra");
     }
-    // Las clases con su propio layout (arte a un lado, niveles al otro) si
-    // el pack lo trae; si no, la caja alta (`estilo_para`).
+    // Classes with their own layout (art on one side, levels on the other) if
+    // the pack brings it; if not, the tall box (`style_for`).
     if body == Body::Levels && layout_kind == CardLayout::Class {
         return Some("clase");
     }
@@ -171,7 +171,7 @@ fn face_layout(
     if token {
         return Some("ficha");
     }
-    // Los cuerpos con secciones necesitan más caja.
+    // Bodies with sections need a bigger box.
     matches!(
         body,
         Body::Loyalty | Body::Levels | Body::Case | Body::Leveler | Body::Station
@@ -179,8 +179,8 @@ fn face_layout(
     .then_some("alto")
 }
 
-/// MDFC sin pestaña de la otra cara: no dice nada nuevo cuando es del mismo
-/// tipo y no cuesta nada (las dos son Tierra, como las Pathway).
+/// MDFC without the other-face tab: it says nothing new when it is of the same
+/// type and costs nothing (both are Land, like the Pathways).
 pub(super) fn redundant_tab(card: &CardData, lang: DesignLang, face: usize) -> bool {
     let (Some(own), Some(other)) = (card.faces.get(face), card.faces.get(1 - face.min(1))) else {
         return false;
@@ -188,8 +188,8 @@ pub(super) fn redundant_tab(card: &CardData, lang: DesignLang, face: usize) -> b
     other.mana_cost.is_empty() && own.type_line.get(lang).trim() == other.type_line.get(lang).trim()
 }
 
-/// Pinta una cara «simple» (con su cuerpo y, en las de doble cara, su
-/// indicador) a la medida dada.
+/// Paints a "simple" face (with its body and, on double-faced ones, its
+/// indicator) at the given size.
 #[allow(clippy::too_many_arguments)]
 fn simple_face(
     engine: &mut Engine,
@@ -214,7 +214,7 @@ fn simple_face(
         &mut warnings,
     )?;
     let mut o = PieceOptions::of(face, body, width, height);
-    // La capa: todo menos la ilustración, sobre transparente.
+    // The overlay: everything except the art, over transparency.
     o.transparent = layer;
     o.no_art = layer;
     match layout_kind {
@@ -251,10 +251,10 @@ fn simple_face(
     paint_face(engine, e, lang, rec, st, warnings, &o)
 }
 
-/// Dos minicartas giradas: partidas, Fusionar y Habitación. En vertical, la
-/// primera mitad abajo y la segunda arriba (girando la carta a la derecha
-/// se leen de izquierda a derecha). Con `capa`, esa mitad va sin ilustración
-/// y la pieza dice dónde queda su hueco (la vista en directo).
+/// Two turned mini cards: split, Fuse and Room. In portrait, the first
+/// half at the bottom and the second at the top (turning the card to the right
+/// they read from left to right). With `layer`, that half goes without art
+/// and the piece says where its slot is (the live preview).
 #[allow(clippy::too_many_arguments)]
 fn split_card(
     engine: &mut Engine,
@@ -270,7 +270,7 @@ fn split_card(
     let mut slot = None;
     let (aw, ah) = (width as f32, height as f32);
     let k = aw / 63.0;
-    // Fusionar: la franja común va a la derecha (abajo, en apaisado).
+    // Fuse: the common strip goes on the right (at the bottom, in landscape).
     let strip = if layout_kind == CardLayout::Fuse {
         6.0 * k
     } else {
@@ -279,7 +279,7 @@ fn split_card(
     let margin = 0.8 * k;
     let half_height = (ah - 3.0 * margin) / 2.0;
     let region_w = aw - strip - 2.0 * margin;
-    // La minicarta en vertical: su ancho es el alto de la mitad.
+    // The mini card in portrait: its width is the height of the half.
     let (pw, ph) = {
         let w = half_height;
         let h = w * 88.0 / 63.0;
@@ -291,7 +291,7 @@ fn split_card(
     };
     let mut warnings = Vec::new();
     let mut missing = Vec::new();
-    // Fusionar: la línea de Fusionar va en la franja, no en cada mitad.
+    // Fuse: the Fuse line goes in the strip, not in each half.
     let without_fuse = (layout_kind == CardLayout::Fuse).then(|| {
         let mut e2 = e.clone();
         for (i, f) in e2.design.faces.iter_mut().enumerate() {
@@ -320,8 +320,8 @@ fn split_card(
         o.transparent = remove_art;
         o.no_art = remove_art;
         let mut p = paint_face(engine, halves_design, lang, rec, st, av, &o)?;
-        // Las reglas puestas aquí no son «editadas a mano» (salvo que ya lo
-        // estuvieran).
+        // The rules put here are not "edited by hand" (unless they already
+        // were).
         let by_hand = e
             .design
             .faces
@@ -373,7 +373,7 @@ fn split_card(
     })
 }
 
-/// La franja de Fusionar: una pieza apaisada con el recordatorio.
+/// The Fuse strip: a landscape piece with the reminder.
 #[allow(clippy::too_many_arguments)]
 fn fuse_strip(
     engine: &mut Engine,
@@ -386,7 +386,7 @@ fn fuse_strip(
     missing: &mut Vec<String>,
 ) -> Result<(), DesignError> {
     let mut av = Vec::new();
-    // Un pack sin su franja usa la de la casa.
+    // A pack without its own strip uses the house one.
     let Some(st) = rec
         .pack
         .layout("fusionar")
@@ -397,14 +397,14 @@ fn fuse_strip(
     };
     let height_px = canvas.height();
     let [wm, hm] = st.size.unwrap_or([88.0, 6.0]);
-    // La pieza va apaisada (88 × 6) y se gira para quedar en vertical.
+    // The piece is landscape (88 × 6) and is turned to end up vertical.
     let width_px = (height_px as f32 * wm / 88.0).round() as u32;
     let piece_height = (width_px as f32 * hm / wm).round() as u32;
     let mut o = PieceOptions::of(0, Body::Text, width_px, piece_height);
     o.no_footer = true;
     o.no_art = true;
     o.transparent = true;
-    // El texto de la franja es la línea de Fusionar de la primera mitad.
+    // The strip text is the Fuse line of the first half.
     let text = super::draft::effective_rules(&e.design, 0, lang);
     let line = text
         .lines()
@@ -423,9 +423,9 @@ fn fuse_strip(
     Ok(())
 }
 
-/// Secuela: la primera mitad arriba, normal; la segunda abajo, girada a la
-/// derecha como en las impresas (su título queda en el borde derecho y se lee
-/// de arriba abajo; las partidas giran al revés).
+/// Aftermath: the first half on top, normal; the second at the bottom, turned to
+/// the right as on printed ones (its title ends up on the right edge and reads
+/// from top to bottom; split cards turn the other way).
 #[allow(clippy::too_many_arguments)]
 fn aftermath(
     engine: &mut Engine,
@@ -437,13 +437,13 @@ fn aftermath(
     layer: Option<usize>,
 ) -> Result<Piece, DesignError> {
     let mut canvas = composite_canvas(width, height, layer)?;
-    // El hueco de la mitad que va sin ilustración (la vista en directo).
+    // The slot of the half that goes without art (the live preview).
     let mut slot = None;
     let (aw, ah) = (width as f32, height as f32);
     let k = ah / 88.0;
     let mut warnings = Vec::new();
     let mut missing = Vec::new();
-    // Arriba: un lienzo de 63 × 51.
+    // Top: a 63 × 51 canvas.
     let mut av = Vec::new();
     let top = style(rec, e, lang, Some("secuelaArriba"), &mut av)?;
     let [wa, ha] = top.size.unwrap_or([63.0, 51.0]);
@@ -470,7 +470,7 @@ fn aftermath(
     }
     warnings.extend(p.warnings);
     missing.extend(p.missing);
-    // Abajo: un lienzo vertical que se gira.
+    // Bottom: a portrait canvas that gets turned.
     let mut av = Vec::new();
     let bottom = style(rec, e, lang, Some("secuelaAbajo"), &mut av)?;
     let [wb, hb] = bottom.size.unwrap_or([33.0, 63.0]);
@@ -478,9 +478,9 @@ fn aftermath(
     let region_h = ah - y0 - 4.6 * k;
     let pw = region_h.round() as u32;
     let ph = (region_h * hb / wb).round() as u32;
-    // Con su propia ilustración, como en las impresas (la de la segunda
-    // cara del diseño); un pack sin ventana de arte en `secuelaAbajo` la
-    // deja fuera.
+    // With its own art, as on printed ones (that of the second
+    // face of the design); a pack without an art window in `secuelaAbajo`
+    // leaves it out.
     let mut o = PieceOptions::of(1, body_of(&e.design.card, 1), pw, ph);
     o.no_footer = true;
     o.transparent = layer == Some(1);
@@ -488,7 +488,7 @@ fn aftermath(
     let p = paint_face(engine, e, lang, rec, bottom, av, &o)?;
     let t = paste(&mut canvas, &p.px, 0.0, y0, aw, region_h, PieceTurn::Right);
     if layer == Some(1) {
-        // Girada, la extensión del difuminado no va hacia abajo: sin ella.
+        // Turned, the fade extension does not go downwards: without it.
         slot = p
             .art
             .map(|a| (pasted_slot(a, &p.px, t, &canvas), 0.0, PieceTurn::Right));
@@ -506,7 +506,7 @@ fn aftermath(
     })
 }
 
-/// El pie de la carta entera (para las compuestas), con el layout `pie`.
+/// The footer of the whole card (for composites), with the `pie` layout.
 fn loose_footer(
     engine: &mut Engine,
     e: &EffectiveDesign,
@@ -515,7 +515,7 @@ fn loose_footer(
     canvas: &mut Pixmap,
     missing: &mut Vec<String>,
 ) -> Result<(), DesignError> {
-    // Un pack sin el suyo usa el de la casa.
+    // A pack without its own uses the house one.
     let Some(st) = rec
         .pack
         .layout("pie")
@@ -529,7 +529,7 @@ fn loose_footer(
     o.transparent = true;
     o.no_art = true;
     let mut e2 = e.clone();
-    // Solo el pie: sin nombre ni reglas.
+    // Footer only: no name and no rules.
     for f in &mut e2.design.faces {
         for l in [DesignLang::Es, DesignLang::En, lang] {
             let t = f.texts.get_mut(l);
@@ -552,9 +552,9 @@ fn loose_footer(
     Ok(())
 }
 
-/// Flip: media carta arriba y la otra girada 180°, con el arte en medio.
-/// Las dos mitades se pintan sobre la carta entera (el layout `flip` solo
-/// usa la mitad de arriba) y la segunda se gira.
+/// Flip: half a card on top and the other turned 180°, with the art in the middle.
+/// Both halves are painted on the whole card (the `flip` layout only
+/// uses the top half) and the second one is turned.
 #[allow(clippy::too_many_arguments)]
 fn flip(
     engine: &mut Engine,
@@ -569,7 +569,7 @@ fn flip(
     let (aw, ah) = (width as f32, height as f32);
     let mut warnings = Vec::new();
     let mut missing = Vec::new();
-    // La ilustración (la de la primera mitad) va en la pieza de arriba.
+    // The art (that of the first half) goes in the top piece.
     let mut slot = None;
     for face in [0usize, 1] {
         let mut av = Vec::new();
@@ -605,8 +605,8 @@ fn flip(
     })
 }
 
-/// Una pieza apaisada (batalla, plano) pintada a lo ancho y girada a la
-/// izquierda para la carta en vertical.
+/// A landscape piece (battle, plane) painted across and turned to the
+/// left for the portrait card.
 #[allow(clippy::too_many_arguments)]
 fn landscape_piece(
     engine: &mut Engine,
@@ -622,7 +622,7 @@ fn landscape_piece(
 ) -> Result<Piece, DesignError> {
     let mut av = Vec::new();
     let st = style(rec, e, lang, Some(layout), &mut av)?;
-    // Apaisada: su ancho es el alto de la carta.
+    // Landscape: its width is the height of the card.
     let mut o = PieceOptions::of(face, body_of(&e.design.card, face), height, width);
     o.indicator = indicator;
     let remove_art = layer == Some(face);
@@ -653,8 +653,8 @@ fn landscape_piece(
     })
 }
 
-/// El dorso de una carta meld: media carta fundida (la cara 1 del diseño),
-/// girada. La fundida es una carta vertical del tamaño de dos.
+/// The back of a meld card: half of the melded card (face 1 of the design),
+/// turned. The melded one is a portrait card the size of two.
 fn meld_back(
     engine: &mut Engine,
     e: &EffectiveDesign,
@@ -665,7 +665,7 @@ fn meld_back(
 ) -> Result<Piece, DesignError> {
     let mut av = Vec::new();
     let st = style(rec, e, lang, None, &mut av)?;
-    // La fundida: tan ancha como alta es la carta y el doble de alta que ancha.
+    // The melded one: as wide as the card is tall and twice as tall as it is wide.
     let (fw, fh) = (height, width * 2);
     let mut o = PieceOptions::of(1, body_of(&e.design.card, 1), fw, fh);
     o.indicator = None;
@@ -702,8 +702,8 @@ fn meld_back(
     })
 }
 
-/// ¿La cara `cara` se pinta como una cara normal (sin piezas giradas ni
-/// medidas grandes)?
+/// Is face `face` painted as a normal face (without turned pieces or
+/// large sizes)?
 fn is_simple(e: &EffectiveDesign, layout_kind: CardLayout, face: usize) -> bool {
     !(layout_kind.is_split()
         || matches!(
@@ -718,33 +718,33 @@ fn is_simple(e: &EffectiveDesign, layout_kind: CardLayout, face: usize) -> bool 
         || (layout_kind == CardLayout::Meld && face == 1 && e.design.card.faces.len() > 1))
 }
 
-/// La carta sin la ilustración, sobre transparente, y dónde va la
-/// ilustración: la vista previa la mueve ella sola por debajo mientras se
-/// arrastra, sin esperar a un render entero por cada paso.
+/// The card without the art, over transparency, and where the art
+/// goes: the preview moves it by itself underneath while dragging,
+/// without waiting for a whole render at each step.
 pub struct OverlayLayer {
     pub image: RgbaImage,
-    /// El hueco de la ilustración, en fracciones de la carta (x, y, ancho,
-    /// alto).
+    /// The art slot, in fractions of the card (x, y, width,
+    /// height).
     pub art: [f32; 4],
-    /// Cuánto sigue la ilustración por debajo del hueco (extensión del
-    /// difuminado), en fracciones del alto de la carta.
+    /// How far the art continues below the slot (fade extension), in
+    /// fractions of the card height.
     pub extension: f32,
-    /// El color del borde de la ilustración: el fondo del hueco en la
-    /// pantalla mientras se mueve, si la imagen no lo cubre (zoom bajo 1).
+    /// The color of the art's edge: the background of the slot on
+    /// screen while it moves, if the image does not cover it (zoom below 1).
     pub background: [u8; 3],
-    /// El radio de las esquinas, en fracciones del ancho y del alto.
+    /// The corner radius, in fractions of the width and of the height.
     pub radius: [f32; 2],
-    /// La cara del diseño cuya ilustración va en el hueco.
+    /// The design face whose art goes in the slot.
     pub face: usize,
-    /// Cómo se ve girada la ilustración en el hueco (grados, positivo a la
-    /// derecha): 90 en la mitad de abajo de una Secuela, -90 en las partidas.
+    /// How turned the art looks in the slot (degrees, positive to the
+    /// right): 90 in the bottom half of an Aftermath, -90 on split cards.
     pub rotation: f32,
 }
 
-/// La [`CapaVista`] de una cara o parte con hueco para la ilustración: en las
-/// compuestas y las grandes, la carta entera con ese hueco transparente y
-/// dónde queda (girado, si la pieza va girada). `None` si la parte no lleva
-/// ilustración propia (la segunda de una flip) o es el dorso de un meld.
+/// The [`OverlayLayer`] of a face or part with an art slot: on composites
+/// and large cards, the whole card with that slot transparent and
+/// where it is (turned, if the piece is turned). `None` if the part has no
+/// art of its own (the second one of a flip) or it is the back of a meld.
 #[allow(clippy::too_many_arguments)]
 pub fn render_overlay(
     engine: &mut Engine,
@@ -757,11 +757,11 @@ pub fn render_overlay(
 ) -> Result<Option<OverlayLayer>, DesignError> {
     prepare(engine, rec, lang);
     let (layout_kind, _) = card_layout(&e.design.card);
-    // La parte del diseño cuya ilustración se mueve (en las partidas y
-    // Secuelas, una de las dos mitades de la única cara impresa).
+    // The part of the design whose art moves (on split cards and
+    // Aftermaths, one of the two halves of the only printed face).
     let part = face;
     let face = face.min(super::layout_engine::printed_faces(&e.design.card) - 1);
-    // Con los ajustes propios de la cara, si los tiene.
+    // With the face's own settings, if it has them.
     let e = e.for_face(face);
     let d = &e.design;
     let simple = is_simple(e, layout_kind, face);
@@ -828,7 +828,7 @@ pub fn render_overlay(
     }))
 }
 
-/// La medida (mm) a la que sale la carta.
+/// The size (mm) the card comes out at.
 pub fn size_mm(e: &EffectiveDesign, card: CardSize) -> (f64, f64) {
     let (layout_kind, _) = card_layout(&e.design.card);
     if layout_kind.is_large() && e.design.card.oversized {
@@ -838,8 +838,8 @@ pub fn size_mm(e: &EffectiveDesign, card: CardSize) -> (f64, f64) {
     }
 }
 
-/// Lo que el motor toma del pack antes de pintar (los caracteres que su
-/// letra no tiene).
+/// What the engine takes from the pack before painting (the characters its
+/// font does not have).
 fn prepare(engine: &mut Engine, rec: &Resources<'_>, lang: DesignLang) {
     engine.m.locale = match lang {
         DesignLang::Es | DesignLang::En => None,
@@ -854,10 +854,10 @@ fn prepare(engine: &mut Engine, rec: &Resources<'_>, lang: DesignLang) {
         .collect();
 }
 
-/// La carta entera de una cara, pieza a pieza. Con `capa`, esa cara del
-/// diseño (o parte, en las partidas y Secuelas) va sin ilustración y con el
-/// fondo transparente, y la pieza dice dónde queda su hueco: la vista en
-/// directo de las compuestas.
+/// The whole card of one face, piece by piece. With `layer`, that face of the
+/// design (or part, on split cards and Aftermaths) goes without art and with a
+/// transparent background, and the piece says where its slot is: the live
+/// preview of composites.
 #[allow(clippy::too_many_arguments)]
 fn compose_piece(
     engine: &mut Engine,
@@ -920,7 +920,7 @@ fn compose_piece(
     })
 }
 
-/// Pinta una cara de una carta diseñada.
+/// Paints a face of a designed card.
 #[allow(clippy::too_many_arguments)]
 pub fn render(
     engine: &mut Engine,
@@ -935,7 +935,7 @@ pub fn render(
     prepare(engine, rec, lang);
     let (layout_kind, unknown) = card_layout(&e.design.card);
     let face = face.min(super::layout_engine::printed_faces(&e.design.card) - 1);
-    // Con los ajustes propios de la cara, si los tiene.
+    // With the face's own settings, if it has them.
     let e = e.for_face(face);
     let d = &e.design;
     let mut warnings = Vec::new();
@@ -956,7 +956,7 @@ pub fn render(
     if !missing.is_empty() {
         warnings.push(DesignWarning::MissingSymbols { symbols: missing });
     }
-    // Sin repetir (las piezas de una compuesta dan los mismos avisos).
+    // Without repeating (the pieces of a composite give the same warnings).
     let mut seen = Vec::new();
     warnings.retain(|a| {
         if seen.contains(a) {
@@ -968,8 +968,8 @@ pub fn render(
     });
 
     let mut px = piece.px;
-    // Las esquinas: las del ajuste fino (en pantalla y al imprimir) o, sin
-    // él, las del marco en pantalla y en ángulo recto al imprimir.
+    // The corners: those of the fine tuning (on screen and when printing) or, without
+    // it, those of the frame on screen and square when printing.
     let radius = match e.fine_tuning.card_radius {
         Some(r) => Some(r as f32),
         None if output == RenderTarget::Screen => Some(
@@ -1005,7 +1005,7 @@ mod tests {
     use crate::design::render::NoImages;
     use crate::design::symbols::Symbols;
 
-    /// Una carta normal de una cara (la de prueba es partida).
+    /// A normal single-faced card (the sample one is a split card).
     fn normal() -> EffectiveDesign {
         let mut d = test_design();
         d.card.layout = "normal".into();
@@ -1024,7 +1024,7 @@ mod tests {
         }
         assert!(redundant_tab(card, DesignLang::Es, 0));
         assert!(redundant_tab(card, DesignLang::Es, 1));
-        // Un hechizo por el otro lado sí la lleva, y la huella cambia.
+        // A spell on the other side does have it, and the fingerprint changes.
         card.faces[1].mana_cost = "{1}{R}".into();
         *card.faces[1].type_line.get_mut(DesignLang::Es) = "Conjuro".into();
         assert!(!redundant_tab(card, DesignLang::Es, 0));
@@ -1079,9 +1079,9 @@ mod tests {
         .unwrap()
     }
 
-    // ── Ajustes finos ──
+    // ── Fine tuning ──
 
-    /// Las filas (en mm) donde dos renders se diferencian.
+    /// The rows (in mm) where two renders differ.
     fn differing_rows(a: &RgbaImage, b: &RgbaImage) -> Option<(f32, f32)> {
         let k = a.height() as f32 / 88.0;
         let mut r: Option<(f32, f32)> = None;
@@ -1106,7 +1106,7 @@ mod tests {
             paint(&e, 0, 315, &s, RenderTarget::Print).image
         };
         let before = paint(&base, 0, 315, &s, RenderTarget::Print).image;
-        // El título, 1 mm abajo: cambia solo arriba.
+        // The title, 1 mm down: it changes only at the top.
         let (a, b) = differing_rows(
             &before,
             &given(FineTuning {
@@ -1115,8 +1115,8 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(a > 2.0 && b < 12.0, "título: {a}–{b}");
-        // El pie, 1 mm arriba: solo abajo.
+        assert!(a > 2.0 && b < 12.0, "title: {a}–{b}");
+        // The footer, 1 mm up: only at the bottom.
         let (a, _) = differing_rows(
             &before,
             &given(FineTuning {
@@ -1125,8 +1125,8 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(a > 80.0, "pie desde {a}");
-        // Las reglas: dentro de la caja.
+        assert!(a > 80.0, "footer from {a}");
+        // The rules: inside the box.
         let (a, b) = differing_rows(
             &before,
             &given(FineTuning {
@@ -1135,9 +1135,9 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(a > 55.0 && b < 84.0, "reglas: {a}–{b}");
-        // La caja (clara, para que se note sobre el fondo oscuro) más opaca:
-        // solo cambia la caja.
+        assert!(a > 55.0 && b < 84.0, "rules: {a}–{b}");
+        // The box (light, so that it shows against the dark background) more opaque:
+        // only the box changes.
         let light = |f: FineTuning| {
             let mut e = base.clone();
             e.frame.rules_box = crate::design::model::RulesBox::Light;
@@ -1152,8 +1152,8 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(a > 50.0 && b < 84.0, "caja: {a}–{b}");
-        // Más radio en la ventana de la ilustración: las esquinas de abajo.
+        assert!(a > 50.0 && b < 84.0, "box: {a}–{b}");
+        // More radius in the art window: the bottom corners.
         let (a, b) = differing_rows(
             &before,
             &given(FineTuning {
@@ -1162,8 +1162,8 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(a > 68.0 && b < 83.5, "ventana: {a}–{b}");
-        // Lo que se pase de los límites se queda en ellos.
+        assert!(a > 68.0 && b < 83.5, "window: {a}–{b}");
+        // Whatever goes past the limits stays at them.
         let f = FineTuning {
             title: 50.0,
             rules_box_opacity: 7.0,
@@ -1177,9 +1177,9 @@ mod tests {
         );
     }
 
-    /// Un marco con la curva de la ventana pintada en una capa (como los
-    /// Original): con un radio propio, en las zonas `repintar` vuelve la
-    /// ilustración por encima de esa capa.
+    /// A frame with the window curve painted in a layer (like the
+    /// Original ones): with its own radius, in the `repintar` zones the art
+    /// comes back on top of that layer.
     #[test]
     fn art_radius_redraws_a_layer_curve() {
         use crate::design::model::FineTuning;
@@ -1228,16 +1228,16 @@ mod tests {
                 .unwrap()
                 .image
             };
-            // En la esquina de abajo a la izquierda de la ventana (1, 82 mm).
+            // In the bottom left corner of the window (1, 82 mm).
             *img.get_pixel(10, 820)
         };
-        // Sin radio propio: la curva de la capa (negro).
+        // Without its own radius: the layer's curve (black).
         assert_eq!(paint_with(None, false).0[..3], [0, 0, 0]);
-        // A 0 mm: la ilustración llega a la esquina.
+        // At 0 mm: the art reaches the corner.
         assert_eq!(paint_with(Some(0.0), false).0[..3], [220, 30, 30]);
-        // En la capa de la vista en directo, ahí queda hueco para la ilustración.
+        // In the live preview overlay, there is a hole for the art there.
         assert_eq!(paint_with(Some(0.0), true).0[3], 0);
-        // Con un radio grande, negro otra vez.
+        // With a large radius, black again.
         assert_eq!(paint_with(Some(10.0), false).0[..3], [0, 0, 0]);
     }
 
@@ -1253,17 +1253,17 @@ mod tests {
             };
             paint(&e, 0, 200, &s, output).image.get_pixel(0, 0)[3]
         };
-        // Sin pedirlo: redondeada en pantalla, en ángulo recto al imprimir.
+        // Without asking for it: rounded on screen, square when printing.
         assert_eq!(corner(None, RenderTarget::Screen), 0);
         assert_eq!(corner(None, RenderTarget::Print), 255);
-        // Con 0 mm, recta en las dos; con 3 mm, redondeada en las dos.
+        // With 0 mm, square in both; with 3 mm, rounded in both.
         assert_eq!(corner(Some(0.0), RenderTarget::Screen), 255);
         assert_eq!(corner(Some(3.0), RenderTarget::Print), 0);
     }
 
-    // ── Capa para mover la ilustración ──
+    // ── Overlay for moving the art ──
 
-    /// Una ilustración de un solo color, para cualquier blob.
+    /// Single-color art, for any blob.
     struct RedImages;
     impl crate::design::render::ImageSource for RedImages {
         fn image(&self, _: &str) -> Option<std::sync::Arc<RgbaImage>> {
@@ -1328,8 +1328,8 @@ mod tests {
                 "{:?}",
                 layer.art
             );
-            // Montada como la monta la pantalla: negro, la ilustración (roja) en
-            // su hueco y la capa encima.
+            // Assembled as the screen assembles it: black, the art (red) in
+            // its slot and the overlay on top.
             let (x0, y0) = ((ax * w as f32).round(), (ay * h as f32).round());
             let (x1, y1) = (x0 + (aw * w as f32).round(), y0 + (ah * h as f32).round());
             let mut diff = 0u64;
@@ -1342,7 +1342,7 @@ mod tests {
                 };
                 let a = p[3] as f32 / 255.0;
                 let q = whole.get_pixel(x, y);
-                // Las esquinas: transparentes en las dos.
+                // The corners: transparent in both.
                 if q[3] == 0 {
                     continue;
                 }
@@ -1352,13 +1352,13 @@ mod tests {
                 }
             }
             let average = diff as f64 / (w * h * 3) as f64;
-            assert!(average < 1.0, "{style:?}: diferencia media {average}");
+            assert!(average < 1.0, "{style:?}: mean difference {average}");
         }
     }
 
-    /// La capa montada como la monta la pantalla (negro, la ilustración, aquí
-    /// roja y lisa, en su hueco, y la capa encima) frente a la carta entera:
-    /// diferencia media por canal.
+    /// The overlay assembled as the screen assembles it (black, the art, here
+    /// plain red, in its slot, and the overlay on top) against the whole card:
+    /// mean difference per channel.
     fn mounted_versus_full(layer: &OverlayLayer, whole: &RgbaImage) -> f64 {
         let (w, h) = whole.dimensions();
         let [ax, ay, aw, ah] = layer.art;
@@ -1407,7 +1407,7 @@ mod tests {
         let mut aftermath = with_art(with_layout("split", 2));
         aftermath.design.card.keywords.push("Aftermath".into());
         let flip = with_art(with_layout("flip", 2));
-        // (diseño, parte, giro esperado o sin capa)
+        // (design, part, expected turn or no overlay)
         for (name, e, part, rotation) in [
             ("partida", &split_design, 0, Some(-90.0)),
             ("partida", &split_design, 1, Some(-90.0)),
@@ -1450,10 +1450,10 @@ mod tests {
             .image;
             assert_eq!(layer.image.dimensions(), whole.dimensions());
             let average = mounted_versus_full(&layer, &whole);
-            assert!(average < 1.5, "{name} {part}: diferencia media {average}");
+            assert!(average < 1.5, "{name} {part}: mean difference {average}");
         }
-        // Dónde caen: la primera mitad de una partida, abajo; la segunda,
-        // arriba; la de abajo de una Secuela, abajo y de pie.
+        // Where they fall: the first half of a split card, at the bottom; the second,
+        // at the top; the bottom one of an Aftermath, at the bottom and upright.
         let slot = |e: &EffectiveDesign, part: usize, engine: &mut Engine| {
             render_overlay(engine, e, part, DesignLang::Es, &rec, CardSize::MTG, width)
                 .unwrap()
@@ -1489,11 +1489,11 @@ mod tests {
                 .unwrap()
         };
         let (without, given, factory) = (layer(Some(0.0)), layer(Some(10.0)), layer(None));
-        // El hueco (el encuadre) es el mismo; la extensión va aparte.
+        // The slot (the framing) is the same; the extension goes separately.
         assert_eq!(without.art, given.art);
         assert_eq!(without.art, factory.art);
         assert_eq!(without.extension, 0.0);
-        // La del extendido de la casa: 7 mm.
+        // That of the house extended style: 7 mm.
         assert!(
             (factory.extension * 88.0 - 7.0).abs() < 0.01,
             "{}",
@@ -1540,7 +1540,7 @@ mod tests {
         }
     }
 
-    /// La carta normal con poco texto (como las fichas).
+    /// The normal card with little text (like tokens).
     fn with_little_text() -> EffectiveDesign {
         let mut e = normal();
         for c in &mut e.design.card.faces {
@@ -1563,8 +1563,8 @@ mod tests {
             images: &RedImages,
         };
         let mut engine = Engine::factory_default().unwrap();
-        // El despejado (la caja que crece): dinámica de serie; con «fija»,
-        // siempre del alto máximo (la carta cambia); «dinámica» = de serie.
+        // Borderless (the growing box): dynamic by default; with "fixed",
+        // always at maximum height (the card changes); "dynamic" = default.
         let mut paint_borderless = |dynamic: Option<bool>| {
             let mut e = with_little_text();
             e.design.style = DesignStyle::Borderless;
@@ -1594,8 +1594,8 @@ mod tests {
         assert_eq!(stock, dynamic);
         assert_ne!(stock, fixed);
 
-        // Los marcos de caja fija (extendido y clásico): fijos de serie; con
-        // «dinámica» y poco texto, la caja baja y la ilustración crece.
+        // Fixed-box frames (extended and classic): fixed by default; with
+        // "dynamic" and little text, the box gets shorter and the art grows.
         for style in [DesignStyle::Extended, DesignStyle::Classic] {
             let mut art_height = |dynamic: Option<bool>| {
                 let mut e = with_little_text();
@@ -1617,7 +1617,7 @@ mod tests {
             );
             assert!((stock - fixed).abs() < 0.01, "{style:?}: {stock} {fixed}");
             assert!(dynamic > stock + 1.0, "{style:?}: {stock} {dynamic}");
-            // Como mucho lo que dejan los ajustes finos (10 mm).
+            // At most what the fine tuning allows (10 mm).
             assert!(dynamic <= stock + 10.01, "{style:?}: {stock} {dynamic}");
         }
     }
@@ -1637,13 +1637,13 @@ mod tests {
             text_box("#ff000040"),
             text_box("#ff0000ff"),
         );
-        // Sin opacidad propia, la de siempre (80 %); con ella, la suya.
+        // Without its own opacity, the usual one (80 %); with it, its own.
         assert_ne!(without, mid);
         assert_ne!(without, whole);
         assert_ne!(mid, whole);
     }
 
-    // ── Medida ──
+    // ── Size ──
 
     #[test]
     fn normal_card_comes_out_at_deck_size() {
@@ -1654,7 +1654,7 @@ mod tests {
         };
         assert_eq!(size_mm(&e, CardSize::MTG), (63.0, 88.0));
         assert_eq!(size_mm(&e, poker), (63.5, 88.9));
-        // «oversized» solo cuenta en las cartas grandes.
+        // "oversized" only counts on large cards.
         let mut e = normal();
         e.design.card.oversized = true;
         assert_eq!(size_mm(&e, CardSize::MTG), (63.0, 88.0));
@@ -1670,7 +1670,7 @@ mod tests {
         }
     }
 
-    // ── Qué layout pide cada cara ──
+    // ── Which layout each face asks for ──
 
     #[test]
     fn layout_of_each_body() {
@@ -1691,8 +1691,8 @@ mod tests {
             assert_eq!(l(body, CardLayout::Normal), Some("alto"), "{body:?}");
         }
         assert_eq!(l(Body::Prototype, CardLayout::Prototype), None);
-        // Una ficha es ficha aunque su cuerpo pida caja alta, pero una saga
-        // sigue siendo saga.
+        // A token is a token even if its body asks for a tall box, but a saga
+        // is still a saga.
         let mut token = normal();
         token.design.card.layout = "token".into();
         assert_eq!(
@@ -1705,9 +1705,9 @@ mod tests {
         );
     }
 
-    // ── Pegar piezas giradas ──
+    // ── Pasting turned pieces ──
 
-    /// Una pieza de 40 × 20: arriba roja y abajo azul.
+    /// A 40 × 20 piece: red on top and blue at the bottom.
     fn piece() -> Pixmap {
         let mut p = Pixmap::new(40, 20).unwrap();
         p.fill(tiny_skia::Color::from_rgba8(0, 0, 255, 255));
@@ -1758,16 +1758,20 @@ mod tests {
 
     #[test]
     fn without_turn_fits_centered_undistorted() {
-        // Hueco de 80 × 80: la pieza (2:1) se dobla a 80 × 40 y queda en medio.
+        // 80 × 80 slot: the piece (2:1) is fitted to 80 × 40 and sits in the middle.
         let mut d = Pixmap::new(80, 80).unwrap();
         paste(&mut d, &piece(), 0.0, 0.0, 80.0, 80.0, PieceTurn::Unchanged);
-        assert_eq!(d.pixel(40, 5).unwrap().alpha(), 0, "franja libre arriba");
+        assert_eq!(d.pixel(40, 5).unwrap().alpha(), 0, "free band at the top");
         assert!(is_red(&d, 40, 25));
         assert!(blue(&d, 40, 55));
-        assert_eq!(d.pixel(40, 75).unwrap().alpha(), 0, "franja libre abajo");
+        assert_eq!(
+            d.pixel(40, 75).unwrap().alpha(),
+            0,
+            "free band at the bottom"
+        );
     }
 
-    // ── El render entero ──
+    // ── The whole render ──
 
     #[test]
     fn height_follows_ratio_and_width_has_minimum() {
@@ -1804,7 +1808,7 @@ mod tests {
         let top = paint(&e, 1, 90, &s, RenderTarget::Print);
         assert_eq!(top.image.dimensions(), front.image.dimensions());
         assert_ne!(top.image, front.image);
-        // La otra mitad de la fundida es otra imagen.
+        // The other half of the melded card is a different image.
         e.design.card.meld_top = Some(false);
         let bottom = paint(&e, 1, 90, &s, RenderTarget::Print);
         assert_ne!(bottom.image, top.image);
@@ -1817,7 +1821,7 @@ mod tests {
         e.design.faces.clear();
         let r = paint(&e, 3, 90, &Symbols::empty(), RenderTarget::Print);
         assert_eq!(r.image.dimensions(), (90, 126));
-        // Sin coste no falta ningún símbolo (el pincel del pie no cuenta).
+        // Without a cost no symbol is missing (the footer brush does not count).
         assert!(!r
             .warnings
             .iter()
@@ -1826,7 +1830,7 @@ mod tests {
 
     #[test]
     fn very_long_cost_does_not_break_title() {
-        // 24 símbolos se comen todo el hueco del título (ancho negativo).
+        // 24 symbols eat the whole title slot (negative width).
         let mut e = normal();
         e.design.card.faces[0].mana_cost = "{W}".repeat(24);
         let r = paint(&e, 0, 90, &symbols(&["W"]), RenderTarget::Print);
@@ -1849,7 +1853,7 @@ mod tests {
 
     #[test]
     fn missing_symbols_are_sorted_and_unique() {
-        // {2}{W}{W}: el pincel del pie no cuenta como símbolo que falta.
+        // {2}{W}{W}: the footer brush does not count as a missing symbol.
         let r = paint(&normal(), 0, 90, &Symbols::empty(), RenderTarget::Print);
         let missing: Vec<_> = r
             .warnings
@@ -1860,7 +1864,7 @@ mod tests {
             })
             .collect();
         assert_eq!(missing, vec![vec!["2".to_string(), "W".to_string()]]);
-        // Con los símbolos cargados no hay aviso.
+        // With the symbols loaded there is no warning.
         let r = paint(&normal(), 0, 90, &symbols(&["2", "W"]), RenderTarget::Print);
         assert!(!r
             .warnings
@@ -1873,9 +1877,9 @@ mod tests {
         let e = effective(&test_design(), None);
         let r = paint(&e, 0, 90, &Symbols::empty(), RenderTarget::Print);
         for (i, a) in r.warnings.iter().enumerate() {
-            assert!(!r.warnings[i + 1..].contains(a), "repetido: {a:?}");
+            assert!(!r.warnings[i + 1..].contains(a), "repeated: {a:?}");
         }
-        // La segunda mitad no tiene nombre temático: un aviso, una vez.
+        // The second half has no themed name: one warning, once.
         assert!(r.warnings.contains(&DesignWarning::MissingName {
             face: 1,
             lang: DesignLang::Es
@@ -1904,7 +1908,7 @@ mod tests {
         assert_eq!(r.image.dimensions(), (89, 127));
     }
 
-    /// Una MDFC (dos caras impresas) con la cara 2 en otro estilo.
+    /// An MDFC (two printed faces) with face 2 in another style.
     fn mdfc_with_face_2_in_classic() -> (EffectiveDesign, EffectiveDesign) {
         let mut e = with_layout("modal_dfc", 2);
         let mut d = e.design.clone();
@@ -1935,7 +1939,7 @@ mod tests {
             given.for_face(0).design.style,
             crate::design::model::DesignStyle::Borderless
         );
-        // La cara 1 sale igual que sin ajustes propios; la 2, distinta.
+        // Face 1 comes out the same as without its own settings; face 2, different.
         let a = paint(&given, 0, 90, &s, RenderTarget::Screen);
         let b = paint(&without, 0, 90, &s, RenderTarget::Screen);
         assert_eq!(a.image, b.image);
@@ -1951,13 +1955,13 @@ mod tests {
         let h = |e: &EffectiveDesign, c| fingerprint(e, DesignLang::Es, c, "r");
         assert_eq!(h(&given, 0), h(&without, 0));
         assert_ne!(h(&given, 1), h(&without, 1));
-        // Sin ajustes propios no hay nada de más en el diseño efectivo.
+        // Without its own settings there is nothing extra in the effective design.
         assert!(without.faces.is_empty());
     }
 
     #[test]
     fn composite_ignores_face_settings() {
-        let mut d = test_design(); // partida: una sola cara impresa
+        let mut d = test_design(); // split card: a single printed face
         d.faces[1].settings = Some(FaceSettings {
             style: crate::design::model::DesignStyle::Classic,
             pack_style: None,

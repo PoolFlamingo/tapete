@@ -1,8 +1,8 @@
-//! **Del deck de la app a la mesa.**
+//! **From the app's deck to the table.**
 //!
-//! La app construye el `DeckDeMesa` (sabe pintar las imágenes: Fase B); el
-//! motor solo decide en qué sección va cada carta (`secciones_de_mesa`, por
-//! la lista escrita y las marcas) y reparte la partida (`iniciar`).
+//! The app builds the `TableDeck` (it knows how to paint the images: Phase B); the
+//! engine only decides which section each card goes in (`table_sections`, by the written
+//! list and the marks) and deals the game (`initialize`).
 
 use std::collections::BTreeMap;
 
@@ -24,7 +24,7 @@ use crate::sparring::SparringState;
 
 pub const MAX_PLAYERS: usize = 10;
 
-/// En qué parte de la partida empieza una carta.
+/// In which part of the game a card starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -37,7 +37,7 @@ pub enum TableSection {
     Companion,
     #[serde(rename = "banquillo")]
     Sideboard,
-    /// Fichas a mano para crearlas (no son cartas de la partida).
+    /// Tokens at hand to create them (they are not cards of the game).
     #[serde(rename = "ficha")]
     Token,
     #[serde(rename = "plano")]
@@ -58,7 +58,7 @@ pub struct TableCard {
     pub origin: CardOrigin,
 }
 
-/// Un deck listo para la mesa (con sus imágenes ya preparadas por la app).
+/// A deck ready for the table (with its images already prepared by the app).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -73,11 +73,11 @@ pub struct TableDeck {
     pub back: ImageRef,
 }
 
-/// Si una carta del deck no es del mazo sino una ficha (las marcadas como
-/// «copia» van aparte, en `secciones_de_mesa`): las fichas y
-/// emblemas, las mazmorras (salen con la carta que las activa, no se
-/// roban: ni cuentan para el tamaño) y las cartas propias, incluso las
-/// diseñadas como ficha, con sus variantes.
+/// Whether a card of the deck is not part of the main deck but a token (those marked as
+/// "copy" go separately, in `table_sections`): tokens and emblems, dungeons (they come
+/// out with the card that activates them, they are not drawn: they do not even count
+/// towards the size) and custom cards, including those designed as a token, with their
+/// variants.
 fn is_token(c: &DeckCard) -> bool {
     let token_kind = c.meta.type_line.as_deref().is_some_and(|t| {
         let t = t.to_lowercase();
@@ -105,9 +105,9 @@ fn layout_of(c: &DeckCard) -> Vec<String> {
     v
 }
 
-/// La sección de cada carta del deck en la mesa. Las opcionales y la
-/// maybeboard se quedan fuera; de las variantes, una (como `cuentan`); el
-/// banquillo marcado va al banquillo; los huecos en blanco, fuera.
+/// The section of each deck card at the table. Optional ones and the maybeboard are left
+/// out; of the variants, one (as in `counted`); the marked sideboard goes to the
+/// sideboard; blank slots, out.
 pub fn table_sections<'a>(
     deck: &'a Deck,
     list: Option<&GameList>,
@@ -115,8 +115,8 @@ pub fn table_sections<'a>(
     let sections = sections_of(&deck.decklist_text);
     let (valid, _) = counted(&deck.cards);
     let count: std::collections::BTreeSet<&str> = valid.iter().map(|c| c.id.as_str()).collect();
-    // Con una lista para jugar, solo lo elegido (y lo que no es del mazo:
-    // fichas, planos, planes y el banquillo marcado).
+    // With a game list, only what was chosen (and what is not part of the main deck:
+    // tokens, planes, schemes and the marked sideboard).
     let chosen = list.map(|l| {
         let commanders: std::collections::BTreeSet<&str> =
             l.commanders.iter().map(String::as_str).collect();
@@ -142,7 +142,7 @@ pub fn table_sections<'a>(
                 if commanders.contains(c.id.as_str()) {
                     TableSection::Commander
                 } else if cards.contains(c.id.as_str()) {
-                    // El compañero sigue yendo aparte, como sin lista.
+                    // The companion keeps going separately, as without a list.
                     if list_section == Section::Companion {
                         TableSection::Companion
                     } else {
@@ -172,9 +172,8 @@ pub fn table_sections<'a>(
     out
 }
 
-/// Las copias de un deck que se pueden elegir para una lista para jugar:
-/// todas menos los huecos en blanco, las fichas, los planos y los planes
-/// (esos van a la partida por su cuenta), marcadas o no.
+/// The copies of a deck that can be chosen for a game list: all except blank slots,
+/// tokens, planes and schemes (those go into the game on their own), marked or not.
 pub fn list_candidates(deck: &Deck) -> Vec<&DeckCard> {
     let sections = sections_of(&deck.decklist_text);
     deck.cards
@@ -193,7 +192,7 @@ pub fn list_candidates(deck: &Deck) -> Vec<&DeckCard> {
         .collect()
 }
 
-/// Un jugador que se sienta a la mesa.
+/// A player who sits down at the table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewPlayer {
@@ -206,7 +205,7 @@ pub struct NewPlayer {
     pub library_zone: TableDeck,
 }
 
-/// Todo lo que hace falta para empezar una partida.
+/// Everything needed to start a game.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
@@ -220,18 +219,18 @@ pub struct Config {
     pub players: Vec<NewPlayer>,
     #[serde(rename = "equipos")]
     pub teams: Vec<Team>,
-    /// Quién empieza; `None` = al azar.
+    /// Who starts; `None` = at random.
     #[serde(rename = "primero")]
     pub first: Option<PlayerId>,
-    /// Los rivales imaginados de más en solitario (catálogo v6), aparte del primero.
+    /// The extra imagined opponents in solo play (catalogue v6), apart from the first one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "fantasmasExtra")]
     pub extra_ghosts: Option<u8>,
 }
 
-/// Reparte la partida: ids, comandantes al mando, banquillo aparte, planos
-/// al mazo común y planes al de su jugador, bibliotecas barajadas y la mano
-/// inicial de cada uno (todos quedan «decidiendo» el mulligan).
+/// Deals the game: ids, commanders to the command zone, sideboard apart, planes into the
+/// shared deck and schemes into their player's, shuffled libraries and everyone's
+/// opening hand (all are left "deciding" the mulligan).
 pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<Game, Rejection> {
     let n = config.players.len();
     if n == 0 || n > MAX_PLAYERS {
@@ -242,7 +241,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
     let mut teams = config.teams.clone();
     let mut team_of: Vec<Option<TeamId>> = config.players.iter().map(|j| j.team).collect();
     if config.variants.teams == TeamMode::TwoHeadedGiant && teams.is_empty() {
-        // Por parejas de asientos, con la vida compartida.
+        // By pairs of seats, with shared life.
         for k in 0..n.div_ceil(2) {
             let e = TeamId(k as u8);
             teams.push(Team {
@@ -333,8 +332,8 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
         let mut tokens: Vec<CardOrigin> = Vec::new();
         for c in &j.library_zone.cards {
             if c.section == TableSection::Token {
-                // Las copias iguales salen una vez; las variantes (otra
-                // imagen con el mismo nombre) salen cada una.
+                // Identical copies come out once; variants (another image with the same name) each
+                // come out.
                 let same = |f: &CardOrigin| {
                     f.name == c.origin.name && f.faces == c.origin.faces && f.back == c.origin.back
                 };
@@ -395,8 +394,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             back: j.library_zone.back.clone(),
         });
     }
-    // Planechase: los planos de todos en un mazo común y el primero, boca
-    // arriba.
+    // Planechase: everyone's planes in a shared deck and the first one, face up.
     if !planes.is_empty() {
         random.shuffle(&mut planes);
         if config.variants.planechase {
@@ -416,7 +414,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
     };
     p.turn.active = first;
     p.turn.first = first;
-    // La mano inicial de cada uno.
+    // Everyone's opening hand.
     let hand = usize::from(options.starting_hand);
     for i in 0..n {
         let me = PlayerId(i as u8);

@@ -1,6 +1,6 @@
-//! Pinta unas cartas de prueba con el motor de verdad (Fase 2), para mirarlas.
+//! Paints a few sample cards with the real engine (Phase 2), to look at them.
 //!
-//! `cargo run --release -p proxy-core --example disenar -- <simbolos> <artes> <salida> [ancho]`
+//! `cargo run --release -p proxy-core --example disenar -- <symbols> <arts> <output> [width]`
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

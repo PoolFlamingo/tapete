@@ -1,5 +1,5 @@
-//! **La conversación con cada amigo**, ya descifrada, y lo que este equipo sabe de sus claves
-//! (migración 0010). El servidor no guarda nada de esto en claro.
+//! **The conversation with each friend**, already decrypted, and what this device knows about their
+//! keys (migration 0010). The server stores none of this in the clear.
 
 use std::collections::BTreeMap;
 
@@ -11,7 +11,7 @@ use super::db::Db;
 use crate::error::AppResult;
 use crate::friends::encryption::{Content, Letter};
 
-/// Un mensaje de la conversación, como lo pinta la pantalla.
+/// A message of the conversation, as the frontend paints it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "MensajeAmigo")]
@@ -22,7 +22,7 @@ pub struct Message {
     pub friend: String,
     #[serde(rename = "mio")]
     pub mine: bool,
-    /// `texto` o `invitacion` (entonces `texto` es el código directo de la partida).
+    /// `texto` or `invitacion` (then `texto` is the direct code of the game).
     #[serde(rename = "tipo")]
     pub kind: String,
     #[serde(rename = "texto")]
@@ -33,7 +33,7 @@ pub struct Message {
     #[ts(type = "number")]
     #[serde(rename = "orden")]
     pub order: i64,
-    /// `pendiente` · `enviado` · `entregado` · `fallido` (los míos) · `recibido`.
+    /// `pendiente` · `enviado` · `entregado` · `fallido` (mine) · `recibido`.
     #[serde(rename = "estado")]
     pub status: String,
 }
@@ -45,7 +45,7 @@ fn message_parts(c: &Letter) -> (&'static str, &str) {
     }
 }
 
-/// Apunta uno recibido. `false` si ya estaba (el `ack` anterior se perdió).
+/// Records a received one. `false` if it was already there (the earlier `ack` was lost).
 pub fn save_received(
     db: &Db,
     friend: &str,
@@ -63,7 +63,7 @@ pub fn save_received(
     Ok(n > 0)
 }
 
-/// Apunta uno mío antes de mandarlo (así no se pierde si el envío falla).
+/// Records one of mine before sending it (so it is not lost if the send fails).
 pub fn save_mine(
     db: &Db,
     friend: &str,
@@ -100,7 +100,7 @@ pub fn mark_sent(db: &Db, client_id: &str, server_id: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Un mensaje mío por su id local (para reintentar uno fallido).
+/// A message of mine by its local id (to retry a failed one).
 pub fn mine(db: &Db, id: i64) -> AppResult<Option<(Message, String)>> {
     Ok(db
         .conn()?
@@ -118,8 +118,8 @@ pub fn mine(db: &Db, id: i64) -> AppResult<Option<(Message, String)>> {
         .optional()?)
 }
 
-/// Los míos que aún no llegaron al servidor (un fallo de red): se reintentan con el mismo
-/// `id_cliente` (el servidor no duplica).
+/// Those of mine that have not reached the server yet (a network failure): they are retried with
+/// the same `client_id` (the server does not duplicate).
 pub fn pending(db: &Db) -> AppResult<Vec<(Message, String)>> {
     let c = db.conn()?;
     let mut st = c.prepare(
@@ -150,8 +150,8 @@ fn message_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Message> {
     })
 }
 
-/// La conversación con un amigo, del más viejo al más nuevo: los `limite` anteriores a
-/// `antes` (un id), o los últimos.
+/// The conversation with a friend, from oldest to newest: the `limit` previous to `before` (an id),
+/// or the latest ones.
 pub fn conversation(
     db: &Db,
     friend: &str,
@@ -171,7 +171,7 @@ pub fn conversation(
     Ok(v)
 }
 
-/// Cuántos mensajes sin leer hay de cada amigo.
+/// How many unread messages there are from each friend.
 pub fn unread(db: &Db) -> AppResult<BTreeMap<String, u32>> {
     let c = db.conn()?;
     let mut st = c.prepare(
@@ -196,16 +196,16 @@ pub fn mark_read(db: &Db, friend: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Lo que este equipo sabe de la clave de cifrado de un amigo.
+/// What this device knows about the encryption key of a friend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Trust {
     pub verified: bool,
-    /// Su clave cambió desde la última vez que la vimos (se avisa hasta que se mira).
+    /// Their key changed since the last time we saw it (it warns until it is looked at).
     pub changed: bool,
 }
 
-/// Apunta la clave de cifrado que trae `sync` para un amigo. Si es distinta de la que había,
-/// queda marcada como cambiada y deja de estar verificada.
+/// Records the encryption key `sync` brings for a friend. If it differs from the one there was, it
+/// is marked as changed and stops being verified.
 pub fn record_key(db: &Db, friend: &str, key: &str) -> AppResult<Trust> {
     let c = db.conn()?;
     let before: Option<(String, i64, i64)> = c
@@ -241,7 +241,7 @@ pub fn record_key(db: &Db, friend: &str, key: &str) -> AppResult<Trust> {
     }
 }
 
-/// Se comprobó el número de seguridad (o se vio el aviso de cambio).
+/// The safety number was checked (or the change notice was seen).
 pub fn verify(db: &Db, friend: &str, verified: bool) -> AppResult<()> {
     db.conn()?.execute(
         "UPDATE amigos_claves SET verificado = ?2, cambio = 0 WHERE amigo = ?1",
@@ -250,7 +250,7 @@ pub fn verify(db: &Db, friend: &str, verified: bool) -> AppResult<()> {
     Ok(())
 }
 
-/// Borra la conversación y lo sabido de un amigo (al quitarlo o bloquearlo).
+/// Deletes the conversation and what is known about a friend (when removing or blocking them).
 pub fn forget(db: &Db, friend: &str) -> AppResult<()> {
     let c = db.conn()?;
     c.execute("DELETE FROM amigos_mensajes WHERE amigo = ?1", [friend])?;
@@ -259,7 +259,8 @@ pub fn forget(db: &Db, friend: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Borra todo lo de amigos de este equipo (al salir del servicio y pedir que se borre).
+/// Deletes everything about friends on this device (on leaving the service and asking for it to be
+/// deleted).
 pub fn delete_all(db: &Db) -> AppResult<()> {
     let c = db.conn()?;
     c.execute("DELETE FROM amigos_mensajes", [])?;
@@ -268,12 +269,12 @@ pub fn delete_all(db: &Db) -> AppResult<()> {
     Ok(())
 }
 
-/// Lo más largo que puede ser el nombre que le pongo a un amigo (en caracteres).
+/// The longest the name I give a friend can be (in characters).
 pub const MAX_ALIAS: usize = 32;
-/// Lo más larga que puede ser la nota de un amigo (en caracteres).
+/// The longest a friend's note can be (in characters).
 pub const MAX_NOTE_LENGTH: usize = 500;
 
-/// Lo que apunto de un amigo, solo para mí (migración 0011).
+/// What I record about a friend, only for me (migration 0011).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Personal {
     pub alias: Option<String>,
@@ -286,7 +287,7 @@ fn cleaned(text: &str, max: usize) -> Option<String> {
     (!t.is_empty()).then_some(t)
 }
 
-/// Pone el nombre con el que veo a un amigo y su nota (vacío quita cada uno). Devuelve lo que queda.
+/// Sets the name I see a friend with and their note (empty removes each one). Returns what remains.
 pub fn set_personal(db: &Db, friend: &str, alias: &str, note: &str) -> AppResult<Personal> {
     let p = Personal {
         alias: cleaned(alias, MAX_ALIAS),
@@ -305,7 +306,7 @@ pub fn set_personal(db: &Db, friend: &str, alias: &str, note: &str) -> AppResult
     Ok(p)
 }
 
-/// Lo apuntado de cada amigo.
+/// What is recorded about each friend.
 pub fn personal(db: &Db) -> AppResult<BTreeMap<String, Personal>> {
     let c = db.conn()?;
     let mut st = c.prepare("SELECT amigo, alias, nota FROM amigos_alias")?;
@@ -321,7 +322,7 @@ pub fn personal(db: &Db) -> AppResult<BTreeMap<String, Personal>> {
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-/// Solo los nombres puestos, por amigo (para los avisos).
+/// Only the names set, by friend (for the notifications).
 pub fn alias(db: &Db) -> AppResult<BTreeMap<String, String>> {
     Ok(personal(db)?
         .into_iter()
@@ -352,7 +353,7 @@ mod tests {
         .unwrap();
         assert_eq!(p.alias.as_deref(), Some("Ana del club"));
         assert_eq!(p.note.as_deref(), Some("Juega Atraxa, odia el control"));
-        // Solo la nota: el nombre se quita y la fila sigue.
+        // Only the note: the name is removed and the row stays.
         let p = set_personal(&db, "ana", "", "nota").unwrap();
         assert_eq!(p.alias, None);
         assert!(alias(&db).unwrap().is_empty());
@@ -361,7 +362,7 @@ mod tests {
         let p = set_personal(&db, "bea", &length, &length).unwrap();
         assert_eq!(p.alias.map(|a| a.chars().count()), Some(MAX_ALIAS));
         assert_eq!(p.note.map(|a| a.chars().count()), Some(MAX_NOTE_LENGTH));
-        // Sin nada, la fila se va.
+        // With nothing, the row goes.
         set_personal(&db, "bea", " ", "").unwrap();
         assert_eq!(personal(&db).unwrap().len(), 1);
         forget(&db, "ana").unwrap();
@@ -372,7 +373,7 @@ mod tests {
     fn conversation_is_ordered_without_duplicates() {
         let db = Db::in_memory().unwrap();
         assert!(save_received(&db, "ana", &as_text("hola", 1), "s1", 100).unwrap());
-        // El `ack` se perdió y vuelve a llegar: no se duplica.
+        // The `ack` was lost and it arrives again: it is not duplicated.
         assert!(!save_received(&db, "ana", &as_text("hola", 1), "s1", 150).unwrap());
         save_mine(&db, "ana", &as_text("qué tal", 2), "c1", 200).unwrap();
         let invite = Letter {
@@ -397,7 +398,7 @@ mod tests {
             ]
         );
         assert_eq!(c[1].status, "pendiente");
-        // Paginar hacia atrás.
+        // Paging backwards.
         let before = conversation(&db, "ana", Some(c[2].id), 1).unwrap();
         assert_eq!(before.len(), 1);
         assert_eq!(before[0].text, "qué tal");
@@ -411,7 +412,7 @@ mod tests {
         mark_sent(&db, "c1", "s9").unwrap();
         assert!(pending(&db).unwrap().is_empty());
         set_status(&db, "c1", "entregado").unwrap();
-        // Un `enviado` tardío (reintento) no la devuelve atrás.
+        // A late `mark_sent` (retry) does not send it back.
         mark_sent(&db, "c1", "s9").unwrap();
         set_status(&db, "c1", "fallido").unwrap();
         assert_eq!(mine(&db, id).unwrap().unwrap().0.status, "entregado");
@@ -439,7 +440,7 @@ mod tests {
         assert!(record_key(&db, "ana", "k1").unwrap().verified);
         let c = record_key(&db, "ana", "k2").unwrap();
         assert!(!c.verified && c.changed);
-        // Sigue avisando hasta que se mira.
+        // It keeps warning until it is looked at.
         assert!(record_key(&db, "ana", "k2").unwrap().changed);
         verify(&db, "ana", false).unwrap();
         assert!(!record_key(&db, "ana", "k2").unwrap().changed);

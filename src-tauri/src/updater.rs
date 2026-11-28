@@ -1,32 +1,28 @@
-//! **Actualizaciones dentro de la app.**
+//! **In-app updates.**
 //!
-//! Tres pasos, cada uno un comando (`commands/actualizar.rs`): buscar (lee el
-//! `latest.json` del último release publicado de GitHub; los borradores no
-//! cuentan), bajar (el paquete del instalador con el que se instaló —`.deb`,
-//! AppImage, NSIS, MSI o `.app`— con su firma minisign comprobada) e instalar
-//! y reiniciar. La pantalla decide cuándo: sola al arrancar o desde Ajustes.
+//! Three steps, each one a command (`commands/updater.rs`): search (reads the `latest.json` of the
+//! latest published GitHub release; drafts do not count), download (the package of the installer it
+//! was installed with (`.deb`, AppImage, NSIS, MSI or `.app`) with its minisign signature checked)
+//! and install and restart. The frontend decides when: by itself at startup or from Settings.
 //!
-//! 🛑 La clave pública va en `tauri.conf.json` (`plugins.updater.pubkey`) y la
-//! privada solo en `~/.tauri/proxy-builder.key` de Pablo y en el secreto
-//! `TAURI_SIGNING_PRIVATE_KEY` de GitHub. Si se pierde, las versiones ya
-//! instaladas no aceptarán ninguna actualización nueva.
+//! 🛑 The public key goes in `tauri.conf.json` (`plugins.updater.pubkey`) and the private one only
+//! in Pablo's `~/.tauri/proxy-builder.key` and in the GitHub secret `TAURI_SIGNING_PRIVATE_KEY`. If
+//! it is lost, the already installed versions will not accept any new update.
 //!
-//! Con `requireSignedVersion` la firma lleva dentro la versión (`tauri build`
-//! la pone), así nadie puede anunciar una versión nueva con un paquete viejo.
+//! With `requireSignedVersion` the signature carries the version inside (`tauri build` puts it), so
+//! nobody can announce a new version with an old package.
 //!
-//! **Android** (`release` solamente): el plugin del actualizador busca y baja
-//! (con la firma comprobada) si se le da el objetivo `android-<arquitectura>`
-//! (`android-aarch64` en el `latest.json`; lo añade `scripts/release.mjs`), pero
-//! no instala. El APK se deja en `app_cache_dir/actualizacion/`, se vuelve a
-//! comprobar su firma y se entrega al instalador de Android
-//! (`crate::android::instalar_apk`): no hay reinicio, el sistema pide confirmar
-//! y relanza la app él. Android ya exige la misma clave de firma y un
-//! `versionCode` mayor: la firma de minisign es una segunda barrera.
+//! **Android** (`release` only): the updater plugin searches and downloads (with the signature
+//! checked) if it is given the target `android-<architecture>` (`android-aarch64` in `latest.json`;
+//! `scripts/release.mjs` adds it), but it does not install. The APK is left in
+//! `app_cache_dir/actualizacion/`, its signature is checked again and it is handed to the Android
+//! installer (`crate::android::install_apk`): there is no restart, the system asks for confirmation
+//! and relaunches the app itself. Android already requires the same signing key and a higher
+//! `versionCode`: the minisign signature is a second barrier.
 //!
-//! Para probarlo en un emulador (que es `x86_64`): la feature de Cargo
-//! `actualizar-local` lee la URL de un `latest.json` local de `PB_ACTUALIZAR_URL`
-//! (en tiempo de ejecución, o la que había al compilar). 🛑 El CI no la activa
-//! nunca (un test lo vigila).
+//! To test it on an emulator (which is `x86_64`): the Cargo feature `actualizar-local` reads the
+//! URL of a local `latest.json` from `PB_ACTUALIZAR_URL` (at run time, or the one there was at
+//! compile time). 🛑 CI never enables it (a test watches it).
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -39,40 +35,40 @@ use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Una versión nueva encontrada.
+/// A new version that was found.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct UpdateInfo {
     pub version: String,
-    /// La versión que está en marcha.
+    /// The version that is running.
     #[serde(rename = "actual")]
     pub current: String,
-    /// Las notas del release (Markdown, en inglés).
+    /// The release notes (Markdown, in English).
     #[serde(rename = "notas")]
     pub notes: Option<String>,
-    /// Cuándo se publicó (RFC 3339), si el release lo dice.
+    /// When it was published (RFC 3339), if the release says so.
     #[serde(rename = "fecha")]
     pub date: Option<String>,
-    /// Al instalarla el sistema pedirá la contraseña (`.deb` y `.rpm`, por
+    /// When installing it the system will ask for the password (`.deb` and `.rpm`, through
     /// `pkexec`).
     #[serde(rename = "pidePermiso")]
     pub needs_permission: bool,
 }
 
-/// Lo que se puede hacer en este equipo.
+/// What can be done on this device.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct UpdateStatus {
-    /// `false` en desarrollo (`pnpm tauri dev`) o si el binario no viene de
-    /// un instalador: no hay paquete con el que reemplazarlo.
+    /// `false` in development (`pnpm tauri dev`) or if the binary does not come from an installer:
+    /// there is no package to replace it with.
     #[serde(rename = "soportada")]
     pub supported: bool,
     #[serde(rename = "actual")]
     pub current: String,
-    /// Android: la instala el instalador del sistema, que pide confirmar y
-    /// relanza la app; no hay «reiniciar» (la pantalla cambia sus textos).
+    /// Android: the system installer installs it, which asks for confirmation and relaunches the
+    /// app; there is no "restart" (the frontend changes its texts).
     #[serde(rename = "instalaElSistema")]
     pub system_installs: bool,
 }
@@ -84,12 +80,12 @@ pub struct UpdateProgressEvent {
     #[ts(type = "number")]
     #[serde(rename = "hecho")]
     pub done: u64,
-    /// 0 si el servidor no dice cuánto ocupa.
+    /// 0 if the server does not say how big it is.
     #[ts(type = "number")]
     pub total: u64,
 }
 
-/// La actualización encontrada y, cuando se ha bajado, su paquete.
+/// The update found and, once it has been downloaded, its package.
 #[derive(Default)]
 pub struct AppUpdater {
     pending: Mutex<Option<PendingUpdate>>,
@@ -100,12 +96,12 @@ struct PendingUpdate {
     downloaded: Option<DownloadedPackage>,
 }
 
-/// El paquete bajado y con la firma comprobada.
+/// The package downloaded and with its signature checked.
 enum DownloadedPackage {
-    /// Escritorio: en memoria hasta instalarlo.
+    /// Desktop: in memory until it is installed.
     Memory(Vec<u8>),
-    /// Android: el APK ya escrito en la caché (pesa decenas de MB y el
-    /// instalador del sistema lo lee de un fichero).
+    /// Android: the APK already written to the cache (it weighs tens of MB and the system installer
+    /// reads it from a file).
     Apk(PathBuf),
 }
 
@@ -116,8 +112,7 @@ impl AppUpdater {
         }
     }
 
-    /// La actualización encontrada, si es esa versión (por si se buscó otra
-    /// vez entre medias).
+    /// The update found, if it is that version (in case another search was made in between).
     fn update(&self, version: &str) -> AppResult<Update> {
         self.pending
             .lock()
@@ -131,9 +126,9 @@ impl AppUpdater {
     }
 }
 
-/// Dónde están los instaladores de todas las versiones. Se queda con el nombre
-/// viejo del repo: al renombrarlo, GitHub redirige esta URL (se comprueba con
-/// `curl -I` en el paso del renombrado), y vale para cualquier versión.
+/// Where the installers of all versions are. It keeps the old name of the repo: when it was
+/// renamed, GitHub redirects this URL (checked with `curl -I` in the renaming step), and it is
+/// valid for any version.
 pub const RELEASES_PAGE: &str = "https://github.com/PoolFlamingo/proxy-builder/releases/latest";
 
 pub fn current_state(app: &AppHandle) -> UpdateStatus {
@@ -145,7 +140,7 @@ pub fn current_state(app: &AppHandle) -> UpdateStatus {
 }
 
 fn supported() -> bool {
-    // Android no tiene `bundle_type`: el APK es su único paquete.
+    // Android has no `bundle_type`: the APK is its only package.
     !cfg!(debug_assertions) && (tauri::utils::platform::bundle_type().is_some() || is_android())
 }
 
@@ -153,13 +148,13 @@ fn is_android() -> bool {
     cfg!(target_os = "android")
 }
 
-/// La clave de este equipo en las `platforms` del `latest.json` de Android.
+/// The key of this device in the `platforms` of the Android `latest.json`.
 fn android_target(arch: &str) -> String {
     format!("android-{arch}")
 }
 
-/// Dónde se deja el APK bajado (dentro de la caché, que cubre el
-/// `FileProvider` de la plantilla de Android).
+/// Where the downloaded APK is left (inside the cache, which the `FileProvider` of the Android
+/// template covers).
 fn apk_folder(cache: &Path) -> PathBuf {
     cache.join("actualizacion")
 }
@@ -168,8 +163,8 @@ fn apk_path(cache: &Path, version: &str) -> PathBuf {
     apk_folder(cache).join(format!("Tapete_{version}.apk"))
 }
 
-/// Con la feature `actualizar-local` (solo pruebas), el `latest.json` sale de
-/// `PB_ACTUALIZAR_URL` en vez de GitHub.
+/// With the `actualizar-local` feature (testing only), the `latest.json` comes from
+/// `PB_ACTUALIZAR_URL` instead of GitHub.
 #[cfg(feature = "actualizar-local")]
 fn with_local_endpoint(
     builder: tauri_plugin_updater::UpdaterBuilder,
@@ -183,7 +178,7 @@ fn with_local_endpoint(
     let url: tauri::Url = url
         .parse()
         .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detalle", e))?;
-    tracing::warn!(%url, "actualizaciones desde una URL local (PB_ACTUALIZAR_URL)");
+    tracing::warn!(%url, "updates from a local URL (PB_ACTUALIZAR_URL)");
     builder.endpoints(vec![url]).map_err(error)
 }
 
@@ -194,7 +189,7 @@ fn with_local_endpoint(
     Ok(builder)
 }
 
-/// Busca una versión más nueva. `None` si ya es la última.
+/// Looks for a newer version. `None` if it is already the latest.
 pub async fn search(
     app: &AppHandle,
     app_state: &AppUpdater,
@@ -207,8 +202,8 @@ pub async fn search(
     let mut builder = app
         .updater_builder()
         .configure_client(crate::tls::reqwest)
-        // En Windows el instalador cierra la app sin pasar por los eventos de
-        // salida: se guarda antes el tamaño y la posición de la ventana.
+        // On Windows the installer closes the app without going through the exit events: the size
+        // and position of the window are saved beforehand.
         .on_before_exit(move || save_window(&app2));
     if is_android() {
         builder = builder.target(android_target(std::env::consts::ARCH));
@@ -216,13 +211,14 @@ pub async fn search(
     let updater = with_local_endpoint(builder)?.build().map_err(error)?;
     let Some(update) = updater.check().await.map_err(error)? else {
         app_state.save(None);
-        // Al día: si había un APK bajado de antes (ya instalado), sobra.
+        // Up to date: if there was an APK downloaded before (already installed), it is no longer
+        // needed.
         if is_android() {
             let _ = std::fs::remove_dir_all(apk_folder(cache));
         }
         return Ok(None);
     };
-    tracing::info!(version = %update.version, "hay una versión nueva");
+    tracing::info!(version = %update.version, "there is a new version");
     let info = UpdateInfo {
         version: update.version.clone(),
         current: update.current_version.clone(),
@@ -244,8 +240,8 @@ pub async fn search(
     Ok(Some(info))
 }
 
-/// Baja el paquete de la versión encontrada y comprueba su firma. Avisa del
-/// avance con `al_avanzar(hecho, total)`.
+/// Downloads the package of the version found and checks its signature. Reports progress with
+/// `on_progress(done, total)`.
 pub async fn download(
     app_state: &AppUpdater,
     cache: &Path,
@@ -264,13 +260,13 @@ pub async fn download(
         )
         .await
         .map_err(error)?;
-    // `download` ya comprueba la firma; `install` lo hará otra vez.
+    // `download` already checks the signature; `install` will do it again.
     let downloaded = if is_android() {
         let path = apk_path(cache, version);
         let destination = path.clone();
         tauri::async_runtime::spawn_blocking(move || -> std::io::Result<()> {
             if let Some(folder) = destination.parent() {
-                // Solo cabe un APK: los de antes sobran.
+                // Only one APK fits: the earlier ones are not needed.
                 let _ = std::fs::remove_dir_all(folder);
                 std::fs::create_dir_all(folder)?;
             }
@@ -289,8 +285,8 @@ pub async fn download(
     Ok(())
 }
 
-/// Instala la versión bajada y reinicia la app. En Windows el instalador
-/// cierra la app él mismo y la abre al terminar.
+/// Installs the downloaded version and restarts the app. On Windows the installer closes the app
+/// itself and opens it when done.
 pub async fn install(app: &AppHandle, app_state: &AppUpdater, version: &str) -> AppResult<()> {
     if is_android() {
         return install_android(app, app_state, version).await;
@@ -313,9 +309,8 @@ pub async fn install(app: &AppHandle, app_state: &AppUpdater, version: &str) -> 
             _ => return Err(AppError::new(ErrorCode::NotFound).with("detalle", version)),
         }
     };
-    tracing::info!(version, "instalando la versión nueva");
-    // Con `.deb` o `.rpm` espera a la contraseña de `pkexec`: fuera del hilo
-    // de los comandos.
+    tracing::info!(version, "installing the new version");
+    // With `.deb` or `.rpm` it waits for the `pkexec` password: off the command thread.
     let outcome = tauri::async_runtime::spawn_blocking(move || {
         let r = update.install(&downloaded);
         (update, downloaded, r)
@@ -324,24 +319,23 @@ pub async fn install(app: &AppHandle, app_state: &AppUpdater, version: &str) -> 
     .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
     let (update, downloaded, r) = outcome;
     if let Err(e) = r {
-        // Se puede volver a intentar (p. ej. si se canceló la contraseña).
+        // It can be tried again (e.g. if the password was cancelled).
         app_state.save(Some(PendingUpdate {
             update,
             downloaded: Some(DownloadedPackage::Memory(downloaded)),
         }));
         return Err(error(e));
     }
-    // Pasa por los eventos de salida: el window-state guarda la ventana.
+    // It goes through the exit events: window-state saves the window.
     app.request_restart();
     Ok(())
 }
 
-/// Android: vuelve a comprobar la firma del APK ya bajado y se lo da al
-/// instalador del sistema. Sin reiniciar: el sistema pide confirmar, sustituye
-/// la app y la relanza. El paquete se queda por si se cancela y se reintenta; si
-/// Android no deja instalar desde la app, `instalar_apk` abre su ajuste de
-/// «instalar apps desconocidas» y devuelve `Unsupported` con
-/// `motivo: instalar_permiso`.
+/// Android: checks the signature of the already downloaded APK again and hands it to the system
+/// installer. Without restarting: the system asks for confirmation, replaces the app and relaunches
+/// it. The package stays in case it is cancelled and retried; if Android does not allow installing
+/// from the app, `install_apk` opens its "install unknown apps" setting and returns `Unsupported`
+/// with `motivo: instalar_permiso`.
 async fn install_android(app: &AppHandle, app_state: &AppUpdater, version: &str) -> AppResult<()> {
     let (update, path) = {
         let g = app_state
@@ -356,7 +350,7 @@ async fn install_android(app: &AppHandle, app_state: &AppUpdater, version: &str)
             _ => return Err(AppError::new(ErrorCode::NotFound).with("detalle", version)),
         }
     };
-    tracing::info!(version, "abriendo el instalador de Android");
+    tracing::info!(version, "opening the Android installer");
     let path2 = path.clone();
     tauri::async_runtime::spawn_blocking(move || -> AppResult<()> {
         let bytes = std::fs::read(&path2)?;
@@ -373,17 +367,16 @@ fn save_window(app: &AppHandle) {
     let _ = app.save_window_state(StateFlags::all() & !StateFlags::VISIBLE);
 }
 
-/// En móvil no hay estado de ventana que guardar.
+/// On mobile there is no window state to save.
 #[cfg(mobile)]
 fn save_window(_app: &AppHandle) {}
 
 fn error(e: tauri_plugin_updater::Error) -> AppError {
     use tauri_plugin_updater::Error as E;
-    tracing::warn!(error = %e, "actualización");
+    tracing::warn!(error = %e, "update");
     let code = match &e {
         E::Reqwest(_) | E::Network(_) => ErrorCode::Network,
-        // Sin `latest.json` en el último release o sin paquete para este
-        // instalador.
+        // Without a `latest.json` in the latest release or without a package for this installer.
         E::ReleaseNotFound | E::TargetNotFound(_) | E::TargetsNotFound(_) => ErrorCode::NotFound,
         E::AuthenticationFailed => ErrorCode::Cancelled,
         E::Io(_) => ErrorCode::Io,
@@ -400,7 +393,7 @@ mod tests {
 
     use super::{android_target, apk_folder, apk_path};
 
-    /// Los objetivos del `latest.json` de Android que escribe `scripts/release.mjs`.
+    /// The targets of the Android `latest.json` that `scripts/release.mjs` writes.
     #[test]
     fn android_target_includes_architecture() {
         assert_eq!(android_target("aarch64"), "android-aarch64");
@@ -417,14 +410,14 @@ mod tests {
         );
     }
 
-    /// 🛑 `actualizar-local` (la URL local de pruebas) no puede estar en las
-    /// features por defecto ni en el CI ni en el workflow de la release.
+    /// 🛑 `actualizar-local` (the local test URL) cannot be in the default features, nor in CI, nor
+    /// in the release workflow.
     #[test]
     fn test_feature_is_never_on_by_default() {
         let cargo = include_str!("../Cargo.toml");
         assert!(
             !cargo.contains("default = ["),
-            "ninguna feature por defecto: `actualizar-local` no puede entrar"
+            "no default feature: `actualizar-local` cannot get in"
         );
         for file in [
             include_str!("../../.github/workflows/ci.yml"),
@@ -437,7 +430,7 @@ mod tests {
         assert!(!conf.contains("actualizar-local"));
     }
 
-    /// Lo que no se puede romper sin dejar a todos sin actualizaciones.
+    /// What cannot be broken without leaving everybody without updates.
     #[test]
     fn updater_configuration_is_valid() {
         let conf: serde_json::Value =
@@ -445,10 +438,9 @@ mod tests {
         assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
         let u = &conf["plugins"]["updater"];
         assert_eq!(u["requireSignedVersion"], true);
-        // Primero el repo con el nombre nuevo y después el viejo: hasta que se
-        // renombre, el nuevo da 404 y el plugin pasa al siguiente; después, el
-        // viejo redirige. Así las copias de la 3.6.0 llegan a la 4.x pase lo
-        // que pase con el repo.
+        // First the repo with the new name and then the old one: until it is renamed, the new one
+        // gives 404 and the plugin moves on to the next; afterwards, the old one redirects. This
+        // way the 3.6.0 copies reach 4.x whatever happens with the repo.
         let endpoints: Vec<&str> = u["endpoints"]
             .as_array()
             .unwrap()

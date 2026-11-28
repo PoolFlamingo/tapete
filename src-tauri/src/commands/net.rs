@@ -1,5 +1,5 @@
-//! Comandos de la partida en red: la identidad de la instalación y la
-//! partida por código directo (crear, unirse, empezar y salir).
+//! Commands of the networked game: the installation's identity and the
+//! direct code game (create, join, start and leave).
 
 use std::time::Duration;
 
@@ -25,13 +25,13 @@ use crate::net::Room;
 use crate::state::AppState;
 use crate::table::session::TableConfig;
 
-/// La identidad con la que se juega en red (clave pública, apodo, avatar).
+/// The identity used to play over the network (public key, nickname, avatar).
 #[tauri::command]
 pub fn net_identity(state: State<'_, AppState>) -> AppResult<Identity> {
     identity::read(&state.db, &state.net.key())
 }
 
-/// Cambia el apodo y el avatar (una huella de blob o ninguno).
+/// Changes the nickname and the avatar (a blob fingerprint or none).
 #[tauri::command]
 pub fn net_identity_set(
     state: State<'_, AppState>,
@@ -42,10 +42,10 @@ pub fn net_identity_set(
     identity::read(&state.db, &state.net.key())
 }
 
-/// Guarda la identidad de la instalación en `ruta` (un fichero que permite
-/// jugar como esta instalación: la pantalla avisa de que no se comparta). En
-/// Android `ruta` es un `content://`: se escribe en la caché (privado) y se
-/// copia al destino.
+/// Saves the installation's identity to `path` (a file that allows
+/// playing as this installation: the screen warns not to share it). On
+/// Android `path` is a `content://`: it is written to the cache (private) and
+/// copied to the destination.
 #[tauri::command]
 pub fn net_identity_export(
     app: tauri::AppHandle,
@@ -58,8 +58,8 @@ pub fn net_identity_export(
     })
 }
 
-/// Cambia la identidad de esta instalación por la de un fichero exportado.
-/// Con una partida, una sala o un salón abiertos no se puede (`Busy`).
+/// Replaces this installation's identity with that of an exported file.
+/// With a game, a room or a lobby open it cannot be done (`Busy`).
 #[tauri::command]
 pub async fn net_identity_import(
     app: tauri::AppHandle,
@@ -79,7 +79,7 @@ pub async fn net_identity_import(
     identity::read(&state.db, &state.net.key())
 }
 
-/// Qué hace esta app en la partida en red.
+/// What this app does in the networked game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -92,24 +92,24 @@ pub enum NetRole {
     Spectator,
 }
 
-/// La partida en red de esta app, para la pantalla.
+/// This app's networked game, for the screen.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct NetState {
     #[serde(rename = "papel")]
     pub role: Option<NetRole>,
-    /// El código para invitar (solo el anfitrión).
+    /// The code to invite (host only).
     #[serde(rename = "codigo")]
     pub code: Option<String>,
-    /// Quién hay en la sala (solo el anfitrión; el invitado lo recibe por
+    /// Who is in the room (host only; the guest receives it through
     /// `red://aviso`).
     #[serde(rename = "sala")]
     pub room: Vec<RoomMember>,
     #[serde(rename = "empezada")]
     pub started: bool,
-    /// Solo el anfitrión: si al salir la partida sigue con otro jugador (si
-    /// no, se cierra para todos).
+    /// Host only: whether on leaving the game goes on with another player (if
+    /// not, it closes for everyone).
     #[serde(rename = "puedeCeder")]
     pub can_hand_over: bool,
 }
@@ -118,7 +118,7 @@ fn busy() -> AppError {
     AppError::new(ErrorCode::Busy).with("motivo", "partida")
 }
 
-/// En una partida no se abre otra por código.
+/// During a game no other one is opened by code.
 fn is_busy(state: &AppState) -> bool {
     state.has_game() || state.has_spectator()
 }
@@ -155,9 +155,9 @@ pub fn net_state(state: State<'_, AppState>) -> NetState {
     })
 }
 
-/// Abre una partida en red: levanta el nodo, empieza a atender a quien
-/// llegue con el código y lo devuelve (`PB1-…`). `deck` es el nombre del
-/// deck del anfitrión, para la sala.
+/// Opens a networked game: brings up the node, starts serving whoever
+/// arrives with the code and returns it (`PB1-…`). `deck` is the name of the
+/// host's deck, for the room.
 #[tauri::command]
 pub async fn net_create(
     app: AppHandle,
@@ -172,7 +172,7 @@ pub async fn net_create(
         old.close().await;
     }
     let ep = state.net.node().await?;
-    // Con relé, el código lleva el suyo: se espera (un poco) a tenerlo.
+    // With a relay, the code carries its own: wait (a little) until it is there.
     if relay_from_env() != Relay::None {
         let _ = tokio::time::timeout(Duration::from_secs(5), ep.online()).await;
     }
@@ -200,9 +200,9 @@ fn no_room() -> AppError {
     AppError::new(ErrorCode::NotFound).with("motivo", "sin_sala")
 }
 
-/// Cambia cómo se llama esta app en la sala de espera: el anfitrión se lo
-/// cuenta a todos al momento; un invitado se lo pide al anfitrión, que hace
-/// lo mismo. Sin sala, `NotFound`.
+/// Changes what this app is called in the waiting room: the host tells
+/// everyone at once; a guest asks the host, which does
+/// the same. Without a room, `NotFound`.
 #[tauri::command]
 pub fn net_nickname(app: AppHandle, state: State<'_, AppState>, nickname: String) -> AppResult<()> {
     let host = state.net.with_room(|s| match s {
@@ -221,8 +221,8 @@ pub fn net_nickname(app: AppHandle, state: State<'_, AppState>, nickname: String
     Ok(())
 }
 
-/// El anfitrión cambia el deck con el que se le ve en la sala de espera (el
-/// suyo se prepara al empezar, no hace falta antes). `None`: sin deck.
+/// The host changes the deck it is seen with in the waiting room (its
+/// own is prepared on start, it is not needed before). `None`: no deck.
 #[tauri::command]
 pub fn net_host_deck(
     app: AppHandle,
@@ -249,9 +249,9 @@ pub fn net_host_deck(
     Ok(())
 }
 
-/// Un invitado cambia el deck (y la lista) con el que juega, ya en la sala de
-/// espera: lo prepara y se lo manda al anfitrión, que se lo cuenta a todos. Es
-/// un trabajo (`mesa://progress`, `mesa://done`), como unirse.
+/// A guest changes the deck (and the list) it plays with, already in the waiting
+/// room: it prepares it and sends it to the host, which tells everyone. It is
+/// a job (`mesa://progress`, `mesa://done`), like joining.
 #[tauri::command]
 pub fn net_deck(
     app: AppHandle,
@@ -315,26 +315,26 @@ fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
     );
 }
 
-/// Se une a la partida de un código: prepara el deck (si juega) y conecta.
-/// Es un trabajo (`mesa://progress`, `mesa://done`); un rechazo del
-/// anfitrión llega como error `Rejected` con su `motivo`.
-/// Con qué se une la pantalla a una partida.
+/// Joins the game of a code: prepares the deck (if playing) and connects.
+/// It is a job (`mesa://progress`, `mesa://done`); a rejection from the
+/// host arrives as a `Rejected` error with its `motivo`.
+/// What the screen joins a game with.
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct JoinRequest {
-    /// El código del anfitrión (`PB1-…`).
+    /// The host's code (`PB1-…`).
     #[serde(rename = "codigo")]
     pub code: String,
     #[serde(rename = "apodo")]
     pub nickname: String,
     #[serde(rename = "rol")]
     pub role: RoomRole,
-    /// El deck con el que juega (los espectadores no traen).
+    /// The deck it plays with (spectators bring none).
     pub deck_id: Option<String>,
     #[serde(rename = "lista")]
     pub list: Option<String>,
-    /// El formato con el que se comprueba la lista.
+    /// The format the list is checked with.
     #[serde(rename = "formato")]
     pub format: Format,
 }
@@ -415,24 +415,24 @@ pub fn net_join(
     Ok(job_id)
 }
 
-/// La partida en red de la que se cayó este invitado y a la que puede volver
-/// (`red/vuelta.rs`), si la hay.
+/// The networked game this guest dropped from and can return to
+/// (`net/rejoin.rs`), if any.
 #[tauri::command]
 pub fn net_rejoin_info(state: State<'_, AppState>) -> AppResult<Option<RejoinInfo>> {
     rejoin::read(&state.db)
 }
 
-/// Ya no se quiere volver a esa partida.
+/// No longer wanting to return to that game.
 #[tauri::command]
 pub fn net_rejoin_forget(state: State<'_, AppState>) -> AppResult<()> {
     rejoin::forget(&state.db)
 }
 
-/// Vuelve a la partida en red de la que se cayó: se une con el mismo código
-/// y, como el anfitrión lo reconoce por su nodo, recupera su asiento y la
-/// partida entera (no hace falta deck). Vale también con la mesa abierta tras
-/// perder la conexión (la sesión de invitado se pone al día). Si el
-/// anfitrión ya no la tiene, la olvida.
+/// Returns to the networked game it dropped from: joins with the same code
+/// and, as the host recognizes it by its node, recovers its seat and the
+/// whole game (no deck needed). It also works with the table open after
+/// losing the connection (the guest session catches up). If the
+/// host no longer has it, it forgets it.
 #[tauri::command]
 pub fn net_rejoin(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> {
     let dropped_guest = state
@@ -464,7 +464,7 @@ pub fn net_rejoin(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> 
             let connection = match join_game(ep, join, AppTable(app.clone())).await {
                 Ok(c) => c,
                 Err(e) => {
-                    // Ya no hay a qué volver (cerrada, otra partida, expulsado).
+                    // There is nothing to return to any more (closed, another game, kicked).
                     if e.code == ErrorCode::Rejected {
                         rejoin::forget(&current_state.db)?;
                     }
@@ -485,10 +485,10 @@ pub fn net_rejoin(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> 
     Ok(job_id)
 }
 
-/// El anfitrión empieza la partida con los de la sala que trajeron deck.
-/// `config` trae al anfitrión (el jugador 0, con su deck) y lo que eligió de
-/// los invitados; `invitados` son sus conexiones por asiento (vacío, por orden
-/// de llegada). En red no hay sparring. Es un trabajo, como `mesa_empezar`.
+/// The host starts the game with those in the room who brought a deck.
+/// `config` carries the host (player 0, with its deck) and what it chose for
+/// the guests; `guests` are their connections by seat (empty, in order
+/// of arrival). Over the network there is no sparring. It is a job, like `table_start`.
 #[tauri::command]
 pub fn net_start(
     app: AppHandle,
@@ -505,8 +505,8 @@ pub fn net_start(
             _ => None,
         })
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_sala"))?;
-    // El anfitrión y, tras él, lo que eligió de cada invitado (color y
-    // equipo), por el mismo orden que `invitados`.
+    // The host and, after it, what it chose for each guest (color and
+    // team), in the same order as `guests`.
     if config.players.is_empty() || config.players.len() > 1 + guests.len() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
@@ -547,10 +547,10 @@ pub fn net_start(
     Ok(job_id)
 }
 
-/// Movimiento en vivo (E7): la pantalla arrastra una carta (o mueve su
-/// cursor, sin carta) por el tablero de `tablero`, en coordenadas 0–10.000.
-/// Va por datagrama al anfitrión, que lo reparte; sin partida en red o
-/// siendo espectador, no hace nada. Nada de esto se guarda.
+/// Live movement (E7): the screen drags a card (or moves its
+/// cursor, without a card) over the board of `board`, in 0–10,000 coordinates.
+/// It goes by datagram to the host, which relays it; without a networked game or
+/// being a spectator, it does nothing. None of this is saved.
 #[tauri::command]
 pub fn table_ghost(
     state: State<'_, AppState>,
@@ -563,14 +563,14 @@ pub fn table_ghost(
     crate::net::latency::move_ghost(&state, board, card, more.unwrap_or_default(), x, y);
 }
 
-/// Señala una carta o a un jugador: un aro de 2 s en todas las pantallas.
+/// Pings a card or a player: a 2 s ring on all screens.
 #[tauri::command]
 pub fn table_signal(state: State<'_, AppState>, card: Option<CardId>, a: Option<PlayerId>) {
     crate::net::latency::send_signal(&state, card, a);
 }
 
-/// Sale de la partida en red (en la sala o empezada): el anfitrión la
-/// cierra para todos, el invitado se despide. La mesa la cierra `mesa_salir`.
+/// Leaves the networked game (in the room or started): the host closes it
+/// for everyone, the guest says goodbye. `table_leave` closes the table.
 #[tauri::command]
 pub async fn net_leave(state: State<'_, AppState>) -> AppResult<()> {
     if let Some(s) = state.net.take_room() {
@@ -579,9 +579,9 @@ pub async fn net_leave(state: State<'_, AppState>) -> AppResult<()> {
     Ok(())
 }
 
-/// El anfitrión expulsa a un jugador de la partida (por su asiento): corta su conexión, ya no
-/// entra y, con la partida empezada, se le da por eliminado. Antes iba por el servidor de salas
-/// (retirado en el plan Tapete, D7), que con un código directo no llegaba a encontrar el nodo.
+/// The host kicks a player from the game (by seat): cuts its connection, it can no longer
+/// get in and, with the game started, it is considered eliminated. It used to go through the room
+/// server (removed in the Tapete plan, D7), which with a direct code never managed to find the node.
 #[tauri::command]
 pub fn net_kick(app: AppHandle, state: State<'_, AppState>, player: u8) -> AppResult<()> {
     use crate::net::table::Table;
@@ -606,7 +606,7 @@ pub fn net_kick(app: AppHandle, state: State<'_, AppState>, player: u8) -> AppRe
             if let Some(s) = m.as_mut() {
                 let me = s.me;
                 if let Err(e) = s.act_for(me, mesa::Action::Eliminate { player, by: None }) {
-                    tracing::warn!(error = ?e.code, "no se pudo eliminar al expulsado");
+                    tracing::warn!(error = ?e.code, "could not eliminate the kicked player");
                 }
             }
         }),

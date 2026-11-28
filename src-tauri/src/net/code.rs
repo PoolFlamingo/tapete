@@ -1,11 +1,11 @@
-//! **El código directo** (sin servidor): lo que el anfitrión pasa a los demás
-//! para que se unan. Lleva su dirección de iroh (`EndpointAddr`: su clave y
-//! por dónde llegar) y un secreto de 16 bytes que el anfitrión pide en el
-//! `Hola`: sin él no admite a nadie. Es texto: `PB1-` + base64url del JSON.
+//! **The direct code** (without a server): what the host passes to the others
+//! so they can join. It carries its iroh address (`EndpointAddr`: its key and
+//! how to reach it) and a 16-byte secret the host asks for in the
+//! `Hola`: without it nobody is admitted. It is text: `PB1-` + base64url of the JSON.
 //!
-//! El de **pasar decks** (`pasar/`) tiene el mismo formato con otro prefijo,
-//! `PBD1-`: pegar uno en el sitio del otro da un error claro (`motivo`
-//! `codigo_de_deck` o `codigo_de_partida`) y no una conexión rara.
+//! The one for **transferring decks** (`transfer/`) has the same format with another prefix,
+//! `PBD1-`: pasting one in place of the other gives a clear error (`motivo`
+//! `codigo_de_deck` or `codigo_de_partida`) and not a strange connection.
 
 use base64::Engine;
 use iroh::EndpointAddr;
@@ -14,25 +14,25 @@ use serde::{Deserialize, Serialize};
 use crate::error::{AppError, AppResult, ErrorCode};
 
 const PREFIX: &str = "PB1-";
-/// El de pasar un deck a otro equipo.
+/// The one for transferring a deck to another device.
 const DECK_PREFIX: &str = "PBD1-";
-/// Lo más largo que se acepta pegar.
+/// The longest paste that is accepted.
 const MAX: usize = 4_096;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Code {
     #[serde(rename = "a")]
     pub addr: EndpointAddr,
-    /// El secreto, en hexadecimal (32 caracteres).
+    /// The secret, in hexadecimal (32 characters).
     #[serde(rename = "s")]
     pub secret: String,
 }
 
-/// Un secreto nuevo de 16 bytes del generador del sistema, en hexadecimal.
-/// 🛑 Sin entropía no hay secreto: da un error, nunca uno adivinable.
-/// El mismo código de partida sin las IP del anfitrión: solo su clave, el relé y el secreto. Es
-/// el que va dentro de una invitación a un amigo (plan Tapete, D5): la IP no se le da a nadie
-/// que no haya entrado ya a la partida. Sin relé no sirve a distancia: error `sin_rele`.
+/// A new 16-byte secret from the system generator, in hexadecimal.
+/// 🛑 Without entropy there is no secret: it gives an error, never a guessable one.
+/// The same game code without the host's IPs: only its key, the relay and the secret. It is the
+/// one that goes inside an invitation to a friend (Tapete plan, D5): the IP is not given to anyone
+/// who has not already entered the game. Without a relay it does not work remotely: error `sin_rele`.
 pub fn relay_only(t: &str) -> AppResult<String> {
     let mut c = Code::from_text(t)?;
     c.addr
@@ -51,7 +51,7 @@ pub fn new_secret() -> AppResult<String> {
     Ok(b.iter().map(|x| format!("{x:02x}")).collect())
 }
 
-/// Compara dos secretos sin cortar en la primera diferencia.
+/// Compares two secrets without stopping at the first difference.
 pub fn same_secret(a: &str, b: &str) -> bool {
     a.len() == b.len()
         && a.bytes()
@@ -65,7 +65,7 @@ impl Code {
         self.to_text_with(PREFIX)
     }
 
-    /// El código de pasar un deck (`PBD1-…`).
+    /// The code for transferring a deck (`PBD1-…`).
     pub fn to_deck_text(&self) -> AppResult<String> {
         self.to_text_with(DECK_PREFIX)
     }
@@ -79,12 +79,12 @@ impl Code {
         ))
     }
 
-    /// Un código de partida (`PB1-…`). Uno de pasar decks da `codigo_de_deck`.
+    /// A game code (`PB1-…`). A deck transfer one gives `codigo_de_deck`.
     pub fn from_text(t: &str) -> AppResult<Code> {
         Self::from_text_with(t, PREFIX, DECK_PREFIX, "codigo_de_deck")
     }
 
-    /// Un código de pasar un deck (`PBD1-…`). Uno de partida da
+    /// A deck transfer code (`PBD1-…`). A game one gives
     /// `codigo_de_partida`.
     pub fn from_deck_text(t: &str) -> AppResult<Code> {
         Self::from_text_with(t, DECK_PREFIX, PREFIX, "codigo_de_partida")
@@ -135,7 +135,7 @@ mod tests {
         assert_eq!(only.secret, c.secret);
         assert_eq!(only.addr.ip_addrs().count(), 0);
         assert_eq!(only.addr.relay_urls().collect::<Vec<_>>(), [&relay_url]);
-        // Sin relé no vale para invitar a distancia.
+        // Without a relay it is no good for inviting remotely.
         let without = Code {
             addr: EndpointAddr::new(k.public())
                 .with_addrs([iroh::TransportAddr::Ip("10.0.0.1:1".parse().unwrap())]),
@@ -154,7 +154,7 @@ mod tests {
         };
         let t = c.to_text().unwrap();
         assert!(t.starts_with("PB1-"));
-        // Con espacios o saltos de línea al pegarlo, igual.
+        // With spaces or line breaks when pasting it, the same.
         let pasted = format!("  {}\n{} ", &t[..10], &t[10..]);
         assert_eq!(Code::from_text(&pasted).unwrap(), c);
         for bad in [
@@ -189,12 +189,12 @@ mod tests {
         let game = c.to_text().unwrap();
         assert!(deck.starts_with("PBD1-"));
         assert_eq!(Code::from_deck_text(&deck).unwrap(), c);
-        // Cada uno en su sitio.
+        // Each one in its place.
         let e = Code::from_text(&deck).unwrap_err();
         assert_eq!(e.params["motivo"], "codigo_de_deck");
         let e = Code::from_deck_text(&game).unwrap_err();
         assert_eq!(e.params["motivo"], "codigo_de_partida");
-        // Y lo que no es ninguno, el error de siempre.
+        // And what is neither, the usual error.
         assert_eq!(
             Code::from_deck_text("PB2-abc").unwrap_err().params["motivo"],
             "codigo"

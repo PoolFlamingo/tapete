@@ -1,12 +1,10 @@
-//! **Las fichas que crean unas cartas** (`all_parts` con `component ==
-//! "token"`), para «Añadir tokens automáticamente» al resolver la lista y para
-//! «Detectar fichas» en un deck ya hecho.
+//! **The tokens some cards create** (`all_parts` with `component == "token"`), for "Add tokens
+//! automatically" when resolving the list and for "Detect tokens" in an already made deck.
 //!
-//! Scryfall solo da `all_parts` completos en la impresión **inglesa**: en las
-//! traducidas viene vacío o a medias (19/10/2026: *Printlifter Ooze* en
-//! alemán, francés, italiano o japonés no trae su Ooze; los dragones de
-//! Lathliss en español tampoco). Así que de cada carta que no está en inglés
-//! se piden las partes de su inglesa.
+//! Scryfall only gives complete `all_parts` in the **English** printing: in translated ones it
+//! comes empty or partial (2026-10-19: *Printlifter Ooze* in German, French, Italian or Japanese
+//! does not bring its Ooze; neither do Lathliss's dragons in Spanish). So for every card that is
+//! not in English, the parts of its English one are requested.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,7 +18,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 
 const BATCH: usize = 75;
 
-/// Una ficha y la carta que la crea (la primera que se vio).
+/// A token and the card that creates it (the first one seen).
 #[derive(Debug, Clone, PartialEq)]
 pub struct FoundToken {
     pub token: ScryCard,
@@ -42,8 +40,8 @@ fn token_parts(c: &ScryCard) -> impl Iterator<Item = &str> {
         .map(|p| p.id.as_str())
 }
 
-/// Lo que hace que dos fichas sean «la misma» aunque sean de colecciones
-/// distintas: su texto de Oracle (o, sin él, nombre, tipo y F/R).
+/// What makes two tokens "the same" even if they are from different sets: their Oracle text (or,
+/// without it, name, type and P/T).
 pub fn token_key(c: &ScryCard) -> String {
     c.oracle_id.clone().unwrap_or_else(|| {
         format!(
@@ -56,16 +54,15 @@ pub fn token_key(c: &ScryCard) -> String {
     })
 }
 
-/// Las fichas que crean `cartas`, una por ficha distinta, en el orden en que
-/// aparecen. Las cartas que no están en inglés se miran en su impresión
-/// inglesa. `progreso(hechas, total)` va por lotes.
+/// The tokens `cards` create, one per distinct token, in the order they appear. Cards that are not
+/// in English are looked up in their English printing. `on_progress(done, total)` goes by batches.
 pub async fn tokens_of<A: CardApi>(
     api: &A,
     cards: &[ScryCard],
     cancelled: &AtomicBool,
     mut progress: impl FnMut(u32, u32) + Send,
 ) -> AppResult<Vec<FoundToken>> {
-    // 1. Los ids de las fichas, con quién las crea.
+    // 1. The ids of the tokens, with who creates them.
     let mut ids: Vec<(String, String)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     let mut record = |c: &ScryCard, ids: &mut Vec<(String, String)>| {
@@ -81,7 +78,7 @@ pub async fn tokens_of<A: CardApi>(
         if c.lang.is_empty() || c.lang == "en" {
             record(c, &mut ids);
         } else {
-            // Las que tenga ya, por si la inglesa no aparece.
+            // The ones it already has, in case the English one does not show up.
             record(c, &mut ids);
             let name = c.name.split(" // ").next().unwrap_or(&c.name).to_string();
             if requested.insert(name.clone()) {
@@ -105,7 +102,7 @@ pub async fn tokens_of<A: CardApi>(
         progress(made, total);
     }
 
-    // 2. Las fichas, en el orden pedido; una por ficha distinta.
+    // 2. The tokens, in the requested order; one per distinct token.
     let mut tokens: Vec<FoundToken> = Vec::new();
     let mut keys: HashSet<String> = HashSet::new();
     for batch in ids.chunks(BATCH) {
@@ -131,7 +128,7 @@ pub async fn tokens_of<A: CardApi>(
     Ok(tokens)
 }
 
-/// ¿Es una ficha (por su línea de tipo, en inglés o en español)?
+/// Is it a token (by its type line, in English or in Spanish)?
 fn is_token(type_line: Option<&str>) -> bool {
     type_line.is_some_and(|t| {
         let t = t.to_lowercase();
@@ -139,11 +136,10 @@ fn is_token(type_line: Option<&str>) -> bool {
     })
 }
 
-/// **Las fichas que faltan en un deck ya hecho**: las que crean sus cartas
-/// (de Scryfall o propias vinculadas) y que el deck no tiene ya, ni con el
-/// mismo id, ni la misma ficha de otra colección, ni una ficha con el mismo
-/// nombre (también propia: «Treasure» vinculada o hecha a mano).
-/// `de_la_cache`: la carta de la caché local, para no pedir lo que ya se tiene.
+/// **The tokens missing from an already made deck**: those its cards create (Scryfall or linked
+/// custom ones) and that the deck does not have yet, neither with the same id, nor the same token
+/// from another set, nor a token with the same name (custom too: a linked or hand-made "Treasure").
+/// `from_cache`: the card from the local cache, so as not to request what is already there.
 pub async fn missing_from_deck<A: CardApi>(
     api: &A,
     deck: &[DeckCard],
@@ -158,7 +154,7 @@ pub async fn missing_from_deck<A: CardApi>(
             }
         }
     }
-    // Las cartas: de la caché o, si no están, de Scryfall en lotes.
+    // The cards: from the cache or, if they are not there, from Scryfall in batches.
     let mut cards: Vec<ScryCard> = Vec::new();
     let mut to_request: Vec<String> = Vec::new();
     for id in &ids {
@@ -180,7 +176,7 @@ pub async fn missing_from_deck<A: CardApi>(
         cards.extend(r.data);
     }
 
-    // Lo que ya hay: ids, la misma ficha de otra colección y nombres de ficha.
+    // What there already is: ids, the same token from another set and token names.
     let existing_ids: HashSet<&str> = ids.iter().map(String::as_str).collect();
     let existing_keys: HashSet<String> = cards
         .iter()
@@ -217,7 +213,7 @@ mod tests {
     #[tokio::test]
     async fn from_english_printing_even_if_translated_lacks_them() {
         let mut api = fake();
-        // Dragon Fodder en español, sin `all_parts` (como en Scryfall).
+        // Dragon Fodder in Spanish, without `all_parts` (as in Scryfall).
         api.cards.push(sample_card(json!({
             "id": "fodder-es", "name": "Dragon Fodder", "lang": "es", "set": "fdn",
             "collector_number": "535", "layout": "normal"
@@ -233,7 +229,7 @@ mod tests {
     #[tokio::test]
     async fn one_per_distinct_token() {
         let mut api = fake();
-        // Otra carta que crea un Goblin igual, de otra colección.
+        // Another card that creates an identical Goblin, from another set.
         api.cards.push(sample_card(json!({
             "id": "goblin-2", "oracle_id": "o-goblin", "name": "Goblin", "lang": "en",
             "set": "tm21", "collector_number": "5", "layout": "token"
@@ -279,7 +275,7 @@ mod tests {
     async fn missing_ones_include_linked_custom_cards() {
         use proxy_core::model::CardSource;
         let api = fake();
-        // Una propia vinculada a Dragon Fodder (inglesa, fuera de la caché).
+        // A custom one linked to Dragon Fodder (English, not in the cache).
         let deck = vec![card_in_deck(
             CardSource::Custom {
                 scryfall_id: Some("fodder".into()),
@@ -293,7 +289,7 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].token.id, "goblin");
 
-        // Con el Goblin ya en el deck (como ficha de Scryfall), nada.
+        // With the Goblin already in the deck (as a Scryfall token), nothing.
         let mut full = deck.clone();
         full.push(card_in_deck(
             CardSource::Token {
@@ -307,7 +303,7 @@ mod tests {
             .unwrap()
             .is_empty());
 
-        // Ni con una ficha propia que se llama igual.
+        // Nor with a custom token with the same name.
         let mut own = deck.clone();
         own.push(card_in_deck(
             CardSource::Custom {
@@ -340,13 +336,13 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(f.len(), 1);
-        // Solo la petición de la ficha.
+        // Only the token request.
         assert_eq!(*api.collections.lock().unwrap(), 1);
     }
 }
 
-/// Prueba en vivo con una copia de la base de datos: `PB_DB=<library.db>
-/// PB_DECK=<nombre> cargo test --lib fichas_auto::en_vivo -- --ignored --nocapture`.
+/// Live test with a copy of the database: `PB_DB=<library.db> PB_DECK=<name> cargo test --lib
+/// auto_tokens::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;

@@ -1,8 +1,8 @@
-//! **Los once retoques**, en un orden fijo y con radios en milímetros (así la
-//! miniatura de 488 px y el PDF a 600 PPP se ven igual).
+//! **The eleven adjustments**, in a fixed order and with radii in millimeters (so the
+//! 488 px thumbnail and the 600 PPI PDF look the same).
 //!
-//! Orden: reducción de ruido → exposición → brillo → contraste → calidez →
-//! saturación → intensidad → claridad → nitidez → desvanecido → viñeta.
+//! Order: noise reduction → exposure → brightness → contrast → warmth → saturation →
+//! vibrance → clarity → sharpness → fade → vignette.
 
 use image::RgbaImage;
 use rayon::prelude::*;
@@ -17,7 +17,7 @@ fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// Aplica los retoques. `px_mm` = píxeles por milímetro de esta imagen.
+/// Applies the adjustments. `px_mm` = pixels per millimeter of this image.
 pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
     if a.is_identity() {
         return;
@@ -31,7 +31,7 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
         }
     }
 
-    // 1. Reducción de ruido: desenfoque suave (σ = 0,04 mm a tope).
+    // 1. Noise reduction: soft blur (σ = 0.04 mm at the maximum).
     if a.noise_reduction > 0.0 {
         let s = 0.04 * px_mm * (a.noise_reduction as f32 / 100.0);
         for p in &mut planes {
@@ -39,7 +39,7 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
         }
     }
 
-    // 2–7. Operaciones punto a punto.
+    // 2–7. Point operations.
     let exp = 2f32.powf(a.exposure as f32 / 50.0);
     let bri = a.brightness as f32 / 200.0;
     let with = 1.0 + a.contrast as f32 / 100.0;
@@ -74,7 +74,7 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
             (*r, *g, *b) = (px[0], px[1], px[2]);
         });
 
-    // 8. Claridad: máscara de enfoque grande ponderada a tonos medios.
+    // 8. Clarity: large unsharp mask weighted towards midtones.
     if a.clarity > 0.0 {
         let s = 1.5 * px_mm;
         let k = 0.6 * a.clarity as f32 / 100.0;
@@ -87,7 +87,7 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
         }
     }
 
-    // 9. Nitidez: máscara de enfoque fina.
+    // 9. Sharpness: fine unsharp mask.
     if a.sharpness > 0.0 {
         let s = (0.08 * px_mm).max(0.5);
         let k = 1.5 * a.sharpness as f32 / 100.0;
@@ -99,7 +99,7 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
         }
     }
 
-    // 10 y 11. Desvanecido y viñeta.
+    // 10 and 11. Fade and vignette.
     let fade = a.fade as f32 / 100.0;
     let vig = a.vignette as f32 / 100.0;
     let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
@@ -221,7 +221,7 @@ mod tests {
         assert!(img.pixels().all(|p| (89..=91).contains(&p.0[0])));
     }
 
-    /// `cargo test -p proxy-core --release -- --ignored retoques_rapidos --nocapture`
+    /// `cargo test -p proxy-core --release -- --ignored quick_edits --nocapture`
     #[test]
     #[ignore]
     fn quick_edits() {
@@ -243,6 +243,6 @@ mod tests {
         };
         let t = std::time::Instant::now();
         apply(&mut img, &all, 23.62);
-        println!("once retoques a 600 PPP: {:?}", t.elapsed());
+        println!("eleven adjustments at 600 PPI: {:?}", t.elapsed());
     }
 }

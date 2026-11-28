@@ -1,5 +1,5 @@
-//! Lo que comparten los tests de dorados: arte, emblema y símbolos de prueba
-//! (hechos aquí, nada con derechos) y la comparación de imágenes.
+//! What the golden tests share: sample art, emblem and symbols
+//! (made here, nothing copyrighted) and image comparison.
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
@@ -23,7 +23,7 @@ impl ImageSource for Arts {
     }
 }
 
-/// Un «arte» de prueba: degradado con círculos, siempre igual.
+/// Sample "art": gradient with circles, always the same.
 pub fn art(seed: u32) -> RgbaImage {
     RgbaImage::from_fn(600, 840, |x, y| {
         let (fx, fy) = (x as f32 / 600.0, y as f32 / 840.0);
@@ -45,7 +45,7 @@ pub fn art(seed: u32) -> RgbaImage {
     })
 }
 
-/// Un emblema de prueba: un óvalo azul con brillo.
+/// A sample emblem: a blue oval with a shine.
 pub fn emblem() -> RgbaImage {
     RgbaImage::from_fn(90, 60, |x, y| {
         let (dx, dy) = ((x as f32 - 45.0) / 44.0, (y as f32 - 30.0) / 28.0);
@@ -57,8 +57,8 @@ pub fn emblem() -> RgbaImage {
     })
 }
 
-/// Símbolos de prueba dibujados aquí: un círculo de color y una marca
-/// distinta por símbolo (sin texto, que usvg no pinta sin letras).
+/// Sample symbols drawn here: a colored circle and a different mark
+/// per symbol (without text, which usvg does not paint without fonts).
 pub fn symbols() -> Symbols {
     let mut s = Symbols::empty();
     let colors = [
@@ -115,7 +115,7 @@ pub fn img(blob: &str) -> FaceImage {
     }
 }
 
-/// Porcentaje de píxeles con algún canal más de 8/255 distinto.
+/// Percentage of pixels with some channel more than 8/255 different.
 pub fn difference(a: &RgbaImage, b: &RgbaImage) -> f64 {
     if a.dimensions() != b.dimensions() {
         return 100.0;
@@ -128,8 +128,8 @@ pub fn difference(a: &RgbaImage, b: &RgbaImage) -> f64 {
     distinct as f64 * 100.0 / (a.width() * a.height()) as f64
 }
 
-/// El pack de la carpeta `PB_BALATRO` (sin `source/`, `extras/` ni
-/// `golden/`) y la carpeta de salida (`PB_SALIDA` o la temporal).
+/// The pack from the `PB_BALATRO` folder (without `source/`, `extras/` or
+/// `golden/`) and the output folder (`PB_SALIDA` or the temporary one).
 pub fn pack_balatro() -> (PathBuf, PathBuf, Pack) {
     let base = PathBuf::from(std::env::var("PB_BALATRO").expect("PB_BALATRO"));
     let output = std::env::var("PB_SALIDA")

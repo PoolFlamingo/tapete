@@ -1,24 +1,20 @@
-//! **Ficheros por ruta o por `content://`.** En Android los diálogos de
-//! ficheros no dan rutas sino URI `content://` (un permiso concedido por el
-//! sistema a ese fichero, sin carpeta ni extensión). Los comandos que leen o
-//! escriben lo que elige la persona pasan por aquí, y en escritorio todo se
-//! comporta exactamente como antes: una ruta es una ruta.
+//! **Files by path or by `content://`.** On Android the file dialogs do not give paths but
+//! `content://` URIs (a permission granted by the system to that file, without folder or
+//! extension). The commands that read or write what the person picks go through here, and on
+//! desktop everything behaves exactly as before: a path is a path.
 //!
-//! - **Leer** un `content://`: se copia a la caché y se trabaja con esa copia
-//!   ([`leer`]). Un proveedor en la nube puede dar una tubería sin `Seek`, y el
-//!   ZIP del `.pbdeck` lo necesita. La copia se borra al soltar la [`Copia`].
-//! - **Escribir** un `content://`: se escribe en la caché y se copia al destino
-//!   ([`escribir`], [`escribir_bytes`]), porque un `content://` no se puede
-//!   renombrar (`escribir_atomico`).
-//! - **Nombre y formato.** Sin extensión en la URI, el nombre sale de Android
-//!   (`DISPLAY_NAME`, vía `android::nombre_de_uri`) o del último trozo de la
-//!   URI; los comandos que dependen del formato (imagen, `.ttf`, `.txt`) lo
-//!   sacan de ese nombre, no de la ruta.
+//! - **Reading** a `content://`: it is copied to the cache and the work is done on that copy
+//!   ([`read`]). A cloud provider may give a pipe without `Seek`, and the ZIP of the `.pbdeck`
+//!   needs it. The copy is deleted when the [`LocalCopy`] is dropped.
+//! - **Writing** a `content://`: it is written to the cache and copied to the destination
+//!   ([`write`], [`write_bytes`]), because a `content://` cannot be renamed (`write_atomic`).
+//! - **Name and format.** Without an extension in the URI, the name comes from Android
+//!   (`DISPLAY_NAME`, via `android::uri_name`) or from the last segment of the URI; the commands
+//!   that depend on the format (image, `.ttf`, `.txt`) take it from that name, not from the path.
 //!
-//! La apertura de una URI es de `tauri-plugin-fs` (`app.fs().open(..)`, que
-//! da un `std::fs::File` de verdad desde el descriptor del sistema), solo
-//! desde Rust y sin permisos `fs:` en las capacidades. Para probarlo sin
-//! Android, la lógica va contra el trait [`Acceso`].
+//! Opening a URI is done by `tauri-plugin-fs` (`app.fs().open(..)`, which gives a real
+//! `std::fs::File` from the system descriptor), only from Rust and without `fs:` permissions in the
+//! capabilities. To test it without Android, the logic goes against the [`Acceso`] trait.
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -33,12 +29,12 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
 
-/// Carpeta de la caché donde viven las copias y los temporales.
+/// Cache folder where the copies and temporary files live.
 const FOLDER: &str = "fichero";
-/// Lo que lleve más tiempo que esto en [`CARPETA`] es de una sesión anterior.
+/// Anything that has been in [`FOLDER`] longer than this is from an earlier session.
 const MAX_LIFETIME: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// ¿Es una URI de Android y no una ruta?
+/// Is it an Android URI and not a path?
 pub fn is_uri(path: &str) -> bool {
     path.starts_with("content://")
 }
@@ -46,12 +42,12 @@ pub fn is_uri(path: &str) -> bool {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
     Read,
-    /// Escribir truncando.
+    /// Write truncating.
     Write,
 }
 
-/// Cómo se abre una URI y cómo se llama. En la app lo hace Android; en los
-/// tests, un mapa a ficheros locales.
+/// How a URI is opened and what it is called. In the app Android does it; in the tests, a map to
+/// local files.
 pub trait Acceso {
     fn open(&self, uri: &str, mode: Mode) -> std::io::Result<File>;
     fn name(&self, uri: &str) -> Option<String>;
@@ -76,10 +72,10 @@ impl Acceso for AppAccess<'_> {
     }
 }
 
-// ── Nombres ──────────────────────────────────────────────────────────────
+// ── Names ──────────────────────────────────────────────────────────────
 
-/// Un nombre de fichero que se puede crear en cualquier carpeta: sin
-/// separadores ni caracteres de control, y sin ser vacío ni `..`.
+/// A file name that can be created in any folder: without separators or control characters, and
+/// neither empty nor `..`.
 pub fn safe_name(name: &str) -> String {
     let clean: String = name
         .chars()
@@ -93,7 +89,7 @@ pub fn safe_name(name: &str) -> String {
     if clean.is_empty() {
         return "archivo".into();
     }
-    // Tampoco enorme: los sistemas de ficheros paran en 255 bytes.
+    // Not huge either: file systems stop at 255 bytes.
     clean.chars().take(120).collect()
 }
 
@@ -118,8 +114,8 @@ fn percent_decode(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// El último trozo de una URI, ya decodificado: a veces es el nombre
-/// (`…/document/primary%3ADownload%2Fdeck.pbdeck`), a veces un número.
+/// The last segment of a URI, already decoded: sometimes it is the name
+/// (`…/document/primary%3ADownload%2Fdeck.pbdeck`), sometimes a number.
 fn name_in_uri(uri: &str) -> Option<String> {
     let without_query = uri.split(['?', '#']).next()?;
     let last = percent_decode(without_query.rsplit('/').next()?);
@@ -127,8 +123,8 @@ fn name_in_uri(uri: &str) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
-/// El nombre de lo que se va a leer o escribir: el que se da, el de Android o
-/// el de la URI, ya saneado.
+/// The name of what is going to be read or written: the given one, the Android one or that of the
+/// URI, already sanitized.
 fn name_of(access: &dyn Acceso, path: &str, given: Option<&str>) -> String {
     let n = given
         .map(str::to_string)
@@ -138,13 +134,13 @@ fn name_of(access: &dyn Acceso, path: &str, given: Option<&str>) -> String {
     safe_name(&n)
 }
 
-/// La extensión (en minúsculas) de un nombre.
+/// The extension (in lowercase) of a name.
 pub fn extension(name: &str) -> Option<String> {
     let (base, ext) = name.rsplit_once('.')?;
     (!base.is_empty() && !ext.is_empty() && ext.len() <= 8).then(|| ext.to_ascii_lowercase())
 }
 
-/// El tipo MIME de un fichero por su extensión (para compartirlo).
+/// The MIME type of a file by its extension (for sharing it).
 pub fn mime_of(name: &str) -> &'static str {
     match extension(name).as_deref() {
         Some("pdf") => "application/pdf",
@@ -157,16 +153,15 @@ pub fn mime_of(name: &str) -> &'static str {
         Some("tif" | "tiff") => "image/tiff",
         Some("bmp") => "image/bmp",
         Some("apk") => "application/vnd.android.package-archive",
-        // `.pbdeck` no tiene tipo propio: es un ZIP, pero ofrecerlo como binario
-        // genérico evita que algunas apps lo abran o lo renombren como ZIP.
+        // `.pbdeck` has no type of its own: it is a ZIP, but offering it as generic binary keeps
+        // some apps from opening it or renaming it as ZIP.
         Some("pbdeck") => "application/octet-stream",
         _ => "application/octet-stream",
     }
 }
 
-/// El nombre que tendrá lo que se escriba en `ruta`: el de Android si es una
-/// URI, el de la propia ruta si no. Para decidir el formato de lo que se va a
-/// escribir.
+/// The name that what is written to `path` will have: the Android one if it is a URI, that of the
+/// path itself otherwise. For deciding the format of what is going to be written.
 pub fn destination_name(app: &AppHandle, path: &str) -> Option<String> {
     destination_name_with(&AppAccess(app), path)
 }
@@ -181,13 +176,13 @@ fn destination_name_with(access: &dyn Acceso, path: &str) -> Option<String> {
     }
 }
 
-// ── La caché ────────────────────────────────────────────────────────────
+// ── The cache ───────────────────────────────────────────────────────────
 
 fn cache_folder(cache: &Path) -> PathBuf {
     cache.join(FOLDER)
 }
 
-/// La caché de la app (con el perfil de `PB_PERFIL`, si lo hay).
+/// The app cache (with the `PB_PERFIL` profile, if there is one).
 fn cache_of(app: &AppHandle) -> AppResult<PathBuf> {
     app.try_state::<AppState>()
         .map(|s| s.paths.cache.clone())
@@ -195,7 +190,7 @@ fn cache_of(app: &AppHandle) -> AppResult<PathBuf> {
         .ok_or_else(|| AppError::new(ErrorCode::Io).with("detalle", "sin carpeta de caché"))
 }
 
-/// Borra lo de sesiones anteriores (copias que no se llegaron a soltar).
+/// Deletes what is left from earlier sessions (copies that were never dropped).
 fn sweep(cache: &Path) {
     let Ok(entries) = std::fs::read_dir(cache_folder(cache)) else {
         return;
@@ -214,14 +209,14 @@ fn sweep(cache: &Path) {
     }
 }
 
-/// Un fichero que se puede leer como ruta: el original (una ruta) o una copia
-/// en la caché (una URI), que se borra al soltarla.
+/// A file that can be read as a path: the original (a path) or a copy in the cache (a URI), which
+/// is deleted when dropped.
 #[derive(Debug)]
 pub struct LocalCopy {
     path: PathBuf,
-    /// La carpeta temporal a borrar; `None` si es el fichero original.
+    /// The temporary folder to delete; `None` if it is the original file.
     folder: Option<PathBuf>,
-    /// El nombre del fichero (el de Android si era una URI).
+    /// The file name (the Android one if it was a URI).
     pub name: String,
 }
 
@@ -230,13 +225,13 @@ impl LocalCopy {
         &self.path
     }
 
-    /// ¿Es una copia en la caché y no el fichero de la persona?
+    /// Is it a copy in the cache and not the person's file?
     pub fn is_copy(&self) -> bool {
         self.folder.is_some()
     }
 
-    /// Que no se borre al soltarla (el barrido lo hará con el tiempo) y su
-    /// camino. Para lo que otra app tiene que leer después.
+    /// So that it is not deleted when dropped (the sweep will do it in time), and its path. For
+    /// what another app has to read later.
     pub fn keep(mut self) -> PathBuf {
         self.folder = None;
         std::mem::take(&mut self.path)
@@ -264,8 +259,7 @@ impl Drop for LocalCopy {
     }
 }
 
-/// Una carpeta nueva en la caché y el camino de un fichero llamado `nombre`
-/// dentro de ella.
+/// A new folder in the cache and the path of a file called `name` inside it.
 fn temporary_in(cache: &Path, name: &str) -> AppResult<LocalCopy> {
     sweep(cache);
     let folder = cache_folder(cache).join(uuid::Uuid::new_v4().to_string());
@@ -278,15 +272,15 @@ fn temporary_in(cache: &Path, name: &str) -> AppResult<LocalCopy> {
     })
 }
 
-/// Un fichero vacío por escribir en la caché (se borra al soltarlo).
+/// An empty file to be written in the cache (deleted when dropped).
 pub fn temporary(app: &AppHandle, name: &str) -> AppResult<LocalCopy> {
     temporary_in(&cache_of(app)?, name)
 }
 
-// ── Leer ────────────────────────────────────────────────────────────────
+// ── Reading ─────────────────────────────────────────────────────────────
 
-/// Pone `ruta` al alcance de `std::fs`: una ruta tal cual, una URI copiada a
-/// la caché. `nombre` fija el de la copia (si no, el de Android).
+/// Puts `path` within reach of `std::fs`: a path as it is, a URI copied to the cache. `name` sets
+/// that of the copy (otherwise, the Android one).
 pub fn read(app: &AppHandle, path: &str, name: Option<&str>) -> AppResult<LocalCopy> {
     read_with(&AppAccess(app), &cache_of(app)?, path, name)
 }
@@ -318,14 +312,13 @@ fn read_with(
     Ok(copy)
 }
 
-/// El contenido entero de `ruta`. Si es una URI, hasta `tope` bytes (más es
-/// un error).
+/// The whole content of `path`. If it is a URI, up to `cap` bytes (more is an error).
 pub fn read_bytes(app: &AppHandle, path: &str, cap: u64) -> AppResult<Vec<u8>> {
     read_bytes_with(&AppAccess(app), path, cap)
 }
 
 fn read_bytes_with(access: &dyn Acceso, path: &str, cap: u64) -> AppResult<Vec<u8>> {
-    // Una ruta se lee entera como siempre; el tope es para lo que da el sistema.
+    // A path is read whole as always; the cap is for what the system provides.
     if !is_uri(path) {
         return Ok(std::fs::read(path)?);
     }
@@ -339,16 +332,15 @@ fn read_bytes_with(access: &dyn Acceso, path: &str, cap: u64) -> AppResult<Vec<u
 }
 
 fn uri_io_error(e: std::io::Error) -> AppError {
-    tracing::warn!("no se pudo abrir un content://: {e}");
+    tracing::warn!("could not open a content://: {e}");
     AppError::new(ErrorCode::Io).with("detalle", e)
 }
 
-// ── Escribir ────────────────────────────────────────────────────────────
+// ── Writing ─────────────────────────────────────────────────────────────
 
-/// Escribe en `ruta` lo que haga `f` con un camino local: la propia ruta si lo
-/// es, o un fichero de la caché que luego se copia a la URI. `nombre` es el
-/// del fichero temporal (si no, el de la URI): `f` puede sacar de él la
-/// extensión.
+/// Writes to `path` whatever `f` does with a local path: the path itself if it is one, or a file in
+/// the cache that is then copied to the URI. `name` is that of the temporary file (otherwise, that
+/// of the URI): `f` can take the extension from it.
 pub fn write<T>(
     app: &AppHandle,
     path: &str,
@@ -377,7 +369,7 @@ fn write_with<T>(
     Ok(r)
 }
 
-/// Escribe `bytes` en `ruta` (una ruta: de una vez, sin dejar medio fichero).
+/// Writes `bytes` to `path` (a path: all at once, without leaving a half file).
 pub fn write_bytes(app: &AppHandle, path: &str, bytes: &[u8]) -> AppResult<()> {
     write_bytes_with(&AppAccess(app), path, bytes)
 }
@@ -392,15 +384,15 @@ fn write_bytes_with(access: &dyn Acceso, path: &str, bytes: &[u8]) -> AppResult<
     Ok(())
 }
 
-/// Copia un fichero local a `ruta` (una ruta o una URI).
+/// Copies a local file to `path` (a path or a URI).
 pub fn copy_to(app: &AppHandle, path: &str, origin_value: &Path) -> AppResult<()> {
     copy_to_with(&AppAccess(app), path, origin_value)
 }
 
 fn copy_to_with(access: &dyn Acceso, path: &str, origin_value: &Path) -> AppResult<()> {
     if !is_uri(path) {
-        // A trozos y a un nombre provisional: un ZIP o un PDF grande no cabe
-        // siempre en memoria, y no se deja medio fichero con el nombre bueno.
+        // In chunks and to a provisional name: a large ZIP or PDF does not always fit in memory,
+        // and no half file is left with the good name.
         let destination = Path::new(path);
         if let Some(dir) = destination.parent().filter(|d| !d.as_os_str().is_empty()) {
             std::fs::create_dir_all(dir)?;
@@ -452,16 +444,16 @@ fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) -> std::io::R
     Ok(())
 }
 
-/// Mete en un ZIP los ficheros de `carpeta` (con sus subcarpetas, como
-/// `es/0001 - Sol Ring.png`). Las imágenes y los PDF ya van comprimidos: se
-/// guardan tal cual. Devuelve cuántos ficheros metió.
+/// Puts into a ZIP the files of `folder` (with its subfolders, like `es/0001 - Sol Ring.png`).
+/// Images and PDFs are already compressed: they are stored as they are. Returns how many files it
+/// put in.
 pub fn zip_folder(folder: &Path, zip: &Path) -> AppResult<u32> {
     let mut list = Vec::new();
     walk(folder, folder, &mut list)?;
     zip_list(&list, zip)
 }
 
-/// Mete en un ZIP estos ficheros con el nombre que lleven dentro.
+/// Puts these files into a ZIP with the name they carry inside.
 pub fn zip_list(list: &[(String, PathBuf)], zip: &Path) -> AppResult<u32> {
     use zip::write::SimpleFileOptions;
     use zip::{CompressionMethod, ZipWriter};
@@ -488,17 +480,15 @@ pub fn zip_list(list: &[(String, PathBuf)], zip: &Path) -> AppResult<u32> {
     Ok(list.len() as u32)
 }
 
-// ── Compartir ───────────────────────────────────────────────────────────
+// ── Sharing ─────────────────────────────────────────────────────────────
 
-/// Pone a disposición de otra app el fichero `ruta` (una URI o un fichero de
-/// la caché de la app): lo deja en la caché, donde el `FileProvider` lo
-/// expone, y devuelve el camino y el tipo MIME. La copia se queda hasta que el
-/// barrido la borre (Android la lee cuando la otra app quiere).
+/// Makes the file `path` (a URI or a file in the app cache) available to another app: leaves it in
+/// the cache, where the `FileProvider` exposes it, and returns the path and the MIME type. The copy
+/// stays until the sweep deletes it (Android reads it when the other app wants to).
 ///
-/// 🛑 Una ruta fuera de la caché se rechaza (`InvalidInput`): la pantalla no
-/// puede pedir que se comparta la base de datos, la clave del nodo ni nada de
-/// `app_data_dir`. Lo que exporta la app para compartir se escribe antes en la
-/// caché (`fichero_temporal`) y lo que elige la persona llega como URI.
+/// 🛑 A path outside the cache is rejected (`InvalidInput`): the frontend cannot ask for the
+/// database, the node key or anything in `app_data_dir` to be shared. What the app exports for
+/// sharing is written to the cache first (`file_temp`) and what the person picks arrives as a URI.
 pub fn for_sharing(app: &AppHandle, path: &str) -> AppResult<(PathBuf, &'static str)> {
     for_sharing_with(&AppAccess(app), &cache_of(app)?, path)
 }
@@ -510,7 +500,7 @@ fn for_sharing_with(
 ) -> AppResult<(PathBuf, &'static str)> {
     let in_cache = cache_folder(cache);
     let origin_value = Path::new(path);
-    // Sin `..` ni enlaces que saquen de la caché.
+    // Without `..` or links that lead out of the cache.
     let inside = |from: &Path| -> bool {
         match (origin_value.canonicalize(), from.canonicalize()) {
             (Ok(o), Ok(d)) => o.starts_with(d),
@@ -518,7 +508,7 @@ fn for_sharing_with(
         }
     };
     let (file_path, name) = if is_uri(path) {
-        // Esta copia no se borra al terminar: la otra app aún no la ha leído.
+        // This copy is not deleted when finished: the other app has not read it yet.
         let copy = read_with(access, cache, path, None)?;
         let name = copy.name.clone();
         (copy.keep(), name)
@@ -533,7 +523,7 @@ fn for_sharing_with(
             .unwrap_or_default();
         (origin_value.to_path_buf(), name)
     } else {
-        // De otra carpeta de la caché: se copia a la de compartir.
+        // From another cache folder: it is copied to the sharing one.
         let name = origin_value
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -552,7 +542,7 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
-    /// Un «Android» de mentira: cada URI es un fichero local.
+    /// A fake "Android": every URI is a local file.
     struct Fake {
         files: HashMap<String, PathBuf>,
         names: HashMap<String, String>,
@@ -614,7 +604,7 @@ mod tests {
             Some("mi deck.pbdeck")
         );
         assert_eq!(name_in_uri(URI).as_deref(), Some("1234"));
-        // Un `%` suelto al final no rompe nada.
+        // A loose `%` at the end breaks nothing.
         assert_eq!(percent_decode("100%"), "100%");
         assert_eq!(percent_decode("a%2"), "a%2");
     }
@@ -647,8 +637,8 @@ mod tests {
         let folder = c.path().parent().unwrap().to_path_buf();
         drop(c);
         assert!(!folder.exists());
-        assert!(origin_value.exists(), "el original no se toca");
-        // Con nombre dado manda ese.
+        assert!(origin_value.exists(), "the original is not touched");
+        // With a given name, that one rules.
         let c = read_with(&f, &cache, URI, Some("otra.ttf")).unwrap();
         assert_eq!(c.name, "otra.ttf");
     }
@@ -669,7 +659,7 @@ mod tests {
             destination_name_with(&f, "/x/y/carta.png").as_deref(),
             Some("carta.png")
         );
-        // Una URI que no abre da un error de disco, no un pánico.
+        // A URI that does not open gives a disk error, not a panic.
         let e = read_with(&f, &cache, "content://nada/1", None).unwrap_err();
         assert_eq!(e.code, ErrorCode::Io);
     }
@@ -697,7 +687,7 @@ mod tests {
         let path = dir.path().join("sub/lista.txt");
         write_bytes_with(&f, path.to_str().unwrap(), b"uno").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"uno");
-        // A una URI: sobrescribe entero, no deja cola del contenido anterior.
+        // To a URI: it overwrites it whole, leaving no tail of the earlier content.
         let destination = dir.path().join("destino");
         std::fs::write(&destination, b"contenido viejo muy largo").unwrap();
         f.files.insert(URI.into(), destination.clone());
@@ -731,9 +721,9 @@ mod tests {
         })
         .unwrap();
         assert_eq!(std::fs::read(&destination).unwrap(), b"B");
-        // El temporal ya no está.
+        // The temporary file is gone.
         assert!(!seen.unwrap().exists());
-        // Si `f` falla, no se escribe nada en el destino.
+        // If `f` fails, nothing is written to the destination.
         std::fs::write(&destination, b"intacto").unwrap();
         let e = write_with(&f, &cache, URI, None, |_| -> AppResult<()> {
             Err(AppError::new(ErrorCode::Pdf))
@@ -773,7 +763,7 @@ mod tests {
     #[test]
     fn sharing_leaves_file_in_cache_with_type() {
         let (dir, mut f, cache) = set_up();
-        // Uno de otra carpeta de la caché se copia a la de compartir.
+        // One from another cache folder is copied to the sharing one.
         std::fs::create_dir_all(cache.join("renders")).unwrap();
         let p = cache.join("renders").join("deck.pdf");
         std::fs::write(&p, b"%PDF").unwrap();
@@ -781,10 +771,10 @@ mod tests {
         assert!(c.starts_with(cache.join(FOLDER)));
         assert_eq!(kind, "application/pdf");
         assert_eq!(std::fs::read(&c).unwrap(), b"%PDF");
-        // Uno que ya está en la caché se comparte donde está.
+        // One already in the cache is shared where it is.
         let (c2, _) = for_sharing_with(&f, &cache, c.to_str().unwrap()).unwrap();
         assert_eq!(c2, c);
-        // Una URI se copia y la copia sobrevive (la otra app aún no la ha leído).
+        // A URI is copied and the copy survives (the other app has not read it yet).
         let origin_value = dir.path().join("o");
         std::fs::write(&origin_value, b"zip").unwrap();
         f.files.insert(URI.into(), origin_value);
@@ -792,7 +782,7 @@ mod tests {
         let (c3, kind3) = for_sharing_with(&f, &cache, URI).unwrap();
         assert_eq!(kind3, "application/zip");
         assert!(c3.exists());
-        // Lo que no existe no se comparte.
+        // What does not exist is not shared.
         let e = for_sharing_with(&f, &cache, "/no/existe.pdf").unwrap_err();
         assert_eq!(e.code, ErrorCode::NotFound);
     }
@@ -800,14 +790,14 @@ mod tests {
     #[test]
     fn sharing_takes_nothing_outside_cache() {
         let (dir, f, cache) = set_up();
-        // Lo de la app (la base, la clave del nodo) o de la persona: no.
+        // What belongs to the app (the database, the node key) or to the person: no.
         let data = dir.path().join("data").join("identidad");
         std::fs::create_dir_all(&data).unwrap();
         let key = data.join("clave");
         std::fs::write(&key, b"secreto").unwrap();
         let e = for_sharing_with(&f, &cache, key.to_str().unwrap()).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
-        // Ni con `..` desde la caché.
+        // Not with `..` from the cache either.
         std::fs::create_dir_all(cache.join(FOLDER)).unwrap();
         let detour = cache
             .join(FOLDER)
@@ -818,7 +808,7 @@ mod tests {
             .join("clave");
         let e = for_sharing_with(&f, &cache, detour.to_str().unwrap()).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
-        // Ni por un enlace dentro de la caché que apunte fuera.
+        // Nor through a link inside the cache that points outside.
         #[cfg(unix)]
         {
             let link = cache.join(FOLDER).join("enlace");

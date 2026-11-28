@@ -1,13 +1,12 @@
-//! **Qué hace cada carta** en la partida (rampa, robo, eliminación…), leído
-//! del texto de reglas en inglés de Scryfall. Es orientativo: lo que una
-//! persona clasificaría a ojo, con patrones de texto. Una carta puede tener
-//! varias funciones.
+//! **What each card does** in the game (ramp, draw, removal…), read from Scryfall's
+//! English rules text. It is a guide: what a person would classify by eye, with text
+//! patterns. A card can have several roles.
 
 use std::sync::LazyLock;
 
 use regex::Regex;
 
-/// Las funciones, en el orden en que se enseñan.
+/// The roles, in the order they are shown.
 pub const ROLES: [&str; 14] = [
     "ramp",
     "draw",
@@ -25,7 +24,7 @@ pub const ROLES: [&str; 14] = [
     "landDenial",
 ];
 
-/// Lo que hace falta de una carta para saber qué hace.
+/// What is needed from a card to know what it does.
 pub struct Text<'a> {
     pub oracle: &'a str,
     pub keywords: &'a [String],
@@ -35,7 +34,7 @@ pub struct Text<'a> {
 
 static REMINDER: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\([^)]*\)").ok());
 
-/// Los patrones de cada función, compilados una vez.
+/// Each role's patterns, compiled once.
 struct Patterns {
     ramp: Vec<Regex>,
     card_draw: Vec<Regex>,
@@ -52,7 +51,7 @@ struct Patterns {
     lands: Vec<Regex>,
 }
 
-/// Los que no compilan se quedan fuera (un test comprueba que no hay ninguno).
+/// Those that do not compile are left out (a test checks there are none).
 fn compile(p: &[&str]) -> Vec<Regex> {
     p.iter().filter_map(|p| Regex::new(p).ok()).collect()
 }
@@ -135,7 +134,7 @@ static P: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     lands: compile(SOURCES[12]),
 });
 
-/// El texto, en minúsculas y sin los recordatorios entre paréntesis.
+/// The text, in lowercase and without the parenthesized reminders.
 pub fn normalize(oracle: &str) -> String {
     let t = oracle.to_lowercase();
     match REMINDER.as_ref() {
@@ -148,15 +147,15 @@ fn any_one(patterns: &[Regex], text: &str) -> bool {
     patterns.iter().any(|r| r.is_match(text))
 }
 
-/// Como `alguno`, pero no cuenta lo que se hace a lo propio («exile target
-/// creature you control» es un parpadeo, no una eliminación).
+/// Like `any_one`, but does not count what is done to your own ("exile target creature
+/// you control" is a blink, not removal).
 fn someone_else(patterns: &[Regex], text: &str) -> bool {
     patterns
         .iter()
         .any(|r| r.captures_iter(text).any(|c| c.name("tuyo").is_none()))
 }
 
-/// ¿Busca en la biblioteca algo que no sea una tierra?
+/// Does it search the library for something that is not a land?
 fn is_tutor(text: &str) -> bool {
     text.match_indices("search your library for").any(|(i, f)| {
         let rest = &text[i + f.len()..];
@@ -168,12 +167,12 @@ fn is_tutor(text: &str) -> bool {
     })
 }
 
-/// Las funciones de una carta (claves de `FUNCIONES`).
+/// A card's roles (keys of `ROLES`).
 pub fn roles(c: &Text) -> Vec<&'static str> {
     let t = normalize(c.oracle);
     let keyword = |k: &str| c.keywords.iter().any(|w| w.eq_ignore_ascii_case(k));
     let mut f = Vec::new();
-    // Las tierras dan maná, pero eso no es rampa.
+    // Lands give mana, but that is not ramp.
     let ramp = !c.is_land && (!c.produced_mana.is_empty() || any_one(&P.ramp, &t));
     let pairs: [(&str, bool); 14] = [
         ("ramp", ramp),
@@ -199,8 +198,8 @@ pub fn roles(c: &Text) -> Vec<&'static str> {
     f
 }
 
-/// ¿Admite el mazo cualquier número de copias? («A deck can have any number
-/// of cards named…», o hasta siete / nueve).
+/// Does the deck allow any number of copies? ("A deck can have any number of cards
+/// named…", or up to seven / nine).
 pub fn no_copy_limit(oracle: &str) -> bool {
     let t = oracle.to_lowercase();
     t.contains("a deck can have any number of cards named") || t.contains("a deck can have up to")
@@ -231,7 +230,7 @@ mod tests {
         assert!(f("Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.").contains(&"ramp"));
         assert!(!f("Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.").contains(&"tutor"));
         assert!(f("When this enters, create a Treasure token.").contains(&"ramp"));
-        // Una tierra no es rampa.
+        // A land is not ramp.
         assert!(roles(&Text {
             oracle: "{T}: Add {G}.",
             keywords: &[],
@@ -257,9 +256,9 @@ mod tests {
             vec!["wipe"]
         );
         assert_eq!(f("Counter target spell."), vec!["counter"]);
-        // Parpadear lo propio no es eliminar.
+        // Blinking your own is not removal.
         assert!(!f("Exile target creature you control, then return it to the battlefield under its owner's control.").contains(&"removal"));
-        // El recordatorio no cuenta.
+        // The reminder does not count.
         assert!(f("Cycling {2} (Pay {2}, Discard this card: Draw a card.)").is_empty());
     }
 
@@ -284,24 +283,24 @@ mod tests {
 
     #[test]
     fn cases_from_a_real_deck() {
-        // Daño a «attacking or blocking», devolver a «its owner's hand».
+        // Damage to "attacking or blocking", returning to "its owner's hand".
         assert!(f("Channel — {2}{W}, Discard this card: It deals 4 damage to target attacking or blocking creature.").contains(&"removal"));
         assert!(f(
             "Return target artifact, creature, enchantment, or planeswalker to its owner's hand."
         )
         .contains(&"removal"));
-        // Contrahechizos con varios tipos separados por comas.
+        // Counterspells with several types separated by commas.
         assert!(f("Counter target enchantment, instant, or sorcery spell. Its controller creates a 2/2 blue Bird creature token with flying.").contains(&"counter"));
-        // El que crea la ficha es el rival: no son fichas propias.
+        // The one who creates the token is the opponent: they are not your own tokens.
         assert!(
             !f("Counter target spell. Its controller creates a 2/2 token.").contains(&"tokens")
         );
-        // Exiliar lo que bloquea no es un barrido.
+        // Exiling what blocks is not a wipe.
         assert!(
             !f("At end of combat, exile all creatures blocked by this creature.").contains(&"wipe")
         );
         assert!(f("Each player chooses any number of creatures they control with total power 4 or less, then sacrifices all other creatures they control.").contains(&"wipe"));
-        // Parpadeo de protección y «no se puede contrarrestar».
+        // Protective blink and "can't be countered".
         assert!(f("Exile any number of target creatures you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.").contains(&"protection"));
         assert!(f("Spells you control can't be countered this turn.").contains(&"protection"));
         assert!(

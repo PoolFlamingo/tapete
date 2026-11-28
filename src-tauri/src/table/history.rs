@@ -1,7 +1,7 @@
-//! **El historial al terminar una partida** (H2): cuando llega `Terminar`,
-//! la sesión arma lo que hay que guardar y se lo da a quien lo guarde (la
-//! base de datos, que la sesión no conoce). El gancho se instala una vez al
-//! arrancar; sin él (en los tests) no pasa nada.
+//! **The history when a game ends** (H2): when `Finish` arrives,
+//! the session assembles what has to be saved and gives it to whoever saves it (the
+//! database, which the session does not know). The hook is installed once at
+//! startup; without it (in tests) nothing happens.
 
 use std::sync::OnceLock;
 
@@ -15,22 +15,22 @@ type Hook = Box<dyn Fn(NewGame) + Send + Sync>;
 
 static HOOK: OnceLock<Hook> = OnceLock::new();
 
-/// Quién recibe las partidas terminadas.
+/// Who receives the finished games.
 pub fn install(f: impl Fn(NewGame) + Send + Sync + 'static) {
     let _ = HOOK.set(Box::new(f));
 }
 
-/// Da una partida terminada a quien la guarda.
+/// Gives a finished game to whoever saves it.
 pub fn notify(p: NewGame) {
     if let Some(g) = HOOK.get() {
         g(p);
     }
 }
 
-/// Lo que se guarda de la partida de esta sesión, si ya terminó. El invitado
-/// recibe todos los eventos: si su copia empieza antes del primer turno (la
-/// recibió en el mulligan, no al volver de un corte a media partida), guarda
-/// la repetición entera como el anfitrión; si no, solo el resultado.
+/// What is saved of this session's game, if it already ended. The guest
+/// receives all the events: if its copy starts before the first turn (it
+/// received it during the mulligan, not on returning from a mid-game drop), it saves
+/// the whole replay like the host; if not, only the result.
 pub fn from_session(s: &Session) -> Option<NewGame> {
     let p = s.game();
     let end = p.end.as_ref()?;
@@ -43,7 +43,7 @@ pub fn from_session(s: &Session) -> Option<NewGame> {
         match saved_game::encode(&saved_game::from_session(s)) {
             Ok(b) => Some(b),
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "no se pudo comprimir la partida para el historial");
+                tracing::warn!(codigo = ?e.code, "could not compress the game for the history");
                 None
             }
         }
@@ -85,7 +85,7 @@ pub fn from_session(s: &Session) -> Option<NewGame> {
                     .decks
                     .get(i)
                     .map(|m| m.name.clone())
-                    // Un invitado no tiene los mazos: el suyo, el que eligió.
+                    // A guest does not have the decks: its own, the one it chose.
                     .or_else(|| {
                         (j.id == s.me && guest)
                             .then(crate::net::my_deck)
@@ -93,7 +93,7 @@ pub fn from_session(s: &Session) -> Option<NewGame> {
                             .map(|d| d.name)
                     })
                     .unwrap_or_default(),
-                // Su nombre y su tamaño los apunta el historial al guardar.
+                // Its name and size are recorded by the history on saving.
                 list_id: s
                     .config
                     .players
@@ -114,8 +114,8 @@ pub fn from_session(s: &Session) -> Option<NewGame> {
         note: end.note.clone(),
         rounds: r.rounds,
         duration_ms: r.duration_ms,
-        // Lo que pinta la repetición: lo del principio y lo de ahora (las
-        // fichas que se crearon y se fueron no se pintan con imagen propia).
+        // What the replay paints: what was there at the start and what is there now (the
+        // tokens that were created and left are not painted with a custom image).
         images: if log.is_some() {
             let mut v = crate::net::images::custom_images_of(&s.log.initial);
             v.extend(crate::net::images::custom_images_of(p));
@@ -159,8 +159,8 @@ mod tests {
         assert_eq!(n.how, WinMethod::Combat);
         assert_eq!(n.note, "uf");
         assert_eq!(n.players.len(), 1);
-        assert_eq!(n.players[0].placing, 2, "perdió contra el rival");
-        // El registro se puede volver a abrir y llega al mismo punto.
+        assert_eq!(n.players[0].placing, 2, "lost against the opponent");
+        // The log can be opened again and reaches the same point.
         let g = saved_game::decode(&n.log.unwrap()).unwrap();
         let s2 = saved_game::session(g).unwrap();
         assert_eq!(mesa::fingerprint(s2.game()), mesa::fingerprint(s.game()));
@@ -201,7 +201,7 @@ mod tests {
         }
         let n = from_session(&guest).unwrap();
         assert_eq!(n.mode, GameMode::Online);
-        let g = saved_game::decode(&n.log.expect("con registro")).unwrap();
+        let g = saved_game::decode(&n.log.expect("with a log")).unwrap();
         let s2 = saved_game::session(g).unwrap();
         assert_eq!(mesa::fingerprint(s2.game()), mesa::fingerprint(host.game()));
     }

@@ -1,34 +1,34 @@
-//! **El contrato del diseño de una carta** (§3.2 del plan de la 2.0): lo que
-//! se guarda en `DeckCard.design`, lo que viaja a la pantalla (`ts-rs`) y lo
-//! que el motor pinta.
+//! **The contract of a card's design** (§3.2 of the 2.0 plan): what is
+//! stored in `DeckCard.design`, what travels to the screen (`ts-rs`) and what
+//! the engine paints.
 //!
-//! 🛑 Lo mecánico (`card`) es una **instantánea** de Scryfall: coste, tipo,
-//! reglas, fuerza/resistencia, rareza y nombre original salen siempre de
-//! ahí y el formulario no los edita (§3.7). Lo único que pone el usuario es
-//! lo temático: nombre, sabor, ilustración, marco y pie.
+//! 🛑 The mechanical part (`card`) is a **snapshot** from Scryfall: cost, type,
+//! rules, power/toughness, rarity and original name always come from
+//! there and the form does not edit them (§3.7). The only things the user puts in are
+//! the themed ones: name, flavor, art, frame and footer.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::model::{BackSpec, CardEdits, CardSource, FaceImage};
 
-/// Versión del formato de `CardDesign`.
+/// Version of the `CardDesign` format.
 pub const DESIGN_VERSION: u32 = 1;
 
-/// Límite de estrechado del título por defecto y su rango (§3.7).
+/// Default squeeze limit of the title and its range (§3.7).
 pub const DEFAULT_SQUEEZE_MIN: f64 = 0.65;
 pub const SQUEEZE_MIN_FLOOR: f64 = 0.55;
 pub const SQUEEZE_MIN_CEILING: f64 = 0.75;
-/// Estrechado mínimo (el que se aplica siempre al título y al tipo, quepan o
-/// no): 1 = sin estrechar, como hasta ahora.
+/// Minimum squeeze (the one always applied to the title and the type, whether they fit or
+/// not): 1 = no squeezing, as until now.
 pub const DEFAULT_SQUEEZE_BASE: f64 = 1.0;
-/// Hasta dónde se mueve cada texto con los ajustes finos (mm, arriba o abajo).
+/// How far each text moves with the fine tuning (mm, up or down).
 pub const MAX_NUDGE_MM: f64 = 3.0;
 
-/// En qué idioma sale un diseño. Los códigos son los de Scryfall (`pt`,
-/// `zhs`, `zht`), los mismos que la interfaz (`src/lib/idiomas.ts`). El orden
-/// es el de esa tabla y no se cambia: decide el orden de las claves al
-/// guardar un `ByLang`.
+/// Which language a design comes out in. The codes are Scryfall's (`pt`,
+/// `zhs`, `zht`), the same as the interface's (`src/lib/languages.ts`). The order
+/// is that of that table and is not changed: it decides the order of the keys when
+/// saving a `ByLang`.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS,
 )]
@@ -53,7 +53,7 @@ pub enum DesignLang {
     Zht,
 }
 
-/// La escritura de un idioma: decide qué letras hacen falta.
+/// The writing system of a language: it decides which fonts are needed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WritingSystem {
     Latin,
@@ -83,7 +83,7 @@ impl DesignLang {
         DesignLang::Zht,
     ];
 
-    /// El código de Scryfall (y de la interfaz).
+    /// The Scryfall (and interface) code.
     pub fn code(self) -> &'static str {
         match self {
             DesignLang::Es => "es",
@@ -108,8 +108,8 @@ impl DesignLang {
         DesignLang::TODOS.into_iter().find(|l| l.code() == code)
     }
 
-    /// Si Scryfall tiene cartas impresas en este idioma (si no, el texto de
-    /// reglas sale del Oracle en inglés).
+    /// Whether Scryfall has printed cards in this language (if not, the rules
+    /// text comes from the English Oracle).
     pub fn has_printed_cards(self) -> bool {
         !matches!(
             self,
@@ -128,7 +128,7 @@ impl DesignLang {
         }
     }
 
-    /// BCP-47: elige entre las formas japonesa y china de un ideograma.
+    /// BCP-47: picks between the Japanese and Chinese forms of an ideograph.
     pub fn locale(self) -> &'static str {
         match self {
             DesignLang::Es => "es-ES",
@@ -150,26 +150,26 @@ impl DesignLang {
     }
 }
 
-/// Un valor por idioma. Se guarda como `{ "es": …, "en": …, "fr": … }`: `es`
-/// y `en` **siempre** y primero (la 2.5.x los exige e ignora el resto), y los
-/// demás solo si existen. Así un diseño que solo usa español e inglés se
-/// guarda igual, byte a byte, que antes de haber más idiomas.
+/// One value per language. Saved as `{ "es": …, "en": …, "fr": … }`: `es`
+/// and `en` **always** and first (2.5.x requires them and ignores the rest), and the
+/// others only if they exist. This way a design that only uses Spanish and English is
+/// saved the same, byte for byte, as before there were more languages.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ByLang<T> {
     pub es: T,
     pub en: T,
-    /// Los demás idiomas (nunca `es` ni `en`). `ts-rs` no sabe aplanar un
-    /// mapa genérico: en la pantalla se leen y escriben con
-    /// `src/lib/por-idioma.ts`.
+    /// The other languages (never `es` or `en`). `ts-rs` cannot flatten a
+    /// generic map: on the screen they are read and written with
+    /// `src/lib/by-language.ts`.
     #[serde(flatten)]
     #[ts(skip)]
     pub others: std::collections::BTreeMap<DesignLang, T>,
 }
 
-/// Se lee a mano para ser tolerante: sin `es` o `en`, vacíos; una clave que
-/// no es de ningún idioma conocido (de una versión más nueva) se ignora.
+/// Read by hand to be tolerant: without `es` or `en`, empty; a key that
+/// is not of any known language (from a newer version) is ignored.
 impl<'de, T: Deserialize<'de> + Default> Deserialize<'de> for ByLang<T> {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let mut r = ByLang::default();
@@ -188,7 +188,7 @@ impl<'de, T: Deserialize<'de> + Default> Deserialize<'de> for ByLang<T> {
 }
 
 impl<T> ByLang<T> {
-    /// El valor de `lang`; si es un idioma sin valor propio, el inglés.
+    /// The value of `lang`; if it is a language without its own value, the English one.
     pub fn get(&self, lang: DesignLang) -> &T {
         match lang {
             DesignLang::Es => &self.es,
@@ -197,14 +197,14 @@ impl<T> ByLang<T> {
         }
     }
 
-    /// Si `lang` tiene valor propio (`es` y `en` siempre lo tienen).
+    /// Whether `lang` has its own value (`es` and `en` always have one).
     pub fn has(&self, lang: DesignLang) -> bool {
         matches!(lang, DesignLang::Es | DesignLang::En) || self.others.contains_key(&lang)
     }
 }
 
 impl<T: Default> ByLang<T> {
-    /// El valor de `lang` para cambiarlo; si no lo tenía, lo crea vacío.
+    /// The value of `lang` to change it; if it did not have one, it is created empty.
     pub fn get_mut(&mut self, lang: DesignLang) -> &mut T {
         match lang {
             DesignLang::Es => &mut self.es,
@@ -223,24 +223,24 @@ pub enum DesignStatus {
     Ready,
 }
 
-/// Los estilos base. «Ficha» no es un estilo sino un layout que cada estilo
-/// sabe pintar.
+/// The base styles. "Token" is not a style but a layout that each style
+/// knows how to paint.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum DesignStyle {
-    /// Despejado: la ilustración ocupa toda la carta (01–04 de Pablo).
+    /// Borderless: the art takes up the whole card (Pablo's 01–04).
     #[default]
     Borderless,
-    /// Enmarcado extendido: arte a sangre arriba y caja opaca abajo (09).
+    /// Extended frame: full-bleed art on top and an opaque box below (09).
     Extended,
-    /// Enmarcado clásico: ventana de arte y marco completo (05–08).
+    /// Classic frame: art window and full frame (05–08).
     Classic,
-    /// Paisaje: tierras básicas con el arte entero y una franja abajo (13–14).
+    /// Landscape: basic lands with the whole art and a band below (13–14).
     FullArt,
 }
 
-/// Una paleta de marco de las de serie.
+/// One of the stock frame palettes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub enum Palette {
@@ -259,12 +259,12 @@ pub enum Palette {
     Colorless,
 }
 
-/// El color del marco.
+/// The frame color.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum FrameColor {
-    /// Según la carta: un color, el suyo; dos, degradado; tres o más, oro.
+    /// According to the card: one color, its own; two, a gradient; three or more, gold.
     #[default]
     Auto,
     Palette {
@@ -274,7 +274,7 @@ pub enum FrameColor {
         a: Palette,
         b: Palette,
     },
-    /// Color propio (`#rrggbb`).
+    /// Custom color (`#rrggbb`).
     Custom {
         hex: String,
     },
@@ -290,12 +290,12 @@ pub enum OnOffAuto {
     Off,
 }
 
-/// La caja de reglas (en los estilos con arte detrás).
+/// The rules box (in styles with art behind).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum RulesBox {
-    /// Teñida del color de la carta.
+    /// Tinted with the card's color.
     #[default]
     Auto,
     Dark,
@@ -309,7 +309,7 @@ pub enum RulesBox {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FrameOptions {
-    /// `builtin` o el id de un pack importado.
+    /// `builtin` or the id of an imported pack.
     pub pack: String,
     pub color: FrameColor,
     pub crown: OnOffAuto,
@@ -327,7 +327,7 @@ impl Default for FrameOptions {
     }
 }
 
-/// De dónde salió la ilustración.
+/// Where the art came from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
@@ -336,14 +336,14 @@ pub enum ArtSource {
     ScryfallArtCrop {
         url: String,
     },
-    /// Recortada de una carta ya hecha (el blob de esa carta).
+    /// Cropped from an already made card (that card's blob).
     CardCrop {
         blob: String,
     },
 }
 
-/// El encuadre de la ilustración en su hueco: zoom ≥ 1, desplazamiento en
-/// [-1, 1] y giro libre en grados.
+/// The framing of the art in its slot: zoom ≥ 1, offset in
+/// [-1, 1] and free rotation in degrees.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -374,16 +374,16 @@ pub struct ArtRef {
     pub framing: ArtFraming,
 }
 
-/// Lo que el usuario escribe de una cara, en un idioma.
+/// What the user writes for a face, in one language.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FaceTexts {
-    /// El nombre temático.
+    /// The themed name.
     pub name: String,
     pub flavor: String,
-    /// Reglas escritas a mano (erratas, ajustes). Si está, manda y la carta
-    /// sale marcada como «editada a mano».
+    /// Handwritten rules (errata, adjustments). If present, they take precedence and the card
+    /// comes out marked as "edited by hand".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub rules_override: Option<String>,
@@ -397,19 +397,19 @@ pub struct FaceDesign {
     #[ts(optional)]
     pub art: Option<ArtRef>,
     pub texts: ByLang<FaceTexts>,
-    /// Estilo y ajustes propios de esta cara, distintos de los de la carta
-    /// (solo en las de dos caras impresas). Sin escribirse si no hay, por la
-    /// huella de los diseños de antes.
+    /// Style and settings of this face, different from the card's
+    /// (only on those with two printed faces). Not written if there are none, because of the
+    /// fingerprint of earlier designs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "ajustes")]
     pub settings: Option<FaceSettings>,
 }
 
-/// Lo que una cara lleva por su cuenta en vez de lo de la carta: el estilo
-/// (de serie o del pack, con su variante), el marco, el emblema y las
-/// opciones (reglas, sabor, estrechado, ajustes finos). Cada campo vale como
-/// en la carta: un `None` sigue a la colección y a la fábrica.
+/// What a face has on its own instead of the card's: the style
+/// (stock or pack, with its variant), the frame, the emblem and the
+/// options (rules, flavor, squeeze, fine tuning). Each field works as
+/// on the card: a `None` follows the collection and the factory.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -431,10 +431,10 @@ pub struct FaceSettings {
 }
 
 impl FaceDesign {
-    /// Los textos de la cara en `lang`. Los idiomas que no son el español ni
-    /// el inglés no toman nada del inglés: sin textos propios, el nombre es
-    /// el impreso y las reglas las oficiales (al elegir un idioma, la app le
-    /// copia el nombre temático, si lo hay).
+    /// The face's texts in `lang`. Languages other than Spanish and
+    /// English take nothing from English: without texts of their own, the name is
+    /// the printed one and the rules the official ones (when choosing a language, the app
+    /// copies the themed name into it, if there is one).
     pub fn texts(&self, lang: DesignLang) -> &FaceTexts {
         static EMPTY_TEXTS: std::sync::LazyLock<FaceTexts> =
             std::sync::LazyLock::new(FaceTexts::default);
@@ -445,7 +445,7 @@ impl FaceDesign {
         }
     }
 
-    /// Si alguna versión de la cara tiene las reglas escritas a mano.
+    /// Whether some version of the face has handwritten rules.
     pub fn has_manual_rules(&self) -> bool {
         self.texts.es.rules_override.is_some()
             || self.texts.en.rules_override.is_some()
@@ -457,25 +457,25 @@ impl FaceDesign {
     }
 }
 
-/// Lo mecánico de una cara (o mitad), tal como vino de Scryfall.
+/// The mechanical part of a face (or half), as it came from Scryfall.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FaceData {
-    /// Nombre en inglés (el original).
+    /// English name (the original).
     pub name: String,
     pub mana_cost: String,
-    /// Línea de tipo y reglas por idioma: `en` del Oracle; los demás, de la
-    /// impresión en ese idioma (o el Oracle si no hay, con aviso). Un idioma
-    /// que aún no se ha bajado cae al inglés (`ByLang::get`).
+    /// Type line and rules per language: `en` from the Oracle; the others, from the
+    /// printing in that language (or the Oracle if there is none, with a warning). A language
+    /// not downloaded yet falls back to English (`ByLang::get`).
     pub type_line: ByLang<String>,
     pub rules: ByLang<String>,
-    /// Nombre impreso en español (para sustituirlo en las reglas).
+    /// Name printed in Spanish (to substitute it in the rules).
     #[serde(default)]
     pub printed_name_es: Option<String>,
-    /// Nombre impreso en los demás idiomas, por su código (ni `es`, que va
-    /// arriba y así lo sigue leyendo la 2.5.x, ni `en`, que es `name`).
-    /// Mejor leerlo con `printed_name`.
+    /// Printed name in the other languages, by their code (neither `es`, which goes
+    /// above and is still read that way by 2.5.x, nor `en`, which is `name`).
+    /// Better read it with `printed_name`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub printed_names: std::collections::BTreeMap<String, String>,
     #[serde(default)]
@@ -490,7 +490,7 @@ pub struct FaceData {
     pub defense: Option<String>,
 }
 
-/// La instantánea mecánica de la carta.
+/// The mechanical snapshot of the card.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -498,11 +498,11 @@ pub struct CardData {
     pub scryfall_id: String,
     #[serde(default)]
     pub oracle_id: Option<String>,
-    /// El `layout` de Scryfall.
+    /// Scryfall's `layout`.
     pub layout: String,
     #[serde(default)]
     pub keywords: Vec<String>,
-    /// Rareza de Scryfall (`common`, `uncommon`, `rare`, `mythic`, `special`…).
+    /// Scryfall rarity (`common`, `uncommon`, `rare`, `mythic`, `special`…).
     pub rarity: String,
     #[serde(default)]
     pub frame_effects: Vec<String>,
@@ -516,45 +516,45 @@ pub struct CardData {
     #[serde(default)]
     pub artist: Option<String>,
     pub faces: Vec<FaceData>,
-    /// No hay impresión en español: el texto `es` es el Oracle en inglés.
+    /// There is no Spanish printing: the `es` text is the English Oracle.
     #[serde(default)]
     #[serde(rename = "sinTextoEs")]
     pub textless_es: bool,
-    /// Los códigos de los demás idiomas sin impresión (su texto es el
-    /// Oracle en inglés). Mejor leerlo con `sin_texto_en`.
+    /// The codes of the other languages without a printing (their text is the
+    /// English Oracle). Better read it with `is_textless_in`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "sinTexto")]
     pub textless: Vec<String>,
-    /// Impresa en tamaño grande (planos, planes, Vanguard).
+    /// Printed in large size (planes, schemes, Vanguard).
     #[serde(default)]
     pub oversized: bool,
-    /// Modificadores de mano y vida de una Vanguard (`+1`, `-3`).
+    /// Hand and life modifiers of a Vanguard (`+1`, `-3`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub hand_modifier: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub life_modifier: Option<String>,
-    /// Meld: la carta fundida va como segunda cara y aquí qué mitad de ella
-    /// lleva esta carta en el dorso (`true`, la de arriba).
+    /// Meld: the melded card goes as the second face and here which half of it
+    /// this card has on its back (`true`, the top one).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "meldArriba")]
     pub meld_top: Option<bool>,
-    /// Una carta que Scryfall no tiene (una ficha de Cockatrice): de dónde
-    /// salen los datos. Entonces `scryfall_id` va vacío. Sin ella no se
-    /// escribe, así los diseños de siempre no cambian de huella.
+    /// A card Scryfall does not have (a Cockatrice token): where the data
+    /// comes from. Then `scryfall_id` is empty. Without it, it is not
+    /// written, so the usual designs do not change fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "externa")]
     pub external: Option<crate::model::ExternalRef>,
-    /// Cuándo se tomó la instantánea (ms desde 1970).
+    /// When the snapshot was taken (ms since 1970).
     #[ts(type = "number")]
     pub fetched_at: i64,
 }
 
 impl FaceData {
-    /// El nombre impreso en `lang` (en inglés, ninguno: es `name`).
+    /// The printed name in `lang` (in English, none: it is `name`).
     pub fn printed_name(&self, lang: DesignLang) -> Option<&str> {
         match lang {
             DesignLang::Es => self.printed_name_es.as_deref(),
@@ -580,8 +580,8 @@ impl FaceData {
 }
 
 impl CardData {
-    /// La carta que es, para juntar las copias: el id de Scryfall o, si no
-    /// lo tiene, el de su fuente (`cockatrice:<id>`).
+    /// Which card it is, to group the copies: the Scryfall id or, if it
+    /// does not have one, that of its source (`cockatrice:<id>`).
     pub fn key(&self) -> String {
         match &self.external {
             Some(r) if self.scryfall_id.is_empty() => format!("{}:{}", r.source.code(), r.id),
@@ -589,8 +589,8 @@ impl CardData {
         }
     }
 
-    /// Si el texto de `lang` es el Oracle en inglés porque no hay impresión
-    /// en ese idioma (o aún no se ha bajado).
+    /// Whether the `lang` text is the English Oracle because there is no printing
+    /// in that language (or it has not been downloaded yet).
     pub fn is_textless_in(&self, lang: DesignLang) -> bool {
         match lang {
             DesignLang::Es => self.textless_es,
@@ -617,7 +617,7 @@ impl CardData {
         }
     }
 
-    /// Si ya tiene los datos de `lang` (la impresión, o saber que no la hay).
+    /// Whether it already has the `lang` data (the printing, or knowing there is none).
     pub fn has_language(&self, lang: DesignLang) -> bool {
         matches!(lang, DesignLang::Es | DesignLang::En)
             || self.textless.iter().any(|c| c == lang.code())
@@ -641,7 +641,7 @@ impl CardData {
     }
 }
 
-/// Cómo se restaura la carta al quitar el diseño.
+/// How the card is restored when the design is removed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -654,13 +654,13 @@ pub struct BeforeDesign {
     pub edits: CardEdits,
 }
 
-/// Lo que la carta cambia sobre el pie de la colección.
+/// What the card changes over the collection's footer.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FooterOptions {
-    /// Número de colección («0002», «T001»). Se asigna al crear el diseño y
-    /// se guarda; «Renumerar» lo recalcula si no es manual.
+    /// Collector number ("0002", "T001"). Assigned when the design is created and
+    /// saved; "Renumber" recalculates it if it is not manual.
     pub number: String,
     pub number_manual: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -683,12 +683,12 @@ pub struct FooterOptions {
     pub year: Option<String>,
 }
 
-/// Dónde va el nombre original.
+/// Where the original name goes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum OriginalName {
-    /// Lo que diga la colección (y si no, el pie).
+    /// Whatever the collection says (and if not, the footer).
     #[default]
     Auto,
     Ribbon,
@@ -696,12 +696,12 @@ pub enum OriginalName {
     Hidden,
 }
 
-/// El adorno a la derecha de la línea de tipo.
+/// The ornament to the right of the type line.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum EmblemChoice {
-    /// El de la colección.
+    /// The collection's one.
     #[default]
     Inherit,
     None,
@@ -715,29 +715,29 @@ pub enum EmblemChoice {
 #[ts(export)]
 pub struct DesignOptions {
     pub original_name: OriginalName,
-    /// Tamaño manual de las reglas en puntos (`None` = automático).
+    /// Manual rules size in points (`None` = automatic).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub rules_size_pt: Option<f64>,
     pub show_flavor: bool,
-    /// Límite de estrechado del título (`None` = el de la colección).
+    /// Title squeeze limit (`None` = the collection's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub title_squeeze_min: Option<f64>,
-    /// Estrechado mínimo del título y el tipo (`None` = el de la colección).
+    /// Minimum squeeze of the title and the type (`None` = the collection's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub title_squeeze_base: Option<f64>,
-    /// Ajustes finos propios de esta carta (`None` = los de la colección).
+    /// Fine tuning of this card (`None` = the collection's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub fine_tuning: Option<FineTuning>,
 }
 
-/// Ajustes finos de la carta: cuánto se baja cada texto o símbolo (mm;
-/// negativo, sube), lo opaco que es el fondo de la caja de reglas y el radio
-/// de las esquinas de la ilustración y de la carta. Todo a cero, como viene
-/// en el marco.
+/// Fine tuning of the card: how far each text or symbol is lowered (mm;
+/// negative, raised), how opaque the background of the rules box is and the radius
+/// of the corners of the art and of the card. All at zero, as it comes
+/// in the frame.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
@@ -749,57 +749,57 @@ pub struct FineTuning {
     pub rules: f64,
     pub pt: f64,
     pub footer: f64,
-    /// Cuánto más opaco el fondo de la caja de reglas: 0 = el del marco,
-    /// 1 = del todo opaco.
+    /// How much more opaque the background of the rules box: 0 = the frame's,
+    /// 1 = fully opaque.
     pub rules_box_opacity: f64,
-    /// Radio (mm) de las esquinas de la ventana de la ilustración (`None` =
-    /// el del marco). Solo en los marcos que la dibujan (despejado).
+    /// Radius (mm) of the corners of the art window (`None` =
+    /// the frame's). Only on frames that draw it (borderless).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub art_radius: Option<f64>,
-    /// Radio (mm) de las esquinas de la carta (`None` = redondeadas en
-    /// pantalla y en ángulo recto al imprimir). Con él, igual en las dos.
+    /// Radius (mm) of the card corners (`None` = rounded on
+    /// screen and square when printing). With it, the same in both.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub card_radius: Option<f64>,
-    /// Cuánto (mm) se funde con negro el borde de abajo de la ilustración
-    /// (`None` = lo del marco: `difuminadoArte` del estilo; 0 = nada).
+    /// How much (mm) the bottom edge of the art fades to black
+    /// (`None` = the frame's: the style's `difuminadoArte`; 0 = nothing).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub art_fade: Option<f64>,
-    /// Cuánto (mm) sigue la ilustración por debajo de su ventana, perdiéndose
-    /// (el difuminado acaba ahí). Se ve donde el marco no la tapa: en el
-    /// extendido, a los lados de la caja y debajo de ella. `None` = nada.
+    /// How much (mm) the art continues below its window, fading away
+    /// (the fade ends there). It shows where the frame does not cover it: on the
+    /// extended one, at the sides of the box and below it. `None` = nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub art_fade_extension: Option<f64>,
-    /// Cuánto (mm) más alta la caja de reglas: crece hacia arriba (y la
-    /// ilustración se acorta); negativo, más baja. `None` = la del marco.
-    /// En los marcos de imagen que traen la caja pintada y fija (Balatro)
-    /// no cambia.
+    /// How much (mm) taller the rules box: it grows upwards (and the
+    /// art gets shorter); negative, shorter. `None` = the frame's.
+    /// On image frames that bring the box painted and fixed (Balatro)
+    /// it does not change.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub rules_box_height: Option<f64>,
-    /// ¿La caja de reglas ajusta su altura al texto? `None` = como el marco:
-    /// sí en el despejado de la casa (de su alto mínimo al máximo según el
-    /// texto, así las fichas con poco texto quedan despejadas) y no en los
-    /// de caja fija (clásico y extendido de la casa) ni en los del pack
-    /// Original (`fijaDeSerie`). `true` = también en estos: la caja se acorta
-    /// lo que sobra (hasta 10 mm en los fijos de la casa). `false` = siempre
-    /// del alto máximo del marco.
+    /// Does the rules box fit its height to the text? `None` = like the frame:
+    /// yes on the house borderless (from its minimum height to the maximum according to the
+    /// text, so tokens with little text are left clear) and not on those
+    /// with a fixed box (house classic and extended) or those of the
+    /// Original pack (`fijaDeSerie`). `true` = on these too: the box shortens
+    /// by whatever is left over (up to 10 mm on the house fixed ones). `false` = always
+    /// at the frame's maximum height.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub rules_box_dynamic: Option<bool>,
-    /// Tamaño de cada texto en proporción al del marco (`None` = 1, el del
-    /// marco). En las reglas, `None` es «automático»: en las cajas que
-    /// crecen, la letra baja un poco antes de comerse el arte; con un valor,
-    /// la letra es esa y la caja crece lo que haga falta (y solo baja si ni
-    /// al máximo cabe). El título y el tipo se estrechan como siempre.
+    /// Size of each text in proportion to the frame's (`None` = 1, the
+    /// frame's). On the rules, `None` is "automatic": on boxes that
+    /// grow, the font shrinks a bit before eating the art; with a value,
+    /// the font is that one and the box grows as much as needed (and only shrinks if not
+    /// even at maximum it fits). The title and the type are squeezed as always.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub title_size: Option<f64>,
-    /// Tamaño de los símbolos del coste de maná (`None` = 1, el del marco):
-    /// más pequeños, dejan más sitio al título.
+    /// Size of the mana cost symbols (`None` = 1, the frame's):
+    /// smaller ones leave more room for the title.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cost_size: Option<f64>,
@@ -815,7 +815,7 @@ pub struct FineTuning {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub footer_size: Option<f64>,
-    /// Interlineado de las reglas y del pie, en proporción al del marco
+    /// Line spacing of the rules and the footer, in proportion to the frame's
     /// (`None` = 1).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -825,21 +825,21 @@ pub struct FineTuning {
     pub footer_line_spacing: Option<f64>,
 }
 
-/// Lo más que se puede fundir con negro el borde de abajo de la ilustración (mm).
+/// The most the bottom edge of the art can fade to black (mm).
 pub const MAX_FADE_MM: f64 = 25.0;
-/// Lo más que puede seguir la ilustración por debajo de su ventana (mm).
+/// The most the art can continue below its window (mm).
 pub const MAX_FADE_EXTENSION_MM: f64 = 35.0;
-/// Lo más que se puede subir o bajar el borde de arriba de la caja de reglas (mm).
+/// The most the top edge of the rules box can be moved up or down (mm).
 pub const MAX_BOX_HEIGHT_MM: f64 = 10.0;
-/// Lo que se puede agrandar o achicar cada texto.
+/// How much each text can be enlarged or reduced.
 pub const MIN_TEXT_SCALE: f64 = 0.5;
 pub const MAX_TEXT_SCALE: f64 = 1.6;
-/// Lo que se puede apretar o separar el interlineado.
+/// How much the line spacing can be tightened or loosened.
 pub const MIN_LINE_SPACING: f64 = 0.7;
 pub const MAX_LINE_SPACING: f64 = 1.6;
 
 impl FineTuning {
-    /// Dentro de los límites.
+    /// Within the limits.
     pub fn clamped(self) -> FineTuning {
         let m = |v: f64| v.clamp(-MAX_NUDGE_MM, MAX_NUDGE_MM);
         let size = |v: Option<f64>| v.map(|v| v.clamp(MIN_TEXT_SCALE, MAX_TEXT_SCALE));
@@ -875,7 +875,7 @@ impl FineTuning {
     }
 }
 
-/// El diseño de una carta.
+/// The design of a card.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -886,44 +886,44 @@ pub struct CardDesign {
     #[ts(optional)]
     pub collection: Option<String>,
     pub style: DesignStyle,
-    /// Un estilo propio del pack de marcos (no uno de los de serie): su id en
-    /// el pack («tarot»). `style` es entonces el de serie del que hereda, al
-    /// que se cae si el pack no lo tiene. Sin `skip_serializing_if` cambiaría
-    /// la huella de todos los diseños de antes.
+    /// A style of the frame pack's own (not one of the stock ones): its id in
+    /// the pack ("tarot"). `style` is then the stock one it inherits from, which
+    /// it falls back to if the pack does not have it. Without `skip_serializing_if` it would change
+    /// the fingerprint of every earlier design.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "estiloPack")]
     pub pack_style: Option<String>,
-    /// La variante elegida del estilo (`variantes` del pack). Como
-    /// `estilo_pack`, sin escribirse si no hay, por la huella.
+    /// The chosen variant of the style (the pack's `variantes`). Like
+    /// `pack_style`, not written if there is none, because of the fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "variantePack")]
     pub pack_variant: Option<String>,
-    /// El marco propio de esta carta; `None` = el de la colección (y si no
-    /// hay, el de fábrica). Así, cambiar la colección cambia sus cartas.
+    /// The own frame of this card; `None` = the collection's (and if there is
+    /// none, the factory one). This way, changing the collection changes its cards.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub frame: Option<FrameOptions>,
-    /// Una por cara o mitad (1 en las normales).
+    /// One per face or half (1 on normal ones).
     pub faces: Vec<FaceDesign>,
     pub before: BeforeDesign,
     pub card: CardData,
     pub footer: FooterOptions,
     pub options: DesignOptions,
     pub emblem: EmblemChoice,
-    /// La huella con la que se pintó la miniatura `front` de la carta. Si la
-    /// de ahora es otra (cambió la colección, una letra, el pack…), la
-    /// miniatura está desfasada y se rehace (`design_rerender`).
+    /// The fingerprint the card's `front` thumbnail was painted with. If the
+    /// current one is different (the collection, a font, the pack… changed), the
+    /// thumbnail is stale and gets redone (`design_rerender`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub thumb_key: Option<String>,
 }
 
 impl CardDesign {
-    /// El diseño tal como se pinta la cara `cara`: con los ajustes propios de
-    /// esa cara (si los tiene) en el sitio de los de la carta. Ninguna cara
-    /// del resultado lleva ajustes propios.
+    /// The design as face `face` is painted: with that face's own settings
+    /// (if it has them) in place of the card's. No face
+    /// of the result has its own settings.
     pub fn for_face(&self, face: usize) -> CardDesign {
         let mut d = self.clone();
         if let Some(a) = self.faces.get(face).and_then(|f| f.settings.clone()) {
@@ -940,8 +940,8 @@ impl CardDesign {
         d
     }
 
-    /// Todas las imágenes del diseño (para `blob_refs` y los paquetes): el
-    /// arte de cada cara, el emblema propio y lo de antes.
+    /// All the images of the design (for `blob_refs` and packages): the
+    /// art of each face, the custom emblem and what was there before.
     pub fn blobs(&self) -> Vec<&str> {
         let mut v: Vec<&str> = self
             .faces
@@ -980,17 +980,17 @@ impl CardDesign {
     }
 }
 
-/// Un aviso sobre un diseño. Rust nunca escribe prosa: la pantalla lo
-/// traduce por su `kind`.
+/// A warning about a design. Rust never writes prose: the screen
+/// translates it by its `kind`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum DesignWarning {
-    /// No hay impresión en el idioma de diseño: sus reglas son el Oracle en
-    /// inglés.
+    /// There is no printing in the design language: its rules are the English
+    /// Oracle.
     #[serde(rename = "sinTextoOficial")]
     NoOfficialText,
-    /// El texto no cabe ni a la letra mínima (`sobra` en mm).
+    /// The text does not fit even at the minimum font (`sobra` in mm).
     #[serde(rename = "textoNoCabe")]
     TextDoesNotFit {
         #[serde(rename = "hueco")]
@@ -998,20 +998,20 @@ pub enum DesignWarning {
         #[serde(rename = "sobra")]
         excess: f64,
     },
-    /// El título o el tipo no cabían ni estrechados y se ha bajado la letra.
+    /// The title or the type did not fit even squeezed and the font was shrunk.
     #[serde(rename = "tituloReducido")]
     TitleShrunk {
         #[serde(rename = "hueco")]
         slot: String,
     },
-    /// Reglas escritas a mano en esa cara e idioma.
+    /// Handwritten rules on that face and language.
     #[serde(rename = "reglasEditadas")]
     RulesEdited {
         #[serde(rename = "cara")]
         face: u32,
         lang: DesignLang,
     },
-    /// Falta el nombre temático en un idioma.
+    /// The themed name is missing in a language.
     #[serde(rename = "faltaNombre")]
     MissingName {
         #[serde(rename = "cara")]
@@ -1030,8 +1030,8 @@ pub enum DesignWarning {
     },
     #[serde(rename = "packSinLayout")]
     PackWithoutLayout { layout: String },
-    /// El estilo propio de la carta no está en el pack de marcos (se cambió
-    /// de pack o no está descargado): se usa su estilo de serie.
+    /// The card's own style is not in the frame pack (the pack was changed
+    /// or it is not downloaded): its stock style is used.
     #[serde(rename = "estiloNoEnElPack")]
     StyleNotInPack {
         #[serde(rename = "estilo")]
@@ -1039,20 +1039,20 @@ pub enum DesignWarning {
     },
     #[serde(rename = "layoutDesconocido")]
     UnknownLayout { layout: String },
-    /// La colección del diseño ya no existe: se usan los valores de fábrica.
+    /// The design's collection no longer exists: the factory values are used.
     #[serde(rename = "coleccionPerdida")]
     CollectionLost,
-    /// Se pidió el nombre original en una cinta, pero el marco de este estilo
-    /// no la tiene: va en el pie.
+    /// The original name was asked for in a ribbon, but this style's frame
+    /// does not have one: it goes in the footer.
     #[serde(rename = "sinCinta")]
     NoRibbon,
-    /// El idioma de diseño se escribe con letras que aún no se han bajado
-    /// (japonés, coreano, chino): sin ellas salen cuadrados.
+    /// The design language is written with fonts not downloaded yet
+    /// (Japanese, Korean, Chinese): without them boxes come out.
     #[serde(rename = "faltanLetras")]
     MissingFonts { lang: DesignLang },
 }
 
-/// Lo que devuelve un borrador: el diseño y sus avisos.
+/// What a draft returns: the design and its warnings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -1062,8 +1062,8 @@ pub struct DesignDraft {
     pub warnings: Vec<DesignWarning>,
 }
 
-/// Una colección: lo compartido por un grupo de diseños (marco, emblema,
-/// pie…). Se guarda en `presets` con `kind = collection`.
+/// A collection: what a group of designs shares (frame, emblem,
+/// footer…). Stored in `presets` with `kind = collection`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -1071,14 +1071,14 @@ pub struct Collection {
     pub id: String,
     pub name: String,
     pub default_style: DesignStyle,
-    /// El estilo propio del pack para las cartas nuevas (con `default_style`
-    /// como su base).
+    /// The pack's own style for new cards (with `default_style`
+    /// as its base).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "estiloPackDefecto")]
     pub default_pack_style: Option<String>,
     pub frame: FrameOptions,
-    /// El emblema del mazo o de la serie (el slime de Pablo).
+    /// The emblem of the deck or the series (Pablo's slime).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub emblem: Option<FaceImage>,
@@ -1099,7 +1099,8 @@ pub struct Collection {
     #[ts(optional)]
     pub universe: Option<String>,
     pub original_name: OriginalName,
-    /// Plantillas del pie con fichas: `{num} {rarity} {original}` / `{set}{sep}{lang} {brush} {artist}`…
+    /// Footer templates with placeholders:
+    /// `{num} {rarity} {original}` / `{set}{sep}{lang} {brush} {artist}`…
     pub footer_template: ByLang<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -1108,13 +1109,13 @@ pub struct Collection {
     #[ts(optional)]
     pub font_rules: Option<String>,
     pub title_squeeze_min: f64,
-    /// Estrechado mínimo: el título y el tipo van siempre al menos así de
-    /// estrechos (1 = sin estrechar). No baja del límite de arriba.
+    /// Minimum squeeze: the title and the type are always at least this
+    /// narrow (1 = no squeezing). It does not go below the limit above.
     #[serde(default = "default_squeeze_base")]
     pub title_squeeze_base: f64,
-    /// Grosor (100–900) del título, la línea de tipo y las reglas. `None` =
-    /// el del pack (negrita en el título y el tipo, normal en las reglas):
-    /// una letra que ya es gruesa puede ir sin negrita.
+    /// Weight (100–900) of the title, the type line and the rules. `None` =
+    /// the pack's (bold on the title and the type, normal on the rules):
+    /// a font that is already heavy can go without bold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub weight_title: Option<f64>,
@@ -1124,7 +1125,7 @@ pub struct Collection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub weight_rules: Option<f64>,
-    /// Ajustes finos de sus cartas (posición de los textos, caja, radios).
+    /// Fine tuning of its cards (position of the texts, box, radii).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub fine_tuning: Option<FineTuning>,
@@ -1249,7 +1250,7 @@ pub(crate) mod tests {
         assert_eq!(roundtrip, d);
         assert!(json.contains("\"style\":\"borderless\""));
         assert!(json.contains("\"kind\":\"cardCrop\""));
-        // Todas las imágenes que hay que proteger de la limpieza.
+        // All the images that must be protected from cleanup.
         let b = d.blobs();
         assert_eq!(b.len(), 4);
         assert!(b.contains(&"c".repeat(64).as_str()));
@@ -1279,7 +1280,7 @@ pub(crate) mod tests {
         assert!(d.is_token());
     }
 
-    /// R-8: lo que ocupa un deck de 108 cartas diseñadas (ES + EN).
+    /// R-8: what a deck of 108 designed cards takes up (ES + EN).
     #[test]
     fn size_of_a_designed_deck() {
         let mut d = test_design();
@@ -1298,7 +1299,7 @@ pub(crate) mod tests {
         assert!(total < 2_000_000, "{total} bytes");
     }
 
-    // ── Idiomas: compatibilidad con lo guardado por la 2.5.x ───────────────
+    // ── Languages: compatibility with what 2.5.x saved ─────────────────────
 
     #[test]
     fn each_language_is_saved_with_its_code() {
@@ -1322,8 +1323,8 @@ pub(crate) mod tests {
         assert_eq!(p.design_lang, DesignLang::Es);
     }
 
-    /// 🛑 Un diseño guardado por la 2.5.9 se lee y se vuelve a escribir igual,
-    /// byte a byte.
+    /// 🛑 A design saved by 2.5.9 is read and written back identical,
+    /// byte for byte.
     #[test]
     fn old_design_rewrites_identically() {
         let json = include_str!("../../tests/compatibilidad/diseno-2.5.9.json").trim();
@@ -1331,7 +1332,7 @@ pub(crate) mod tests {
         assert_eq!(serde_json::to_string(&d).unwrap(), json);
         assert_eq!(d.card.faces[0].printed_name(DesignLang::Es), Some("Ocaso"));
         assert!(!d.card.is_textless_in(DesignLang::Es));
-        // Sin datos en francés: cae al inglés y cuenta como sin texto.
+        // Without French data: it falls back to English and counts as textless.
         assert_eq!(
             d.card.faces[0].rules.get(DesignLang::Fr),
             &d.card.faces[0].rules.en
@@ -1350,7 +1351,7 @@ pub(crate) mod tests {
         *b.get_mut(DesignLang::Fr) = "Terrain".into();
         let json = serde_json::to_string(&b).unwrap();
         assert_eq!(json, r#"{"es":"Tierra","en":"Land","fr":"Terrain"}"#);
-        // Lo que tenía la 2.5.x: dos campos, sin más.
+        // What 2.5.x had: two fields, nothing more.
         #[derive(Deserialize)]
         #[allow(dead_code)]
         struct OldByLang {
@@ -1359,7 +1360,7 @@ pub(crate) mod tests {
         }
         let a: OldByLang = serde_json::from_str(&json).unwrap();
         assert_eq!(a.en, "Land");
-        // Y una clave de un idioma que esta versión no conoce, se ignora.
+        // And a key of a language this version does not know is ignored.
         let b2: ByLang<String> =
             serde_json::from_str(r#"{"es":"a","en":"b","xx":"c","ja":"d"}"#).unwrap();
         assert_eq!(b2.get(DesignLang::Ja), "d");

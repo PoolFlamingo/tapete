@@ -1,14 +1,12 @@
-//! **El nombre original de una carta propia, esté donde esté.** Cada autor lo
-//! pone a su manera: bajo el título, en el pie a la izquierda o a la derecha,
-//! detrás del artista («NEO • SP ➤ NESTOR OSSANDON LEAL | Mirror Box»), entre
-//! paréntesis en la línea de tipo, en versalitas, partido en dos líneas… Así
-//! que no se supone nada: se prueban **todos los trozos** de **todas las
-//! líneas** que lee el OCR contra el catálogo local de nombres de Scryfall
-//! (sin red) y se puntúa cada acierto por dónde está y cómo es, para que una
-//! palabra suelta del texto de reglas («Fog», «Shock») no se cuele.
+//! **The original name of a custom card, wherever it is.** Each author puts it their own way: under
+//! the title, in the footer on the left or on the right, after the artist ("NEO • SP ➤ NESTOR
+//! OSSANDON LEAL | Mirror Box"), in parentheses in the type line, in small caps, split into two
+//! lines… So nothing is assumed: **every segment** of **every line** the OCR reads is tried against
+//! the local catalog of Scryfall names (without network) and each hit is scored by where it is and
+//! what it is like, so that a loose word of the rules text ("Fog", "Shock") does not sneak in.
 //!
-//! También se lee la colección, el número y el idioma del pie («250/302 R» +
-//! «NEO • SP»), que dan la carta exacta.
+//! The set, number and language of the footer are also read ("250/302 R" + "NEO • SP"), which give
+//! the exact card.
 
 use std::collections::HashSet;
 
@@ -16,20 +14,20 @@ use crate::commands::identify::normalize;
 use crate::ocr::{is_type_line, looks_like_footer, OcrLine, FOOTER_BAND, TITLE_BAND};
 use crate::scryfall::names::NameIndex;
 
-/// Lo que separa trozos en una línea (un nombre nunca los cruza).
+/// What separates segments in a line (a name never crosses them).
 const SEPARATORS: &[char] = &[
     '|', '•', '·', '—', '–', '/', '(', ')', '[', ']', '{', '}', '«', '»', '"', '“', '”', ':', ';',
     '✎', '★', '©', '™', '®', '➤', '►', '▶', '→', '~', '*', '@',
 ];
-/// Cuántas palabras tiene como mucho un nombre que se busca.
+/// How many words a searched name has at most.
 const MAX_WORDS: usize = 6;
-/// Cuántos trozos se prueban como mucho con la búsqueda aproximada (recorre
-/// todo el catálogo: es lenta).
+/// How many segments are tried at most with the fuzzy search (it walks the whole catalog: it is
+/// slow).
 const MAX_FUZZY: usize = 6;
-/// Desde cuántos puntos un acierto es de fiar.
+/// From how many points a hit is trustworthy.
 pub const SURE_SCORE: f32 = 3.0;
 
-/// Dónde está una línea en la carta.
+/// Where a line is on the card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Zone {
     Title,
@@ -38,12 +36,12 @@ enum Zone {
     Rules,
 }
 
-/// Un nombre real encontrado en la carta.
+/// A real name found on the card.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NameHit {
     pub name: String,
     pub score: f32,
-    /// Encontrado por parecido (una letra mal leída), no exacto.
+    /// Found by similarity (a misread letter), not exact.
     pub fuzzy: bool,
 }
 
@@ -59,7 +57,7 @@ fn zone(l: &OcrLine) -> Zone {
     }
 }
 
-/// Los trozos de una línea, cada uno con sus palabras. El copyright fuera.
+/// The segments of a line, each with its words. The copyright, out.
 fn segments(text: &str) -> Vec<Vec<String>> {
     text.split(SEPARATORS)
         .flat_map(|t| t.split("   "))
@@ -69,7 +67,7 @@ fn segments(text: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// Apunta un acierto; si el nombre ya estaba, se queda con los mejores puntos.
+/// Records a hit; if the name was already there, it keeps the best score.
 fn record_hit(hits: &mut Vec<NameHit>, name: String, score: f32, fuzzy: bool) {
     match hits.iter_mut().find(|a| a.name == name) {
         Some(a) if a.score >= score => {}
@@ -81,7 +79,7 @@ fn record_hit(hits: &mut Vec<NameHit>, name: String, score: f32, fuzzy: bool) {
     }
 }
 
-/// Busca nombres en todas las líneas. El mejor primero; cada nombre una vez.
+/// Searches for names in all lines. The best first; each name once.
 pub fn search(lines: &[OcrLine], index: &NameIndex) -> Vec<NameHit> {
     let title_height = lines
         .iter()
@@ -90,8 +88,8 @@ pub fn search(lines: &[OcrLine], index: &NameIndex) -> Vec<NameHit> {
         .fold(0.0_f32, f32::max);
     let mut hits: Vec<NameHit> = Vec::new();
 
-    // Las líneas y, además, cada una unida a la siguiente si parecen la misma
-    // frase partida (misma zona, letra del mismo tamaño, muy juntas).
+    // The lines and also each one joined with the next if they look like the same split sentence
+    // (same zone, letters of the same size, very close).
     let mut texts: Vec<(String, Zone, f32)> = lines
         .iter()
         .map(|l| (l.text.clone(), zone(l), l.height))
@@ -116,9 +114,8 @@ pub fn search(lines: &[OcrLine], index: &NameIndex) -> Vec<NameHit> {
             for k in (1..=MAX_WORDS.min(n)).rev() {
                 for i in 0..=n - k {
                     let is_whole = k == n;
-                    // Una palabra suelta solo cuenta si es el trozo entero y
-                    // no está en el texto de reglas: «Fog» en una frase no es
-                    // el nombre de la carta.
+                    // A loose word only counts if it is the whole segment and is not in the rules
+                    // text: "Fog" in a sentence is not the card name.
                     if k == 1 && (!is_whole || *z == Zone::Rules) {
                         continue;
                     }
@@ -145,8 +142,8 @@ pub fn search(lines: &[OcrLine], index: &NameIndex) -> Vec<NameHit> {
         }
     }
 
-    // Nada de dos palabras o más: lo más parecido (una letra mal leída) de
-    // unos pocos trozos enteros del título y del pie.
+    // Nothing of two words or more: the closest match (a misread letter) of a few whole segments of
+    // the title and the footer.
     if !hits.iter().any(|a| a.name.contains(' ')) {
         let mut attempts = 0;
         for (text, z, _) in &texts {
@@ -169,22 +166,22 @@ pub fn search(lines: &[OcrLine], index: &NameIndex) -> Vec<NameHit> {
     hits
 }
 
-/// La colección, el número y el idioma leídos en el pie.
+/// The set, number and language read in the footer.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FooterReading {
-    /// Código del set, en minúsculas («neo»).
+    /// Set code, in lowercase ("neo").
     pub set: String,
-    /// Número de colección sin ceros delante («250»).
+    /// Collector number without leading zeros ("250").
     #[serde(rename = "numero")]
     pub number: String,
-    /// Idioma con el código de Scryfall («es»), si viene.
+    /// Language with the Scryfall code ("es"), if present.
     #[serde(rename = "idioma")]
     pub language: Option<String>,
 }
 
-/// El idioma de un pie («SP», «ES», «JP»…) con el código de Scryfall.
+/// The language of a footer ("SP", "ES", "JP"…) with the Scryfall code.
 pub fn footer_language(code: &str) -> Option<&'static str> {
     Some(match code.to_uppercase().as_str() {
         "EN" => "en",
@@ -203,7 +200,7 @@ pub fn footer_language(code: &str) -> Option<&'static str> {
     })
 }
 
-/// El número de colección de una palabra («250/302» → «250», «0057» → «57»).
+/// The collector number of a word ("250/302" → "250", "0057" → "57").
 fn number(word: &str) -> Option<String> {
     let n = word.split('/').next()?;
     if n.is_empty() || n.len() > 4 || !n.chars().all(|c| c.is_ascii_digit()) {
@@ -224,9 +221,9 @@ fn number(word: &str) -> Option<String> {
     )
 }
 
-/// Lee el set, el número y el idioma en las líneas de abajo (o en las que
-/// parecen un pie aunque estén más arriba). `sets`: los códigos de Scryfall en
-/// minúsculas. Sin set o sin número, nada: uno solo no dice qué carta es.
+/// Reads the set, number and language in the bottom lines (or in those that look like a footer even
+/// if they are higher up). `sets`: the Scryfall codes in lowercase. Without set or without number,
+/// nothing: one alone does not say which card it is.
 pub fn read_footer(lines: &[OcrLine], sets: &HashSet<String>) -> Option<FooterReading> {
     let mut num: Option<String> = None;
     let mut set: Option<String> = None;
@@ -269,7 +266,7 @@ pub fn read_footer(lines: &[OcrLine], sets: &HashSet<String>) -> Option<FooterRe
                     .map(str::to_string);
                 continue;
             }
-            // El set pegado al idioma («NEOSP»: el OCR se comió el «•»).
+            // The set stuck to the language ("NEOSP": the OCR swallowed the "•").
             for cut in 2..p.len() {
                 let (a, b) = p.split_at(cut);
                 if let (true, Some(l)) = (sets.contains(&a.to_lowercase()), footer_language(b)) {
@@ -319,7 +316,7 @@ mod tests {
         search(lines, &index()).first().map(|a| a.name.clone())
     }
 
-    /// El caso real de «Espejos de Izis» (lo que leyó el OCR el 19/10/2026).
+    /// The real case of "Espejos de Izis" (what the OCR read on 2026-10-19).
     fn mirror_box() -> Vec<OcrLine> {
         vec![
             l("Espejos de Izis", 0.05, 0.03),
@@ -342,7 +339,7 @@ mod tests {
 
     #[test]
     fn original_name_in_any_layout() {
-        // Pie clásico: número, rareza y nombre.
+        // Classic footer: number, rarity and name.
         assert_eq!(
             best(&[
                 l("Rimuru, Rey Demonio", 0.05, 0.03),
@@ -351,7 +348,7 @@ mod tests {
             .as_deref(),
             Some("Jodah, Archmage Eternal")
         );
-        // En letra pequeña bajo el título.
+        // In small print under the title.
         assert_eq!(
             best(&[
                 l("Rimuru, Rey Demonio", 0.05, 0.03),
@@ -360,7 +357,7 @@ mod tests {
             .as_deref(),
             Some("Jodah, Archmage Eternal")
         );
-        // Entre paréntesis en la línea de tipo.
+        // In parentheses in the type line.
         assert_eq!(
             best(&[
                 l("Lathliss, la Reina Dragón", 0.05, 0.03),
@@ -373,7 +370,7 @@ mod tests {
             .as_deref(),
             Some("Lathliss, Dragon Queen")
         );
-        // A la izquierda del pie, en versalitas.
+        // On the left of the footer, in small caps.
         assert_eq!(
             best(&[
                 l("Espejos de Izis", 0.05, 0.03),
@@ -382,7 +379,7 @@ mod tests {
             .as_deref(),
             Some("Mirror Box")
         );
-        // Partido en dos líneas.
+        // Split into two lines.
         assert_eq!(
             best(&[
                 l("Rimuru", 0.05, 0.03),
@@ -392,7 +389,7 @@ mod tests {
             .as_deref(),
             Some("Jodah, Archmage Eternal")
         );
-        // Una letra mal leída.
+        // A misread letter.
         assert_eq!(
             best(&[
                 l("Rimuru", 0.05, 0.03),
@@ -401,7 +398,7 @@ mod tests {
             .as_deref(),
             Some("Jodah, Archmage Eternal")
         );
-        // El título real manda (una carta que no es propia).
+        // The real title rules (a card that is not custom).
         assert_eq!(
             best(&[
                 l("Lightning Bolt", 0.05, 0.03),
@@ -425,7 +422,7 @@ mod tests {
             &index(),
         );
         assert!(a.is_empty(), "{a:?}");
-        // En el pie, una palabra sola sí vale («| Opt»).
+        // In the footer, a single word does count ("| Opt").
         assert_eq!(
             best(&[
                 l("Destello", 0.05, 0.03),
@@ -461,7 +458,7 @@ mod tests {
                 language: Some("en".into()),
             })
         );
-        // Sin set conocido o sin número, nada.
+        // Without a known set or without a number, nothing.
         assert_eq!(
             read_footer(&[l("XYZ • SP 012/100", 0.96, 0.01)], &sets),
             None
@@ -492,9 +489,9 @@ mod tests {
     }
 }
 
-/// Prueba en vivo con una imagen: `PB_OCR_DATOS=<app_data_dir> PB_OCR_IMG=<png>
-/// cargo test --lib originales::en_vivo -- --ignored --nocapture`. Descarga el
-/// catálogo de nombres y la lista de sets a una carpeta temporal.
+/// Live test with an image: `PB_OCR_DATOS=<app_data_dir> PB_OCR_IMG=<png> cargo test --lib
+/// originals::live_tests -- --ignored --nocapture`. Downloads the name catalog and the set list to
+/// a temporary folder.
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -517,13 +514,13 @@ mod live_tests {
         let index = names::name_index(&s, &cache).await.unwrap();
         let t = std::time::Instant::now();
         let a = search(&reading.lines, &index);
-        println!("aciertos {a:?} en {:?}", t.elapsed());
+        println!("hits {a:?} in {:?}", t.elapsed());
         let sets = names::set_codes(&s, &cache).await.unwrap();
         let footer = read_footer(&reading.lines, &sets);
-        println!("pie {footer:?}, ficha {}", reading.token);
+        println!("footer {footer:?}, token {}", reading.token);
         if let Some(p) = &footer {
             let c = s.card_lang(&p.set, &p.number, "en").await.unwrap();
-            println!("carta del pie: {:?}", c.map(|c| c.name));
+            println!("footer card: {:?}", c.map(|c| c.name));
         }
     }
 }

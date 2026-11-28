@@ -1,23 +1,23 @@
-//! **El anfitrión de una partida en red** (topología en estrella: cada
-//! jugador, conectado solo con él). Ordena los eventos: recibe las
-//! intenciones de todos, las resuelve con la sesión de la app (la misma de
-//! solitario, `Sesion::accion_remota`) y reparte cada evento a los demás
-//! (`difundir`, que llama la sesión al publicarlo).
+//! **The host of a networked game** (star topology: each
+//! player, connected only to it). It orders the events: it receives everyone's
+//! intents, resolves them with the app session (the same as in
+//! solo play, `Session::remote_action`) and distributes each event to the others
+//! (`distribute`, which the session calls on publishing it).
 //!
-//! - **Sala de espera**: quien entra con el código (el secreto del `Hola`)
-//!   manda su deck (`Preparacion`); el anfitrión ve quién hay y empieza.
-//! - **Jugadores**: reciben la partida entera (`Bienvenida`) y luego cada
-//!   evento, con la huella de la partida cada 50 (si no coincide con la
-//!   suya, piden la partida otra vez). Cada uno guarda la partida entera
-//!   (decisión D-E1: entre amigos, sin miedo a trampas), así cualquiera puede
-//!   seguir de anfitrión (`Anfitrion::desde`, Fase F).
-//! - **Espectadores**: nunca reciben la partida ni eventos de lo oculto: solo
-//!   su vista (`Mirador::Espectador`) y sus parches.
-//! - Topes: como mucho 30 intenciones por segundo por jugador; las
-//!   intenciones repetidas (al reconectar) se tiran por su `id`.
+//! - **Waiting room**: whoever enters with the code (the secret of the `Hello`)
+//!   sends their deck (`Preparation`); the host sees who is there and starts.
+//! - **Players**: receive the whole game (`Welcome`) and then each
+//!   event, with the game fingerprint every 50 (if it does not match
+//!   theirs, they ask for the game again). Each one keeps the whole game
+//!   (decision D-E1: among friends, without fear of cheating), so anyone can
+//!   carry on as host (`Host::inherit`, Phase F).
+//! - **Spectators**: never receive the game or events about hidden things: only
+//!   their view (`Viewer::Spectator`) and its patches.
+//! - Limits: at most 30 intents per second per player; repeated
+//!   intents (on reconnecting) are dropped by their `id`.
 //!
-//! 🛑 Orden de los cerrojos: la sesión (`Mesa::con`) antes que la sala; nunca
-//! se pide la sesión con la sala cogida.
+//! 🛑 Lock order: the session (`Table::with_session`) before the room; the
+//! session is never requested while holding the room.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -42,15 +42,15 @@ use super::protocol::{
 };
 use super::table::{NetNotice, Table};
 
-/// Cada cuántos eventos va la huella de la partida.
+/// How often, in events, the game fingerprint goes.
 pub const FINGERPRINT_EVERY: u64 = 50;
-/// Intenciones por segundo que se le consienten a un jugador.
+/// Intents per second a player is allowed.
 const PACE: usize = 30;
-/// Jugadores como mucho (con el anfitrión).
+/// Players at most (with the host).
 pub const MAX_PLAYERS: usize = 10;
-/// Espectadores como mucho.
+/// Spectators at most.
 const MAX_SPECTATORS: usize = 20;
-/// Lo que se espera el `Hola` de quien conecta.
+/// How long the `Hello` of whoever connects is waited for.
 const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 
 struct Peer {
@@ -62,17 +62,17 @@ struct Peer {
     player: Option<PlayerId>,
     tx: Option<mpsc::UnboundedSender<FromHost>>,
     conn: Option<Connection>,
-    /// La última intención aplicada (las de antes se tiran).
+    /// The last intent applied (earlier ones are dropped).
     last_id: u64,
     pace: VecDeque<Instant>,
-    /// Lo último que se midió de su conexión: RTT (ms) y si va directa.
+    /// The last thing measured of its connection: RTT (ms) and whether it goes direct.
     link: Option<(u32, bool)>,
-    /// Desde cuándo falta, si ya empezó la partida y se fue (G8).
+    /// Since when it has been missing, if the game already started and it left (G8).
     absent_since: Option<Instant>,
-    /// Su `EndpointAddr` en JSON, comprobado con su nodo (Fase K).
+    /// Its `EndpointAddr` in JSON, checked against its node (Phase K).
     address: Option<String>,
-    /// Se fue a propósito (era el anfitrión y cedió la partida): no cuenta
-    /// para la mayoría, porque no va a volver a votar.
+    /// Left on purpose (was the host and handed over the game): does not count
+    /// for the majority, because it is not going to vote again.
     gone: bool,
 }
 
@@ -84,35 +84,35 @@ struct Room {
 pub struct Host {
     pub epoch: u32,
     secret: String,
-    /// El anfitrión en la sala: su apodo (que puede cambiar mientras se espera)
-    /// y su deck.
+    /// The host in the room: its nickname (which can change while waiting)
+    /// and its deck.
     nickname: Mutex<String>,
     pub deck: Mutex<Option<String>>,
     room: Mutex<Room>,
     next: AtomicU64,
-    /// Los expulsados de esta partida: no vuelven a entrar (G8).
+    /// Those kicked from this game: they do not get in again (G8).
     kicked: Mutex<std::collections::BTreeSet<EndpointId>>,
-    /// El asiento de esta app: el 0 al abrir la partida; al heredarla, el
-    /// suyo.
+    /// This app's seat: 0 when opening the game; when inheriting it,
+    /// its own.
     pub my_player: PlayerId,
-    /// El nodo de esta app, si heredó la partida (no se cuenta entre los
-    /// demás).
+    /// This app's node, if it inherited the game (not counted among the
+    /// others).
     my_node: Option<EndpointId>,
-    /// El nodo que atiende la partida (para dar su dirección).
+    /// The node serving the game (to give its address).
     endpoint: Mutex<Option<Endpoint>>,
-    /// Si deja jugar. Con código directo, solo con la mayoría de los
-    /// jugadores conectados (Fase K): sin ella se para, para que no haya dos
-    /// partidas a la vez. Con el servidor de salas, siempre.
+    /// Whether it allows playing. With a direct code, only with the majority of the
+    /// players connected (Phase K): without it, it stops, so that there are not two
+    /// games at once. With the room server, always.
     active: AtomicBool,
-    /// Cerrado o cedido a otro anfitrión: el vigía se para.
+    /// Closed or handed over to another host: the watchdog stops.
     finish: AtomicBool,
-    /// Cómo va el encuentro (al mejor de varias) y quién se eligió para
-    /// empezar: se les manda a los jugadores al empezar, al volver y con
-    /// cada partida nueva del encuentro.
+    /// How the match (best of several) is going and who was chosen to
+    /// start: it is sent to the players on starting, on returning and with
+    /// each new game of the match.
     current_match: Mutex<(Option<Match>, Option<PlayerId>)>,
 }
 
-/// Cómo queda quien entra.
+/// How whoever enters ends up.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Admission {
     pub connection: u64,
@@ -120,10 +120,10 @@ pub struct Admission {
     pub started: bool,
 }
 
-/// Lo más largo que puede ser un nombre en la sala, en caracteres.
+/// The longest a name in the room can be, in characters.
 const MAX_NICKNAME: usize = 32;
 
-/// Un nombre de la sala: sin espacios de más y hasta `MAX_APODO` caracteres.
+/// A room name: without extra spaces and up to `MAX_NICKNAME` characters.
 pub fn clean_player_nickname(nickname: &str) -> String {
     let joined = nickname.split_whitespace().collect::<Vec<_>>().join(" ");
     joined.chars().take(MAX_NICKNAME).collect()
@@ -158,10 +158,10 @@ impl Host {
         })
     }
 
-    /// Un anfitrión que sigue una partida ya empezada (al migrar: el host
-    /// se fue y otro jugador sigue). Conoce a los jugadores por su nodo; él
-    /// es `mi_jugador` (`mi_nodo`). Con código directo (`secreto`) empieza
-    /// parado hasta tener la mayoría (Fase K); con el servidor, no.
+    /// A host that carries on an already started game (on migrating: the host
+    /// left and another player carries on). It knows the players by their node; it
+    /// is `my_player` (`my_node`). With a direct code (`secret`) it starts
+    /// stopped until it has the majority (Phase K); with the server, no.
     pub fn inherit(
         epoch: u32,
         secret: String,
@@ -189,7 +189,7 @@ impl Host {
                     last_id: 0,
                     pace: VecDeque::new(),
                     link: None,
-                    // Al migrar nadie está conectado todavía: cuentan desde ahora.
+                    // On migrating nobody is connected yet: they count from now.
                     absent_since: Some(Instant::now()),
                     address: n.address.clone(),
                     gone: false,
@@ -217,17 +217,17 @@ impl Host {
         })
     }
 
-    /// Si la partida es de código directo (sin servidor de salas).
+    /// Whether the game is a direct code one (without a room server).
     pub fn has_code(&self) -> bool {
         !self.secret.is_empty()
     }
 
-    /// El nodo que atiende la partida (para dar su dirección a los demás).
+    /// The node serving the game (to give its address to the others).
     pub fn set_endpoint(&self, ep: Endpoint) {
         *lock(&self.endpoint) = Some(ep);
     }
 
-    /// Si deja jugar (Fase K).
+    /// Whether it allows playing (Phase K).
     pub fn is_active(&self) -> bool {
         self.active.load(Ordering::SeqCst)
     }
@@ -236,13 +236,13 @@ impl Host {
         self.active.store(on, Ordering::SeqCst);
     }
 
-    /// Cerrado o cedido a otro.
+    /// Closed or handed over to another.
     pub fn is_finished(&self) -> bool {
         self.finish.load(Ordering::SeqCst)
     }
 
-    /// Cuántos jugadores hay en la partida (sin los expulsados, con esta
-    /// app) y cuántos están conectados con ella (con esta app).
+    /// How many players there are in the game (without the kicked ones, with this
+    /// app) and how many are connected with it (with this app).
     pub fn head_count(&self) -> (usize, usize) {
         let kicked = lock(&self.kicked).clone();
         let s = lock(&self.room);
@@ -263,25 +263,25 @@ impl Host {
         )
     }
 
-    /// Más de la mitad de los jugadores, con esta app, están conectados.
+    /// More than half of the players, with this app, are connected.
     pub fn has_majority(&self) -> bool {
         let (total, connected) = self.head_count();
         2 * connected > total
     }
 
-    /// Menos de la mitad: los que faltan podrían tener la mayoría sin esta
-    /// app (con justo la mitad, nadie la tiene).
+    /// Less than half: those missing could hold the majority without this
+    /// app (with exactly half, nobody has it).
     pub fn is_minority(&self) -> bool {
         let (total, connected) = self.head_count();
         2 * connected < total
     }
 
-    /// Apunta cómo va el encuentro, sin mandarlo (se manda con la bienvenida).
+    /// Records how the match is going, without sending it (it is sent with the welcome).
     pub fn set_match(&self, current_match: Option<Match>, first: Option<PlayerId>) {
         *lock(&self.current_match) = (current_match, first);
     }
 
-    /// Apunta cómo va el encuentro y se lo manda a los jugadores conectados.
+    /// Records how the match is going and sends it to the connected players.
     pub fn broadcast_match(&self, current_match: Option<Match>, first: Option<PlayerId>) {
         self.set_match(current_match, first);
         let s = lock(&self.room);
@@ -292,8 +292,8 @@ impl Host {
 
     fn send_match(&self, p: &Peer) {
         let (current_match, first) = lock(&self.current_match).clone();
-        // Una partida suelta también lo manda si se eligió quién empieza: si no,
-        // el invitado lo daría por sorteado.
+        // A single game also sends it if who starts was chosen: otherwise,
+        // the guest would assume it was drawn.
         if current_match.is_none() && first.is_none() {
             return;
         }
@@ -305,8 +305,8 @@ impl Host {
         }
     }
 
-    /// Apunta que este jugador se fue a propósito (el anfitrión de antes, que
-    /// cedió la partida): deja de contar para la mayoría.
+    /// Records that this player left on purpose (the former host, which
+    /// handed over the game): it stops counting for the majority.
     pub fn mark_gone(&self, player: PlayerId) {
         let mut s = lock(&self.room);
         for p in s.peers.iter_mut().filter(|p| p.player == Some(player)) {
@@ -314,8 +314,8 @@ impl Host {
         }
     }
 
-    /// A quien dejar la partida si este anfitrión se va: el conectado de
-    /// asiento más bajo (como el que buscarían los demás si se cayera).
+    /// Whom to leave the game to if this host leaves: the connected one with the
+    /// lowest seat (like the one the others would look for if it dropped).
     fn successor(&self) -> Option<PlayerId> {
         let kicked = lock(&self.kicked).clone();
         lock(&self.room)
@@ -326,23 +326,23 @@ impl Host {
             .min()
     }
 
-    /// Quién seguiría si el anfitrión se fuera ahora: solo con la partida
-    /// empezada, de código directo y algún jugador conectado.
+    /// Who would carry on if the host left now: only with the game
+    /// started, with a direct code and some player connected.
     fn successor_if_yielding(&self) -> Option<PlayerId> {
         (self.started() && self.has_code() && !self.is_finished())
             .then(|| self.successor())
             .flatten()
     }
 
-    /// Si al irse el anfitrión la partida seguiría con otro jugador.
+    /// Whether on the host leaving the game would go on with another player.
     pub fn can_hand_over(&self) -> bool {
         self.successor_if_yielding().is_some()
     }
 
-    /// El anfitrión se va a propósito. Con la partida empezada, de código
-    /// directo y algún jugador conectado, la cede: les dice a todos quién
-    /// sigue (así no esperan a notar que falta) y corta sin cerrarla. Si no,
-    /// la cierra para todos. Devuelve si la cedió.
+    /// The host leaves on purpose. With the game started, with a direct
+    /// code and some player connected, it hands it over: it tells everyone who
+    /// carries on (so they do not wait to notice it is missing) and cuts without closing it. If not,
+    /// it closes it for everyone. Returns whether it handed it over.
     pub async fn leave(&self) -> bool {
         let Some(successor) = self.successor_if_yielding() else {
             self.close();
@@ -359,14 +359,14 @@ impl Host {
                 }
             }
         }
-        // Un momento para que el aviso salga antes de cortar.
+        // A moment so that the notice goes out before cutting.
         tokio::time::sleep(HANDOVER_PAUSE).await;
         self.release();
         true
     }
 
-    /// Deja de ser el anfitrión (cede a otro): corta a todos sin cerrar la
-    /// partida, para que busquen al anfitrión que sigue.
+    /// Stops being the host (hands over to another): cuts everyone without closing the
+    /// game, so that they look for the host that carries on.
     pub fn release(&self) {
         self.finish.store(true, Ordering::SeqCst);
         self.set_active(false);
@@ -383,7 +383,7 @@ impl Host {
         &self.secret
     }
 
-    /// Si este nodo con este secreto puede entrar.
+    /// Whether this node with this secret can get in.
     fn lets_in(&self, node: EndpointId, secret: Option<&str>) -> bool {
         if lock(&self.kicked).contains(&node) {
             return false;
@@ -395,7 +395,7 @@ impl Host {
         lock(&self.room).started
     }
 
-    /// Quién hay en la sala (el anfitrión primero).
+    /// Who is in the room (the host first).
     pub fn room_view(&self) -> Vec<RoomMember> {
         let s = lock(&self.room);
         let mut v = vec![RoomMember {
@@ -418,7 +418,7 @@ impl Host {
         v
     }
 
-    /// Manda a todos los de la sala cómo está (y se lo cuenta a la pantalla).
+    /// Sends everyone in the room how it is (and tells the screen).
     pub fn notify_room<M: Table>(&self, table: &M) {
         let players = self.room_view();
         {
@@ -434,8 +434,8 @@ impl Host {
         table.notify(NetNotice::Room { players });
     }
 
-    /// Admite a quien trae el secreto: en la sala, como nuevo; con la
-    /// partida empezada, a quien vuelve (por su nodo) o a un espectador.
+    /// Admits whoever brings the secret: in the room, as new; with the
+    /// game started, whoever returns (by their node) or a spectator.
     pub fn admit(
         &self,
         node: EndpointId,
@@ -483,7 +483,7 @@ impl Host {
         if count >= max {
             return Err("llena");
         }
-        // Si ya estaba (vuelve a la sala), se cambia su conexión.
+        // If they were already there (returning to the room), their connection is replaced.
         s.peers.retain(|p| !(p.node == node && p.player.is_none()));
         s.peers.push(Peer {
             connection,
@@ -508,7 +508,7 @@ impl Host {
         })
     }
 
-    /// La conexión de quien acaba de entrar (para poder cortarla).
+    /// The connection of whoever just got in (to be able to cut it).
     fn set_connection(&self, connection: u64, conn: Connection) {
         let mut s = lock(&self.room);
         if let Some(p) = s.peers.iter_mut().find(|p| p.connection == connection) {
@@ -516,7 +516,7 @@ impl Host {
         }
     }
 
-    /// La conexión de un jugador conectado (para pedirle sus imágenes).
+    /// The connection of a connected player (to request their images).
     pub fn connection_of(&self, player: PlayerId) -> Option<Connection> {
         let s = lock(&self.room);
         s.peers
@@ -525,7 +525,7 @@ impl Host {
             .and_then(|p| p.conn.clone())
     }
 
-    /// El jugador de esta conexión, si juega y la partida ya empezó.
+    /// The player of this connection, if playing and the game already started.
     pub fn player_of(&self, connection: u64) -> Option<PlayerId> {
         let s = lock(&self.room);
         if !s.started {
@@ -537,7 +537,7 @@ impl Host {
             .and_then(|p| p.player)
     }
 
-    /// Apunta lo que se midió de la conexión de alguien.
+    /// Records what was measured of someone's connection.
     pub fn set_link(&self, connection: u64, rtt_ms: u32, direct: bool) {
         let mut s = lock(&self.room);
         if let Some(p) = s.peers.iter_mut().find(|p| p.connection == connection) {
@@ -545,8 +545,8 @@ impl Host {
         }
     }
 
-    /// El enlace de cada jugador conectado con el anfitrión (el suyo, el 0,
-    /// va primero con 0 ms).
+    /// The link of each connected player with the host (its own, 0,
+    /// goes first with 0 ms).
     pub fn links(&self) -> Vec<PlayerLink> {
         let s = lock(&self.room);
         let mut v = vec![PlayerLink {
@@ -565,8 +565,8 @@ impl Host {
         v
     }
 
-    /// Los jugadores de la partida que faltan y desde hace cuánto (los
-    /// expulsados no cuentan: ya están eliminados).
+    /// The players of the game who are missing and for how long (the
+    /// kicked ones do not count: they are already eliminated).
     pub fn absent_players(&self) -> Vec<AbsentPlayer> {
         let kicked = lock(&self.kicked).clone();
         let s = lock(&self.room);
@@ -587,8 +587,8 @@ impl Host {
             .collect()
     }
 
-    /// Reparte un datagrama a los conectados, salvo a `excepto`. A los
-    /// espectadores solo si `a_espectadores` (lo que no ven, no se les cuenta).
+    /// Distributes a datagram to those connected, except `except`. To
+    /// spectators only if `to_spectators` (what they do not see, they are not told).
     pub fn broadcast(&self, d: &Datagram, except: Option<PlayerId>, to_spectators: bool) {
         let Some(bytes) = datagram_to_bytes(d) else {
             return;
@@ -607,7 +607,7 @@ impl Host {
         }
     }
 
-    /// Corta la conexión de un jugador (expulsarlo, o en las pruebas).
+    /// Cuts a player's connection (kicking them, or in tests).
     pub fn cut_off(&self, player: PlayerId) {
         let s = lock(&self.room);
         if let Some(c) = s
@@ -620,9 +620,9 @@ impl Host {
         }
     }
 
-    /// Expulsa a un nodo (G8): se corta su conexión y ya no entra más a esta
-    /// partida. Con la partida empezada devuelve su jugador, para darlo por
-    /// eliminado; en la sala de espera simplemente deja de estar.
+    /// Kicks a node (G8): its connection is cut and it no longer gets into this
+    /// game. With the game started it returns its player, to consider them
+    /// eliminated; in the waiting room they simply stop being there.
     pub fn kick(&self, node: EndpointId) -> Option<PlayerId> {
         lock(&self.kicked).insert(node);
         let mut s = lock(&self.room);
@@ -648,7 +648,7 @@ impl Host {
         player
     }
 
-    /// Cierra la partida para todos.
+    /// Closes the game for everyone.
     pub fn close(&self) {
         self.finish.store(true, Ordering::SeqCst);
         let s = lock(&self.room);
@@ -659,13 +659,13 @@ impl Host {
         }
     }
 
-    /// Cómo se llama el anfitrión.
+    /// What the host is called.
     pub fn nickname(&self) -> String {
         lock(&self.nickname).clone()
     }
 
-    /// El anfitrión cambia su nombre en la sala de espera; `false` si no
-    /// cambia nada (vacío, igual o ya empezada).
+    /// The host changes its name in the waiting room; `false` if nothing
+    /// changes (empty, the same or already started).
     pub fn set_nickname(&self, nickname: &str) -> bool {
         let fresh = clean_player_nickname(nickname);
         if fresh.is_empty() || self.started() {
@@ -679,7 +679,7 @@ impl Host {
         true
     }
 
-    /// Alguien de la sala cambia su nombre; `false` si no cambia nada.
+    /// Someone in the room changes their name; `false` if nothing changes.
     pub fn set_nickname_of(&self, connection: u64, nickname: &str) -> bool {
         let fresh = clean_player_nickname(nickname);
         let mut s = lock(&self.room);
@@ -695,7 +695,7 @@ impl Host {
         }
     }
 
-    /// El deck con el que entra alguien de la sala.
+    /// The deck someone in the room enters with.
     pub fn preparation(&self, connection: u64, deck: TableDeck) -> bool {
         let mut s = lock(&self.room);
         if s.started {
@@ -714,7 +714,7 @@ impl Host {
         }
     }
 
-    /// Se fue alguien: de la sala, fuera; de la partida, queda su sitio.
+    /// Someone left: from the room, out; from the game, their place remains.
     pub fn disconnect(&self, connection: u64) {
         let mut s = lock(&self.room);
         if s.started {
@@ -731,8 +731,8 @@ impl Host {
         }
     }
 
-    /// Para empezar: los jugadores de la sala con deck, en el orden en que
-    /// entraron (los que no lo mandaron, se quedan fuera).
+    /// To start: the players in the room with a deck, in the order they
+    /// entered (those who did not send one are left out).
     pub fn ready_to_start(&self) -> Vec<(u64, String, TableDeck)> {
         let s = lock(&self.room);
         s.peers
@@ -742,7 +742,7 @@ impl Host {
             .collect()
     }
 
-    /// Empieza: cada conexión con su jugador. Los de la sala sin deck se van.
+    /// Starts: each connection with its player. Those in the room without a deck leave.
     pub fn start(&self, assigned: &[(u64, PlayerId)]) {
         let mut s = lock(&self.room);
         s.started = true;
@@ -764,7 +764,7 @@ impl Host {
             .retain(|p| p.role == RoomRole::Spectator || p.player.is_some());
     }
 
-    /// Quién es quién (para que cualquiera pueda seguir de anfitrión).
+    /// Who is who (so that anyone can carry on as host).
     pub fn nodes(&self, me: EndpointId) -> Vec<PlayerNode> {
         let kicked = lock(&self.kicked).clone();
         let mine = lock(&self.endpoint)
@@ -779,7 +779,7 @@ impl Host {
         v.extend(
             s.peers
                 .iter()
-                // Quien se fue a propósito no es candidato a seguir de anfitrión.
+                // Whoever left on purpose is not a candidate to carry on as host.
                 .filter(|p| p.node != me && !p.gone && !kicked.contains(&p.node))
                 .filter_map(|p| {
                     Some(PlayerNode {
@@ -793,7 +793,7 @@ impl Host {
         v
     }
 
-    /// La partida entera a un jugador, o su vista a un espectador.
+    /// The whole game to a player, or its view to a spectator.
     pub fn welcome(&self, connection: u64, game: &Game, nodes: Vec<PlayerNode>) {
         let s = lock(&self.room);
         let Some(p) = s.peers.iter().find(|p| p.connection == connection) else {
@@ -819,7 +819,7 @@ impl Host {
         }
     }
 
-    /// Las bienvenidas de todos (al empezar).
+    /// Everyone's welcomes (on starting).
     pub fn welcome_all(&self, game: &Game, me: EndpointId) {
         let nodes = self.nodes(me);
         let connections: Vec<u64> = lock(&self.room)
@@ -832,9 +832,9 @@ impl Host {
         }
     }
 
-    /// Reparte un evento recién hecho: a los jugadores, el evento (con la
-    /// confirmación de su intención y, cada 50, la huella); a los
-    /// espectadores, su parche (o su vista entera, si era un deshacer).
+    /// Distributes a just made event: to players, the event (with the
+    /// confirmation of their intent and, every 50, the fingerprint); to
+    /// spectators, their patch (or their whole view, if it was an undo).
     pub fn distribute(&self, game: &Game, done: &Done, origin: Option<(PlayerId, u64)>) {
         let s = lock(&self.room);
         let seq = done.event.seq;
@@ -861,9 +861,9 @@ impl Host {
         }
     }
 
-    /// Si la intención `id` de esta conexión hay que hacerla: no repetida y
-    /// sin pasarse del ritmo. Devuelve el jugador, o el motivo del rechazo
-    /// (`None` = repetida, se tira sin más).
+    /// Whether intent `id` of this connection has to be done: not repeated and
+    /// without exceeding the rate. Returns the player, or the rejection reason
+    /// (`None` = repeated, dropped with no more ado).
     fn can(&self, connection: u64, id: u64) -> Result<PlayerId, Option<&'static str>> {
         let mut s = lock(&self.room);
         let started = s.started;
@@ -909,13 +909,13 @@ impl Host {
     }
 }
 
-/// Empieza la partida en red: el anfitrión es el jugador 0 (con `config`, que
-/// trae al anfitrión y, tras él, lo que el anfitrión eligió de cada invitado:
-/// color y equipo, por el mismo orden que `orden`) y los de la sala con deck,
-/// los siguientes. `orden` son las conexiones de los invitados por asiento;
-/// vacío, por orden de llegada. Si no son exactamente los que hay en la sala
-/// (alguien entró o se fue entre medias), se rechaza con `sala_cambio` y no
-/// empieza nada. Abre la sesión en `mesa` y manda las bienvenidas.
+/// Starts the networked game: the host is player 0 (with `config`, which
+/// carries the host and, after it, what the host chose for each guest:
+/// color and team, in the same order as `order`) and those in the room with a deck,
+/// the following ones. `order` is the guests' connections by seat;
+/// empty, by order of arrival. If they are not exactly those in the room
+/// (someone entered or left in between), it is rejected with `sala_cambio` and nothing
+/// starts. Opens the session on `mesa` and sends the welcomes.
 pub fn start_game<M: Table>(
     host_state: &Arc<Host>,
     table: &M,
@@ -941,7 +941,7 @@ pub fn start_game<M: Table>(
             .filter_map(|c| guests.iter().find(|(x, ..)| x == c).cloned())
             .collect();
     }
-    // Lo que el anfitrión eligió de cada invitado, por posición.
+    // What the host chose for each guest, by position.
     let chosen_ones = config.players.split_off(1.min(config.players.len()));
     let mut decks = vec![deck];
     let mut assigned = Vec::new();
@@ -973,8 +973,8 @@ pub fn start_game<M: Table>(
     table.with_session(|m| *m = Some(session));
     host_state.welcome_all(&game, me);
     watch_absent(host_state, table.clone(), MULLIGAN_TIMEOUT);
-    // Las imágenes de los demás, de antemano: las que nunca salgan también
-    // hacen falta para la repetición del historial.
+    // The others' images, in advance: those that never come out are also
+    // needed for the history replay.
     tauri::async_runtime::spawn(super::images::preload_host(
         table.clone(),
         host_state.clone(),
@@ -982,9 +982,9 @@ pub fn start_game<M: Table>(
     Ok(())
 }
 
-/// Lo del banquillo de un jugador entre dos partidas de un encuentro: el
-/// cambio, si trae uno, y siempre su mazo y su banquillo como quedan. Solo
-/// toca el de quien lo pide.
+/// A player's sideboard business between two games of a match: the
+/// change, if it brings one, and always their deck and sideboard as they end up. It only
+/// touches that of whoever asks.
 fn sideboard_of<M: Table>(
     host_state: &Arc<Host>,
     table: &M,
@@ -1026,17 +1026,17 @@ fn sideboard_of<M: Table>(
     );
 }
 
-/// Lo que se espera a que salga el aviso de traspaso antes de cortar.
+/// How long to wait for the handover notice to go out before cutting.
 const HANDOVER_PAUSE: Duration = Duration::from_millis(250);
 
-/// Lo que se espera a un jugador que se fue en el mulligan antes de quedarse
-/// por él con la mano que tiene.
+/// How long to wait for a player who left during the mulligan before keeping
+/// for them the hand they have.
 pub const MULLIGAN_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// Vigila a los que faltan de una partida ya abierta en `mesa` (G8): le dice
-/// a la pantalla del anfitrión quién falta cuando cambia (a los demás se lo
-/// cuenta el latido) y, pasado un minuto en el mulligan, se queda por ellos
-/// con su mano. Acaba sola cuando se cierra la partida.
+/// Watches those missing from a game already open on `mesa` (G8): tells
+/// the host's screen who is missing when it changes (the others are told
+/// by the heartbeat) and, after a minute in the mulligan, keeps their hand
+/// for them. It ends on its own when the game closes.
 pub fn watch_absent<M: Table>(host_state: &Arc<Host>, table: M, mulligan_timeout: Duration) {
     let weak = Arc::downgrade(host_state);
     tauri::async_runtime::spawn(async move {
@@ -1065,7 +1065,7 @@ pub fn watch_absent<M: Table>(host_state: &Arc<Host>, table: M, mulligan_timeout
                     let Some(s) = m.as_mut() else { return };
                     if let Some(action) = mesa::absence::default_keep(s.game(), a.player) {
                         if let Err(e) = s.act_for(a.player, action) {
-                            tracing::warn!(error = ?e.code, "no se pudo quedar por el ausente");
+                            tracing::warn!(error = ?e.code, "could not keep the hand for the absent player");
                         }
                     }
                 });
@@ -1079,7 +1079,7 @@ fn for_spectator(epoch: u32, game: &Game, done: &Done, restores: bool) -> FromHo
         FromHost::SpectatorView {
             epoch,
             view: Box::new(view(game, Viewer::Spectator)),
-            // Los nodos ya los tiene de su primera vista.
+            // It already has the nodes from its first view.
             nodes: Vec::new(),
         }
     } else {
@@ -1094,8 +1094,8 @@ fn for_spectator(epoch: u32, game: &Game, done: &Done, restores: bool) -> FromHo
     }
 }
 
-/// Los campos de `Accion` (y de lo que lleva dentro) que nombran cartas, como
-/// salen en JSON.
+/// The fields of `Action` (and of what it contains) that name cards, as
+/// they come out in JSON.
 const CARD_FIELDS: &[&str] = &[
     "carta",
     "cartas",
@@ -1113,9 +1113,9 @@ const CARD_FIELDS: &[&str] = &[
     "resto",
 ];
 
-/// Las cartas que nombra un cambio. Se leen del JSON por el nombre del campo
-/// para no tener que tocar este código con cada acción nueva; si sobra algún
-/// número, el espectador se queda sin esa línea del registro, nunca al revés.
+/// The cards a change names. They are read from the JSON by field name
+/// so as not to have to touch this code with each new action; if some number
+/// is extra, the spectator misses that log line, never the other way round.
 fn named_cards(change: &Change) -> Vec<u32> {
     fn ids(v: &serde_json::Value, out: &mut Vec<u32>) {
         match v {
@@ -1126,7 +1126,7 @@ fn named_cards(change: &Change) -> Vec<u32> {
                 for x in a {
                     match x {
                         serde_json::Value::Number(_) => ids(x, out),
-                        // `(IdCarta, Destino)`: la carta va primero.
+                        // `(CardId, Destination)`: the card goes first.
                         serde_json::Value::Array(pair) => {
                             if let Some(first) = pair.first() {
                                 ids(first, out);
@@ -1142,7 +1142,7 @@ fn named_cards(change: &Change) -> Vec<u32> {
     fn walk(v: &serde_json::Value, out: &mut Vec<u32>) {
         match v {
             serde_json::Value::Object(m) => {
-                // `ModoDescarte::Elegidas` va como `{tipo: "elegidas", valor: [...]}`.
+                // `DiscardMode::Chosen` goes as `{tipo: "elegidas", valor: [...]}`.
                 if m.get("tipo").and_then(|t| t.as_str()) == Some("elegidas") {
                     if let Some(value) = m.get("valor") {
                         ids(value, out);
@@ -1166,17 +1166,17 @@ fn named_cards(change: &Change) -> Vec<u32> {
     out
 }
 
-/// Si el espectador puede recibir el evento tal cual: todas las cartas que
-/// nombra las ve ahora (en una zona pública o enseñadas) o las veía antes de
-/// este evento (`quitadas` del parche). Si no, solo le llega el parche: el
-/// id de una carta oculta (de la mano a la biblioteca, por ejemplo) diría
-/// algo que su vista no dice. Deshacer nunca le llega como evento (lleva la
-/// partida entera).
+/// Whether the spectator can receive the event as is: all the cards it
+/// names they see now (in a public or revealed zone) or saw before
+/// this event (`removed` of the patch). If not, they only get the patch: the
+/// id of a hidden card (from hand to library, for example) would say
+/// something their view does not say. An undo never reaches them as an event (it carries the
+/// whole game).
 fn visible_event(game: &Game, change: &Change, removed: &[mesa::CardId]) -> bool {
     if matches!(change, Change::Restore { .. }) {
         return false;
     }
-    // Las notas (privadas o no) llegan al espectador solo en el parche.
+    // Notes (private or not) reach the spectator only in the patch.
     if matches!(change, Change::Action { action: accion, .. } if accion.is_note()) {
         return false;
     }
@@ -1189,20 +1189,20 @@ fn visible_event(game: &Game, change: &Change, removed: &[mesa::CardId]) -> bool
             (Some((zone, i)), Some(c)) => {
                 zone.is_public() || mesa::visibility::sees(game, c, &zone, i, Viewer::Spectator)
             }
-            // Ya no existe (una ficha que se fue): estaba a la vista.
+            // It no longer exists (a token that left): it was in sight.
             _ => true,
         }
     })
 }
 
-/// Atiende las conexiones que llegan al nodo mientras dure.
+/// Serves the connections arriving at the node while it lasts.
 pub async fn handle<M: Table>(ep: Endpoint, host_state: Arc<Host>, table: M) {
-    // Mientras dure la partida, este bucle es el único que acepta en el nodo:
-    // `pasar/` le cede `deck/1` (el nodo es el mismo, nunca dos `accept`).
+    // While the game lasts, this loop is the only one that accepts on the node:
+    // `transfer/` yields `deck/1` to it (the node is the same one, never two `accept`s).
     let _yielded = crate::transfer::yield_node(ep.id());
     host_state.set_endpoint(ep.clone());
     if host_state.has_code() {
-        // Sin servidor, el anfitrión vigila su mayoría (Fase K).
+        // Without a server, the host watches its majority (Phase K).
         tokio::spawn(super::succession::watch(
             Arc::downgrade(&host_state),
             ep.clone(),
@@ -1219,10 +1219,10 @@ pub async fn handle<M: Table>(ep: Endpoint, host_state: Arc<Host>, table: M) {
             if alpn == ALPN_TABLE {
                 handle_connection(conn, host_state, table, me).await;
             } else if alpn == ALPN_IMG {
-                // Las imágenes propias (E8).
+                // Custom images (E8).
                 super::images::serve(conn, table).await;
             } else if alpn == ALPN_DECK {
-                // Pasar un deck no toca la partida (`pasar/`).
+                // Transferring a deck does not touch the game (`transfer/`).
                 table.handle_deck(conn);
             }
         });
@@ -1241,7 +1241,7 @@ pub(crate) async fn handle_connection<M: Table>(
         conn.close(1u32.into(), b"sin stream");
         return;
     };
-    // Lo primero, el Hola (con tope y plazo): sin él no se lee nada más.
+    // First of all, the Hello (with a size limit and deadline): without it nothing else is read.
     let hello = match tokio::time::timeout(HELLO_TIMEOUT, read_hello(&mut rx)).await {
         Ok(Ok(h)) => h,
         _ => {
@@ -1263,7 +1263,7 @@ pub(crate) async fn handle_connection<M: Table>(
     else {
         return;
     };
-    // Su dirección solo vale si es la de su nodo.
+    // Its address is only valid if it is its node's.
     let address =
         address.filter(|d| serde_json::from_str::<EndpointAddr>(d).is_ok_and(|a| a.id == node));
     let rejection =
@@ -1309,13 +1309,13 @@ pub(crate) async fn handle_connection<M: Table>(
         }
     };
     host_state.set_connection(admission.connection, conn.clone());
-    // Los demás streams que abra son peticiones de imágenes.
+    // The other streams it opens are image requests.
     let images = tokio::spawn(super::images::serve_connection(
         conn.clone(),
         table.clone(),
         Some(host_state.clone()),
     ));
-    // Latidos, enlaces y movimiento en vivo, por datagramas (E7, E10).
+    // Heartbeats, links and live movement, by datagrams (E7, E10).
     let latency = tokio::spawn(super::latency::handle_host(
         conn.clone(),
         host_state.clone(),
@@ -1323,7 +1323,7 @@ pub(crate) async fn handle_connection<M: Table>(
         admission.connection,
         super::latency::HEARTBEAT_EVERY,
     ));
-    // Lo que sale hacia él, en orden, por su propia tarea.
+    // What goes out to it, in order, through its own task.
     let writer = tokio::spawn(async move {
         while let Some(m) = input.recv().await {
             if write_from_host(&mut tx, &m).await.is_err() {
@@ -1336,7 +1336,7 @@ pub(crate) async fn handle_connection<M: Table>(
         }
     });
     if admission.started {
-        // Vuelve (o entra a mirar): la partida entera o su vista.
+        // Returns (or enters to watch): the whole game or their view.
         let game = table.with_session(|m| m.as_ref().map(|s| s.game().clone()));
         if let Some(p) = game {
             host_state.welcome(admission.connection, &p, host_state.nodes(me));
@@ -1348,7 +1348,7 @@ pub(crate) async fn handle_connection<M: Table>(
         let m = match read_to_host(&mut rx).await {
             Ok(m) => m,
             Err(e) => {
-                tracing::info!(error = %e, "se cerró la conexión de un jugador");
+                tracing::info!(error = %e, "a player's connection closed");
                 break;
             }
         };
@@ -1406,7 +1406,7 @@ pub(crate) async fn handle_connection<M: Table>(
                 );
             }
             ToHost::Ask { from_seq } => {
-                // Los eventos que le faltan; si no los hay, la partida entera.
+                // The events they are missing; if there are none, the whole game.
                 let r = table.with_session(|m| {
                     m.as_ref().map(|s| {
                         let events: Vec<Event> = s
@@ -1484,15 +1484,15 @@ mod tests {
         let p = s.game();
         let me = PlayerId(0);
         let hidden = p.zone(&ZoneRef::from(me, Zone::Library))[5];
-        // De la biblioteca a la mano: no la ve antes ni después.
+        // From library to hand: not seen before or after.
         assert!(!visible_event(p, &move_card(vec![hidden], Zone::Hand), &[]));
-        // Si el parche la quita de su vista, es que la veía.
+        // If the patch removes it from their view, they were seeing it.
         assert!(visible_event(
             p,
             &move_card(vec![hidden], Zone::Hand),
             &[hidden]
         ));
-        // Acciones sin cartas (robar) y cartas que ya no existen, sí.
+        // Actions without cards (drawing) and cards that no longer exist, yes.
         let draw = Change::Action {
             action: Action::Draw { n: 1 },
             random: None,

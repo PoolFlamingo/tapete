@@ -1,4 +1,4 @@
-//! Formatos, variantes y opciones de una partida, con sus valores de fábrica.
+//! Formats, variants and options of a game, with their default values.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -10,7 +10,7 @@ use crate::ids::PlayerId;
 #[ts(export)]
 pub enum Format {
     Commander,
-    /// 60 cartas.
+    /// 60 cards.
     Constructed,
     Limited,
     #[serde(rename = "libre")]
@@ -25,17 +25,16 @@ pub struct Variants {
     pub teams: TeamMode,
     pub archenemy: Option<PlayerId>,
     pub planechase: bool,
-    /// Con equipos, cada uno ve la mano de sus compañeros salvo que esto esté
-    /// encendido (la mano de un compañero es tan privada como la de un
-    /// rival). Apagado de fábrica: al ser un campo nuevo, las partidas
-    /// guardadas antes siguen como eran para los equipos (que se ven).
+    /// With teams, each one sees their teammates' hand unless this is on (a teammate's
+    /// hand is as private as an opponent's). Off by default: being a new field, games saved
+    /// before stay as they were for teams (they see each other).
     #[serde(default)]
     #[serde(rename = "manoPrivadaEnEquipo")]
     pub private_hands_in_team: bool,
 }
 
 impl Variants {
-    /// «A todos los oponentes» cuenta a los compañeros.
+    /// "To all opponents" counts teammates.
     pub fn friendly_fire(&self) -> bool {
         match self.teams {
             TeamMode::None => true,
@@ -58,7 +57,7 @@ pub enum TeamMode {
         #[serde(rename = "fuegoAmigo")]
         friendly_fire: bool,
     },
-    /// Two-Headed Giant: equipos de dos con la vida compartida.
+    /// Two-Headed Giant: teams of two with shared life.
     #[serde(rename = "dosCabezas")]
     TwoHeadedGiant,
 }
@@ -71,15 +70,15 @@ pub enum MulliganMode {
     London,
     #[serde(rename = "londresPrimeroGratis")]
     LondonFirstFree,
-    /// Quedarse sin poner nada al fondo, sin límite de mulligans.
+    /// Keeping without putting anything on the bottom, with no mulligan limit.
     #[serde(rename = "amistoso")]
     Friendly,
-    /// Al fondo las que uno quiera.
+    /// Put on the bottom whichever you want.
     #[serde(rename = "libre")]
     Free,
 }
 
-/// Las ayudas que hace la mesa sola (se pueden apagar: no son reglas).
+/// The helpers the table does on its own (they can be turned off: they are not rules).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -117,7 +116,7 @@ pub struct Options {
     #[serde(rename = "manoInicial")]
     pub starting_hand: u8,
     pub mulligan: MulliganMode,
-    /// El primero en jugar no roba en su primer turno.
+    /// The first to play does not draw on their first turn.
     #[serde(rename = "primeroNoRoba")]
     pub first_player_skips_draw: bool,
     #[serde(rename = "ayudas")]
@@ -126,22 +125,22 @@ pub struct Options {
     pub poison_limit: i32,
     #[serde(rename = "limiteComandante")]
     pub commander_damage_limit: i32,
-    /// Cualquiera mueve las cartas de cualquiera (como en una mesa de
-    /// verdad). De fábrica, cada uno lo suyo (Q-A1).
+    /// Anyone moves anyone's cards (like at a real table). By default, each their own
+    /// (Q-A1).
     #[serde(rename = "todosTocanTodo")]
     pub everyone_touches_everything: bool,
-    /// En el campo solo se toca lo que uno controla: lo de otro, con
-    /// «Tomar el control» (queda en el registro) y, una vez suyo, es suyo
-    /// (también para su dueño). Cementerio, exilio y pila siguen abiertos.
-    /// Es lo que se usa en red; de fábrica, apagado (mesa local y solitario).
-    /// Las partidas guardadas de antes no lo traen: apagado.
+    /// On the battlefield you only touch what you control: someone else's, with "Take
+    /// control" (it goes into the log) and, once yours, it is yours (for its owner too).
+    /// Graveyard, exile and stack remain open.
+    /// It is what is used over the network; by default, off (local table and solo play).
+    /// Games saved before do not carry it: off.
     #[serde(default)]
     #[serde(rename = "campoAjenoProtegido")]
     pub others_battlefield_protected: bool,
 }
 
 impl Options {
-    /// Los valores de fábrica de un formato para `jugadores` jugadores.
+    /// The default values of a format for `players` players.
     pub fn factory_default(format: Format, variants: &Variants, players: usize) -> Self {
         let starting_life = match (format, variants.teams) {
             (_, TeamMode::TwoHeadedGiant) => 30,
@@ -156,7 +155,7 @@ impl Options {
             } else {
                 MulliganMode::London
             },
-            // Como Playgroup: sí en duelos y solitario, no con 3 o más.
+            // Like Playgroup: yes in duels and solo play, not with 3 or more.
             first_player_skips_draw: players <= 2,
             assists: Assists::default(),
             poison_limit: 10,
@@ -167,7 +166,7 @@ impl Options {
     }
 }
 
-/// La vida del archienemigo (Archenemy).
+/// The archenemy's life (Archenemy).
 pub const ARCHENEMY_LIFE: i32 = 40;
 
 #[cfg(test)]

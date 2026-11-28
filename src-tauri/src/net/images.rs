@@ -1,25 +1,25 @@
-//! **Las imágenes de la partida en red** (E8, E9).
+//! **The images of a networked game** (E8, E9).
 //!
-//! - **Propias** (cartas subidas, retocadas o diseñadas, tapetes y reversos
-//!   propios): viajan por la red, pedidas por su huella SHA-256. Cada
-//!   invitado se las pide al anfitrión por su conexión (un stream por
-//!   imagen); el anfitrión, si no la tiene, se la pide a su dueño y se la
-//!   queda. Así nadie necesita la dirección de nadie más que la del
-//!   anfitrión (la malla entre todos llega con la Fase F).
-//! - **De Scryfall**: no viajan; cada uno las baja de `cards.scryfall.io`
-//!   (la `url` de la carta, comprobada por `fuentes::Externo`).
+//! - **Custom** (uploaded, touched up or designed cards, own playmats and
+//!   backs): they travel over the network, requested by their SHA-256 fingerprint. Each
+//!   guest requests them from the host over its connection (one stream per
+//!   image); the host, if it does not have it, requests it from its owner and keeps
+//!   it. That way nobody needs anyone's address but the
+//!   host's (the mesh between everyone arrives with Phase F).
+//! - **From Scryfall**: they do not travel; each one downloads them from `cards.scryfall.io`
+//!   (the card's `url`, checked by `sources::ExternalFetcher`).
 //!
-//! Se piden **cuando la pantalla las pide** (`pbimg://…/m/`, por el
-//! manejador del protocolo): lo que está a la vista llega primero.
+//! They are requested **when the screen asks for them** (`pbimg://…/m/`, through the
+//! protocol handler): what is in sight arrives first.
 //!
-//! Al llegar, se comprueba el tope, la huella y se sanea (se decodifica y se
-//! vuelve a codificar con `limpiar_imagen_con`). La saneada se guarda donde
-//! la propia (`mesa/<2 hex>/<sha256>.jpg`, la que ve la pantalla) y los
-//! bytes recibidos en `mesa/r/` (los que dan la huella, para pasárselos a
-//! otro). Todo es caché: si se borra, se vuelve a pedir.
+//! On arriving, the limit and the fingerprint are checked and it is sanitized (decoded and
+//! re-encoded with `sanitize_image_to`). The sanitized one is saved where
+//! the own one is (`mesa/<2 hex>/<sha256>.jpg`, the one the screen sees) and the
+//! received bytes in `mesa/r/` (those giving the fingerprint, to pass them to
+//! another). Everything is cache: if deleted, it is requested again.
 //!
-//! Solo se sirven imágenes de la partida en curso: quien conoce el nodo no
-//! puede pedir otra cosa.
+//! Only images of the current game are served: whoever knows the node cannot
+//! ask for anything else.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -41,25 +41,25 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::blobs::{is_fingerprint, write_atomic};
 use crate::table::images::{custom_path_in, scryfall_path_in};
 
-/// Lo más que puede pesar una carta y un tapete al llegar.
+/// The most a card and a playmat may weigh on arrival.
 pub const CARD_CAP: usize = 4 * 1024 * 1024;
 pub const PLAYMAT_CAP: usize = 8 * 1024 * 1024;
-/// La medida máxima tras sanear.
+/// The maximum dimension after sanitizing.
 const CARD_MAX: (u32, u32) = (745, 1040);
 const PLAYMAT_MAX: (u32, u32) = (2560, 1600);
-/// Lo que se espera a una imagen antes de rendirse.
+/// How long an image is waited for before giving up.
 const TIMEOUT: Duration = Duration::from_secs(30);
-/// Descargas de Scryfall a la vez.
+/// Scryfall downloads at once.
 const AT_ONCE: usize = 4;
 
-/// La petición de una imagen (una trama con su JSON).
+/// The request for an image (a frame with its JSON).
 #[derive(Debug, Serialize, Deserialize)]
 struct ImageRequest {
     sha256: String,
 }
 
-/// Lo que se sabe de una imagen propia en la partida: de quién es y si es
-/// un tapete (otro tope y otra medida).
+/// What is known about a custom image in the game: whose it is and whether it is
+/// a playmat (another limit and another size).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImageOwner {
     pub owner: PlayerId,
@@ -85,7 +85,7 @@ fn scryfall_url<'a>(r: &'a ImageRef, id: &str, face: u8) -> Option<&'a str> {
     }
 }
 
-/// De quién es la imagen propia `sha` en la partida (o `None`: no está).
+/// Whose the custom image `sha` in the game is (or `None`: it is not there).
 pub fn in_game(p: &Game, sha: &str) -> Option<ImageOwner> {
     for j in &p.players {
         if j.playmat.as_ref().is_some_and(|t| is_custom(t, sha)) {
@@ -110,7 +110,7 @@ pub fn in_game(p: &Game, sha: &str) -> Option<ImageOwner> {
         })
 }
 
-/// Lo mismo en la vista de un espectador (solo lo que ve).
+/// The same in a spectator's view (only what they see).
 pub fn in_view(v: &TableView, sha: &str) -> Option<ImageOwner> {
     for j in &v.players {
         if j.playmat.as_ref().is_some_and(|t| is_custom(t, sha)) {
@@ -140,7 +140,7 @@ pub fn in_view(v: &TableView, sha: &str) -> Option<ImageOwner> {
         })
 }
 
-/// La `url` de una imagen de Scryfall de la partida.
+/// The `url` of a Scryfall image of the game.
 pub fn url_in_game(p: &Game, id: &str, face: u8) -> Option<String> {
     p.players
         .iter()
@@ -169,10 +169,10 @@ pub fn url_in_view(v: &TableView, id: &str, face: u8) -> Option<String> {
         .map(str::to_string)
 }
 
-/// De quién es una imagen propia en lo que esta app tiene abierto.
+/// Whose a custom image in what this app has open is.
 pub fn find<M: Table>(table: &M, sha: &str) -> Option<ImageOwner> {
-    // La de ahora y, en una repetición, la del punto que se mira (una ficha que
-    // ya no está).
+    // The current one and, in a replay, that of the point being watched (a token that
+    // is no longer there).
     table
         .with_session(|s| {
             s.as_ref()
@@ -193,7 +193,7 @@ fn find_url<M: Table>(table: &M, id: &str, face: u8) -> Option<String> {
         })
 }
 
-/// Los bytes recibidos (los que dan la huella) de una imagen ajena.
+/// The received bytes (those giving the fingerprint) of someone else's image.
 pub fn raw_path(folder: &Path, sha: &str) -> PathBuf {
     let two = sha.get(..2).unwrap_or("00");
     folder.join("r").join(two).join(format!("{sha}.jpg"))
@@ -206,8 +206,8 @@ fn fingerprint(b: &[u8]) -> String {
         .collect()
 }
 
-/// Los bytes con la huella `sha`, si esta app los tiene: los recibidos o,
-/// si es suya, la que preparó.
+/// The bytes with fingerprint `sha`, if this app has them: the received ones or,
+/// if it is its own, the one it prepared.
 fn raw_bytes(folder: &Path, sha: &str) -> Option<Vec<u8>> {
     if let Ok(b) = std::fs::read(raw_path(folder, sha)) {
         return Some(b);
@@ -217,14 +217,14 @@ fn raw_bytes(folder: &Path, sha: &str) -> Option<Vec<u8>> {
         .filter(|b| fingerprint(b) == sha)
 }
 
-/// Si la imagen ya se puede enseñar.
+/// Whether the image can already be shown.
 pub fn have_it(folder: &Path, sha: &str) -> bool {
     custom_path_in(folder, sha).exists()
 }
 
-/// Un cerrojo por imagen y carpeta: dos que piden la misma esperan a la
-/// primera (con la carpeta, varias mesas en un proceso no se esperan entre
-/// ellas: el anfitrión trae la que le pide un invitado).
+/// One lock per image and folder: two asking for the same one wait for the
+/// first (with the folder, several tables in one process do not wait for each
+/// other: the host brings the one a guest asks for).
 fn lock_for(folder: &Path, key: &str) -> Arc<tokio::sync::Mutex<()>> {
     static IN_FLIGHT: OnceLock<Mutex<BTreeMap<String, Arc<tokio::sync::Mutex<()>>>>> =
         OnceLock::new();
@@ -233,14 +233,14 @@ fn lock_for(folder: &Path, key: &str) -> Arc<tokio::sync::Mutex<()>> {
         Ok(g) => g,
         Err(e) => e.into_inner(),
     };
-    // Los que nadie espera ya, fuera.
+    // Those nobody waits for any more, out.
     g.retain(|_, c| Arc::strong_count(c) > 1);
     g.entry(format!("{}|{key}", folder.display()))
         .or_default()
         .clone()
 }
 
-/// Sanea y guarda una imagen recibida con la huella comprobada.
+/// Sanitizes and saves a received image with the fingerprint checked.
 async fn save(folder: &Path, sha: &str, bytes: Vec<u8>, playmat: bool) -> AppResult<()> {
     let (w, h) = if playmat { PLAYMAT_MAX } else { CARD_MAX };
     let folder = folder.to_path_buf();
@@ -254,7 +254,7 @@ async fn save(folder: &Path, sha: &str, bytes: Vec<u8>, playmat: bool) -> AppRes
     .map_err(|_| AppError::new(ErrorCode::Internal))?
 }
 
-/// Pide la imagen `sha` por la conexión `conn` y la guarda.
+/// Requests image `sha` over connection `conn` and saves it.
 pub async fn fetch(conn: &Connection, folder: &Path, sha: &str, playmat: bool) -> AppResult<()> {
     if !is_fingerprint(sha) {
         return Err(AppError::new(ErrorCode::InvalidInput));
@@ -283,15 +283,18 @@ pub async fn fetch(conn: &Connection, folder: &Path, sha: &str, playmat: bool) -
         return Err(AppError::new(ErrorCode::NotFound).with("imagen", sha));
     }
     if fingerprint(&bytes) != sha {
-        tracing::warn!(sha, "una imagen llegó con otra huella: se tira");
+        tracing::warn!(
+            sha,
+            "an image arrived with another fingerprint: discarding it"
+        );
         return Err(AppError::new(ErrorCode::Image).with("motivo", "huella"));
     }
     save(folder, sha, bytes, playmat).await
 }
 
-/// Atiende un stream de imagen: lee qué se pide y lo manda (o un vacío si
-/// no la tiene o no es de la partida). En el anfitrión, lo que no tiene se
-/// lo pide antes a su dueño.
+/// Serves an image stream: reads what is requested and sends it (or an empty one if
+/// it does not have it or it is not part of the game). On the host, what it does not have it
+/// first requests from its owner.
 async fn serve_one<M: Table>(
     mut tx: SendStream,
     mut rx: RecvStream,
@@ -314,7 +317,7 @@ async fn serve_one<M: Table>(
                     .and_then(|a| a.connection_of(from.owner))
                 {
                     if let Err(e) = fetch(&conn, &folder, &sha, from.playmat).await {
-                        tracing::info!(codigo = ?e.code, "no se pudo traer una imagen de su dueño");
+                        tracing::info!(codigo = ?e.code, "could not fetch an image from its owner");
                     }
                 }
             }
@@ -325,30 +328,30 @@ async fn serve_one<M: Table>(
         .await
         .map_err(net_error)?;
     let _ = tx.finish();
-    // Que lleguen antes de soltar el stream.
+    // Let them arrive before dropping the stream.
     let _ = tx.stopped().await;
     Ok(())
 }
 
-/// Atiende los streams de imágenes que abra el otro lado de `conn`.
+/// Serves the image streams opened by the other side of `conn`.
 pub async fn serve_connection<M: Table>(conn: Connection, table: M, host_state: Option<Arc<Host>>) {
     while let Ok((tx, rx)) = conn.accept_bi().await {
         let table = table.clone();
         let host_state = host_state.clone();
         tokio::spawn(async move {
             if let Err(e) = serve_one(tx, rx, table, host_state).await {
-                tracing::info!(codigo = ?e.code, "no se pudo servir una imagen");
+                tracing::info!(codigo = ?e.code, "could not serve an image");
             }
         });
     }
 }
 
-/// Quien conecta directamente por `proxy-builder/img/1` (Fase F: la malla).
+/// Whoever connects directly through `proxy-builder/img/1` (Phase F: the mesh).
 pub async fn serve<M: Table>(conn: Connection, table: M) {
     serve_connection(conn, table, None).await;
 }
 
-/// Una imagen de Scryfall de la partida: se baja de su `url`.
+/// A Scryfall image of the game: downloaded from its `url`.
 pub async fn download_scryfall<M: Table>(table: &M, id: &str, face: u8) -> AppResult<()> {
     static PERMITS: OnceLock<tokio::sync::Semaphore> = OnceLock::new();
     let folder = table.folder();
@@ -375,8 +378,8 @@ pub async fn download_scryfall<M: Table>(table: &M, id: &str, face: u8) -> AppRe
     .map_err(|_| AppError::new(ErrorCode::Internal))?
 }
 
-/// Las imágenes propias de una partida (de todos los jugadores): caras,
-/// fichas, reversos y tapetes, cada una con si es un tapete.
+/// The custom images of a game (of all players): faces,
+/// tokens, backs and playmats, each with whether it is a playmat.
 pub fn custom_images_of(p: &Game) -> Vec<(String, bool)> {
     let mut out: BTreeMap<String, bool> = BTreeMap::new();
     let mut insert = |r: &ImageRef, playmat: bool| {
@@ -399,11 +402,11 @@ pub fn custom_images_of(p: &Game) -> Vec<(String, bool)> {
     out.into_iter().collect()
 }
 
-/// En el invitado: trae de antemano, sin prisa y de pocas en pocas, todas las
-/// imágenes propias de la partida que aún no tiene. Así las cartas de los
-/// demás ya están cuando las juegan (antes llegaban al pedirlas la pantalla,
-/// con la carta vacía un rato). Espera a tener la partida; lo que falle se
-/// vuelve a pedir cuando la pantalla lo pida.
+/// On the guest: brings in advance, without hurry and a few at a time, all the
+/// custom images of the game it does not have yet. That way the others'
+/// cards are already there when they play them (before, they arrived when the screen asked,
+/// with the card empty for a while). It waits until it has the game; whatever fails is
+/// requested again when the screen asks for it.
 pub async fn preload_guest<M: Table>(table: M, conn: Connection) {
     let mut custom_ones = Vec::new();
     for _ in 0..60 {
@@ -434,11 +437,11 @@ pub async fn preload_guest<M: Table>(table: M, conn: Connection) {
         .await;
 }
 
-/// En el anfitrión: lo mismo que `precargar_invitado`, pero cada imagen se pide
-/// a su dueño. Sin esto, el anfitrión solo tenía las que había llegado a ver, y
-/// la repetición de la partida enseñaba un reverso en lugar de las cartas de los
-/// demás que nunca salieron (el historial solo copia lo que hay en la caché). Las
-/// imágenes se guardan por su huella: el mismo deck otra vez no ocupa más.
+/// On the host: the same as `preload_guest`, but each image is requested
+/// from its owner. Without this, the host only had those it had got to see, and
+/// the replay of the game showed a card back instead of the others'
+/// cards that never came out (the history only copies what is in the cache). Images
+/// are saved by their fingerprint: the same deck again takes no more space.
 pub async fn preload_host<M: Table>(table: M, host_state: Arc<Host>) {
     let folder = table.folder();
     let missing: Vec<(String, bool, PlayerId)> = table.with_session(|s| {
@@ -456,7 +459,7 @@ pub async fn preload_host<M: Table>(table: M, host_state: Arc<Host>) {
     use futures::StreamExt;
     futures::stream::iter(missing)
         .for_each_concurrent(AT_ONCE, |(sha, playmat, owner)| {
-            // Si su dueño no está conectado, se pedirá cuando la pantalla la pida.
+            // If its owner is not connected, it will be requested when the screen asks for it.
             let conn = host_state.connection_of(owner);
             let folder = folder.clone();
             async move {
@@ -468,16 +471,16 @@ pub async fn preload_host<M: Table>(table: M, host_state: Arc<Host>) {
         .await;
 }
 
-/// Lo que hace falta para traer una imagen propia: la conexión por la que
-/// pedirla.
+/// What is needed to bring a custom image: the connection to request it
+/// over.
 pub enum ImageSource {
-    /// Esta app es el anfitrión: a su dueño.
+    /// This app is the host: from its owner.
     Host(Arc<Host>),
-    /// Esta app es invitada: al anfitrión.
+    /// This app is a guest: from the host.
     Guest(Connection),
 }
 
-/// Trae una imagen propia de la partida que la pantalla quiere ver.
+/// Brings a custom image of the game that the screen wants to see.
 pub async fn fetch_custom<M: Table>(table: &M, source: ImageSource, sha: &str) -> AppResult<()> {
     let from = find(table, sha).ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
     let conn = match source {
@@ -489,16 +492,16 @@ pub async fn fetch_custom<M: Table>(table: &M, source: ImageSource, sha: &str) -
     fetch(&conn, &table.folder(), sha, from.playmat).await
 }
 
-/// La pantalla pide una imagen de la mesa que no está: la de Scryfall se
-/// baja de su `url` siempre; la propia, por la red si hay partida en red.
+/// The screen asks for a table image that is not there: the Scryfall one is
+/// always downloaded from its `url`; the custom one, over the network if there is a networked game.
 pub async fn ensure<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     img: &crate::table::images::TableImage,
 ) -> AppResult<()> {
     use tauri::Manager;
     let table = super::table::AppTable(app.clone());
-    // Las de Scryfall no pasan por nadie: también sin sala (una repetición
-    // del historial, una caché borrada).
+    // The Scryfall ones go through nobody: also without a room (a history
+    // replay, a deleted cache).
     if let crate::table::images::TableImage::Scryfall(id, face) = img {
         return download_scryfall(&table, id, *face).await;
     }

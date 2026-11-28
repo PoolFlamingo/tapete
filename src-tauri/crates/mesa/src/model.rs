@@ -1,8 +1,8 @@
-//! **El modelo de la partida**: todo lo que hay en la mesa.
+//! **The game model**: everything on the table.
 //!
-//! Todo es `BTreeMap` y `Vec` (nunca `HashMap`): el JSON de una partida sale
-//! siempre igual y su huella (`huella.rs`) se puede comparar entre equipos.
-//! Las posiciones son enteros (`Pos`, 0–10.000) por la misma razón.
+//! Everything is `BTreeMap` and `Vec` (never `HashMap`): a game's JSON always comes out
+//! the same and its fingerprint (`fingerprint.rs`) can be compared between machines.
+//! Positions are integers (`Pos`, 0–10,000) for the same reason.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,11 +13,11 @@ use crate::format::{Format, Options, Variants};
 use crate::ids::{CardId, PlayerId, TeamId};
 use crate::sparring::SparringState;
 
-/// Lo más lejos que llega una posición del campo en cada eje.
+/// The furthest a battlefield position reaches on each axis.
 pub const MAX_POS: u16 = 10_000;
 
-/// La partida entera. La lleva el host y, en red, cada jugador una copia
-/// (Fase E): así cualquiera puede pasar a ser el host.
+/// The whole game. The host keeps it and, over the network, each player a copy
+/// (Phase E): that way anyone can become the host.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Game {
@@ -28,15 +28,15 @@ pub struct Game {
     pub variants: Variants,
     #[serde(rename = "opciones")]
     pub options: Options,
-    /// En el orden de los asientos (el de los turnos).
+    /// In seat order (the turn order).
     #[serde(rename = "jugadores")]
     pub players: Vec<Player>,
     #[serde(rename = "equipos")]
     pub teams: Vec<Team>,
     #[serde(rename = "cartas")]
     pub cards: BTreeMap<CardId, Card>,
-    /// El contenido de cada zona, en orden (en la biblioteca, el 0 es la de
-    /// arriba; en la pila, el 0 es la de abajo y la última, la de arriba).
+    /// The content of each zone, in order (in the library, 0 is the top one; on the stack,
+    /// 0 is the bottom one and the last, the top one).
     #[serde(with = "zones_as_list")]
     #[serde(rename = "zonas")]
     pub zones: BTreeMap<ZoneRef, Vec<CardId>>,
@@ -46,9 +46,8 @@ pub struct Game {
     pub arrows: Vec<Arrow>,
     #[serde(rename = "bolitas")]
     pub markers: Vec<Marker>,
-    /// Las notas de los jugadores (el maná de un tesoro, un recordatorio…).
-    /// `skip_serializing_if` para que las partidas y los registros anteriores
-    /// no cambien de huella.
+    /// The players' notes (the mana from a treasure, a reminder…).
+    /// `skip_serializing_if` so that earlier games and logs do not change fingerprint.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "notas")]
     pub notes: Vec<Note>,
@@ -56,20 +55,20 @@ pub struct Game {
     pub designations: Designations,
     #[serde(rename = "pausada")]
     pub paused: bool,
-    /// La vida del rival imaginado del solitario («Phantom life»).
+    /// The life of the imagined opponent in solo play ("Phantom life").
     #[serde(rename = "fantasma")]
     pub ghost: Option<GhostLife>,
-    /// Más rivales imaginados (catálogo v6), para simular una partida de varios:
-    /// solo marcadores, el sparring no los mira. Sin ellos no se escribe (la
-    /// huella de antes no cambia).
+    /// More imagined opponents (catalogue v6), to simulate a multiplayer game: just
+    /// trackers, the sparring does not look at them. Without them nothing is written (the
+    /// earlier fingerprint does not change).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "fantasmasExtra")]
     pub extra_ghosts: Vec<GhostLife>,
     #[serde(default)]
     pub sparring: SparringState,
-    /// Mientras alguien no se ha quedado con su mano inicial.
+    /// While someone has not kept their opening hand.
     pub mulligan: Option<MulliganState>,
-    /// El `seq` del último evento aplicado.
+    /// The `seq` of the last applied event.
     pub seq: u64,
     #[serde(rename = "siguienteId")]
     pub next_id: u32,
@@ -90,7 +89,7 @@ impl Game {
         self.zones.get(z).map_or(&[], |v| v.as_slice())
     }
 
-    /// Dónde está una carta: su zona y su sitio en ella.
+    /// Where a card is: its zone and its place in it.
     pub fn location(&self, id: CardId) -> Option<(ZoneRef, usize)> {
         self.zones
             .iter()
@@ -101,8 +100,8 @@ impl Game {
         self.player(j).and_then(|x| x.team)
     }
 
-    /// Los rivales de `j` que siguen en pie. Con equipos y sin fuego amigo,
-    /// los compañeros no cuentan.
+    /// `j`'s opponents that are still standing. With teams and without friendly fire,
+    /// teammates do not count.
     pub fn opponents(&self, j: PlayerId) -> Vec<PlayerId> {
         let mine = self.team_of(j);
         let friendly_fire = self.variants.friendly_fire();
@@ -115,7 +114,7 @@ impl Game {
     }
 }
 
-/// Una zona de un jugador o una de la mesa.
+/// A player's zone or one of the table's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
@@ -158,7 +157,7 @@ impl ZoneRef {
         self.is(Zone::Battlefield)
     }
 
-    /// Zonas a la vista de todos (salvo lo que esté boca abajo).
+    /// Zones in everyone's sight (except what is face down).
     pub fn is_public(&self) -> bool {
         match self {
             ZoneRef::Owned { zone, .. } => matches!(
@@ -194,7 +193,7 @@ pub enum Zone {
     Command,
     #[serde(rename = "banquillo")]
     Sideboard,
-    /// El mazo de planes del archienemigo.
+    /// The archenemy's scheme deck.
     #[serde(rename = "planes")]
     Schemes,
     #[serde(rename = "planesEnMarcha")]
@@ -207,19 +206,19 @@ pub enum Zone {
 pub enum SharedZone {
     #[serde(rename = "pila")]
     Stack,
-    /// El mazo común de planos (Planechase).
+    /// The shared plane deck (Planechase).
     #[serde(rename = "planos")]
     Planes,
     #[serde(rename = "planoActivo")]
     ActivePlane,
 }
 
-/// Un contador cuyo tipo empieza por esto es **temporal**: se pierde al
-/// terminar el turno (`aplicar::pasar_turno`). Es una convención del tipo (que
-/// es texto libre), así que no hay acción nueva ni cambia `VERSION_CATALOGO`.
+/// A counter whose kind starts with this is **temporary**: it is lost at the end of the
+/// turn (`apply::pass_turn`). It is a convention of the kind (which is free text), so
+/// there is no new action and `CATALOG_VERSION` does not change.
 pub const TEMP_PREFIX: char = '~';
 
-/// Una carta sobre la mesa (o una habilidad en la pila).
+/// A card on the table (or an ability on the stack).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Card {
@@ -230,7 +229,7 @@ pub struct Card {
     pub controller: PlayerId,
     #[serde(rename = "origen")]
     pub origin: CardOrigin,
-    /// La cara que se ve (0 = la de delante).
+    /// The face that is seen (0 = the front).
     #[serde(rename = "cara")]
     pub face: u8,
     #[serde(rename = "girada")]
@@ -243,7 +242,7 @@ pub struct Card {
     pub does_not_untap: bool,
     #[serde(rename = "contadores")]
     pub counters: BTreeMap<String, i32>,
-    /// Los «Keyword counters» (Flying, Haste…).
+    /// The "Keyword counters" (Flying, Haste…).
     #[serde(rename = "palabrasClave")]
     pub keywords: BTreeSet<String>,
     #[serde(rename = "etiquetas")]
@@ -251,11 +250,11 @@ pub struct Card {
     pub pt: Pt,
     #[serde(rename = "adjuntaA")]
     pub attached_to: Option<CardId>,
-    /// Solo en el campo.
+    /// Only on the battlefield.
     pub pos: Option<Pos>,
-    /// Orden de pintado en el campo (la última movida, encima).
+    /// Paint order on the battlefield (the last one moved, on top).
     pub z: u32,
-    /// Quién conoce la cara además de lo que diga su zona (`visibilidad.rs`).
+    /// Who knows the face besides what its zone says (`visibility.rs`).
     #[serde(rename = "vistaPor")]
     pub view_for: Visibility,
     #[serde(rename = "resaltada")]
@@ -264,24 +263,23 @@ pub struct Card {
     pub is_token: bool,
     #[serde(rename = "copiaDe")]
     pub copy_of: Option<CardId>,
-    /// Un montón de fichas iguales es una sola carta con `cantidad > 1`.
+    /// A pile of identical tokens is a single card with `amount > 1`.
     #[serde(rename = "cantidad")]
     pub amount: u32,
-    /// Bajo qué carta se pinta: un montón de cartas de verdad, o lo exiliado
-    /// por una carta (impulsos).
+    /// Under which card it is painted: a pile of real cards, or what a card has exiled
+    /// (impulses).
     #[serde(rename = "agrupadaBajo")]
     pub grouped_under: Option<CardId>,
-    /// La ronda en que llegó a su zona (el separador «Antes»).
+    /// The round it reached its zone (the "Before" separator).
     #[serde(rename = "llegoEnRonda")]
     pub entered_round: u32,
-    /// Una habilidad en la pila: el texto, y `origen` es el de la carta que
-    /// la generó. Desaparece al salir de la pila.
+    /// An ability on the stack: the text, and `origin` is that of the card that generated
+    /// it. It disappears when leaving the stack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "habilidad")]
     pub ability: Option<String>,
-    /// Con el control robado «hasta el final del turno»: a quién vuelve al
-    /// pasar el turno. `skip_serializing_if` para que las partidas y los
-    /// registros anteriores no cambien de huella.
+    /// With control stolen "until end of turn": whom it goes back to when the turn passes.
+    /// `skip_serializing_if` so that earlier games and logs do not change fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "devolverA")]
     pub return_to: Option<PlayerId>,
@@ -318,7 +316,7 @@ impl Card {
         }
     }
 
-    /// Lo que pierde al salir del campo.
+    /// What it loses when leaving the battlefield.
     pub fn clear_battlefield_state(&mut self) {
         self.tapped = false;
         self.phased_out = false;
@@ -336,17 +334,17 @@ impl Card {
     }
 }
 
-/// De dónde sale una carta: lo que la app sabe de ella al empezar.
+/// Where a card comes from: what the app knows about it at the start.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardOrigin {
-    /// El id de la `DeckCard` del deck (vacío en las fichas libres).
+    /// The id of the deck's `DeckCard` (empty for free tokens).
     #[serde(rename = "cartaDeck")]
     pub deck_card: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// Una imagen por cara.
+    /// One image per face.
     #[serde(rename = "caras")]
     pub faces: Vec<ImageRef>,
     #[serde(rename = "dorso")]
@@ -355,14 +353,14 @@ pub struct CardOrigin {
     pub info: CardInfo,
 }
 
-/// Lo mínimo de una carta para buscar, organizar, las ayudas y el sparring.
+/// The minimum about a card to search, arrange, the helpers and the sparring.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardInfo {
     #[serde(rename = "tipo")]
     pub kind: Option<String>,
-    /// El cmc × 10, para no usar coma flotante.
+    /// The cmc × 10, to avoid floating point.
     #[serde(rename = "cmcDecimas")]
     pub cmc_tenths: Option<u16>,
     #[serde(rename = "coste")]
@@ -383,10 +381,10 @@ pub struct CardInfo {
     pub loyalty: Option<String>,
     #[serde(rename = "palabrasClave")]
     pub keywords: Vec<String>,
-    /// `ramp`, `draw`, `removal`… (`proxy_core::stats::funciones`).
+    /// `ramp`, `draw`, `removal`… (`proxy_core::stats::roles`).
     #[serde(rename = "funciones")]
     pub roles: Vec<String>,
-    /// El «+N/+N» fijo de un aura o un equipo (nunca «por cada»).
+    /// The fixed "+N/+N" of an aura or equipment (never "for each").
     #[serde(rename = "bonoFijo")]
     pub flat_bonus: Option<(i32, i32)>,
     #[serde(rename = "esComandante")]
@@ -400,7 +398,7 @@ impl CardInfo {
             .is_some_and(|t| t.to_lowercase().contains(&keyword.to_lowercase()))
     }
 
-    /// Lo que se queda en el campo al resolverse.
+    /// What stays on the battlefield when it resolves.
     pub fn is_permanent(&self) -> bool {
         self.is_land
             || self.is_creature
@@ -429,19 +427,19 @@ impl CardInfo {
     }
 }
 
-/// Una imagen de una cara.
+/// An image of a face.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ImageRef {
-    /// Sin retoques: los demás la bajan de `cards.scryfall.io` (`url`).
+    /// Without adjustments: the others download it from `cards.scryfall.io` (`url`).
     Scryfall {
         id: String,
         #[serde(rename = "cara")]
         face: u8,
         url: String,
     },
-    /// La imagen final preparada por la app (propia, retocada o diseñada).
+    /// The final image prepared by the app (custom, adjusted or designed).
     #[serde(rename = "propia")]
     Custom {
         sha256: String,
@@ -450,12 +448,12 @@ pub enum ImageRef {
         #[serde(rename = "alto")]
         height: u32,
     },
-    /// El reverso de la app.
+    /// The app's card back.
     #[serde(rename = "generica")]
     Generic,
 }
 
-/// Quién conoce la cara de una carta además de lo que diga su zona.
+/// Who knows a card's face besides what its zone says.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", content = "jugadores", rename_all = "camelCase")]
 #[ts(export)]
@@ -480,7 +478,7 @@ impl Visibility {
         }
     }
 
-    /// Añade un jugador a los que la conocen.
+    /// Adds a player to those who know it.
     pub fn with(&self, j: PlayerId, owner: PlayerId) -> Visibility {
         match self {
             Visibility::Everyone => Visibility::Everyone,
@@ -498,7 +496,7 @@ impl Visibility {
         }
     }
 
-    /// Quita un jugador de los que la conocen.
+    /// Removes a player from those who know it.
     pub fn without(&self, j: PlayerId, owner: PlayerId) -> Visibility {
         match self {
             Visibility::Owner if j == owner => Visibility::Nobody,
@@ -515,7 +513,7 @@ impl Visibility {
     }
 }
 
-/// Un punto del campo de un jugador, de 0 a `POS_MAX` en cada eje.
+/// A point on a player's battlefield, from 0 to `MAX_POS` on each axis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Pos {
@@ -532,7 +530,7 @@ impl Pos {
     }
 }
 
-/// Una etiqueta de texto sobre una carta (≤ 20 caracteres, 16 colores).
+/// A text label on a card (≤ 20 characters, 16 colors).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Label {
@@ -541,24 +539,24 @@ pub struct Label {
     pub color: u8,
 }
 
-/// Las filas del diálogo de fuerza/resistencia. La base sale de
-/// `InfoCarta`; los +1/+1, de `contadores`.
+/// The rows of the power/toughness dialog. The base comes from `CardInfo`; the +1/+1,
+/// from `counters`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Pt {
     #[serde(rename = "otros")]
     pub others: (i32, i32),
-    /// Se borra al pasar el turno.
+    /// Cleared when the turn passes.
     #[serde(rename = "hastaFinDeTurno")]
     pub until_end_of_turn: (i32, i32),
-    /// Tapa todo lo demás.
+    /// Overrides everything else.
     #[serde(rename = "fijo")]
     pub fixed: Option<(i32, i32)>,
 }
 
-/// Una nota que apunta un jugador para acordarse de algo: el maná que dejó
-/// sacrificar un tesoro, un efecto hasta el final del turno…
+/// A note a player writes down to remember something: the mana left by sacrificing a
+/// treasure, an effect until end of turn…
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -568,29 +566,29 @@ pub struct Note {
     pub author: PlayerId,
     #[serde(rename = "texto")]
     pub text: String,
-    /// Se borra sola al terminar el turno (como los contadores `~`).
+    /// Deleted by itself at the end of the turn (like `~` counters).
     #[serde(rename = "temporal")]
     pub temporary: bool,
-    /// Solo la ve su autor.
+    /// Only its author sees it.
     #[serde(rename = "privada")]
     pub private: bool,
-    /// La carta del campo a la que va atada (se suelta sola si la carta sale
-    /// del campo). Catálogo v4; `skip_serializing_if` para que las partidas
-    /// anteriores no cambien de huella.
+    /// The battlefield card it is attached to (it comes loose by itself if the card leaves
+    /// the battlefield). Catalogue v4; `skip_serializing_if` so that earlier games do not
+    /// change fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "carta")]
     pub card: Option<CardId>,
 }
 
 impl Note {
-    /// Si la ve este mirador. Ni siquiera «todo a la vista» (la repetición)
-    /// enseña las privadas: son de quien las escribió.
+    /// Whether this viewer sees it. Not even "everything in sight" (the replay) shows the
+    /// private ones: they belong to whoever wrote them.
     pub fn sees_it(&self, me: Option<PlayerId>) -> bool {
         !self.private || me == Some(self.author)
     }
 }
 
-/// Un «Place marker»: una bolita de color en un punto del campo.
+/// A "Place marker": a colored marker at a point on the battlefield.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -599,7 +597,7 @@ pub struct Marker {
     #[serde(rename = "campoDe")]
     pub battlefield_of: PlayerId,
     pub pos: Pos,
-    /// Uno de 16 colores.
+    /// One of 16 colors.
     pub color: u8,
     #[serde(rename = "tamano")]
     pub size: Size,
@@ -613,10 +611,10 @@ pub enum Size {
     L,
 }
 
-/// Cuántos rivales imaginados puede haber a la vez (una mesa llega a 10 jugadores).
+/// How many imagined opponents there can be at once (a table reaches 10 players).
 pub const MAX_GHOSTS: usize = 9;
 
-/// La vida del rival imaginado del solitario.
+/// The life of the imagined opponent in solo play.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -626,7 +624,7 @@ pub struct GhostLife {
     #[serde(rename = "danoComandante")]
     pub commander_damage: BTreeMap<CardId, i32>,
     pub visible: bool,
-    /// Catálogo v4; sin veneno no se escribe (la huella de antes no cambia).
+    /// Catalogue v4; without poison nothing is written (the earlier fingerprint does not change).
     #[serde(default, skip_serializing_if = "is_zero")]
     #[serde(rename = "veneno")]
     pub poison: i32,
@@ -642,7 +640,7 @@ pub struct Player {
     pub id: PlayerId,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// Color CSS (`#e11d48`).
+    /// CSS color (`#e11d48`).
     pub color: String,
     #[serde(rename = "equipo")]
     pub team: Option<TeamId>,
@@ -650,15 +648,15 @@ pub struct Player {
     pub life: i32,
     #[serde(rename = "veneno")]
     pub poison: i32,
-    /// Los «trackers»: energía, experiencia, tormenta, maná…
+    /// The "trackers": energy, experience, storm, mana…
     #[serde(rename = "contadores")]
     pub counters: BTreeMap<String, i32>,
     #[serde(rename = "danoComandante")]
     pub commander_damage: BTreeMap<CardId, i32>,
-    /// Veces lanzado cada comandante (el impuesto es 2 × eso).
+    /// Times each commander has been cast (the tax is 2 × that).
     #[serde(rename = "lanzamientos")]
     pub cast_count: BTreeMap<CardId, u32>,
-    /// Comandantes «sin coste extra».
+    /// "No extra cost" commanders.
     #[serde(rename = "sinCosteExtra")]
     pub no_extra_cost: BTreeSet<CardId>,
     #[serde(rename = "tapete")]
@@ -672,10 +670,10 @@ pub struct Player {
     pub top_revealed: bool,
     #[serde(rename = "senal")]
     pub signal: Option<Signal>,
-    /// Las fichas de la sección de fichas del deck.
+    /// The tokens of the deck's token section.
     #[serde(rename = "fichas")]
     pub tokens: Vec<CardOrigin>,
-    /// El reverso de su deck.
+    /// The card back of their deck.
     #[serde(rename = "dorso")]
     pub back: ImageRef,
 }
@@ -690,7 +688,7 @@ pub struct Elimination {
     pub by: Option<PlayerId>,
 }
 
-/// Las señales de prioridad.
+/// The priority signals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -721,23 +719,23 @@ pub struct Team {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Turn {
-    /// 0 mientras dura el mulligan.
+    /// 0 while the mulligan lasts.
     #[serde(rename = "numero")]
     pub number: u32,
     #[serde(rename = "ronda")]
     pub round: u32,
     #[serde(rename = "activo")]
     pub active: PlayerId,
-    /// El que empezó (cuando le vuelve a tocar, sube la ronda).
+    /// The one who started (when it is their turn again, the round goes up).
     #[serde(rename = "primero")]
     pub first: PlayerId,
-    /// Hora del host al empezar el turno.
+    /// The host's time at the start of the turn.
     #[ts(type = "number")]
     #[serde(rename = "desdeMs")]
     pub since_ms: u64,
-    /// Turnos extra pendientes, en orden.
+    /// Pending extra turns, in order.
     pub extra: Vec<PlayerId>,
-    /// Tiradas del dado planar en este turno (la siguiente cuesta eso).
+    /// Planar die rolls this turn (the next one costs that).
     #[serde(rename = "tiradasPlanar")]
     pub planar_rolls: u32,
 }
@@ -776,7 +774,7 @@ pub struct Arrow {
     pub to: Endpoint,
     #[serde(rename = "tipo")]
     pub kind: ArrowKind,
-    /// Del color del que la puso.
+    /// In the color of whoever placed it.
     #[serde(rename = "deJugador")]
     pub of_player: PlayerId,
 }
@@ -789,10 +787,10 @@ pub enum Endpoint {
     Card(CardId),
     #[serde(rename = "jugador")]
     Player(PlayerId),
-    /// El rival imaginado del solitario (catálogo v4).
+    /// The imagined opponent of solo play (catalogue v4).
     #[serde(rename = "fantasma")]
     Ghost,
-    /// Uno de los otros rivales imaginados, por su sitio en `fantasmas_extra` (v6).
+    /// One of the other imagined opponents, by its position in `extra_ghosts` (v6).
     #[serde(rename = "otroFantasma")]
     OtherGhost(u8),
 }
@@ -807,7 +805,7 @@ pub enum ArrowKind {
     Target,
 }
 
-/// Quién se ha quedado ya con su mano.
+/// Who has already kept their hand.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -816,12 +814,12 @@ pub struct MulliganState {
     pub decided: Vec<PlayerId>,
 }
 
-/// Cómo acabó la partida.
+/// How the game ended.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Outcome {
-    /// Varios = empate o un equipo.
+    /// Several = draw or a team.
     #[serde(rename = "ganadores")]
     pub winners: Vec<PlayerId>,
     #[serde(rename = "como")]
@@ -853,8 +851,7 @@ pub enum WinMethod {
     Draw,
 }
 
-/// `zonas` como lista de pares: un `RefZona` no puede ser clave de un
-/// objeto JSON.
+/// `zones` as a list of pairs: a `ZoneRef` cannot be the key of a JSON object.
 mod zones_as_list {
     use std::collections::BTreeMap;
 

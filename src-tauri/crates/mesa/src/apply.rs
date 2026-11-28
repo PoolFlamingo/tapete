@@ -1,13 +1,12 @@
-//! **Aplicar un evento**: de un evento resuelto a la partida nueva.
+//! **Applying an event**: from a resolved event to the new game.
 //!
-//! 🛑 Es total: en red, un invitado aplica lo que le manda el host, y eso
-//! también es entrada de fuera. Nada se indexa con `[]` y todo lo nombrado
-//! se comprueba. Se trabaja sobre una copia y solo se cambia la partida si
-//! todo ha ido bien: un `Err` la deja como estaba (el invitado pide entonces
-//! una instantánea nueva).
+//! 🛑 It is total: over the network, a guest applies whatever the host sends, and that is
+//! outside input too. Nothing is indexed with `[]` and everything named is checked. Work
+//! is done on a copy and the game is only changed if everything went well: an `Err`
+//! leaves it as it was (the guest then asks for a new snapshot).
 //!
-//! Sin reloj ni azar de fuera: la hora llega en el evento y el azar sale de
-//! su semilla (`Cambio::Accion::azar`).
+//! No clock or outside randomness: the time arrives in the event and the randomness
+//! comes from its seed (`Change::Action::random`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,34 +23,34 @@ use crate::model::{
 use crate::random::Rng;
 use crate::sparring::{Decision, LoggedReaction, ReactionKind};
 
-/// Topes: lo que pase de aquí no es una partida, es un error o un abuso.
+/// Caps: anything beyond this is not a game, it is a mistake or abuse.
 pub const MAX_AMOUNT: u32 = 1_000;
 pub const MAX_LOOSE_TOKENS: u32 = 100;
 pub const MAX_CHAT_LENGTH: usize = 500;
 pub const MAX_LABEL: usize = 20;
 pub const MAX_LABELS: usize = 4;
-/// Cuántos colores tienen las etiquetas (los 7 primeros son los de siempre).
+/// How many colors the labels have (the first 7 are the original ones).
 pub const LABEL_COLORS: u8 = 16;
 pub const MAX_ARROWS: usize = 200;
 pub const MAX_MARKERS: usize = 200;
 pub const MAX_NOTE_LENGTH: usize = 200;
-/// Notas de cada jugador.
+/// Notes per player.
 pub const MAX_NOTES: usize = 30;
 const MAX_DELTA: i32 = 1_000_000;
 const MAX_TEXT_LENGTH: usize = 200;
 
-/// Lo que cambió con un evento: la pantalla solo recibe eso (`vista.rs`).
+/// What changed with an event: the screen only receives that (`view.rs`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Touched {
     pub cards: BTreeSet<CardId>,
     pub zones: BTreeSet<ZoneRef>,
     pub players: BTreeSet<PlayerId>,
-    /// Turno, flechas, bolitas, notas, designaciones, fantasma, sparring, fin…
+    /// Turn, arrows, markers, notes, designations, ghost, sparring, end…
     pub general: bool,
 }
 
 impl Touched {
-    /// Todo cambió (una partida restaurada).
+    /// Everything changed (a restored game).
     pub fn everything(p: &Game) -> Touched {
         Touched {
             cards: p.cards.keys().copied().collect(),
@@ -62,7 +61,7 @@ impl Touched {
     }
 }
 
-/// Aplica el evento. Si no encaja, `Err` y la partida no cambia.
+/// Applies the event. If it does not fit, `Err` and the game does not change.
 pub fn apply(p: &mut Game, ev: &Event) -> Result<Touched, Rejection> {
     if ev.seq != p.seq.saturating_add(1) {
         return Err(Rejection::NotAllowed);
@@ -187,7 +186,7 @@ fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
     }
 }
 
-// ── Ayudas ──────────────────────────────────────────────────────────────────
+// ── Helpers ─────────────────────────────────────────────────────────────────
 
 fn card(q: &Game, id: CardId) -> Result<&Card, Rejection> {
     q.cards.get(&id).ok_or(Rejection::NotFound)
@@ -197,7 +196,7 @@ fn card_mut(q: &mut Game, id: CardId) -> Result<&mut Card, Rejection> {
     q.cards.get_mut(&id).ok_or(Rejection::NotFound)
 }
 
-/// Una nota nueva del que la pide, suelta o atada a una carta del campo.
+/// A new note by whoever asks, loose or attached to a battlefield card.
 fn add_note(
     q: &mut Game,
     author: PlayerId,
@@ -225,8 +224,8 @@ fn add_note(
     Ok(())
 }
 
-/// Solo se atan notas a cartas del campo: las de las zonas ocultas no se
-/// pueden señalar sin decir qué carta es.
+/// Notes are only attached to battlefield cards: those in hidden zones cannot be
+/// pointed at without saying which card it is.
 fn on_the_battlefield(q: &Game, c: CardId) -> Result<(), Rejection> {
     match q.location(c) {
         Some((z, _)) if z.is_battlefield() => Ok(()),
@@ -235,7 +234,7 @@ fn on_the_battlefield(q: &Game, c: CardId) -> Result<(), Rejection> {
     }
 }
 
-/// El texto de una nota, sin los espacios de los lados.
+/// A note's text, without leading and trailing spaces.
 fn note_text(text: &str) -> Result<String, Rejection> {
     let t = text.trim();
     if t.is_empty() || t.chars().count() > MAX_NOTE_LENGTH {
@@ -268,8 +267,8 @@ fn library(j: PlayerId) -> ZoneRef {
     ZoneRef::from(j, Zone::Library)
 }
 
-/// En la biblioteca y los mazos, «arriba» es el principio de la lista; en
-/// el resto (cementerio, pila…), el final.
+/// In the library and the decks, "top" is the start of the list; in the rest
+/// (graveyard, stack…), the end.
 fn top_is_start(z: &ZoneRef) -> bool {
     matches!(
         z,
@@ -319,7 +318,7 @@ fn new_id(q: &mut Game) -> Result<CardId, Rejection> {
     Ok(id)
 }
 
-/// Fila del campo para una carta (en el centro de la carta).
+/// Battlefield row for a card (at the center of the card).
 fn row(info: &CardInfo) -> u16 {
     if info.is_land {
         8_000
@@ -330,7 +329,7 @@ fn row(info: &CardInfo) -> u16 {
     }
 }
 
-/// Un hueco en el campo de `j` para una carta así, sin pisar a nadie.
+/// A spot on `j`'s battlefield for such a card, without covering anyone.
 fn free_pos(q: &Game, j: PlayerId, info: &CardInfo) -> Pos {
     let y = row(info);
     let taken: Vec<Pos> = q
@@ -338,8 +337,8 @@ fn free_pos(q: &Game, j: PlayerId, info: &CardInfo) -> Pos {
         .iter()
         .filter_map(|id| q.cards.get(id).and_then(|c| c.pos))
         .collect();
-    // Huecos de 9 % de ancho, el primero lejos del borde: en una pantalla
-    // ancha una carta ocupa un 8 % y pegada al borde se cortaría.
+    // Spots 9 % wide, the first one away from the edge: on a wide screen a card takes up
+    // 8 % and against the edge it would be cut off.
     for k in 0..11u16 {
         let x = 600 + k * 900;
         let free = taken
@@ -349,12 +348,12 @@ fn free_pos(q: &Game, j: PlayerId, info: &CardInfo) -> Pos {
             return Pos::is_new(x, y);
         }
     }
-    // Todo lleno: encima de lo último, un poco movida.
+    // All full: on top of the last one, slightly moved.
     let n = taken.len() as u16;
     Pos::is_new(600 + (n % 40) * 220, y.saturating_add(300))
 }
 
-/// Saca una carta de su zona.
+/// Takes a card out of its zone.
 fn take(q: &mut Game, id: CardId) -> Result<(ZoneRef, usize), Rejection> {
     let (z, i) = q.location(id).ok_or(Rejection::NotFound)?;
     if let Some(v) = q.zones.get_mut(&z) {
@@ -365,7 +364,7 @@ fn take(q: &mut Game, id: CardId) -> Result<(ZoneRef, usize), Rejection> {
     Ok((z, i))
 }
 
-/// Dónde se mete una carta en su zona nueva.
+/// Where a card is put in its new zone.
 #[derive(Debug, Clone, Copy)]
 enum Spot {
     Top,
@@ -374,7 +373,7 @@ enum Spot {
     Battlefield(Option<Pos>),
 }
 
-/// Mueve una carta a `a`, con todo lo que pasa al cambiar de zona.
+/// Moves a card to `a`, with everything that happens when changing zones.
 fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rejection> {
     let c = card(q, id)?.clone();
     if a.player().is_some_and(|j| q.player(j).is_none()) {
@@ -398,11 +397,11 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
             }
         }
         if from_side.is_battlefield() && a.is_battlefield() {
-            // De un campo a otro: cambia de controlador, sigue en juego.
+            // From one battlefield to another: it changes controller, it stays in play.
             c.attached_to = None;
         }
     }
-    // Las fichas y las habilidades solo existen en el campo y en la pila.
+    // Tokens and abilities only exist on the battlefield and on the stack.
     let stack = ZoneRef::common(SharedZone::Stack);
     if (c.is_token && !a.is_battlefield() && a != stack) || (c.ability.is_some() && a != stack) {
         q.cards.remove(&id);
@@ -425,7 +424,7 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
         if !from_side.is_battlefield() && q.options.assists.counters_on_enter && !c.face_down {
             counters_on_enter(&mut c);
         }
-        // Lo agrupado bajo ella (un montón de cartas) va con ella.
+        // What is grouped under it (a pile of cards) goes with it.
         if same {
             for o in q.cards.values_mut() {
                 if o.grouped_under == Some(id) {
@@ -449,11 +448,11 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
     Ok(())
 }
 
-/// Una carta del campo pasa al campo de `nuevo` (cambia de controlador) con lo
-/// suyo que lleva encima: sus contadores, y lo que tiene adjunto o amontonado
-/// y controlaba quien la controlaba (equipos, auras, un montón), que sigue
-/// adjunto o amontonado. Lo de otros se queda donde está, adjunto desde su
-/// campo. Boca abajo sigue boca abajo, y solo la ve su nuevo controlador.
+/// A battlefield card moves to `new_card`'s battlefield (changes controller) with its own
+/// things on it: its counters, and whatever is attached to or piled on it and was
+/// controlled by whoever controlled it (equipment, auras, a pile), which stays attached
+/// or piled. Other people's things stay where they are, attached from their
+/// battlefield. Face down stays face down, and only its new controller sees it.
 fn move_to_battlefield_of(q: &mut Game, id: CardId, new_card: PlayerId) -> Result<(), Rejection> {
     let before = on_battlefield(q, id)?;
     if before == new_card {
@@ -499,7 +498,7 @@ fn move_to_battlefield_of(q: &mut Game, id: CardId, new_card: PlayerId) -> Resul
     Ok(())
 }
 
-/// Lo que pasa al resto de la mesa cuando una carta deja el campo.
+/// What happens to the rest of the table when a card leaves the battlefield.
 fn release_from_battlefield(q: &mut Game, id: CardId) {
     for o in q.cards.values_mut() {
         if o.attached_to == Some(id) {
@@ -510,7 +509,7 @@ fn release_from_battlefield(q: &mut Game, id: CardId) {
         }
     }
     q.arrows.retain(|f| !touches_card(f, id));
-    // Una nota atada a la carta se queda, suelta.
+    // A note attached to the card stays, loose.
     for n in q.notes.iter_mut() {
         if n.card == Some(id) {
             n.card = None;
@@ -537,8 +536,8 @@ fn counters_on_enter(c: &mut Card) {
     }
 }
 
-/// La zona de un destino para esta carta: el campo puede ser de otro; el
-/// resto, siempre del dueño.
+/// The zone of a destination for this card: the battlefield can be someone else's; the
+/// rest, always the owner's.
 fn destination_zone(c: &Card, d: &Destination, actor: PlayerId) -> ZoneRef {
     match d.zone {
         DestinationZone::Owned(Zone::Battlefield) => {
@@ -576,15 +575,15 @@ fn draw(q: &mut Game, j: PlayerId, n: u32) -> Result<u32, Rejection> {
         let Some(id) = top_of(q, &library(j)) else {
             break;
         };
-        // A la mano, al final (su «arriba»).
+        // To the hand, at the end (its "top").
         move_card(q, id, ZoneRef::from(j, Zone::Hand), Spot::Top)?;
         drawn += 1;
     }
     Ok(drawn)
 }
 
-/// Lo que puede tocar una carta del actor (sus permisos los mira
-/// `resolver.rs`; aquí solo que exista).
+/// What the actor may touch about a card (their permissions are checked by
+/// `resolve.rs`; here only that it exists).
 fn every<F>(q: &mut Game, cards: &[CardId], mut f: F) -> Result<(), Rejection>
 where
     F: FnMut(&mut Card) -> Result<(), Rejection>,
@@ -610,9 +609,9 @@ fn life(q: &mut Game, j: PlayerId, delta: i32) -> Result<(), Rejection> {
     Ok(())
 }
 
-/// El siguiente asiento vivo después de `desde` y si con eso empieza una
-/// ronda nueva: la ronda cambia al pasar por el asiento del primer jugador
-/// (esté vivo o no), no por el asiento 0, que es solo el primero de la lista.
+/// The next living seat after `from_side` and whether that starts a new round: the round
+/// changes when passing the first player's seat (alive or not), not seat 0, which is
+/// just the first in the list.
 fn next_seat(q: &Game, from_side: PlayerId) -> Option<(PlayerId, bool)> {
     let n = q.players.len();
     let i = q.players.iter().position(|j| j.id == from_side)?;
@@ -629,7 +628,7 @@ fn next_seat(q: &Game, from_side: PlayerId) -> Option<(PlayerId, bool)> {
     None
 }
 
-/// Las ayudas del principio del turno.
+/// The helpers at the start of the turn.
 fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
     if q.options.assists.untap_at_start {
         let ids: Vec<CardId> = q.zone(&ZoneRef::from(j, Zone::Battlefield)).to_vec();
@@ -652,7 +651,7 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
     if q.mulligan.is_some() {
         return Err(Rejection::NotAllowed);
     }
-    // Lo que se robó «hasta el final del turno» vuelve (si quien lo tenía sigue en la mesa).
+    // What was stolen "until end of turn" goes back (if whoever had it is still at the table).
     let borrowed: Vec<(CardId, PlayerId)> = q
         .cards
         .values()
@@ -715,7 +714,7 @@ fn free_origin(
     }
 }
 
-/// Crea una ficha en el campo de `j`.
+/// Creates a token on `j`'s battlefield.
 fn create_token(
     q: &mut Game,
     j: PlayerId,
@@ -733,7 +732,7 @@ fn create_token(
     q.zones
         .entry(ZoneRef::from(j, Zone::Battlefield))
         .or_default();
-    // Se mete en el campo como si llegara de fuera (pos, z, contadores).
+    // It is put on the battlefield as if arriving from outside (pos, z, counters).
     q.zones
         .entry(ZoneRef::common(SharedZone::Stack))
         .or_default()
@@ -754,7 +753,7 @@ fn offset_by(p: Option<Pos>, k: u32) -> Option<Pos> {
     })
 }
 
-/// Las cartas de una zona del actor (para «todo el cementerio…»).
+/// The cards in one of the actor's zones (for "the whole graveyard…").
 fn zone_of(q: &Game, j: PlayerId, z: Zone) -> Result<ZoneRef, Rejection> {
     if matches!(z, Zone::Battlefield) {
         return Err(Rejection::NotAllowed);
@@ -763,7 +762,7 @@ fn zone_of(q: &Game, j: PlayerId, z: Zone) -> Result<ZoneRef, Rejection> {
     Ok(ZoneRef::from(j, z))
 }
 
-// ── Cada acción ─────────────────────────────────────────────────────────────
+// ── Each action ─────────────────────────────────────────────────────────────
 
 fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Rejection> {
     let me = ctx.actor()?;
@@ -1017,7 +1016,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             on_battlefield(q, *id)?;
             if let Some(a) = a {
                 on_battlefield(q, *a)?;
-                // Sin ciclos: lo que lleva `a` encima no puede ser `id`.
+                // No cycles: what `a` carries on it cannot be `id`.
                 let mut x = Some(*a);
                 let mut steps = 0;
                 while let Some(y) = x {
@@ -1053,7 +1052,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             for (k, id) in cards.iter().enumerate() {
                 let c = card(q, *id)?.clone();
                 let pos = offset_by(c.pos, k as u32 + 1);
-                // La copia es de quien la hace (Clone de la criatura de otro).
+                // The copy belongs to whoever makes it (Clone of someone else's creature).
                 let is_new = create_token(q, me, c.origin, 1, pos, Some(*id))?;
                 card_mut(q, is_new)?.face = c.face;
             }
@@ -1065,7 +1064,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             for id in cards {
                 on_battlefield(q, *id)?;
                 move_to_battlefield_of(q, *id, *a)?;
-                // Dárselo a otro no es un préstamo.
+                // Giving it to someone else is not a loan.
                 card_mut(q, *id)?.return_to = None;
             }
             Ok(())
@@ -1187,7 +1186,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::RemoveArrow { from, to: a, kind } => {
-            // Solo una, aunque haya dos iguales: cada una se puso por separado.
+            // Only one, even if there are two identical ones: each was placed separately.
             let i = q
                 .arrows
                 .iter()
@@ -1196,7 +1195,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             q.arrows.remove(i);
             Ok(())
         }
-        // ── Biblioteca ──
+        // ── Library ──
         Action::Draw { n } => {
             limit(*n)?;
             if draw(q, me, *n)? == 0 {
@@ -1441,7 +1440,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             draw(q, me, n)?;
             Ok(())
         }
-        // ── Campo entero ──
+        // ── Whole battlefield ──
         Action::UntapAll => {
             let ids = q.zone(&ZoneRef::from(me, Zone::Battlefield)).to_vec();
             for id in ids {
@@ -1568,7 +1567,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        // ── Jugadores ──
+        // ── Players ──
         Action::Life { player, delta } => life(q, *player, *delta),
         Action::LifeToAll {
             delta,
@@ -1626,8 +1625,8 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             let v = j.commander_damage.entry(*commander).or_insert(0);
             let before = *v;
             *v = v.saturating_add(d).max(0);
-            // Quitar más de lo apuntado deja el contador en 0, y la vida solo
-            // recupera lo que de verdad se quitó.
+            // Removing more than was recorded leaves the counter at 0, and life only recovers
+            // what was really removed.
             let applied = *v - before;
             if *v == 0 {
                 j.commander_damage.remove(commander);
@@ -1806,7 +1805,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             let removed = *ghost;
             other_ghost(q, removed)?;
             q.extra_ghosts.remove(usize::from(removed));
-            // Sus flechas se van con él y las de los de detrás siguen a quien apuntaban.
+            // Their arrows go with them and those of the ones behind keep following whom they pointed at.
             q.arrows.retain(|f| {
                 f.from != Endpoint::OtherGhost(removed) && f.to != Endpoint::OtherGhost(removed)
             });
@@ -1851,7 +1850,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             q.player_mut(me).ok_or(Rejection::NotFound)?.signal = *signal;
             Ok(())
         }
-        // ── Turno ──
+        // ── Turn ──
         Action::PassTurn => pass_turn(q, ctx.t_ms),
         Action::SkipTurn { player } => {
             if *player != q.turn.active {
@@ -1901,7 +1900,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             in_zone(q, *id, &ZoneRef::from(me, Zone::OngoingSchemes))?;
             move_card(q, *id, ZoneRef::from(me, Zone::Schemes), Spot::Bottom)
         }
-        // ── Pila ──
+        // ── Stack ──
         Action::Resolve { card: id, how } => {
             let stack = ZoneRef::common(SharedZone::Stack);
             in_zone(q, *id, &stack)?;
@@ -1936,7 +1935,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                     _ => move_card(q, *id, ZoneRef::from(c.owner, Zone::Graveyard), Spot::Top)?,
                 }
             }
-            // Al resolverse la pila se quitan las esperas.
+            // When the stack resolves, the holds are removed.
             for j in &mut q.players {
                 if j.signal == Some(Signal::Wait) {
                     j.signal = None;
@@ -1948,7 +1947,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             card(q, *id)?;
             move_card(q, *id, ZoneRef::common(SharedZone::Stack), Spot::Top)
         }
-        // ── Montones ──
+        // ── Piles ──
         Action::Pile { cards } => {
             without_repeats(cards)?;
             if cards.len() < 2 {
@@ -2085,7 +2084,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        // ── Exilio, cementerio ──
+        // ── Exile, graveyard ──
         Action::Group { cards, under } => {
             if let Some(b) = under {
                 card(q, *b)?;
@@ -2166,7 +2165,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             decision,
             choice,
         } => decide_sparring(q, *reaction, *decision, *choice),
-        // ── Comunicación ──
+        // ── Communication ──
         Action::Chat { text } => {
             if text.trim().is_empty() || text.chars().count() > MAX_CHAT_LENGTH {
                 return Err(Rejection::Limit);
@@ -2174,7 +2173,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::QuickNotice { .. } => Ok(()),
-        // ── Notas ──
+        // ── Notes ──
         Action::AddNote {
             text,
             temporary,
@@ -2186,7 +2185,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             private,
             card,
         } => add_note(q, ctx.actor()?, text, *temporary, *private, *card),
-        // ── Aspecto ──
+        // ── Looks ──
         Action::ChangePlaymat { playmat } => {
             if playmat.as_ref().is_some_and(|t| !valid_playmat(t)) {
                 return Err(Rejection::NotAllowed);
@@ -2232,7 +2231,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        // ── Fin ──
+        // ── End ──
         Action::Finish { outcome } => {
             for j in &outcome.winners {
                 player_exists(q, *j)?;
@@ -2243,13 +2242,13 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             q.end = Some(outcome.clone());
             Ok(())
         }
-        // Los hace la sesión (`registro.rs`).
+        // The session does these (`log.rs`).
         Action::Restart | Action::Undo { .. } | Action::Redo => {
             let _ = seq;
             Err(Rejection::NotAllowed)
         }
         Action::RollDice { .. } | Action::Coin { .. } | Action::PlanarDie => {
-            // Llegan resueltos como `Cambio::Dados`, `Monedas`, `DadoPlanar`.
+            // They arrive resolved as `Change::Dice`, `Coins`, `PlanarDie`.
             Err(Rejection::NotAllowed)
         }
     }
@@ -2267,8 +2266,7 @@ fn limit(n: u32) -> Result<(), Rejection> {
     }
 }
 
-/// Un nombre de contador o palabra clave: sin espacios a los lados, de 1 a
-/// 30 caracteres.
+/// A counter or keyword name: without leading and trailing spaces, 1 to 30 characters.
 fn short_name(s: &str) -> Result<String, Rejection> {
     let t = s.trim();
     if t.is_empty() || t.chars().count() > 30 {
@@ -2277,7 +2275,7 @@ fn short_name(s: &str) -> Result<String, Rejection> {
     Ok(t.to_string())
 }
 
-/// Hace `f` con las `n` de arriba de la biblioteca del actor.
+/// Runs `f` with the top `n` of the actor's library.
 fn from_top<F>(q: &mut Game, me: PlayerId, n: u32, mut f: F) -> Result<(), Rejection>
 where
     F: FnMut(&mut Game, CardId) -> Result<(), Rejection>,
@@ -2307,7 +2305,7 @@ fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Resu
         return Err(Rejection::NotAllowed);
     }
     x.eliminated = Some(Elimination { round, by });
-    // En el mulligan, el que se va ya no hace falta para empezar.
+    // In the mulligan, whoever leaves is no longer needed to start.
     if let Some(m) = q.mulligan.clone() {
         let missing = q
             .players
@@ -2334,7 +2332,7 @@ fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Resu
         }
         return Ok(());
     }
-    // Si el que muere es el activo, el turno pasa solo.
+    // If the one who dies is the active one, the turn passes by itself.
     if q.turn.active == j && q.players.iter().any(|x| x.eliminated.is_none()) {
         pass_turn(q, t_ms)?;
     }
@@ -2355,7 +2353,7 @@ fn arrange(q: &mut Game, j: PlayerId) {
             8_000 => 2,
             _ => 1,
         };
-        // Boca abajo no se sabe qué es: con las criaturas.
+        // Face down there is no knowing what it is: with the creatures.
         let i = if c.face_down { 0 } else { i };
         if let Some(f) = rows.get_mut(i) {
             f.push((c.origin.name.to_lowercase(), *id));
@@ -2419,7 +2417,7 @@ fn decide_sparring(
             _ => r.reaction.target.clone(),
         };
         for id in targets {
-            // Lo que ya no está donde estaba se salta (lo movió el jugador).
+            // What is no longer where it was is skipped (the player moved it).
             let Some((z, _)) = q.location(id) else {
                 continue;
             };
@@ -2428,7 +2426,7 @@ fn decide_sparring(
             };
             let destination = match r.reaction.kind {
                 ReactionKind::CounterSpell => {
-                    // En la pila, o ya en el campo si se jugó sin pasar por ella.
+                    // On the stack, or already on the battlefield if it was played without going through it.
                     if z != ZoneRef::common(SharedZone::Stack) && !z.is_battlefield() {
                         continue;
                     }
@@ -2460,7 +2458,7 @@ fn decide_sparring(
     Ok(())
 }
 
-/// La cara del dado planar (1 = planeswalk, 2 = caos, el resto nada).
+/// The face of the planar die (1 = planeswalk, 2 = chaos, the rest nothing).
 pub fn planar_face(value: u32) -> PlanarFace {
     match value {
         1 => PlanarFace::Planeswalk,
@@ -2469,14 +2467,14 @@ pub fn planar_face(value: u32) -> PlanarFace {
     }
 }
 
-/// Uno de los otros rivales imaginados, por su sitio en `fantasmas_extra`.
+/// One of the other imagined opponents, by its position in `extra_ghosts`.
 fn other_ghost(q: &mut Game, i: u8) -> Result<&mut GhostLife, Rejection> {
     q.extra_ghosts
         .get_mut(usize::from(i))
         .ok_or(Rejection::NotFound)
 }
 
-/// El daño de comandante también quita vida; nunca baja de 0.
+/// Commander damage also takes away life; it never goes below 0.
 fn commander_damage_to(f: &mut GhostLife, commander: CardId, d: i32) {
     let v = f.commander_damage.entry(commander).or_insert(0);
     let before = *v;
@@ -2488,8 +2486,8 @@ fn commander_damage_to(f: &mut GhostLife, commander: CardId, d: i32) {
     f.life = f.life.saturating_sub(applied);
 }
 
-/// Un tapete que llega de otro jugador: solo una imagen propia (viaja por la
-/// red pedida por su huella) con una huella y unas medidas que tengan sentido.
+/// A playmat coming from another player: only an own image (it travels over the
+/// network requested by its fingerprint) with a fingerprint and sizes that make sense.
 fn valid_playmat(r: &ImageRef) -> bool {
     match r {
         ImageRef::Custom {

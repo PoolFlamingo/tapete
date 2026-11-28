@@ -1,7 +1,7 @@
-//! **Guardar una carta suelta como imagen** (clic derecho en la casilla):
-//! la misma imagen que iría al PDF —con los retoques, el oscurecido y la
-//! carta diseñada pintada por el motor—, a los PPP de la calidad del PDF y
-//! sin sangrado, en el formato que diga la extensión del fichero.
+//! **Saving a single card as an image** (right click on the slot):
+//! the same image that would go into the PDF —with the touch-ups, the darkening and the
+//! designed card painted by the engine—, at the PPI of the PDF quality and
+//! without bleed, in the format given by the file extension.
 
 use std::path::PathBuf;
 
@@ -17,7 +17,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
 
-/// La ruta con su formato; sin extensión, PNG.
+/// The path with its format; without an extension, PNG.
 fn destination_and_format(path: &str) -> AppResult<(PathBuf, ImageEncoding)> {
     let path = PathBuf::from(path);
     match path.extension().and_then(|e| e.to_str()) {
@@ -30,7 +30,7 @@ fn destination_and_format(path: &str) -> AppResult<(PathBuf, ImageEncoding)> {
     }
 }
 
-/// Qué cara del diseño es esta cara de la casilla, si la carta está diseñada.
+/// Which face of the design this face of the slot is, if the card is designed.
 fn design_face(card: &DeckCard, back: bool) -> Option<u32> {
     let d = card.design.as_ref()?;
     if !back {
@@ -42,8 +42,8 @@ fn design_face(card: &DeckCard, back: bool) -> Option<u32> {
     }
 }
 
-/// La imagen del blob de esa cara: el frente, el dorso propio, el de la
-/// otra cara o el del deck.
+/// The blob image of that face: the front, the card's own back, the one of the
+/// other face or the deck's.
 fn face_image(card: &DeckCard, back: bool, default_back: Option<&FaceImage>) -> Option<FaceImage> {
     if !back {
         return card.front.clone();
@@ -54,9 +54,9 @@ fn face_image(card: &DeckCard, back: bool, default_back: Option<&FaceImage>) -> 
     }
 }
 
-/// El formato que pide un nombre de fichero; sin extensión, PNG. (Un
-/// `content://` de Android no lleva ruta: el formato sale del nombre que le
-/// da el sistema.)
+/// The format a file name asks for; without an extension, PNG. (An Android
+/// `content://` carries no path: the format comes from the name the
+/// system gives it.)
 fn format_from_name(name: Option<&str>) -> AppResult<ImageEncoding> {
     match name.and_then(crate::file_access::extension) {
         None => Ok(ImageEncoding::Png),
@@ -65,7 +65,7 @@ fn format_from_name(name: Option<&str>) -> AppResult<ImageEncoding> {
     }
 }
 
-/// La imagen de la cara ya codificada en `formato`.
+/// The face image already encoded in `format`.
 fn generate(
     state: &AppState,
     card: &DeckCard,
@@ -99,7 +99,7 @@ fn generate(
             let spec = RenderSpec {
                 blob: img.blob.clone(),
                 origin: img.origin,
-                // Como en la hoja: los retoques son del frente.
+                // As on the sheet: the touch-ups belong to the front.
                 edits: if back { Default::default() } else { card.edits },
                 edge: edge_for(&s.edge_darkening, img.origin, is_back),
                 card: s.card_size,
@@ -116,7 +116,7 @@ fn generate(
             render_rgba(&bytes, &spec)?
         }
     };
-    // El sello de Tapete va siempre en lo que se exporta (no se puede apagar).
+    // The Tapete seal always goes on what is exported (it cannot be turned off).
     proxy_core::seal::paint_as(
         &mut image,
         proxy_core::seal::card_language(card, s.design_lang),
@@ -143,9 +143,9 @@ pub fn save(
     Ok(destination)
 }
 
-/// Guarda una cara de una carta como imagen y devuelve la ruta escrita. En
-/// Android `path` es un `content://`: el formato sale del nombre del fichero
-/// que se creó, y se devuelve la misma URI.
+/// Saves a face of a card as an image and returns the written path. On
+/// Android `path` is a `content://`: the format comes from the name of the file
+/// that was created, and the same URI is returned.
 #[tauri::command]
 pub async fn card_export_image(
     app: AppHandle,
@@ -239,14 +239,14 @@ mod tests {
             )
             .unwrap();
             let read_done = image::open(&output).unwrap();
-            // 63 × 88 mm a 300 PPP.
+            // 63 × 88 mm at 300 PPI.
             assert_eq!(
                 (read_done.width(), read_done.height()),
                 (744, 1039),
                 "{ext}"
             );
         }
-        // El dorso sin imagen del deck no existe.
+        // The back without a deck image does not exist.
         let r = save(
             &s,
             &card,

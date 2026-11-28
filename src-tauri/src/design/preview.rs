@@ -1,7 +1,6 @@
-//! **Vista previa en directo** del editor: la pantalla registra el diseño
-//! que se está editando y pide la imagen por `pbimg://…/d/<huella>/<ancho>`.
-//! Así no viajan bytes por el IPC y WebKit cachea por URL. Se guardan los 64
-//! diseños más recientes (crece con cada tecla).
+//! **Live preview** of the editor: the frontend registers the design being edited and requests the
+//! image through `pbimg://…/d/<fingerprint>/<width>`. This way no bytes travel through IPC and
+//! WebKit caches by URL. The 64 most recent designs are kept (it grows with every keystroke).
 
 use std::collections::{HashMap, VecDeque};
 
@@ -20,7 +19,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 
 const MAX: usize = 64;
-/// Ancho de la miniatura que se guarda como `front` de la carta.
+/// Width of the thumbnail saved as the `front` of the card.
 pub const THUMBNAIL_WIDTH: u32 = 1000;
 
 #[derive(Default)]
@@ -47,7 +46,7 @@ impl PreviewRegistry {
     }
 }
 
-/// Registra un diseño para la vista previa y devuelve su huella.
+/// Registers a design for the preview and returns its fingerprint.
 pub fn register(
     state: &AppState,
     d: &CardDesign,
@@ -65,8 +64,7 @@ pub fn register(
     Ok(h)
 }
 
-/// La imagen de la vista previa (PNG con las esquinas redondeadas), de la
-/// caché si ya está.
+/// The preview image (PNG with rounded corners), from the cache if it is already there.
 pub fn image(state: &AppState, fingerprint: &str, width: u32) -> AppResult<Vec<u8>> {
     let path = state
         .renders_dir()
@@ -95,41 +93,41 @@ pub fn image(state: &AppState, fingerprint: &str, width: u32) -> AppResult<Vec<u
     Ok(bytes)
 }
 
-/// Para mover la ilustración sin esperar a Rust: la carta sin ilustración
-/// (`pbimg://…/c/<huella>/<ancho>`) y dónde va la ilustración. La huella no
-/// depende del encuadre, así que vale mientras solo cambia el encuadre.
+/// For moving the art without waiting for Rust: the card without the art
+/// (`pbimg://…/c/<fingerprint>/<width>`) and where the art goes. The fingerprint does not depend on
+/// the framing, so it stays valid while only the framing changes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LayerInfo {
     #[serde(rename = "huella")]
     pub fingerprint: String,
-    /// El hueco de la ilustración en fracciones de la carta: x, y, ancho, alto.
+    /// The art window in fractions of the card: x, y, width, height.
     #[serde(rename = "arte")]
     pub art: [f32; 4],
-    /// Cuánto sigue la ilustración por debajo del hueco (extensión del
-    /// difuminado), en fracciones del alto de la carta.
+    /// How far the art goes on below the window (extension of the fade), in fractions of the card
+    /// height.
     #[serde(default)]
     pub extension: f32,
-    /// El color del borde de la ilustración (RGB): el fondo del hueco si la
-    /// imagen no lo cubre (zoom por debajo de 1).
+    /// The color of the art border (RGB): the background of the window if the image does not cover
+    /// it (zoom below 1).
     #[serde(default)]
     #[serde(rename = "fondo")]
     pub background: [u8; 3],
-    /// El radio de las esquinas en fracciones del ancho y del alto.
+    /// The corner radius in fractions of the width and of the height.
     #[serde(rename = "radio")]
     pub radius: [f32; 2],
-    /// La cara del diseño cuya ilustración va en el hueco.
+    /// The design face whose art goes in the window.
     #[serde(rename = "cara")]
     pub face: u32,
-    /// Cómo se ve girada la ilustración en el hueco (grados, positivo a la
-    /// derecha): 90 en la mitad de abajo de una Secuela, -90 en las partidas.
+    /// How the art looks rotated in the window (degrees, positive to the right): 90 in the bottom
+    /// half of an Aftermath card, -90 in split cards.
     #[serde(default)]
     #[serde(rename = "giro")]
     pub rotation: f32,
 }
 
-/// Lados aceptados de la ilustración reducida (`/b/<blob>/<lado>`).
+/// Accepted sides of the reduced art (`/b/<blob>/<side>`).
 pub const ART_SIDES: [u32; 2] = [1000, 2000];
 
 fn layer_path(state: &AppState, fingerprint: &str, width: u32) -> std::path::PathBuf {
@@ -146,8 +144,8 @@ fn layer_info_path(state: &AppState, fingerprint: &str) -> std::path::PathBuf {
         .join(format!("{fingerprint}.json"))
 }
 
-/// Pinta (o saca de la caché) la capa de un diseño. `None` si la cara no
-/// lleva ilustración propia o no tiene ilustración.
+/// Paints (or takes from the cache) the layer of a design. `None` if the face carries no art of its
+/// own or has no art.
 pub fn layer(
     state: &AppState,
     d: &CardDesign,
@@ -157,10 +155,9 @@ pub fn layer(
 ) -> AppResult<Option<LayerInfo>> {
     let cols = collections_by_id(state)?;
     let mut e = effective_of(d, &cols);
-    // Sin encuadre solo la ilustración que se mueve: así la capa sirve
-    // mientras cambia. La de la otra parte de una compuesta va pintada en la
-    // capa y conserva el suyo (si no, al pasar a la parte 2 la 1 volvía al
-    // encuadre inicial).
+    // Without framing, only the art that moves: this way the layer stays useful while it changes.
+    // The one of the other part of a composite goes painted in the layer and keeps its own
+    // (otherwise, on switching to part 2, part 1 went back to the initial framing).
     if let Some(a) = e
         .design
         .faces
@@ -207,7 +204,7 @@ pub fn layer(
     Ok(Some(info))
 }
 
-/// La imagen de una capa ya pedida con [`capa`] (PNG), de la caché si está.
+/// The image of a layer already requested with [`layer`] (PNG), from the cache if it is there.
 pub fn layer_image(state: &AppState, fingerprint: &str, width: u32) -> AppResult<Vec<u8>> {
     let path = layer_path(state, fingerprint, width);
     if let Ok(b) = std::fs::read(&path) {
@@ -226,9 +223,8 @@ pub fn layer_image(state: &AppState, fingerprint: &str, width: u32) -> AppResult
     Ok(bytes)
 }
 
-/// Una ilustración del almacén reducida a `lado` px (el lado más largo), para
-/// moverla en la vista previa. JPEG, o PNG si tiene transparencias. Devuelve
-/// los bytes y el tipo.
+/// An image from the store reduced to `side` px (the longest side), for moving it in the preview.
+/// JPEG, or PNG if it has transparency. Returns the bytes and the type.
 pub fn reduced_art(state: &AppState, blob: &str, side: u32) -> AppResult<(Vec<u8>, &'static str)> {
     use proxy_core::design::render::ImageSource;
     let dir = state.renders_dir().join("b");
@@ -264,8 +260,7 @@ pub fn reduced_art(state: &AppState, blob: &str, side: u32) -> AppResult<(Vec<u8
     Ok((bytes, kind))
 }
 
-/// Los avisos de un diseño (texto que no cabe, símbolos que faltan…), sin
-/// guardar nada.
+/// The notices of a design (text that does not fit, missing symbols…), without saving anything.
 pub fn notices(
     state: &AppState,
     d: &CardDesign,
@@ -304,9 +299,9 @@ fn save_thumbnail(state: &AppState, img: &RgbaImage) -> AppResult<proxy_core::mo
         .put_bytes(&state.db, &bytes, ImageOrigin::Designed)
 }
 
-/// Aplica un diseño a una carta: pinta la miniatura de 1000 px (y la de la
-/// otra cara en las DFC), la guarda en el almacén y devuelve la carta nueva.
-/// No escribe el deck: lo aplica la pantalla (deshacer sigue funcionando).
+/// Applies a design to a card: paints the 1000 px thumbnail (and that of the other face for DFCs),
+/// saves it in the store and returns the new card. It does not write the deck: the frontend applies
+/// it (undo keeps working).
 pub fn apply(
     state: &AppState,
     card: &DeckCard,
@@ -341,15 +336,15 @@ pub fn apply(
             image: save_thumbnail(state, &back_render.image)?,
         }
     } else {
-        // Si antes era una DFC de Scryfall y el diseño es de una sola cara,
-        // el dorso vuelve al del deck.
+        // If it was a Scryfall DFC before and the design is single-faced, the back goes back to
+        // that of the deck.
         match &d.before.back {
             BackSpec::Dfc { .. } => BackSpec::DeckDefault,
             other => other.clone(),
         }
     };
     let mut fresh = card.clone();
-    // Una ficha de otra fuente sigue vinculada a ella (sin id de Scryfall).
+    // A token from another source stays linked to it (without a Scryfall id).
     fresh.source = match &d.card.external {
         Some(r) if d.card.scryfall_id.is_empty() => CardSource::Custom {
             scryfall_id: None,
@@ -370,8 +365,8 @@ pub fn apply(
     Ok(fresh)
 }
 
-/// Rehace las miniaturas desfasadas de un deck (cambió una colección, una
-/// letra, el pack o los símbolos) y devuelve solo las cartas que cambian.
+/// Redoes the outdated thumbnails of a deck (a collection, a font, the pack or the symbols changed)
+/// and returns only the cards that change.
 pub fn rerender(
     state: &AppState,
     cards: &[DeckCard],
@@ -381,7 +376,7 @@ pub fn rerender(
     let mut changed = Vec::new();
     for c in cards {
         let Some(d) = &c.design else { continue };
-        // Un diseño guardado con el tipo en inglés («Land») se arregla.
+        // A design saved with the type in English ("Land") is fixed.
         let mut repaired = d.clone();
         let types = proxy_core::design::draft::fix_spanish_types(&mut repaired.card)
             | proxy_core::design::draft::fix_types(&mut repaired.card, lang);
@@ -394,9 +389,9 @@ pub fn rerender(
     Ok(changed)
 }
 
-/// Vuelve a numerar los diseños por el orden del deck (`0001…`; las fichas,
-/// `T001…`). Las copias de una carta comparten número y los escritos a mano
-/// no cambian. Devuelve solo las cartas que cambian, ya con su miniatura.
+/// Renumbers the designs by the deck order (`0001…`; tokens, `T001…`). The copies of a card share
+/// the number and the hand-written ones do not change. Returns only the cards that change, already
+/// with their thumbnail.
 pub fn renumber(
     state: &AppState,
     cards: &[DeckCard],
@@ -435,7 +430,7 @@ pub fn renumber(
     Ok(changed)
 }
 
-/// Quita el diseño y deja la carta como estaba antes.
+/// Removes the design and leaves the card as it was before.
 pub fn remove(card: &DeckCard) -> DeckCard {
     let mut c = card.clone();
     if let Some(d) = c.design.take() {
@@ -447,7 +442,7 @@ pub fn remove(card: &DeckCard) -> DeckCard {
     c
 }
 
-/// Marca el diseño como listo o borrador.
+/// Marks the design as ready or draft.
 pub fn with_status(mut d: CardDesign, ready: bool) -> CardDesign {
     d.status = if ready {
         DesignStatus::Ready
@@ -531,14 +526,14 @@ mod tests {
         let png = image(&s, &h, 488).unwrap();
         let i = image::load_from_memory(&png).unwrap();
         assert_eq!(i.width(), 488);
-        // De la caché, igual.
+        // From the cache, the same.
         assert_eq!(image(&s, &h, 488).unwrap(), png);
-        // Una huella sin registrar no existe.
+        // An unregistered fingerprint does not exist.
         assert_eq!(
             image(&s, &"f".repeat(64), 488).unwrap_err().code,
             ErrorCode::NotFound
         );
-        // Sin símbolos de Scryfall descargados, se avisa.
+        // Without Scryfall symbols downloaded, it warns.
         let found_notices = notices(&s, &d, DesignLang::Es).unwrap();
         assert!(found_notices
             .iter()
@@ -558,7 +553,7 @@ mod tests {
         let restored = remove(&fresh);
         assert_eq!(restored, c);
 
-        // Al día: nada que rehacer. Con otra colección (otra huella), sí.
+        // Up to date: nothing to redo. With another collection (another fingerprint), there is.
         assert!(rerender(&s, std::slice::from_ref(&fresh), DesignLang::Es)
             .unwrap()
             .is_empty());
@@ -584,7 +579,7 @@ mod tests {
         use proxy_core::design::model::{ArtRef, ArtSource};
         let (_dir, s) = test_state();
         let (c, mut d) = card(&s);
-        // Sin ilustración no hay capa.
+        // Without art there is no layer.
         assert!(layer(&s, &d, 0, DesignLang::Es, 488).unwrap().is_none());
         let img = s
             .blobs
@@ -602,7 +597,7 @@ mod tests {
         let a = layer(&s, &d, 0, DesignLang::Es, 488).unwrap().unwrap();
         assert_eq!(a.face, 0);
         assert!(a.art[2] > 0.5 && a.art[3] > 0.2);
-        // Otro encuadre: la misma capa (y de la caché).
+        // Another framing: the same layer (and from the cache).
         if let Some(x) = d.faces[0].art.as_mut() {
             x.framing.zoom = 2.0;
             x.framing.offset_x = 0.5;
@@ -610,10 +605,10 @@ mod tests {
         assert_eq!(layer(&s, &d, 0, DesignLang::Es, 488).unwrap().unwrap(), a);
         let png = layer_image(&s, &a.fingerprint, 488).unwrap();
         assert_eq!(image::load_from_memory(&png).unwrap().width(), 488);
-        // A otro ancho la pinta al pedirla.
+        // At another width it is painted when requested.
         let png = layer_image(&s, &a.fingerprint, 745).unwrap();
         assert_eq!(image::load_from_memory(&png).unwrap().width(), 745);
-        // La ilustración reducida: el lado largo, como mucho el pedido.
+        // The reduced art: the long side, at most the requested one.
         let (b, kind) = reduced_art(&s, &img.blob, 1000).unwrap();
         assert_eq!(kind, "image/jpeg");
         let r = image::load_from_memory(&b).unwrap();
@@ -623,8 +618,8 @@ mod tests {
             reduced_art(&s, &"f".repeat(64), 1000).unwrap_err().code,
             ErrorCode::NotFound
         );
-        // Una Secuela: la capa de la parte 2 lleva pintada la ilustración de
-        // la 1 con su encuadre (cambia con él) y no depende del de la 2.
+        // An Aftermath card: the layer of part 2 has the art of part 1 painted with its framing (it
+        // changes with it) and does not depend on that of part 2.
         d.card.layout = "split".into();
         d.card.keywords = vec!["Aftermath".into()];
         d.card.faces.push(d.card.faces[0].clone());
@@ -643,8 +638,8 @@ mod tests {
         let _ = c;
     }
 
-    /// Paso 6.1: 3 cartas y 2 fichas numeradas como en «Diseñar el deck»;
-    /// mover no cambia nada hasta «Renumerar»; un número a mano sobrevive.
+    /// Step 6.1: 3 cards and 2 tokens numbered as in "Design the deck"; moving changes nothing
+    /// until "Renumber"; a number set by hand survives.
     #[test]
     fn deck_numbers_and_renumbering() {
         let (_dir, s) = test_state();
@@ -691,11 +686,11 @@ mod tests {
                 .collect()
         };
         assert_eq!(nums(&deck), ["0001", "T001", "0002", "T002", "0003"]);
-        // Mover la última al principio no cambia ningún número...
+        // Moving the last one to the beginning does not change any number...
         let last = deck.pop().unwrap();
         deck.insert(0, last);
         assert_eq!(nums(&deck), ["0003", "0001", "T001", "0002", "T002"]);
-        // ...hasta renumerar. Con un número a mano en «b», que se queda.
+        // ...until renumbering. With a number set by hand on "b", which stays.
         if let Some(d) = deck[3].design.as_mut() {
             d.footer.number = "0099".into();
             d.footer.number_manual = true;

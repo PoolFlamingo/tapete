@@ -1,13 +1,11 @@
-//! **Listas para jugar.** Un deck puede tener más cartas de las que se juegan
-//! (variantes de diseño de una misma carta, alternativas para probar otras
-//! sinergias…): una lista elige, de entre ellas, las que van a la partida. En
-//! Commander, el comandante (una copia concreta: la variante de diseño que se
-//! quiera) y las 99.
+//! **Game lists.** A deck can have more cards than are played (design variants of the
+//! same card, alternatives to try other synergies…): a list picks, among them, the ones
+//! that go into the game. In Commander, the commander (one specific copy: whichever
+//! design variant you want) and the 99.
 //!
-//! Aquí solo el dato y su comprobación, puros: el tamaño del formato, las
-//! copias de más (salvo las tierras básicas y las cartas que lo permiten) y la
-//! identidad de color del comandante. La app junta los datos de cada carta
-//! (de Scryfall o del diseño) y guarda las listas.
+//! Here only the data and its check, pure: the format's size, extra copies (except
+//! basic lands and cards that allow it) and the commander's color identity. The app
+//! gathers each card's data (from Scryfall or from the design) and stores the lists.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,8 +14,8 @@ use ts_rs::TS;
 
 use crate::format::Format;
 
-/// Una lista para jugar de un deck. Los ids son los de las copias del deck
-/// (`DeckCard.id`): así se elige qué variante de diseño se juega.
+/// A deck's game list. The ids are those of the deck's copies (`DeckCard.id`): that
+/// way you choose which design variant is played.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -25,54 +23,53 @@ pub struct GameList {
     pub id: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// Uno, o dos con compañero o trasfondo. Vacío fuera de Commander.
+    /// One, or two with partner or background. Empty outside Commander.
     #[serde(rename = "comandantes")]
     pub commanders: Vec<String>,
-    /// Las demás cartas que se juegan (sin los comandantes).
+    /// The other cards that are played (without the commanders).
     #[serde(rename = "cartas")]
     pub cards: Vec<String>,
 }
 
-/// Lo que hace falta saber de una copia del deck para elegirla y comprobar
-/// la lista.
+/// What needs to be known about a deck copy to choose it and check the list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ListCard {
-    /// El id de la copia en el deck.
+    /// The copy's id in the deck.
     pub id: String,
-    /// El nombre de la carta (en inglés: las copias se cuentan por él).
+    /// The card's name (in English: copies are counted by it).
     #[serde(rename = "nombre")]
     pub name: String,
     #[serde(rename = "tipo")]
     pub kind: Option<String>,
-    /// La identidad de color (`W`, `U`, `B`, `R`, `G`).
+    /// The color identity (`W`, `U`, `B`, `R`, `G`).
     #[serde(rename = "identidad")]
     pub color_identity: Vec<char>,
-    /// Criatura legendaria, trasfondo o «can be your commander».
+    /// Legendary creature, background or "can be your commander".
     #[serde(rename = "puedeSerComandante")]
     pub can_be_commander: bool,
-    /// Compañero, «Friends forever», «Choose a Background», trasfondo o
-    /// «Doctor's companion»: puede ir de comandante con otro.
+    /// Partner, "Friends forever", "Choose a Background", background or "Doctor's
+    /// companion": can be a commander together with another.
     #[serde(rename = "conPareja")]
     pub with_partner: bool,
-    /// Tierra básica o «A deck can have any number of cards named…».
+    /// Basic land or "A deck can have any number of cards named…".
     #[serde(rename = "sinLimite")]
     pub unlimited: bool,
-    /// La huella de la miniatura de la copia (la pone la app; para pintarla).
+    /// The fingerprint of the copy's thumbnail (the app sets it; to paint it).
     #[serde(rename = "imagen")]
     pub image: Option<String>,
-    /// Si la copia está marcada en el deck (`variante`, `opcional`, `banquillo`).
+    /// Whether the copy is marked in the deck (`variante`, `opcional`, `banquillo`).
     #[serde(rename = "marca")]
     pub mark: Option<String>,
 }
 
-/// Lo que puede estar mal en una lista. La pantalla lo escribe con `t()`.
+/// What can be wrong with a list. The screen writes it with `t()`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ListWarning {
-    /// No son las cartas que pide el formato (`hasta`: `None` = sin máximo).
+    /// Not the number of cards the format asks for (`until`: `None` = no maximum).
     #[serde(rename = "tamano")]
     Size {
         #[serde(rename = "hay")]
@@ -91,10 +88,10 @@ pub enum ListWarning {
         #[serde(rename = "nombre")]
         name: String,
     },
-    /// Dos comandantes y alguno sin compañero ni trasfondo.
+    /// Two commanders and one of them without partner or background.
     #[serde(rename = "sinPareja")]
     NoPartner,
-    /// Más copias de las que deja el formato.
+    /// More copies than the format allows.
     #[serde(rename = "repetida")]
     Duplicate {
         #[serde(rename = "nombre")]
@@ -102,21 +99,21 @@ pub enum ListWarning {
         #[serde(rename = "veces")]
         times: u32,
     },
-    /// Fuera de la identidad de color del comandante.
+    /// Outside the commander's color identity.
     #[serde(rename = "fueraDeIdentidad")]
     OutsideColorIdentity {
         #[serde(rename = "nombre")]
         name: String,
     },
-    /// Copias de la lista que ya no están en el deck (se ignoran).
+    /// Copies in the list that are no longer in the deck (they are ignored).
     #[serde(rename = "yaNoEstan")]
     NoLongerThere { n: u32 },
 }
 
 impl ListWarning {
-    /// Si impide empezar la partida. La identidad de color y la pareja de
-    /// comandantes solo avisan: los datos pueden faltar (una carta propia
-    /// sin vincular) y en casa se juega como se quiera.
+    /// Whether it prevents starting the game. Color identity and the commander pair only
+    /// warn: data may be missing (an unlinked custom card) and at home you play however
+    /// you like.
     pub fn prevents(&self) -> bool {
         matches!(
             self,
@@ -128,12 +125,12 @@ impl ListWarning {
     }
 }
 
-/// Las reglas de construcción de un formato que se comprueban.
+/// The deck construction rules of a format that are checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DeckRules {
     pub from_side: u32,
     pub until: Option<u32>,
-    /// Copias de una misma carta (`None` = las que se quiera).
+    /// Copies of the same card (`None` = as many as wanted).
     pub copies: Option<u32>,
     pub commander: bool,
 }
@@ -163,14 +160,13 @@ impl DeckRules {
         }
     }
 
-    /// Si un deck con `n` cartas que cuentan necesita una lista: tiene más
-    /// de las que caben.
+    /// Whether a deck with `n` cards that count needs a list: it has more than fit.
     pub fn requires_list(&self, n: u32) -> bool {
         self.until.is_some_and(|h| n > h)
     }
 }
 
-/// Comprueba una lista contra las cartas del deck y el formato.
+/// Checks a list against the deck's cards and the format.
 pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWarning> {
     let mut notices = Vec::new();
     let by_id: BTreeMap<&str, &ListCard> = cards.iter().map(|c| (c.id.as_str(), c)).collect();
@@ -197,7 +193,7 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
         return notices;
     };
 
-    // El tamaño.
+    // The size.
     let has = (commanders.len() + rest.len()) as u32;
     if has < rules.from_side || rules.until.is_some_and(|h| has > h) {
         notices.push(ListWarning::Size {
@@ -207,7 +203,7 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
         });
     }
 
-    // Los comandantes.
+    // The commanders.
     if rules.commander {
         match commanders.len() {
             0 => notices.push(ListWarning::NoCommander),
@@ -226,7 +222,7 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
         }
     }
 
-    // Las copias de más, por nombre (las variantes de diseño son la misma carta).
+    // Extra copies, by name (design variants are the same card).
     if let Some(max) = rules.copies {
         let mut times: BTreeMap<&str, u32> = BTreeMap::new();
         for c in commanders.iter().chain(rest.iter()) {
@@ -244,7 +240,7 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
         }
     }
 
-    // La identidad de color.
+    // The color identity.
     if rules.commander && !commanders.is_empty() {
         let color_identity: BTreeSet<char> = commanders
             .iter()
@@ -264,13 +260,13 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
     notices
 }
 
-/// Si el texto de reglas permite cualquier número de copias.
+/// Whether the rules text allows any number of copies.
 pub fn unlimited_by_text(oracle: &str) -> bool {
     let t = oracle.to_lowercase();
     t.contains("a deck can have any number of cards named") || t.contains("a deck can have up to")
 }
 
-/// Si una carta puede ir de comandante, y si puede ir con otro.
+/// Whether a card can be a commander, and whether it can be one together with another.
 pub fn commander_by_text(kind: &str, oracle: &str, keywords: &[String]) -> (bool, bool) {
     let kind = kind.to_lowercase();
     let front = kind.split(" // ").next().unwrap_or(&kind);
@@ -309,8 +305,8 @@ mod tests {
         }
     }
 
-    /// Un deck de 110: un comandante en dos variantes de diseño, 105 cartas
-    /// distintas y 3 bosques.
+    /// A 110-card deck: a commander in two design variants, 105 different cards and 3
+    /// forests.
     fn deck() -> Vec<ListCard> {
         let mut v = Vec::new();
         for (id, _) in [("cmd-a", 0), ("cmd-b", 1)] {
@@ -356,7 +352,7 @@ mod tests {
             from_side: 100,
             until: Some(100)
         }));
-        // Las dos variantes del comandante son la misma carta.
+        // The two variants of the commander are the same card.
         let mut cards: Vec<String> = (0..98).map(|i| format!("c{i}")).collect();
         cards.push("cmd-a".into());
         let notices = check(&deck(), &list(&["cmd-b"], cards), Format::Commander);

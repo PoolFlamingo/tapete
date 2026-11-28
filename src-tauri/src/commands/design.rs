@@ -1,5 +1,5 @@
-//! **Editor de cartas** (la 2.0): borradores desde Scryfall y colecciones.
-//! El motor de render y la vista previa llegan en las fases siguientes.
+//! **Card editor** (2.0): drafts from Scryfall and collections.
+//! The render engine and the preview arrive in later phases.
 
 use proxy_core::design::model::{
     ArtRef, CardDesign, Collection, DesignDraft, DesignLang, DesignWarning,
@@ -15,10 +15,10 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::collections;
 
-/// El borrador de una carta del deck: la instantánea mecánica (inglés,
-/// español y el idioma de diseño del deck, `lang`), los nombres originales
-/// como punto de partida y el siguiente número libre del pie (`usados`: los
-/// números que ya hay en el deck).
+/// The draft of a deck card: the mechanical snapshot (English,
+/// Spanish and the deck's design language, `lang`), the original names
+/// as a starting point and the next free footer number (`used`: the
+/// numbers already in the deck).
 #[tauri::command]
 pub async fn design_draft(
     state: State<'_, AppState>,
@@ -33,7 +33,7 @@ pub async fn design_draft(
         let en = draft::full_card(&state.db, api.as_ref(), id).await?;
         draft::full_data(&state.db, api.as_ref(), &en, lang).await?
     } else if let Some(r) = draft::external_ref(&card) {
-        // Una ficha que Scryfall no tiene: los datos, de su fuente.
+        // A token Scryfall does not have: the data, from its source.
         match r.source {
             proxy_core::model::CardSourceKind::Cockatrice => {
                 let c = crate::sources::cockatrice::catalog(&state.external, &state.paths.cache)
@@ -74,16 +74,16 @@ pub fn collection_delete(state: State<'_, AppState>, id: String) -> AppResult<()
     collections::delete(&state.db, &id)
 }
 
-// ── Letras, packs y símbolos ───────────────────────────────────────────────
+// ── Fonts, packs and symbols ───────────────────────────────────────────────
 
 #[tauri::command]
 pub fn fonts_list(state: State<'_, AppState>) -> AppResult<Vec<FontInfo>> {
     state.design.fonts()
 }
 
-/// Importa una letra `.ttf`/`.otf`. En Android `path` es un `content://`: se
-/// copia a la caché con el nombre que le da el sistema (la extensión, o, si no
-/// la lleva, se reconoce por el contenido).
+/// Imports a `.ttf`/`.otf` font. On Android `path` is a `content://`: it is
+/// copied to the cache with the name the system gives it (the extension, or, if it
+/// has none, it is recognized by the content).
 #[tauri::command]
 pub fn font_import(
     app: AppHandle,
@@ -104,8 +104,8 @@ pub fn packs_list(state: State<'_, AppState>) -> AppResult<Vec<PackInfo>> {
     state.design.packs()
 }
 
-/// Importa un pack de marcos desde una carpeta o un `.zip` (en Android, solo
-/// el ZIP: no hay selector de carpetas).
+/// Imports a frame pack from a folder or a `.zip` (on Android, only
+/// the ZIP: there is no folder picker).
 #[tauri::command]
 pub fn pack_import(
     app: AppHandle,
@@ -121,25 +121,25 @@ pub fn pack_remove(state: State<'_, AppState>, id: String) -> AppResult<()> {
     state.design.remove_pack(&id)
 }
 
-/// Las letras libres que se pueden descargar y si ya están.
+/// The free fonts that can be downloaded and whether they are already there.
 #[tauri::command]
 pub fn fonts_free_list(state: State<'_, AppState>) -> AppResult<Vec<FreeFont>> {
     free_fonts::list(&state)
 }
 
-/// Descarga e importa una letra libre del catálogo.
+/// Downloads and imports a free font from the catalog.
 #[tauri::command]
 pub async fn font_free_download(state: State<'_, AppState>, id: String) -> AppResult<FreeFont> {
     free_fonts::download(&state, &id).await
 }
 
-/// Cómo están los marcos «Original» (descargados o no).
+/// The state of the "Original" frames (downloaded or not).
 #[tauri::command]
 pub fn original_info(state: State<'_, AppState>) -> AppResult<OriginalInfo> {
     original::info(&state)
 }
 
-/// Descarga los marcos «Original» que falten; avisa por `original://progress`.
+/// Downloads the missing "Original" frames; reports through `original://progress`.
 #[tauri::command]
 pub async fn original_download(app: AppHandle, state: State<'_, AppState>) -> AppResult<PackInfo> {
     original::download(&state, &|done, total| {
@@ -148,7 +148,7 @@ pub async fn original_download(app: AppHandle, state: State<'_, AppState>) -> Ap
     .await
 }
 
-/// Los packs de marcos descargables (Balatro…) y cómo están.
+/// The downloadable frame packs (Balatro…) and their state.
 #[tauri::command]
 pub fn packs_downloadable_list(
     state: State<'_, AppState>,
@@ -156,8 +156,8 @@ pub fn packs_downloadable_list(
     crate::design::downloadable_packs::list(&state)
 }
 
-/// Los marcos que pide el deck guardado (con las colecciones de ahora), no están y se
-/// saben bajar: la pantalla avisa con un botón para descargarlos.
+/// The frames the saved deck asks for (with the current collections), are missing and can be
+/// downloaded: the screen shows a notice with a button to download them.
 #[tauri::command]
 pub fn packs_missing(
     state: State<'_, AppState>,
@@ -169,7 +169,7 @@ pub fn packs_missing(
     d::missing(&state, d::deck_packs(&deck, &cols))
 }
 
-/// Descarga un pack de marcos del repositorio de packs; avisa por
+/// Downloads a frame pack from the packs repository; reports through
 /// `packs://progress`.
 #[tauri::command]
 pub async fn pack_downloadable_download(
@@ -191,8 +191,8 @@ pub async fn pack_downloadable_download(
     .await
 }
 
-/// Un extra de un pack descargable (reverso, ficha, carta hecha) al almacén
-/// de imágenes.
+/// An extra of a downloadable pack (back, token, finished card) into the image
+/// store.
 #[tauri::command]
 pub fn pack_extra_use(
     state: State<'_, AppState>,
@@ -202,7 +202,7 @@ pub fn pack_extra_use(
     crate::design::downloadable_packs::use_extra(&state, &id, &path)
 }
 
-/// Cómo están los símbolos; si faltan o son viejos, los descarga antes.
+/// The state of the symbols; if missing or old, downloads them first.
 #[tauri::command]
 pub async fn symbols_status(state: State<'_, AppState>, refresh: bool) -> AppResult<SymbolsInfo> {
     state
@@ -212,9 +212,9 @@ pub async fn symbols_status(state: State<'_, AppState>, refresh: bool) -> AppRes
     state.design.symbols_info()
 }
 
-// ── Vista previa, guardar y quitar ─────────────────────────────────────────
+// ── Preview, save and remove ───────────────────────────────────────────────
 
-/// Corre `f` en un hilo aparte con el estado de la app (los renders pesan).
+/// Runs `f` on a separate thread with the app state (renders are heavy).
 async fn on_thread<T: Send + 'static>(
     app: AppHandle,
     f: impl FnOnce(&AppState) -> AppResult<T> + Send + 'static,
@@ -224,7 +224,7 @@ async fn on_thread<T: Send + 'static>(
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
 }
 
-/// Registra el diseño que se edita para la vista previa (`/d/<huella>/<ancho>`).
+/// Registers the design being edited for the preview (`/d/<huella>/<ancho>`).
 #[tauri::command]
 pub async fn design_register(
     app: AppHandle,
@@ -238,10 +238,10 @@ pub async fn design_register(
     .await
 }
 
-/// La carta sin la ilustración y dónde va, para moverla en directo
-/// (`pbimg://…/c/<huella>/<ancho>`). En las compuestas y las grandes, la
-/// carta entera con el hueco de esa parte. `None` si la parte no lleva
-/// ilustración propia.
+/// The card without the art and where it goes, to move it live
+/// (`pbimg://…/c/<huella>/<ancho>`). In composed and large cards, the
+/// whole card with that part's hole. `None` if the part has no
+/// art of its own.
 #[tauri::command]
 pub async fn design_overlay(
     app: AppHandle,
@@ -259,8 +259,8 @@ pub async fn design_overlay(
     .await
 }
 
-/// Los avisos de un diseño: texto que no cabe, reglas a mano, símbolos o
-/// letras que faltan…
+/// The issues of a design: text that does not fit, handwritten rules, missing symbols or
+/// fonts…
 #[tauri::command]
 pub async fn design_fit_report(
     app: AppHandle,
@@ -273,9 +273,9 @@ pub async fn design_fit_report(
     .await
 }
 
-/// «Diseñar el deck»: borradores de las cartas sin diseño, en orden. Cada
-/// carta hecha llega por `design://progress`; el final, por
-/// `design://done`. Se cancela con `job_cancel`.
+/// "Design the deck": drafts of the cards without a design, in order. Each
+/// finished card arrives through `design://progress`; the end, through
+/// `design://done`. Cancelled with `job_cancel`.
 #[tauri::command]
 pub fn design_drafts_for_deck(
     app: AppHandle,
@@ -316,10 +316,10 @@ pub fn design_drafts_for_deck(
     Ok(job_id)
 }
 
-/// Completa el idioma de diseño `lang` en las cartas diseñadas del deck: baja
-/// sus letras si es japonés, coreano o chino, y la impresión de cada carta a
-/// la que le falte. Cada carta hecha llega por `designlang://progress`; el
-/// final, por `designlang://done`. Se cancela con `job_cancel`.
+/// Completes the design language `lang` in the designed cards of the deck: downloads
+/// its fonts if it is Japanese, Korean or Chinese, and the printing of each card
+/// that lacks it. Each finished card arrives through `designlang://progress`; the
+/// end, through `designlang://done`. Cancelled with `job_cancel`.
 #[tauri::command]
 pub fn design_complete_lang(
     app: AppHandle,
@@ -345,9 +345,9 @@ pub fn design_complete_lang(
     Ok(job_id)
 }
 
-/// Exporta las cartas diseñadas como PNG a una carpeta, cada idioma en la
-/// suya (`es/`, `en/`, `fr/`…). El
-/// avance llega por `designpng://progress`; el final, por `designpng://done`.
+/// Exports the designed cards as PNG to a folder, each language in its
+/// own (`es/`, `en/`, `fr/`…).
+/// Progress arrives through `designpng://progress`; the end, through `designpng://done`.
 #[tauri::command]
 pub fn design_export_png(
     app: AppHandle,
@@ -377,8 +377,8 @@ pub fn design_export_png(
             );
         };
         let r = if crate::file_access::is_uri(&folder) {
-            // Android: no hay selector de carpetas. `folder` es el `content://`
-            // de un ZIP con las mismas carpetas por idioma.
+            // Android: there is no folder picker. `folder` is the `content://`
+            // of a ZIP with the same per-language folders.
             png_to_zip(
                 &app,
                 &st,
@@ -420,8 +420,8 @@ pub fn design_export_png(
     Ok(job_id)
 }
 
-/// Los PNG de las cartas en una carpeta temporal, empaquetados en el ZIP que
-/// la persona eligió (`destino`: un `content://` de Android).
+/// The card PNGs in a temporary folder, packed into the ZIP the
+/// person chose (`destination`: an Android `content://`).
 #[allow(clippy::too_many_arguments)]
 fn png_to_zip(
     app: &AppHandle,
@@ -451,10 +451,10 @@ fn png_to_zip(
     Ok(n)
 }
 
-/// Traducción sugerida (experimental) de una cara sin texto en `lang` (un
-/// idioma con cartas impresas): frases oficiales idénticas de otras cartas y
-/// su línea de tipo. Nunca se aplica sola: la pantalla la enseña y el
-/// usuario decide.
+/// Suggested (experimental) translation of a face without text in `lang` (a
+/// language with printed cards): identical official sentences from other cards and
+/// its type line. It is never applied on its own: the screen shows it and the
+/// user decides.
 #[tauri::command]
 pub async fn design_suggest_translation(
     state: State<'_, AppState>,
@@ -480,7 +480,7 @@ pub async fn design_suggest_translation(
     .await
 }
 
-/// Cómo se maqueta una cara (layout y texto partido), para el editor.
+/// How a face is laid out (layout and wrapped text), for the editor.
 #[tauri::command]
 pub fn design_structure(
     design: CardDesign,
@@ -490,8 +490,8 @@ pub fn design_structure(
     proxy_core::design::layout_engine::layout_summary(&design, face as usize, lang)
 }
 
-/// Aplica el diseño a la carta (miniatura en el almacén) y la devuelve; la
-/// pantalla la pone en el deck.
+/// Applies the design to the card (thumbnail in the store) and returns it; the
+/// screen puts it in the deck.
 #[tauri::command]
 pub async fn design_save(
     app: AppHandle,
@@ -505,14 +505,14 @@ pub async fn design_save(
     .await
 }
 
-/// Deja la carta como estaba antes del diseño.
+/// Leaves the card as it was before the design.
 #[tauri::command]
 pub fn design_remove(card: DeckCard) -> DeckCard {
     crate::design::preview::remove(&card)
 }
 
-/// Vuelve a numerar los diseños por el orden del deck; devuelve las cartas
-/// que cambian, ya con su miniatura.
+/// Renumbers the designs in deck order; returns the cards
+/// that change, already with their thumbnail.
 #[tauri::command]
 pub async fn design_renumber(
     app: AppHandle,
@@ -525,8 +525,8 @@ pub async fn design_renumber(
     .await
 }
 
-/// Rehace las miniaturas desfasadas del deck abierto; devuelve las cartas
-/// que cambian (la pantalla las aplica de una vez).
+/// Redoes the outdated thumbnails of the open deck; returns the cards
+/// that change (the screen applies them all at once).
 #[tauri::command]
 pub async fn design_rerender(
     app: AppHandle,
@@ -539,9 +539,9 @@ pub async fn design_rerender(
     .await
 }
 
-// ── Ilustración ────────────────────────────────────────────────────────────
+// ── Art ────────────────────────────────────────────────────────────────────
 
-/// La imagen del portapapeles del sistema; `None` si no hay ninguna.
+/// The image on the system clipboard; `None` if there is none.
 #[tauri::command]
 pub async fn art_from_clipboard(app: AppHandle) -> AppResult<Option<ArtRef>> {
     let Some(img) = crate::design::clipboard::image(&app).await? else {
@@ -553,13 +553,13 @@ pub async fn art_from_clipboard(app: AppHandle) -> AppResult<Option<ArtRef>> {
     .await
 }
 
-/// Un fichero ya importado al almacén (`blob_import_files`).
+/// A file already imported into the store (`blob_import_files`).
 #[tauri::command]
 pub fn art_from_blob(state: State<'_, AppState>, blob: String) -> AppResult<ArtRef> {
     crate::design::art::from_blob(&state, &blob)
 }
 
-/// El `art_crop` de Scryfall.
+/// Scryfall's `art_crop`.
 #[tauri::command]
 pub async fn art_from_scryfall(
     state: State<'_, AppState>,
@@ -569,7 +569,7 @@ pub async fn art_from_scryfall(
     crate::design::art::from_scryfall(&state, &scryfall_id, face.unwrap_or(0) as usize).await
 }
 
-/// Recorta la ilustración de una carta ya hecha (fracciones de 0 a 1).
+/// Crops the art of a finished card (fractions from 0 to 1).
 #[tauri::command]
 pub async fn art_from_card(
     app: AppHandle,

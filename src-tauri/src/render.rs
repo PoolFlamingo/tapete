@@ -1,5 +1,5 @@
-//! **Renders**: de un blob y unos ajustes a la imagen procesada, con caché en
-//! disco por clave. Lo usan el protocolo de miniaturas y la exportación.
+//! **Renders**: from a blob and some settings to the processed image, with a disk cache by key.
+//! Used by the thumbnail protocol and the export.
 
 use std::path::PathBuf;
 
@@ -24,14 +24,14 @@ impl From<ImagingError> for AppError {
     }
 }
 
-/// Lo que la pantalla manda en la URL de una miniatura (base64url de este JSON).
+/// What the frontend sends in the URL of a thumbnail (base64url of this JSON).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PreviewParams {
     pub edits: CardEdits,
-    /// Los ajustes de oscurecido del deck; Rust decide si aplican a esta
-    /// imagen (por su origen y por ser dorso), igual que al exportar.
+    /// The edge darkening settings of the deck; Rust decides whether they apply to this image (by
+    /// its origin and by being a back), the same as when exporting.
     pub edge: EdgeDarkening,
     pub back: bool,
     pub bleed_mm: f64,
@@ -39,15 +39,15 @@ pub struct PreviewParams {
     #[serde(default)]
     pub fill_corners: bool,
     pub card: CardSize,
-    /// Pintar el sello de Tapete en este idioma: solo lo pide la vista previa de las hojas
-    /// (con el idioma de la casilla, `Slot.sello`); el editor, las listas y la mesa no.
+    /// Paint the Tapete seal in this language: only the sheet preview asks for it (with the slot
+    /// language, `Slot.seal`); not the editor, the lists or the table.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "sello")]
     pub seal: Option<proxy_core::design::model::DesignLang>,
 }
 
-/// La especificación de render de una casilla del plan, para imprimir.
+/// The render spec of a slot of the plan, for printing.
 pub fn slot_spec(slot: &Slot, img: &FaceImage, edits: &CardEdits, s: &PrintSettings) -> RenderSpec {
     let is_back = slot.face == SlotFace::Back;
     RenderSpec {
@@ -59,7 +59,7 @@ pub fn slot_spec(slot: &Slot, img: &FaceImage, edits: &CardEdits, s: &PrintSetti
             CardEdits::default()
         },
         edge: edge_for(&s.edge_darkening, img.origin, is_back),
-        // La medida de la casilla: la de la carta, o la de una carta grande.
+        // The size of the slot: that of the card, or of an oversized card.
         card: CardSize {
             width_mm: slot.trim.w,
             height_mm: slot.trim.h,
@@ -71,7 +71,8 @@ pub fn slot_spec(slot: &Slot, img: &FaceImage, edits: &CardEdits, s: &PrintSetti
         format: s.encoding.format,
         jpeg_quality: s.encoding.jpeg_quality,
         design: None,
-        // En el PDF el sello va como texto encima (`proxy_core::pdf`): el JPEG puede pasar tal cual.
+        // In the PDF the seal goes as text on top (`proxy_core::pdf`): the JPEG can pass through as
+        // is.
         seal: None,
     }
 }
@@ -99,7 +100,7 @@ impl AppState {
         self.paths.cache.join("renders")
     }
 
-    /// Bytes de un blob del almacén.
+    /// Bytes of a blob in the store.
     pub fn read_blob(&self, hash: &str) -> AppResult<(Vec<u8>, FaceImage)> {
         let (path, _) = self
             .blobs
@@ -126,7 +127,7 @@ impl AppState {
         ))
     }
 
-    /// Render de una miniatura, de la caché si ya existe.
+    /// Render of a thumbnail, from the cache if it already exists.
     pub fn thumbnail(&self, blob: &str, p: &PreviewParams, width: u32) -> AppResult<Vec<u8>> {
         let (bytes, img) = self.read_blob(blob)?;
         let spec = thumbnail_spec(blob, &img, p, width);
@@ -141,7 +142,7 @@ impl AppState {
     }
 }
 
-/// Render para imprimir (sin caché en disco: pesa demasiado).
+/// Render for printing (without disk cache: it is too heavy).
 pub fn render_for_pdf(state: &AppState, spec: &RenderSpec) -> AppResult<Rendered> {
     let (bytes, _) = state.read_blob(&spec.blob)?;
     Ok(render(&bytes, spec)?)
@@ -217,7 +218,7 @@ mod tests {
         }
     }
 
-    // ── Errores ──
+    // ── Errors ──
 
     #[test]
     fn image_errors_arrive_with_their_code() {
@@ -236,7 +237,7 @@ mod tests {
         assert!(e.params.contains_key("detalle"));
     }
 
-    // ── Especificaciones ──
+    // ── Specs ──
 
     #[test]
     fn slot_sets_size_bleed_and_dpi() {
@@ -250,7 +251,7 @@ mod tests {
         assert_eq!(spec.blob, img.blob);
         assert_eq!(spec.origin, ImageOrigin::ScryfallPng);
         assert_eq!(spec.edits, rotated());
-        // Una carta grande: la medida de su casilla, no la del deck.
+        // An oversized card: the size of its slot, not that of the deck.
         assert_eq!((spec.card.width_mm, spec.card.height_mm), (88.9, 127.0));
         assert_eq!(spec.bleed_mm, 1.5);
         assert_eq!(spec.target, SpecTarget::Dpi(300.0));
@@ -260,8 +261,8 @@ mod tests {
         assert!(spec.design.is_none());
     }
 
-    /// El sello: en la miniatura de la hoja, pintado (si la pantalla lo pide con el idioma de
-    /// la casilla); en el PDF, nunca en la imagen (va encima como texto).
+    /// The seal: painted in the sheet thumbnail (if the frontend asks for it with the slot
+    /// language); in the PDF, never in the image (it goes on top as text).
     #[test]
     fn seal_goes_on_thumbnail_and_never_into_pdf_image() {
         use proxy_core::design::model::DesignLang;
@@ -301,9 +302,9 @@ mod tests {
         let back = slot(SlotFace::Back, false);
         assert!(slot_spec(&front_side, &png, &e, &s).edge.is_some());
         assert!(slot_spec(&front_side, &uploaded, &e, &s).edge.is_none());
-        // De dorso solo si se pide para los dorsos.
+        // As a back only if requested for backs.
         assert!(slot_spec(&back, &png, &e, &s).edge.is_none());
-        // La otra cara de una DFC como carta aparte no es un dorso.
+        // The other face of a DFC as a separate card is not a back.
         let face = slot(SlotFace::DfcFace, false);
         assert!(slot_spec(&face, &png, &e, &s).edge.is_some());
     }
@@ -332,13 +333,13 @@ mod tests {
         assert_eq!(spec.edits, rotated());
         assert_eq!(spec.bleed_mm, 2.0);
         assert!(spec.edge.is_some());
-        // El dorso no se oscurece si no se pide.
+        // The back is not darkened unless requested.
         let p = PreviewParams {
             back: true,
             ..params()
         };
         assert!(thumbnail_spec("b", &img, &p, 240).edge.is_none());
-        // Otro ancho es otra clave de caché.
+        // Another width is another cache key.
         assert_ne!(
             thumbnail_spec("b", &img, &params(), 240).key(),
             thumbnail_spec("b", &img, &params(), 241).key()
@@ -353,7 +354,7 @@ mod tests {
         assert!(!p.fill_corners);
     }
 
-    // ── Almacén y caché ──
+    // ── Store and cache ──
 
     #[test]
     fn reading_a_blob_gives_bytes_size_and_origin() {
@@ -375,7 +376,7 @@ mod tests {
         let (_dir, s) = test_state();
         let e = s.read_blob(&"f".repeat(64)).unwrap_err();
         assert_eq!(e.code, ErrorCode::NotFound);
-        // Algo que ni siquiera es una huella tampoco.
+        // Something that is not even a hash, neither.
         assert_eq!(s.read_blob("../etc").unwrap_err().code, ErrorCode::NotFound);
     }
 
@@ -392,14 +393,14 @@ mod tests {
             ..params()
         };
         let a = s.thumbnail(&img.blob, &p, 50).unwrap();
-        assert_eq!(&a[..2], &[0xFF, 0xD8], "es un JPEG");
+        assert_eq!(&a[..2], &[0xFF, 0xD8], "it is a JPEG");
         let spec = thumbnail_spec(&img.blob, &img, &p, 50);
         let path = s.renders_dir().join(format!("{}.jpg", spec.key()));
         assert_eq!(std::fs::read(&path).unwrap(), a);
-        // La segunda vez sale del disco: si se cambia el fichero, se sirve el cambiado.
+        // The second time it comes from disk: if the file is changed, the changed one is served.
         std::fs::write(&path, b"de la cache").unwrap();
         assert_eq!(s.thumbnail(&img.blob, &p, 50).unwrap(), b"de la cache");
-        // Borrar la caché no rompe nada: se vuelve a hacer igual.
+        // Deleting the cache breaks nothing: it is made again the same.
         std::fs::remove_dir_all(s.renders_dir()).unwrap();
         assert_eq!(s.thumbnail(&img.blob, &p, 50).unwrap(), a);
     }
@@ -424,7 +425,7 @@ mod tests {
         let r = render_for_pdf(&s, &spec).unwrap();
         assert!(!r.bytes().is_empty());
         assert!(!s.renders_dir().exists());
-        // Un blob que no existe es un error, no un pánico.
+        // A blob that does not exist is an error, not a panic.
         let another = RenderSpec {
             blob: "e".repeat(64),
             ..spec

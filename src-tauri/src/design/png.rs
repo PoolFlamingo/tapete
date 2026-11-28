@@ -1,7 +1,6 @@
-//! **Exportar imágenes PNG** de las cartas diseñadas (Fase 6, paso 6.2 del
-//! plan de la 2.0): cada cara a la medida exacta del corte y a los PPP
-//! pedidos, cada idioma en su carpeta (`es/`, `en/`, `fr/`…), con el nombre
-//! `NN - Nombre.png`.
+//! **Exporting PNG images** of the designed cards (Phase 6, step 6.2 of the 2.0 plan): each face at
+//! the exact cut size and at the requested PPI, each language in its folder (`es/`, `en/`, `fr/`…),
+//! with the name `NN - Name.png`.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -33,12 +32,12 @@ pub struct DesignPngProgressEvent {
 #[ts(export)]
 pub struct DesignPngDoneEvent {
     pub job_id: u32,
-    /// Ficheros escritos.
+    /// Files written.
     pub files: u32,
     pub error: Option<AppError>,
 }
 
-/// Un nombre de fichero sin lo que los sistemas no admiten.
+/// A file name without what the systems do not allow.
 pub fn file_name_for(s: &str) -> String {
     let clean: String = s
         .replace(" // ", " - ")
@@ -52,13 +51,13 @@ pub fn file_name_for(s: &str) -> String {
     clean.trim().trim_end_matches('.').to_string()
 }
 
-/// Cada idioma en su carpeta, con su código (`es/`, `en/`, `fr/`…).
+/// Each language in its folder, with its code (`es/`, `en/`, `fr/`…).
 fn folder(lang: DesignLang) -> &'static str {
     lang.code()
 }
 
-/// Lo que hay que escribir: una entrada por diseño distinto, cara e idioma
-/// (las copias de una carta salen una vez).
+/// What has to be written: one entry per distinct design, face and language (the copies of a card
+/// come out once).
 struct PngTask {
     card: DeckCard,
     face: u32,
@@ -70,7 +69,7 @@ fn tasks(cards: &[DeckCard], langs: &[DesignLang]) -> Vec<PngTask> {
     let mut out = Vec::new();
     for c in cards {
         let Some(d) = &c.design else { continue };
-        // Lo que no cambia la imagen no cuenta: dos copias iguales salen una vez.
+        // What does not change the image does not count: two identical copies come out once.
         let mut only = d.clone();
         only.thumb_key = None;
         only.status = proxy_core::design::model::DesignStatus::Draft;
@@ -98,7 +97,7 @@ fn tasks(cards: &[DeckCard], langs: &[DesignLang]) -> Vec<PngTask> {
     out
 }
 
-/// Escribe los PNG. `progreso(hechos, total)` tras cada fichero.
+/// Writes the PNGs. `on_progress(done, total)` after each file.
 #[allow(clippy::too_many_arguments)]
 pub fn export_png(
     state: &AppState,
@@ -135,14 +134,14 @@ pub fn export_png(
         } else {
             base
         };
-        // Dos diseños distintos con el mismo número y nombre no se pisan.
+        // Two different designs with the same number and name do not overwrite each other.
         let mut file = format!("{base}.png");
         let mut n = 2;
         while !used.insert(format!("{}/{file}", folder(t.lang))) {
             file = format!("{base} ~{n}.png");
             n += 1;
         }
-        // El sello de Tapete va siempre en lo que se exporta, en el idioma de la carta.
+        // The Tapete seal always goes on what is exported, in the language of the card.
         let mut image = r.image;
         proxy_core::seal::paint_as(&mut image, t.lang, proxy_core::seal::Origin::Design);
         let bytes = proxy_core::imaging::encode::png(&image)
@@ -170,8 +169,7 @@ mod tests {
         assert_eq!(file_name_for("¿Qué? <x>."), "¿Qué- -x-");
     }
 
-    /// Medida exacta del corte a los PPP pedidos, carpetas por idioma y
-    /// mismos bytes al repetir.
+    /// Exact cut size at the requested PPI, folders per language and the same bytes when repeated.
     #[test]
     fn png_has_exact_size_and_is_deterministic() {
         let dir = tempfile::tempdir().unwrap();
@@ -225,10 +223,10 @@ mod tests {
             &|_, _| {},
         )
         .unwrap();
-        assert_eq!(n, 2, "las copias salen una vez, en los dos idiomas");
+        assert_eq!(n, 2, "the copies come out once, in both languages");
         let es = destination.join("es/0001 - Sol Ring.png");
         let img = image::open(&es).unwrap();
-        // 63 × 88 mm a 300 PPP.
+        // 63 × 88 mm at 300 PPI.
         assert_eq!((img.width(), img.height()), (744, 1039));
         assert!(destination.join("en/0001 - Sol Ring.png").exists());
         let before = std::fs::read(&es).unwrap();
@@ -244,7 +242,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(std::fs::read(&es).unwrap(), before);
-        // Otro idioma, en su carpeta.
+        // Another language, in its folder.
         let n = export_png(
             &s,
             &cards,

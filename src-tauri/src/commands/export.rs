@@ -1,5 +1,5 @@
-//! **Exportar el PDF**: un trabajo largo, en paralelo, con progreso,
-//! cancelable y que nunca deja un fichero a medias con el nombre bueno.
+//! **Exporting the PDF**: a long job, in parallel, with progress,
+//! cancellable and that never leaves a half-written file with the good name.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -80,14 +80,14 @@ pub struct ExportDoneEvent {
     pub error: Option<AppError>,
 }
 
-/// Qué imagen va en cada casilla (página, índice de casilla) → clave de render.
+/// Which image goes in each slot (page, slot index) → render key.
 struct RenderOrder {
     specs: HashMap<String, RenderSpec>,
     by_slot: HashMap<(usize, usize), String>,
-    /// Huella → diseño efectivo, para las casillas de cartas diseñadas.
+    /// Fingerprint → effective design, for the slots of designed cards.
     designs: HashMap<String, EffectiveDesign>,
-    /// En qué idiomas va el sello de cada imagen (la misma imagen puede ir en cartas de
-    /// idiomas distintos, y el ancho del texto cambia dónde cabe).
+    /// In which languages each image's seal goes (the same image can be on cards of
+    /// different languages, and the width of the text changes where it fits).
     languages: HashMap<String, BTreeSet<DesignLang>>,
 }
 
@@ -110,7 +110,7 @@ fn render_order(
             let mut spec = slot_spec(slot, img, ed, &deck.settings);
             if let (Some((state, d)), Some(c)) = (designs, card) {
                 if let Some(r) = d.reference(state, c, slot)? {
-                    // La carta diseñada sale del motor: sin retoques ni oscurecido.
+                    // The designed card comes out of the engine: no touch-ups or darkening.
                     spec.edits = CardEdits::default();
                     spec.edge = None;
                     if let Some(e) = d.effective.get(&c.id) {
@@ -148,7 +148,7 @@ fn document_fingerprint(p: &PagePlan, keys: &HashMap<(usize, usize), String>) ->
         .collect()
 }
 
-/// Reparte las páginas en ficheros de `n` hojas.
+/// Splits the pages into files of `n` sheets.
 fn split_into_files(p: &PagePlan, n: Option<u32>) -> Vec<Vec<usize>> {
     let sheet_of = |pg: &Page| pg.sheet;
     match n.filter(|n| *n > 0) {
@@ -175,8 +175,8 @@ fn chunk_path(base: &Path, i: usize, total: usize) -> PathBuf {
     base.with_file_name(format!("{stem} ({}).pdf", i + 1))
 }
 
-/// Una casilla de carta diseñada: el motor la pinta a la medida exacta del
-/// corte y a los PPP de la exportación; después, sangrado y codificación.
+/// A designed card slot: the engine paints it at the exact cut size
+/// and at the export PPI; then bleed and encoding.
 fn render_design_for_pdf(
     state: &AppState,
     e: &EffectiveDesign,
@@ -188,8 +188,8 @@ fn render_design_for_pdf(
     Ok(render_from_image(&r.image, spec)?)
 }
 
-/// El trabajo entero (síncrono: se lanza en un hilo aparte). `lang_app` es el idioma de la
-/// línea del margen de cada hoja («Hecho con Tapete · No a la venta»).
+/// The whole job (synchronous: launched on a separate thread). `lang_app` is the language of the
+/// margin line of each sheet ("Made with Tapete · Not for sale").
 pub fn run_export(
     state: &AppState,
     deck: &Deck,
@@ -205,7 +205,7 @@ pub fn run_export(
     let made = AtomicU32::new(0);
     progress(ExportPhase::Prepare, 0, total);
 
-    // 1. Preparar cada imagen distinta, en paralelo (como mucho 8 hilos).
+    // 1. Prepare each distinct image, in parallel (at most 8 threads).
     let threads = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4)
@@ -231,7 +231,7 @@ pub fn run_export(
                     }
                     None => render_for_pdf(state, spec)?,
                 };
-                // Dónde va el sello: mirando la carta ya preparada (sin su sangrado).
+                // Where the seal goes: looking at the already prepared card (without its bleed).
                 let langs: Vec<DesignLang> = order
                     .languages
                     .get(*k)
@@ -242,7 +242,7 @@ pub fn run_export(
                     spec.card.width_mm,
                     spec.bleed_mm,
                     &langs,
-                    // Una carta diseñada tiene el pie conocido; una imagen propia, no.
+                    // A designed card has a known footer; a custom image does not.
                     if spec.design.is_some() {
                         proxy_core::seal::Origin::Design
                     } else {
@@ -272,7 +272,7 @@ pub fn run_export(
         images.insert(k, img);
     }
 
-    // 2. Componer y escribir cada fichero.
+    // 2. Compose and write each file.
     let chunks = split_into_files(&p, deck.settings.split_every);
     let id = document_fingerprint(&p, &order.by_slot);
     let total_pages = p.pages.len() as u32;
@@ -308,7 +308,7 @@ pub fn run_export(
                 };
                 Ok(images.get(k).map(|img| SheetCell {
                     image: img.clone(),
-                    // 🛑 El sello no se puede apagar: toda carta impresa lo lleva.
+                    // 🛑 The seal cannot be turned off: every printed card carries it.
                     seal: Some(SlotSeal {
                         lang: slot.seal,
                         placement: seals.get(&(k.clone(), slot.seal)).copied().unwrap_or(
@@ -343,12 +343,12 @@ pub fn run_export(
     })
 }
 
-/// Exporta a `destino`: una ruta (como siempre) o un `content://` de Android.
-/// En ese caso el PDF se escribe en la caché y se copia al destino. Si el deck
-/// se parte en varios ficheros (`split_every`), no se puede escribir junto a
-/// una URI y los trozos van dentro de un ZIP (la pantalla pide un `.zip`);
-/// `en_zip` fuerza el ZIP aunque sea uno solo o el destino sea una ruta (el
-/// camino de la caché al compartir).
+/// Exports to `destination`: a path (as always) or an Android `content://`.
+/// In that case the PDF is written to the cache and copied to the destination. If the deck
+/// is split into several files (`split_every`), they cannot be written next to
+/// a URI and the pieces go inside a ZIP (the screen asks for a `.zip`);
+/// `as_zip` forces the ZIP even if there is only one or the destination is a path (the
+/// cache route when sharing).
 #[allow(clippy::too_many_arguments)]
 fn export_into(
     app: &AppHandle,
@@ -388,12 +388,12 @@ fn export_into(
     })
 }
 
-/// El nombre base de los PDF de un deck.
+/// The base name of a deck's PDFs.
 fn pdf_name(deck: &str) -> String {
     crate::file_access::safe_name(deck)
 }
 
-/// Los trozos de un PDF partido, en un ZIP (con el nombre de cada uno).
+/// The pieces of a split PDF, in a ZIP (with the name of each one).
 fn zip_chunks(file_paths: &[String], zip: &Path) -> AppResult<()> {
     let list: Vec<(String, PathBuf)> = file_paths
         .iter()
@@ -410,9 +410,9 @@ fn zip_chunks(file_paths: &[String], zip: &Path) -> AppResult<()> {
     Ok(())
 }
 
-/// Exporta el deck (la instantánea que tiene la pantalla, no la de la base:
-/// el autoguardado puede ir 800 ms por detrás). Avance por `export://progress`
-/// y final por `export://done`.
+/// Exports the deck (the snapshot the screen has, not the database one:
+/// autosave can be 800 ms behind). Progress through `export://progress`
+/// and end through `export://done`.
 #[tauri::command]
 pub fn export_pdf(
     app: AppHandle,
@@ -423,8 +423,8 @@ pub fn export_pdf(
     lang: Option<String>,
 ) -> u32 {
     let as_zip = zip.unwrap_or(false);
-    // El idioma de la app, para la línea del margen de cada hoja (lo que no sea uno de los 15,
-    // en inglés).
+    // The app language, for the margin line of each sheet (anything other than one of the 15,
+    // in English).
     let lang_app = proxy_core::seal::language(lang.as_deref());
     let (job_id, cancelled) = state.jobs.register();
     tauri::async_runtime::spawn_blocking(move || {
@@ -442,7 +442,7 @@ pub fn export_pdf(
                 },
             );
         };
-        // Un pánico no puede dejar la pantalla esperando un final que no llega.
+        // A panic cannot leave the screen waiting for an end that never arrives.
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             export_into(
                 &app, &app_state, &deck, &path, as_zip, lang_app, &cancelled, &progress,
@@ -474,18 +474,18 @@ pub struct ExportEstimate {
     pub bytes: u64,
     pub images: u32,
     pub pages: u32,
-    /// Cuántos PDF saldrán (más de uno si el deck se parte cada N hojas). En
-    /// Android, con más de uno la pantalla pide un ZIP.
+    /// How many PDFs will come out (more than one if the deck is split every N sheets). On
+    /// Android, with more than one the screen asks for a ZIP.
     pub files: u32,
-    /// Más o menos la memoria que hará falta mientras se compone.
+    /// Roughly the memory that will be needed while composing.
     #[ts(type = "number")]
     pub memory: u64,
-    /// La memoria libre del equipo no da para ello con holgura: se avisa antes
-    /// (en un móvil con poca memoria, el sistema cierra la app).
+    /// The device's free memory cannot comfortably handle it: warn beforehand
+    /// (on a phone with little memory, the system closes the app).
     pub low_memory: bool,
 }
 
-/// Cuántos hilos preparan imágenes a la vez (los de `exportar`).
+/// How many threads prepare images at once (those of `run_export`).
 fn export_threads() -> usize {
     std::thread::available_parallelism()
         .map(|n| n.get())
@@ -493,20 +493,20 @@ fn export_threads() -> usize {
         .min(8)
 }
 
-/// La memoria que hace falta para componer: todas las imágenes ya codificadas
-/// (el PDF las guarda enteras hasta escribirse) más, por hilo, la carta
-/// decodificada y sus copias de trabajo (RGBA, unas tres).
+/// The memory needed to compose: all the images already encoded
+/// (the PDF keeps them whole until written) plus, per thread, the decoded
+/// card and its working copies (RGBA, about three).
 fn required_memory(bytes: u64, width_px: u64, height_px: u64, threads: usize) -> u64 {
     bytes + threads as u64 * width_px * height_px * 4 * 3
 }
 
-/// ¿Cabe con holgura en la memoria libre? Se pide que lo necesario no pase del
-/// 60 % de la libre: el sistema, la mesa y el resto de apps también la usan.
+/// Does it fit comfortably in free memory? What is needed must not exceed
+/// 60 % of the free one: the system, the table and the other apps use it too.
 fn fits_in_memory(needed: u64, free: u64) -> bool {
     free == 0 || needed.saturating_mul(10) <= free.saturating_mul(6)
 }
 
-/// La memoria libre del equipo, o 0 si no se sabe.
+/// The device's free memory, or 0 if unknown.
 fn free_memory() -> u64 {
     let mut system = sysinfo::System::new();
     system.refresh_memory();
@@ -516,7 +516,7 @@ fn free_memory() -> u64 {
     }
 }
 
-/// Cuánto pesará el PDF, más o menos, y si el equipo lo aguanta.
+/// How much the PDF will weigh, roughly, and whether the device can cope.
 #[tauri::command]
 pub fn export_estimate(deck: Deck) -> AppResult<ExportEstimate> {
     let p = plan(&deck)?;
@@ -551,7 +551,7 @@ pub struct CalibrationTextsInput {
     pub instructions: Vec<String>,
 }
 
-/// El PDF de la hoja de calibración dúplex.
+/// The PDF of the duplex calibration sheet.
 fn calibration_sheet(settings: &PrintSettings, texts: CalibrationTextsInput) -> AppResult<Vec<u8>> {
     Ok(calibration(
         settings,
@@ -562,8 +562,8 @@ fn calibration_sheet(settings: &PrintSettings, texts: CalibrationTextsInput) -> 
     )?)
 }
 
-/// Escribe la hoja de calibración dúplex con los ajustes actuales (en `path`,
-/// una ruta o un `content://` de Android).
+/// Writes the duplex calibration sheet with the current settings (to `path`,
+/// a path or an Android `content://`).
 #[tauri::command]
 pub fn export_calibration(
     app: AppHandle,
@@ -576,7 +576,7 @@ pub fn export_calibration(
     Ok(path)
 }
 
-/// Solo se abren ficheros que exporta la app (PDF y paquetes) y que existen.
+/// Only files the app exports (PDF and packages) and that exist are opened.
 fn exported_file(path: &str) -> AppResult<PathBuf> {
     let p = PathBuf::from(path);
     let ext = p
@@ -589,10 +589,10 @@ fn exported_file(path: &str) -> AppResult<PathBuf> {
     Ok(p)
 }
 
-/// Abre un PDF exportado con el visor del sistema. En Android lo exportado es
-/// un `content://` sin extensión que comprobar, y `ACTION_VIEW` con una ruta no
-/// funciona (`FileUriExposedException`): se abre compartiéndolo, que deja
-/// elegir el visor.
+/// Opens an exported PDF with the system viewer. On Android what is exported is
+/// a `content://` with no extension to check, and `ACTION_VIEW` with a path does not
+/// work (`FileUriExposedException`): it is opened by sharing it, which lets
+/// the person choose the viewer.
 #[tauri::command]
 pub async fn export_open(app: AppHandle, path: String) -> AppResult<()> {
     if crate::file_access::is_uri(&path) || cfg!(target_os = "android") {
@@ -610,7 +610,7 @@ pub async fn export_open(app: AppHandle, path: String) -> AppResult<()> {
         .map_err(|e| AppError::new(ErrorCode::Io).with("detalle", e))
 }
 
-/// Enseña un fichero exportado en su carpeta (no existe en Android).
+/// Shows an exported file in its folder (does not exist on Android).
 #[tauri::command]
 pub fn export_reveal(app: AppHandle, path: String) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
@@ -637,19 +637,19 @@ mod tests {
 
     #[test]
     fn required_memory_adds_images_and_per_thread_work() {
-        // 100 MB codificados y 8 hilos con una carta de 1500 × 2100 px.
+        // 100 MB encoded and 8 threads with a 1500 × 2100 px card.
         let m = required_memory(100_000_000, 1500, 2100, 8);
         assert_eq!(m, 100_000_000 + 8 * 1500 * 2100 * 12);
-        // Con holgura cabe; justo al 60 % de la libre, también; pasado, no.
+        // Comfortably fits; right at 60 % of free memory, too; beyond that, no.
         assert!(fits_in_memory(600, 1000));
         assert!(!fits_in_memory(601, 1000));
-        // Sin saber la memoria libre no se avisa por esto.
+        // Without knowing the free memory there is no warning for this.
         assert!(fits_in_memory(u64::MAX, 0));
     }
 
     #[test]
     fn a_100_card_png_deck_at_600_ppi_exceeds_2gb_but_not_at_300() {
-        let free = 2u64 * 1024 * 1024 * 1024 * 6 / 10 / 2; // 2 GB, ya con el sistema encima
+        let free = 2u64 * 1024 * 1024 * 1024 * 6 / 10 / 2; // ~2 GB, already with the system on top
         let a600 = bytes_per_image(CardSize::MTG, 600.0, 0.0, ImageFormat::Png, 95) * 100;
         let (w, h) = trim_px(CardSize::MTG, Target::Dpi(600.0));
         assert!(!fits_in_memory(
@@ -752,8 +752,8 @@ mod tests {
         assert!(destination.exists());
         let doc = lopdf::Document::load(&destination).unwrap();
         assert_eq!(doc.get_pages().len(), 6);
-        // 🛑 El sello no se puede apagar: cada carta, frente y dorso, lleva el suyo (texto
-        // encima) y cada hoja su línea del margen.
+        // 🛑 The seal cannot be turned off: each card, front and back, carries its own (text on
+        // top) and each sheet its margin line.
         let p = plan(&d).unwrap();
         for ((_, id), page) in doc.get_pages().into_iter().zip(&p.pages) {
             let texts = lopdf::content::Content::decode(&doc.get_page_content(id))
@@ -773,9 +773,9 @@ mod tests {
         assert_eq!(
             prep.last().map(|p| (p.1, p.2)),
             Some((2, 2)),
-            "frente y reverso: dos imágenes distintas"
+            "front and back: two different images"
         );
-        // Lo mismo dos veces, mismos bytes.
+        // The same thing twice, same bytes.
         let other = dir.path().join("otra.pdf");
         run_export(
             &s,
@@ -792,8 +792,8 @@ mod tests {
         );
     }
 
-    /// Tres cartas diseñadas: el PDF las pinta desde el diseño, a la medida
-    /// exacta del corte y a los PPP pedidos, y siempre igual.
+    /// Three designed cards: the PDF paints them from the design, at the exact
+    /// cut size and at the requested PPI, and always the same.
     #[test]
     fn export_designed_cards() {
         use proxy_core::design::model::{ByLang, CardData, FaceData};
@@ -851,7 +851,7 @@ mod tests {
                 },
             )
             .unwrap();
-            assert_eq!(*n.lock().unwrap(), 3, "una imagen por diseño");
+            assert_eq!(*n.lock().unwrap(), 3, "one image per design");
             let doc = lopdf::Document::load(&destination).unwrap();
             let widths: Vec<i64> = doc
                 .objects
@@ -862,7 +862,7 @@ mod tests {
                 })
                 .filter_map(|st| st.dict.get(b"Width").and_then(|v| v.as_i64()).ok())
                 .collect();
-            assert!(widths.contains(&width), "{ppi} PPP: {widths:?}");
+            assert!(widths.contains(&width), "{ppi} PPI: {widths:?}");
             let other = dir.path().join(format!("otra-{ppi}.pdf"));
             run_export(
                 &s,
@@ -880,8 +880,8 @@ mod tests {
         }
     }
 
-    /// Una transformable diseñada en dúplex: la casilla de delante pinta la
-    /// cara 0 y la de detrás (en la hoja de dorsos) la cara 1.
+    /// A designed transforming card in duplex: the front slot paints face
+    /// 0 and the back one (on the back sheet) face 1.
     #[test]
     fn a_designed_dfc_puts_each_face_in_place() {
         use proxy_core::design::model::{CardData, DesignLang};
@@ -937,8 +937,8 @@ mod tests {
         assert_eq!(r.pages, 2);
     }
 
-    /// Un plano diseñado va en su hoja al final y sale a 88,9 × 127 mm:
-    /// a 300 PPP, una imagen de 1050 × 1500.
+    /// A designed plane goes on its sheet at the end and comes out at 88.9 × 127 mm:
+    /// at 300 PPI, a 1050 × 1500 image.
     #[test]
     fn a_designed_plane_prints_large_on_its_sheet() {
         use proxy_core::design::model::{CardData, DesignLang};
@@ -959,7 +959,7 @@ mod tests {
         let design = crate::design::draft::assemble_draft(&c, data, None, &[]).design;
         d.cards[0] = crate::design::preview::apply(&s, &c, &design, DesignLang::Es).unwrap();
         let p = plan(&d).unwrap();
-        assert_eq!(p.pages.len(), 2, "una hoja normal y una de planos");
+        assert_eq!(p.pages.len(), 2, "one normal sheet and one of planes");
         assert!(p.pages[1].big && p.pages[1].slots[0].card_id == d.cards[0].id);
         let destination = dir.path().join("plano.pdf");
         run_export(
@@ -1072,9 +1072,9 @@ mod tests {
         assert_eq!(lopdf::Document::load(&path).unwrap().get_pages().len(), 2);
     }
 
-    /// De punta a punta con Scryfall de verdad: resolver una lista y exportarla.
-    /// `cargo test --release -- --ignored de_punta_a_punta --nocapture`
-    /// (deja el PDF en `$PB_PDF_DE_PRUEBA` o en el temporal del sistema).
+    /// End to end with real Scryfall: resolve a list and export it.
+    /// `cargo test --release -- --ignored end_to_end --nocapture`
+    /// (leaves the PDF in `$PB_PDF_DE_PRUEBA` or in the system temp folder).
     #[tokio::test(flavor = "multi_thread")]
     #[ignore]
     async fn end_to_end() {

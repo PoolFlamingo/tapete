@@ -1,16 +1,16 @@
-//! **Símbolos de maná** de un coste (`{2}{W}{U/B}{G/P}{X}`): cuántos de cada
-//! color pide.
+//! **Mana symbols** of a cost (`{2}{W}{U/B}{G/P}{X}`): how many of each color it asks
+//! for.
 
-/// Los colores en el orden de siempre (WUBRG) y el incoloro.
+/// The colors in the usual order (WUBRG) and colorless.
 pub const COLORS: [&str; 6] = ["W", "U", "B", "R", "G", "C"];
 
-/// Lo que pide un coste.
+/// What a cost asks for.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Cost {
-    /// Símbolos de cada color, en el orden de `COLORES`. Un híbrido cuenta
-    /// para los dos colores; uno pirexiano, para el suyo.
+    /// Symbols of each color, in the order of `COLORS`. A hybrid counts for both colors; a
+    /// Phyrexian one, for its own.
     pub pips: [u32; 6],
-    /// Lleva `{X}`.
+    /// Has `{X}`.
     pub x: bool,
 }
 
@@ -48,7 +48,7 @@ mod tests {
         let x = read("{X}{X}{R}");
         assert!(x.x);
         assert_eq!(x.pips[3], 1);
-        // Las cartas partidas traen los dos costes.
+        // Split cards come with both costs.
         assert_eq!(read("{1}{R} // {1}{U}").pips, [0, 1, 0, 1, 0, 0]);
         assert_eq!(read("").pips, [0; 6]);
     }

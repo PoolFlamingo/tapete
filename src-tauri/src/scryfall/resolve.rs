@@ -1,15 +1,15 @@
-//! **De una lista de texto a cartas con imagen guardada.**
+//! **From a text list to cards with a saved image.**
 //!
-//! 1. Las líneas se piden a `/cards/collection` en lotes de 75, y los
-//!    resultados se emparejan por set/número o por nombre — **nunca por
-//!    posición**: los `not_found` descolocan el orden.
-//! 2. Idioma: si se pidió otro, `/cards/{set}/{nº}/{idioma}`; si no existe,
-//!    la impresión en ese idioma (mejor del mismo set); si tampoco, inglés con
-//!    `lang_fallback` («↩ EN»).
-//! 3. Política de imagen: «con imagen» descarta `missing`/`placeholder`;
-//!    «solo alta resolución» exige `highres_image`.
-//! 4. Tokens (opcional): los `all_parts` con `component == "token"`.
-//! 5. Imágenes: el PNG de cada cara al almacén de blobs, 6 a la vez.
+//! 1. The lines are requested from `/cards/collection` in batches of 75, and the results are
+//!    matched by set/number or by name (**never by position**: the `not_found` ones throw off the
+//!    order).
+//! 2. Language: if another one was requested, `/cards/{set}/{no.}/{language}`; if it does not
+//!    exist, the printing in that language (better from the same set); if not either, English with
+//!    `lang_fallback` ("↩ EN").
+//! 3. Image policy: "with image" discards `missing`/`placeholder`; "high resolution only" requires
+//!    `highres_image`.
+//! 4. Tokens (optional): the `all_parts` with `component == "token"`.
+//! 5. Images: the PNG of each face to the blob store, 6 at a time.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,7 +28,7 @@ use super::models::{Identifier, ScryCard};
 use crate::error::{AppError, AppResult, ErrorCode};
 
 const BATCH: usize = 75;
-/// Cuántas líneas no encontradas se intentan traducir como mucho.
+/// How many lines not found are tried to be translated at most.
 const MAX_TRANSLATED: usize = 20;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -45,7 +45,7 @@ pub enum ImagePolicy {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ResolveOptions {
-    /// Código de Scryfall (`en`, `es`…) o `any` para «mejor disponible».
+    /// Scryfall code (`en`, `es`…) or `any` for "best available".
     pub lang: String,
     pub image_policy: ImagePolicy,
     pub add_tokens: bool,
@@ -95,17 +95,16 @@ pub struct ResolveProgress {
     pub total: u32,
 }
 
-/// Dónde se guardan las imágenes descargadas (el almacén de blobs, en la app).
+/// Where the downloaded images are saved (the blob store, in the app).
 pub trait Guardar: Sync {
     fn save(&self, bytes: &[u8], origin_value: ImageOrigin) -> AppResult<FaceImage>;
-    /// Apunta los datos de una carta en la caché local (para estadísticas y
-    /// para no volver a pedirlos).
+    /// Records the data of a card in the local cache (for statistics and so as not to request it
+    /// again).
     fn record(&self, _card: &ScryCard) -> AppResult<()> {
         Ok(())
     }
-    /// El nombre en inglés de una carta escrita en otro idioma (`idioma`,
-    /// código de Scryfall), por otras fuentes: para las líneas que Scryfall
-    /// no encuentra («Muro de algas» → Wall of Kelp).
+    /// The English name of a card written in another language (`language`, Scryfall code), through
+    /// other sources: for the lines Scryfall does not find ("Muro de algas" → Wall of Kelp).
     fn english_name(
         &self,
         _name: &str,
@@ -113,17 +112,16 @@ pub trait Guardar: Sync {
     ) -> impl std::future::Future<Output = Option<String>> + Send {
         async { None }
     }
-    /// Una carta de otra fuente que se llama así (una ficha que Scryfall no
-    /// tiene: «Kelp»), como carta del deck con su imagen. Para las líneas que
-    /// Scryfall no encuentra.
+    /// A card from another source with that name (a token Scryfall does not have: "Kelp"), as a
+    /// deck card with its image. For the lines Scryfall does not find.
     fn external_by_name(
         &self,
         _name: &str,
     ) -> impl std::future::Future<Output = AppResult<Option<DeckCard>>> + Send {
         async { Ok(None) }
     }
-    /// Las fichas de otras fuentes que crean estas cartas (por su nombre en
-    /// inglés), como cartas del deck: «Wall of Kelp» → Kelp.
+    /// The tokens from other sources these cards create (by their English name), as deck cards:
+    /// "Wall of Kelp" → Kelp.
     fn externals_created_by(
         &self,
         _cards: &[String],
@@ -140,7 +138,7 @@ fn check(cancelled: &AtomicBool) -> AppResult<()> {
     }
 }
 
-/// Lo que se pide por cada línea distinta.
+/// What is requested for each distinct line.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct CardRequest {
     name: String,
@@ -157,10 +155,9 @@ impl CardRequest {
         }
     }
 
-    /// El nombre que se manda a Scryfall: de una carta de dos caras
-    /// (`Delver of Secrets // Insectile Aberration`) solo la primera, que es
-    /// lo que entiende `/cards/collection` (con el nombre entero no la
-    /// encuentra). La respuesta se reconoce igual por `responde_a`.
+    /// The name sent to Scryfall: for a double-faced card (`Delver of Secrets // Insectile
+    /// Aberration`) only the first one, which is what `/cards/collection` understands (with the
+    /// whole name it does not find it). The response is recognized all the same by `answers_to`.
     fn search_name(&self) -> String {
         self.name
             .split(" // ")
@@ -197,7 +194,7 @@ impl CardRequest {
     }
 }
 
-/// Busca la impresión de `c` en `lang`, o `None` si no existe.
+/// Looks for the printing of `c` in `lang`, or `None` if it does not exist.
 async fn in_language<A: CardApi>(api: &A, c: &ScryCard, lang: &str) -> AppResult<Option<ScryCard>> {
     if let Some(x) = api.card_lang(&c.set, &c.collector_number, lang).await? {
         if x.lang == lang {
@@ -213,7 +210,7 @@ async fn in_language<A: CardApi>(api: &A, c: &ScryCard, lang: &str) -> AppResult
         .cloned())
 }
 
-/// Si la carta no cumple la política de imagen, otra impresión que sí.
+/// If the card does not meet the image policy, another printing that does.
 async fn by_policy<A: CardApi>(
     api: &A,
     c: ScryCard,
@@ -255,14 +252,14 @@ pub(crate) fn meta_of(c: &ScryCard, fallback: bool) -> CardMeta {
     }
 }
 
-/// Imágenes de una carta (frente y, si es DFC, la cara trasera).
+/// Images of a card (front and, if it is a DFC, the back face).
 #[derive(Clone)]
 struct ImagePair {
     front: Option<FaceImage>,
     back: Option<FaceImage>,
 }
 
-/// Resuelve una lista entera.
+/// Resolves a whole list.
 pub async fn resolve<A: CardApi, G: Guardar>(
     api: &A,
     store: &G,
@@ -277,7 +274,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         .filter(|l| l.kind == LineKind::Card && l.included)
         .collect();
 
-    // 1. Buscar cada petición distinta.
+    // 1. Look up each distinct request.
     let mut unique_requests: Vec<CardRequest> = Vec::new();
     let mut seen = HashSet::new();
     for l in &text_lines {
@@ -306,9 +303,8 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         });
     }
 
-    // 1b. Lo que no se encontró puede estar escrito en otro idioma (el del
-    // deck; si no se pidió ninguno, español): su nombre en inglés por otras
-    // fuentes, y ese a Scryfall.
+    // 1b. What was not found may be written in another language (that of the deck; if none was
+    // requested, Spanish): its English name through other sources, and that one to Scryfall.
     let missing: Vec<CardRequest> = unique_requests
         .iter()
         .filter(|p| !found.contains_key(*p) && p.set.is_none())
@@ -320,7 +316,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         } else {
             options.lang.as_str()
         };
-        // A la vez (la fuente en línea es lenta) y como mucho 20.
+        // At the same time (the online source is slow) and at most 20.
         check(cancelled)?;
         let responses = join_all(
             missing
@@ -351,12 +347,12 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         }
     }
 
-    // 2 y 3. Idioma y política de imagen, por carta distinta.
+    // 2 and 3. Language and image policy, per distinct card.
     let wants_language = options.lang != "any" && !options.lang.is_empty();
     let mut final_cards: HashMap<CardRequest, (ScryCard, bool)> = HashMap::new();
     let mut without_image: HashSet<CardRequest> = HashSet::new();
-    // Las inglesas del paso 1: sus `all_parts` dicen qué fichas crean (las
-    // traducidas no lo traen completo).
+    // The English ones of step 1: their `all_parts` say which tokens they create (the translated
+    // ones do not bring it complete).
     let mut english_cards: HashMap<CardRequest, ScryCard> = HashMap::new();
     let total = found.len() as u32;
     for (i, (p, c)) in found.into_iter().enumerate() {
@@ -372,8 +368,8 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         }
         match by_policy(api, c, options.image_policy).await? {
             Some(x) => {
-                // «↩ EN» si al final no está en el idioma pedido (no había
-                // impresión, o la que había no cumplía la política de imagen).
+                // "↩ EN" if in the end it is not in the requested language (there was no printing,
+                // or the one there was did not meet the image policy).
                 let fallback = wants_language && x.lang != options.lang;
                 final_cards.insert(p, (x, fallback));
             }
@@ -384,8 +380,8 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         progress(ResolvePhase::Language.step(i as u32 + 1, total));
     }
 
-    // 4. Tokens: los de la impresión inglesa de cada carta (la del paso 1 si
-    // lo era; si no, se pide).
+    // 4. Tokens: those of the English printing of each card (that of step 1 if it was; otherwise,
+    //    it is requested).
     let mut tokens: Vec<ScryCard> = Vec::new();
     if options.add_tokens {
         let mut sources: Vec<ScryCard> = Vec::new();
@@ -412,7 +408,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         .collect();
     }
 
-    // 5. Imágenes: una descarga por carta distinta (frente y dorso DFC).
+    // 5. Images: one download per distinct card (front and DFC back).
     let mut by_id: HashMap<String, ScryCard> = HashMap::new();
     for (c, _) in final_cards.values() {
         by_id.insert(c.id.clone(), c.clone());
@@ -462,7 +458,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
     }
     check(cancelled)?;
 
-    // 6. Las copias, en el orden de la lista.
+    // 6. The copies, in the order of the list.
     let make_card = |c: &ScryCard, source: CardSource, fallback: bool| -> DeckCard {
         let cs = faces.get(&c.id).cloned().unwrap_or(ImagePair {
             front: None,
@@ -487,7 +483,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
     let mut unresolved = Vec::new();
     for l in &text_lines {
         let p = CardRequest::of(l);
-        // La sección de la lista, como marca de la carta.
+        // The list section, as the card mark.
         let mark = match l.section {
             Section::Sideboard => Some(CardMarker::Sideboard),
             Section::Maybeboard => Some(CardMarker::Optional),
@@ -508,7 +504,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
                 }
             }
             None if !without_image.contains(&p) => {
-                // Lo que Scryfall no tiene, en otras fuentes (una ficha).
+                // What Scryfall does not have, from other sources (a token).
                 check(cancelled)?;
                 match store.external_by_name(&l.name).await {
                     Ok(Some(c)) => {
@@ -544,8 +540,8 @@ pub async fn resolve<A: CardApi, G: Guardar>(
             false,
         ));
     }
-    // Las fichas de otras fuentes que crean las cartas (las que Scryfall no
-    // relaciona porque no las tiene).
+    // The tokens from other sources the cards create (those Scryfall does not relate because it
+    // does not have them).
     if options.add_tokens {
         let names: Vec<String> = final_cards.values().map(|(c, _)| c.name.clone()).collect();
         let existing: HashSet<String> = tokens.iter().map(|t| t.name.to_lowercase()).collect();
@@ -578,7 +574,7 @@ pub(crate) mod tests {
     use serde_json::json;
     use std::sync::Mutex;
 
-    /// Un Scryfall de mentira con un puñado de cartas.
+    /// A fake Scryfall with a handful of cards.
     pub struct Fake {
         pub cards: Vec<ScryCard>,
         pub downloads: Mutex<Vec<String>>,
@@ -675,7 +671,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// Guarda «imágenes» falsas: la huella es el texto de la URL.
+    /// Saves fake "images": the hash is the text of the URL.
     pub struct FakeStore;
     impl Guardar for FakeStore {
         fn save(&self, bytes: &[u8], origin: ImageOrigin) -> AppResult<FaceImage> {
@@ -688,8 +684,8 @@ pub(crate) mod tests {
         }
     }
 
-    /// Con una «otra fuente» de mentira: tiene la ficha Kelp, que crea Wall of
-    /// Kelp (aquí, Dragon Fodder, que está en el Scryfall de mentira).
+    /// With a fake "other source": it has the Kelp token, created by Wall of Kelp (here, Dragon
+    /// Fodder, which is in the fake Scryfall).
     struct WithExternals;
     fn kelp() -> DeckCard {
         DeckCard {
@@ -791,7 +787,7 @@ pub(crate) mod tests {
         .unwrap();
         let names: Vec<&str> = r.cards.iter().map(|c| c.meta.name.as_str()).collect();
         assert_eq!(names, vec!["Dragon Fodder", "Goblin", "Kelp"]);
-        // Sin «Añadir tokens», no.
+        // Without "Add tokens", no.
         let r = resolve(
             &api,
             &WithExternals,
@@ -867,7 +863,7 @@ pub(crate) mod tests {
                 reason: UnresolvedReason::NotFound
             }]
         );
-        // Serra se descarga una vez aunque haya dos copias.
+        // Serra is downloaded once even if there are two copies.
         let d = api.downloads.lock().unwrap();
         assert_eq!(d.iter().filter(|u| u.contains("serra")).count(), 1);
     }
@@ -921,9 +917,8 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn tokens_come_from_english_in_translated_deck() {
-        // Dragon Fodder en español, sin `all_parts` (Scryfall no los da en
-        // las traducidas): la ficha sale de la inglesa del paso 1, sin pedir
-        // nada más.
+        // Dragon Fodder in Spanish, without `all_parts` (Scryfall does not give them on translated
+        // ones): the token comes from the English one of step 1, without requesting anything else.
         let mut api = fake();
         api.cards.push(sample_card(json!({
             "id": "fodder-es", "name": "Dragon Fodder", "printed_name": "Carne de dragón",
@@ -950,7 +945,7 @@ pub(crate) mod tests {
         assert!(
             matches!(&r.cards[1].source, CardSource::Token { scryfall_id } if scryfall_id == "goblin")
         );
-        // Una petición para la lista y otra para la ficha.
+        // One request for the list and another for the token.
         assert_eq!(*api.collections.lock().unwrap(), 2);
     }
 
@@ -1013,8 +1008,8 @@ pub(crate) mod tests {
         assert_eq!(images.last().map(|p| (p.done, p.total)), Some((2, 2)));
     }
 
-    /// En vivo contra Scryfall con el almacén de verdad:
-    /// `cargo test -- --ignored resolver_en_vivo --nocapture`.
+    /// Live against Scryfall with the real store: `cargo test -- --ignored resolve_live
+    /// --nocapture`.
     #[tokio::test]
     #[ignore]
     async fn resolve_live() {
@@ -1047,7 +1042,7 @@ pub(crate) mod tests {
         .await
         .unwrap();
         println!(
-            "{} cartas en {:?}; sin resolver: {:?}",
+            "{} cards in {:?}; unresolved: {:?}",
             r.cards.len(),
             t.elapsed(),
             r.unresolved

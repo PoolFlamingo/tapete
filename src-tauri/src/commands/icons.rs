@@ -1,4 +1,4 @@
-//! El selector de iconos de Iconify (`iconos.rs`).
+//! The Iconify icon picker (`icons.rs`).
 
 use std::collections::BTreeMap;
 
@@ -31,7 +31,7 @@ pub async fn icons_data(
     icons::data_of(&state.external, &state.paths.data, &ids).await
 }
 
-/// Guarda el icono elegido en `app_data_dir/iconos/` para verlo sin red.
+/// Saves the chosen icon in `app_data_dir/iconos/` to see it offline.
 #[tauri::command]
 pub async fn icons_choose(state: State<'_, AppState>, id: String) -> AppResult<IconData> {
     icons::choose(&state.external, &state.paths.data, &id).await

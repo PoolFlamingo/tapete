@@ -1,4 +1,4 @@
-//! **La tubería completa** y la clave que identifica cada render.
+//! **The whole pipeline** and the key that identifies each render.
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -9,44 +9,45 @@ use super::{bleed, corners, decode::decode, edges, encode, ImagingError};
 use crate::model::{BleedMode, CardEdits, CardSize, EdgeDarkening, ImageFormat, ImageOrigin};
 use image::RgbaImage;
 
-/// Subirla invalida todas las cachés de renders (cambió algún resultado).
+/// Bumping it invalidates all render caches (some result changed).
 pub const PIPELINE_VERSION: u32 = 5;
 
-/// Todo lo que cambia el resultado de un render.
+/// Everything that changes the result of a render.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSpec {
     pub blob: String,
     pub origin: ImageOrigin,
     pub edits: CardEdits,
-    /// El oscurecido, solo si aplica a esta imagen (origen y cara).
+    /// The darkening, only if it applies to this image (source and face).
     pub edge: Option<EdgeDarkening>,
     pub card: CardSize,
     pub bleed_mm: f64,
     pub bleed_mode: BleedMode,
-    /// Rellenar las esquinas redondeadas con el color del borde; si no, lo
-    /// transparente se pone sobre blanco (el papel).
+    /// Fill the rounded corners with the border color; if not, what is transparent is put
+    /// over white (the paper).
     #[serde(default)]
     pub fill_corners: bool,
     pub target: SpecTarget,
     pub format: ImageFormat,
     pub jpeg_quality: u8,
-    /// La casilla es de una carta diseñada: la imagen no sale del blob sino
-    /// del motor de diseño, a la medida exacta del corte (§3.3 del plan de
-    /// la 2.0). `blob` lleva entonces la miniatura, que no se usa.
+    /// The slot is a designed card's: the image does not come from the blob but from the
+    /// design engine, at the exact cut size (§3.3 of the 2.0 plan). `blob` then carries the
+    /// thumbnail, which is not used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "diseno")]
     pub design: Option<DesignRef>,
-    /// Pintar el sello de Tapete en este idioma (miniaturas de las hojas e imágenes
-    /// exportadas). En el PDF va `None`: allí el sello es texto encima (`pdf::sello`) y el
-    /// JPEG puede seguir pasando tal cual. Sin sello no entra en la clave: las de antes valen.
+    /// Paint the Tapete seal in this language (sheet thumbnails and exported images). In the
+    /// PDF it is `None`: there the seal is text on top (`pdf::seal`) and the JPEG can still
+    /// pass through unchanged. Without a seal it is not part of the key: the earlier ones
+    /// remain valid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "sello")]
     pub seal: Option<crate::design::model::DesignLang>,
 }
 
-/// Qué diseño pintar en una casilla: su huella (diseño efectivo + recursos),
-/// la cara y el idioma.
+/// Which design to paint in a slot: its fingerprint (effective design + resources), the
+/// face and the language.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesignRef {
@@ -74,7 +75,7 @@ impl From<SpecTarget> for Target {
 }
 
 impl RenderSpec {
-    /// Clave estable (sha256 en hex) del render.
+    /// Stable key (sha256 in hex) of the render.
     pub fn key(&self) -> String {
         let json = serde_json::to_string(&(PIPELINE_VERSION, self)).unwrap_or_default();
         Sha256::digest(json.as_bytes())
@@ -84,10 +85,10 @@ impl RenderSpec {
     }
 }
 
-/// Resultado de un render.
+/// Result of a render.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Rendered {
-    /// Los bytes originales sirven tal cual (JPEG sin procesado ni sangrado).
+    /// The original bytes work as they are (JPEG without processing or bleed).
     Passthrough { bytes: Vec<u8> },
     Encoded {
         bytes: Vec<u8>,
@@ -115,7 +116,7 @@ impl Rendered {
     }
 }
 
-/// ¿Se puede incrustar el original sin tocarlo?
+/// Can the original be embedded without touching it?
 fn passthrough(bytes: &[u8], s: &RenderSpec) -> bool {
     if s.bleed_mm > 0.0 || !s.edits.is_identity() || s.edge.is_some() || s.seal.is_some() {
         return false;
@@ -133,9 +134,8 @@ fn passthrough(bytes: &[u8], s: &RenderSpec) -> bool {
     }
 }
 
-/// Lo que queda de la tubería cuando la imagen ya viene a la medida del
-/// corte (las cartas diseñadas): sangrado y codificación. Sin esquinas,
-/// encuadre, retoques ni oscurecido.
+/// What remains of the pipeline when the image already comes at the cut size (designed
+/// cards): bleed and encoding. No corners, framing, adjustments or darkening.
 pub fn render_from_image(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, ImagingError> {
     let (tw, _) = img.dimensions();
     let px_mm = px_per_mm(s.card, tw);
@@ -143,7 +143,7 @@ pub fn render_from_image(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, Im
     let img = match s.seal {
         Some(lang) => {
             let mut with = img.clone();
-            // Esta tubería solo recibe cartas diseñadas (ya a la medida del corte).
+            // This pipeline only receives designed cards (already at the cut size).
             crate::seal::paint_as(&mut with, lang, crate::seal::Origin::Design);
             bleed::extend(&with, b, s.bleed_mode)
         }
@@ -162,7 +162,7 @@ pub fn render_from_image(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, Im
     })
 }
 
-/// Procesa una imagen según la especificación.
+/// Processes an image according to the specification.
 pub fn render(bytes: &[u8], s: &RenderSpec) -> Result<Rendered, ImagingError> {
     if passthrough(bytes, s) {
         return Ok(Rendered::Passthrough {
@@ -183,8 +183,8 @@ pub fn render(bytes: &[u8], s: &RenderSpec) -> Result<Rendered, ImagingError> {
     })
 }
 
-/// La tubería entera hasta los píxeles (sin codificar ni pasar el original
-/// tal cual): para guardar la carta en otros formatos.
+/// The whole pipeline up to the pixels (without encoding or passing the original
+/// through unchanged): to save the card in other formats.
 pub fn render_rgba(bytes: &[u8], s: &RenderSpec) -> Result<RgbaImage, ImagingError> {
     let mut img = decode(bytes)?;
     if s.fill_corners {
@@ -199,7 +199,7 @@ pub fn render_rgba(bytes: &[u8], s: &RenderSpec) -> Result<RgbaImage, ImagingErr
     if let Some(e) = &s.edge {
         edges::apply(&mut img, e);
     }
-    // El sello, en la carta ya a su medida y antes del sangrado: nunca cae en lo que se corta.
+    // The seal, on the card already at its size and before the bleed: it never falls on what gets cut.
     if let Some(lang) = s.seal {
         crate::seal::paint(&mut img, lang);
     }
@@ -207,9 +207,9 @@ pub fn render_rgba(bytes: &[u8], s: &RenderSpec) -> Result<RgbaImage, ImagingErr
     Ok(bleed::extend(&img, b, s.bleed_mode))
 }
 
-/// ¿Se oscurece esta imagen? Según el origen y si es un dorso.
+/// Is this image darkened? Depending on the source and whether it is a back.
 pub fn edge_for(e: &EdgeDarkening, origin: ImageOrigin, is_back: bool) -> Option<EdgeDarkening> {
-    // Las cartas diseñadas ya traen su marco: nunca se oscurecen.
+    // Designed cards already have their frame: they are never darkened.
     if !e.enabled || origin == ImageOrigin::Designed {
         return None;
     }
@@ -268,7 +268,7 @@ mod tests {
         let jpg = encode::jpeg(&img, 90).unwrap();
         let r = render(&jpg, &spec(0.0)).unwrap();
         assert_eq!(r, Rendered::Passthrough { bytes: jpg.clone() });
-        // Con sangrado ya no.
+        // With bleed, not anymore.
         assert!(matches!(
             render(&jpg, &spec(1.0)).unwrap(),
             Rendered::Encoded { .. }
@@ -292,7 +292,7 @@ mod tests {
         let mut bottom = 0;
         for (x, y, p) in with.enumerate_pixels() {
             if p != without.get_pixel(x, y) {
-                assert!(f64::from(y) > f64::from(height) * 0.96, "cambia y={y}");
+                assert!(f64::from(y) > f64::from(height) * 0.96, "y={y} changes");
                 bottom += 1;
             }
         }
@@ -307,7 +307,7 @@ mod tests {
         let Rendered::Encoded { width, height, .. } = r else {
             panic!()
         };
-        // 300 PPP: 744×1039 + 12 px por lado.
+        // 300 PPI: 744×1039 + 12 px per side.
         assert_eq!((width, height), (744 + 24, 1039 + 24));
     }
 

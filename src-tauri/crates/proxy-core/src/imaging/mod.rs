@@ -1,10 +1,10 @@
-//! **Imagen**: todo el procesado de las cartas, en Rust y en un orden fijo.
+//! **Image**: all card processing, in Rust and in a fixed order.
 //!
-//! decode → esquinas → encuadre (giro, zoom, desplazamiento, remuestreo) →
-//! retoques → oscurecer bordes → sangrado → codificar.
+//! decode → corners → framing (rotation, zoom, offset, resampling) →
+//! adjustments → darken edges → bleed → encode.
 //!
-//! La misma tubería sirve las miniaturas de la pantalla y las imágenes del
-//! PDF: lo que se ve es lo que se imprime.
+//! The same pipeline serves the screen thumbnails and the PDF images: what you see is
+//! what you print.
 
 pub mod adjust;
 pub mod bleed;
@@ -19,18 +19,18 @@ pub mod halves;
 pub mod pipeline;
 pub mod probe;
 
-/// Lo que puede fallar al procesar una imagen.
+/// What can fail when processing an image.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ImagingError {
-    #[error("formato no admitido")]
+    #[error("unsupported format")]
     Unsupported,
-    #[error("imagen dañada: {0}")]
+    #[error("corrupt image: {0}")]
     Corrupt(String),
-    #[error("imagen demasiado grande")]
+    #[error("image too large")]
     TooLarge,
-    #[error("no se pudo codificar: {0}")]
+    #[error("could not encode: {0}")]
     Encode(String),
 }
 
-/// Lado máximo que se acepta al decodificar.
+/// Maximum side accepted when decoding.
 pub const MAX_SIDE: u32 = 12_000;

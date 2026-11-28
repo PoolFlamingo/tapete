@@ -1,10 +1,9 @@
-//! **Marcos «Original»**: los marcos de imagen de Card Conjurer (M15 normal,
-//! extendido y despejado, máscaras, coronas y cajas de F/R por color). No van
-//! en la app ni en el repositorio: se descargan la primera vez que se piden,
-//! de una versión fija del repositorio público, y se comprueba la huella de
-//! cada fichero. Quedan en `app_data_dir/marcos/original/` como un pack más;
-//! si una versión nueva de la app pide imágenes que aún no están, se bajan
-//! solas al arrancar (`completar`).
+//! **"Original" frames**: the Card Conjurer image frames (regular M15, extended and borderless,
+//! masks, crowns and P/T boxes by color). They do not go in the app or the repository: they are
+//! downloaded the first time they are asked for, from a fixed version of the public repository, and
+//! the hash of each file is checked. They stay in `app_data_dir/marcos/original/` as one more pack;
+//! if a new version of the app asks for images that are not there yet, they are downloaded by
+//! themselves at startup (`complete`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -21,7 +20,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
 
-/// El id del pack.
+/// The pack id.
 pub const ID: &str = "original";
 const REPO: &str = "https://raw.githubusercontent.com/Investigamer/cardconjurer";
 
@@ -38,12 +37,12 @@ fn list() -> AppResult<ImageList> {
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
-/// Cómo están los marcos originales.
+/// The state of the original frames.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct OriginalInfo {
-    /// Están todos y el pack se ha cargado.
+    /// They are all there and the pack has loaded.
     #[serde(rename = "listo")]
     pub ready: bool,
     #[serde(rename = "faltan")]
@@ -63,7 +62,7 @@ fn folder(data: &Path) -> PathBuf {
     data.join("marcos").join(ID)
 }
 
-/// ¿El fichero está y es el que tiene que ser?
+/// Is the file there and is it the one it has to be?
 fn matches_hash(path: &Path, sha: &str) -> bool {
     std::fs::read(path).is_ok_and(|b| fingerprint(&b) == sha)
 }
@@ -75,7 +74,7 @@ fn fingerprint(b: &[u8]) -> String {
         .collect()
 }
 
-/// Las imágenes que aún no están bien en disco.
+/// The images that are not right on disk yet.
 fn pending(data: &Path) -> AppResult<Vec<(String, String)>> {
     let dir = folder(data);
     Ok(list()?
@@ -96,8 +95,8 @@ pub fn info(state: &AppState) -> AppResult<OriginalInfo> {
     })
 }
 
-/// Reescribe la definición del pack (`pack.json` y sus SVG) en `dir` si la
-/// de disco no es la de esta versión de la app. Las imágenes no se tocan.
+/// Rewrites the pack definition (`pack.json` and its SVGs) in `dir` if the one on disk is not that
+/// of this version of the app. The images are not touched.
 pub fn refresh_definition(dir: &Path) {
     for (rel, text) in ORIGINAL {
         let path = dir.join(rel);
@@ -107,10 +106,10 @@ pub fn refresh_definition(dir: &Path) {
     }
 }
 
-/// Carga el pack con lo que haya en disco. Si faltan imágenes (las que pide
-/// una versión nueva de la app y aún no se han bajado), sin los estilos que
-/// las piden: esos caen a los de la casa mientras `completar` las baja. Sin
-/// ningún estilo completo, el error del pack entero.
+/// Loads the pack with whatever is on disk. If images are missing (those a new version of the app
+/// asks for and which have not been downloaded yet), without the styles that ask for them: those
+/// fall back to the house ones while `complete` downloads them. Without any complete style, the
+/// error of the whole pack.
 pub fn load(
     texts: BTreeMap<String, String>,
     images: BTreeMap<String, Arc<Vec<u8>>>,
@@ -146,14 +145,13 @@ pub fn load(
     with_given(complete_styles)
 }
 
-/// Al arrancar: si los marcos ya se bajaron (con esta versión de la app o con
-/// otra que pedía menos imágenes) y falta alguna, se baja sola. Sin red se
-/// queda como está; se vuelve a intentar en el siguiente arranque o al
-/// elegirlos.
+/// At startup: if the frames were already downloaded (with this version of the app or with another
+/// one that asked for fewer images) and some is missing, it is downloaded by itself. Without
+/// network it stays as it is; it is tried again at the next startup or when picking them.
 pub async fn complete(state: &AppState) {
     let dir = folder(state.design.dir());
-    // Basta con ver si falta alguna (sin leerlas): la descarga ya comprueba
-    // las huellas.
+    // It is enough to see whether any is missing (without reading them): the download already
+    // checks the hashes.
     let Ok(l) = list() else {
         return;
     };
@@ -161,19 +159,19 @@ pub async fn complete(state: &AppState) {
         return;
     }
     if let Err(e) = download(state, &|_, _| {}).await {
-        tracing::warn!(codigo = ?e.code, "marcos originales sin completar");
+        tracing::warn!(codigo = ?e.code, "original frames not completed");
     }
 }
 
-/// Escribe la definición del pack y descarga lo que falte. `progreso(hechas,
-/// total)` tras cada imagen. Al terminar, el pack queda cargado.
+/// Writes the pack definition and downloads whatever is missing. `on_progress(done, total)` after
+/// each image. When it finishes, the pack is loaded.
 pub async fn download(
     state: &AppState,
     on_progress: &(dyn Fn(u32, u32) + Sync),
 ) -> AppResult<PackInfo> {
     let data = state.design.dir().to_path_buf();
     let dir = folder(&data);
-    // La definición: siempre la de esta versión de la app.
+    // The definition: always that of this version of the app.
     for (rel, text) in ORIGINAL {
         write_atomic(&dir.join(rel), text.as_bytes())?;
     }
@@ -203,7 +201,7 @@ pub async fn download(
             return Err(crate::error::http_status_error(r.status()));
         }
         let b = r.bytes().await.map_err(crate::error::network_error)?;
-        // Lo que llega tiene que ser justo lo esperado.
+        // What arrives has to be exactly what is expected.
         if fingerprint(&b) != sha {
             return Err(AppError::new(ErrorCode::Network).with("fichero", path));
         }
@@ -258,7 +256,7 @@ mod tests {
         }
     }
 
-    /// Un PNG de 1×1 válido.
+    /// A valid 1×1 PNG.
     fn png() -> Arc<Vec<u8>> {
         let mut b = Vec::new();
         image::RgbaImage::new(1, 1)
@@ -281,7 +279,7 @@ mod tests {
             .collect();
         let p = load(texts.clone(), all.clone()).unwrap();
         assert!(p.style("extended").is_ok());
-        // Las de una versión anterior: sin el extendido ni su máscara.
+        // Those of an earlier version: without the extended one or its mask.
         let old_ones = all
             .into_iter()
             .filter(|(r, _)| !r.starts_with("m15/new/extended/") && !r.ends_with("MaskType.png"))
@@ -289,7 +287,7 @@ mod tests {
         let p = load(texts.clone(), old_ones).unwrap();
         assert!(p.style("extended").is_err());
         assert!(p.style("classic").is_ok());
-        // Sin ninguna, el error de siempre.
+        // Without any, the usual error.
         assert!(load(texts, BTreeMap::new()).is_err());
     }
 
@@ -300,8 +298,8 @@ mod tests {
         assert_eq!(pending(dir.path()).unwrap().len(), n);
     }
 
-    /// Descarga de verdad y carga el pack: `cargo test --lib original::en_vivo
-    /// -- --ignored`.
+    /// Really downloads and loads the pack: `cargo test --lib original::tests::downloads_live --
+    /// --ignored`.
     #[tokio::test]
     #[ignore]
     async fn downloads_live() {

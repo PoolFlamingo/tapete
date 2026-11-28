@@ -1,7 +1,7 @@
-//! **Lo que solo hace Android**, por el plugin propio (`plugins/android-extra`,
-//! en Kotlin). Se llama desde Rust: la pantalla sigue hablando solo por
-//! `ipc.ts`. En escritorio ninguna hace nada (devuelven `Unsupported` las que
-//! no tienen sentido sin ella, y `Ok` las que solo retocan la ventana).
+//! **What only Android does**, through our own plugin (`plugins/android-extra`, in Kotlin). It is
+//! called from Rust: the frontend still talks only through `ipc.ts`. On desktop none of them does
+//! anything (those that make no sense without it return `Unsupported`, and those that only touch up
+//! the window return `Ok`).
 
 use std::path::Path;
 
@@ -14,10 +14,10 @@ fn no_android() -> AppError {
     AppError::new(ErrorCode::Unsupported).with("detalle", "android")
 }
 
-/// Un fallo del Kotlin, como error de la app (el texto va al registro).
+/// A Kotlin failure, as an app error (the text goes to the log).
 #[cfg(target_os = "android")]
 fn from_plugin(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
-    tracing::warn!("plugin de Android: {e}");
+    tracing::warn!("Android plugin: {e}");
     AppError::new(ErrorCode::Internal).with("detalle", format!("android: {e}"))
 }
 
@@ -29,7 +29,7 @@ fn plugin(
     app.state()
 }
 
-/// Comparte un fichero (ya escrito en la caché) con otra app: `ACTION_SEND`.
+/// Shares a file (already written to the cache) with another app: `ACTION_SEND`.
 #[cfg(target_os = "android")]
 pub fn share(app: &AppHandle, path: &Path, kind: &str) -> AppResult<()> {
     plugin(app).share(path, kind).map_err(from_plugin)
@@ -40,8 +40,8 @@ pub fn share(_app: &AppHandle, _path: &Path, _kind: &str) -> AppResult<()> {
     Err(no_android())
 }
 
-/// Un fallo al abrir la cámara: sin permiso o sin cámara, con su `motivo`
-/// (`lib/errores.ts`); lo demás, como cualquier fallo del plugin.
+/// A failure when opening the camera: no permission or no camera, with its `motivo`
+/// (`lib/errors.ts`); everything else, like any plugin failure.
 #[cfg(target_os = "android")]
 fn from_camera(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
     let text = e.to_string();
@@ -54,9 +54,8 @@ fn from_camera(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
     }
 }
 
-/// Abre la cámara de «Identificar por foto» detrás de la vista web (pide el
-/// permiso si hace falta). Bloquea hasta que la persona contesta: desde un
-/// hilo aparte.
+/// Opens the camera of "Identify by photo" behind the web view (asks for the permission if needed).
+/// Blocks until the person answers: call it from a separate thread.
 #[cfg(target_os = "android")]
 pub fn scanner_open(app: &AppHandle) -> AppResult<()> {
     plugin(app).scanner_open().map_err(from_camera)
@@ -77,7 +76,7 @@ pub fn scanner_close(_app: &AppHandle) -> AppResult<()> {
     Ok(())
 }
 
-/// Enciende o apaga la linterna; `false` si la cámara no tiene.
+/// Turns the torch on or off; `false` if the camera has none.
 #[cfg(target_os = "android")]
 pub fn scanner_torch(app: &AppHandle, enabled: bool) -> AppResult<bool> {
     plugin(app).scanner_torch(enabled).map_err(from_plugin)
@@ -88,20 +87,20 @@ pub fn scanner_torch(_app: &AppHandle, _enabled: bool) -> AppResult<bool> {
     Ok(false)
 }
 
-/// Quién pide que la pantalla no se apague: una mesa abierta y un intercambio
-/// de decks pueden coincidir, y acabar uno no debe apagársela al otro.
+/// Who asks for the screen to stay on: an open table and a deck transfer can overlap, and finishing
+/// one must not turn it off for the other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ScreenUse {
     Table,
     Transfer,
-    /// El escáner en vivo de «Identificar por foto».
+    /// The live scanner of "Identify by photo".
     Scanner,
 }
 
 static SCREEN_USES: std::sync::Mutex<std::collections::BTreeSet<ScreenUse>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
-/// Que la pantalla no se apague mientras alguien lo pida.
+/// Keeps the screen on while somebody asks for it.
 pub fn keep_screen_on(app: &AppHandle, usage: ScreenUse, enabled: bool) -> AppResult<()> {
     let mut uses = match SCREEN_USES.lock() {
         Ok(g) => g,
@@ -124,7 +123,7 @@ fn system_screen_on(_app: &AppHandle, _enabled: bool) -> AppResult<()> {
     Ok(())
 }
 
-/// Comparte un texto con otra app (el selector del sistema): `ACTION_SEND`.
+/// Shares a text with another app (the system chooser): `ACTION_SEND`.
 #[cfg(target_os = "android")]
 pub fn share_text(app: &AppHandle, text: &str) -> AppResult<()> {
     plugin(app).share_text(text).map_err(from_plugin)
@@ -135,7 +134,7 @@ pub fn share_text(_app: &AppHandle, _text: &str) -> AppResult<()> {
     Err(no_android())
 }
 
-/// Esconde o enseña las barras del sistema (pantalla completa de la mesa).
+/// Hides or shows the system bars (table fullscreen).
 #[cfg(target_os = "android")]
 pub fn fullscreen(app: &AppHandle, enabled: bool) -> AppResult<()> {
     plugin(app).fullscreen(enabled).map_err(from_plugin)
@@ -146,8 +145,8 @@ pub fn fullscreen(_app: &AppHandle, _enabled: bool) -> AppResult<()> {
     Err(no_android())
 }
 
-/// Quién pide el `MulticastLock`: la búsqueda de equipos cerca y «Recibir»
-/// lo usan a la vez.
+/// Who asks for the `MulticastLock`: the search for nearby devices and "Receive" use it at the same
+/// time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum MulticastUse {
     Search,
@@ -157,9 +156,9 @@ pub enum MulticastUse {
 static MULTICAST_USES: std::sync::Mutex<std::collections::BTreeSet<MulticastUse>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
-/// Apunta que `uso` pide (o suelta) algo del sistema y dice qué hacer con ello:
-/// `Some(true)` cogerlo (el primero), `Some(false)` soltarlo (el último), `None`
-/// nada. Pedirlo o soltarlo dos veces el mismo uso no cuenta doble.
+/// Records that `usage` asks for (or releases) something of the system and says what to do with it:
+/// `Some(true)` take it (the first one), `Some(false)` release it (the last one), `None` nothing.
+/// Asking for it or releasing it twice for the same usage does not count twice.
 fn count_uses<U: Ord>(
     uses: &mut std::collections::BTreeSet<U>,
     usage: U,
@@ -175,9 +174,9 @@ fn count_uses<U: Ord>(
     (before != now).then_some(now)
 }
 
-/// Un `MulticastLock` de la Wi-Fi: sin él Android tira el mDNS. El Kotlin
-/// tiene uno solo, sin contador: aquí se cuenta quién lo usa, y se suelta
-/// cuando ya no lo usa nadie (cerrar «Recibir» no deja sin él a la búsqueda).
+/// A Wi-Fi `MulticastLock`: without it Android drops mDNS. The Kotlin side has only one, without a
+/// counter: who uses it is counted here, and it is released when nobody uses it any more (closing
+/// "Receive" does not leave the search without it).
 pub fn multicast(app: &AppHandle, usage: MulticastUse, enabled: bool) -> AppResult<()> {
     let mut uses = match MULTICAST_USES.lock() {
         Ok(g) => g,
@@ -200,9 +199,9 @@ fn system_multicast(_app: &AppHandle, _enabled: bool) -> AppResult<()> {
     Ok(())
 }
 
-/// Abre el instalador de Android con este APK (ya bajado a la caché). Si falta
-/// el permiso de «instalar apps desconocidas», abre su ajuste y devuelve
-/// `Unsupported` con `motivo: instalar_permiso` (la persona vuelve y repite).
+/// Opens the Android installer with this APK (already downloaded to the cache). If the "install
+/// unknown apps" permission is missing, it opens its setting and returns `Unsupported` with
+/// `motivo: instalar_permiso` (the person comes back and tries again).
 #[cfg(target_os = "android")]
 pub fn install_apk(app: &AppHandle, path: &Path) -> AppResult<()> {
     match plugin(app).install_apk(path).map_err(from_plugin)? {
@@ -216,8 +215,8 @@ pub fn install_apk(_app: &AppHandle, _path: &Path) -> AppResult<()> {
     Err(no_android())
 }
 
-/// El nombre que Android da a un `content://` (`DISPLAY_NAME`): tiene la
-/// extensión, que la URI no siempre lleva.
+/// The name Android gives to a `content://` (`DISPLAY_NAME`): it has the extension, which the URI
+/// does not always carry.
 #[cfg(target_os = "android")]
 pub fn uri_name(app: &AppHandle, uri: &str) -> Option<String> {
     plugin(app).uri_name(uri).ok().flatten()
@@ -228,8 +227,8 @@ pub fn uri_name(_app: &AppHandle, _uri: &str) -> Option<String> {
     None
 }
 
-/// El nombre de este equipo según el sistema: el que le puso la persona en
-/// Android y, si no hay, su marca y modelo; en escritorio, el del ordenador.
+/// The name of this device according to the system: the one the person gave it on Android and, if
+/// there is none, its brand and model; on desktop, the computer name.
 #[cfg(target_os = "android")]
 pub fn device_name(app: &AppHandle) -> Option<String> {
     plugin(app).device_name().ok().flatten()
@@ -240,16 +239,16 @@ pub fn device_name(_app: &AppHandle) -> Option<String> {
     without_domain(&gethostname::gethostname().to_string_lossy())
 }
 
-/// `pablo-pc.local` → `pablo-pc`; `localhost` no le dice nada a nadie.
+/// `pablo-pc.local` → `pablo-pc`; `localhost` says nothing to anyone.
 #[cfg(not(target_os = "android"))]
 fn without_domain(name: &str) -> Option<String> {
     let short = name.split('.').next().unwrap_or_default().trim();
     (!short.is_empty() && !short.eq_ignore_ascii_case("localhost")).then(|| short.to_string())
 }
 
-/// Avisos de mensajes con la app cerrada (WorkManager): con `datos` (la carpeta de datos, donde
-/// están la identidad y `amigos/`) los programa; con `None` los cancela. En escritorio, nada: con
-/// la app cerrada no hay nada que avisar.
+/// Message notifications with the app closed (WorkManager): with `data` (the data folder, where the
+/// identity and `amigos/` are) it schedules them; with `None` it cancels them. On desktop, nothing:
+/// with the app closed there is nothing to notify.
 #[cfg(target_os = "android")]
 pub fn friend_notifications(app: &AppHandle, data: Option<&Path>) -> AppResult<()> {
     plugin(app).friend_checks(data).map_err(from_plugin)
@@ -260,9 +259,9 @@ pub fn friend_notifications(_app: &AppHandle, _data: Option<&Path>) -> AppResult
     Ok(())
 }
 
-/// Un aviso de amigos con el mismo aspecto que los de la app cerrada (`AvisosAmigos.kt`): icono
-/// de Tapete y el texto también con el aviso expandido. En escritorio, `Unsupported` (va por el
-/// plugin de notificaciones).
+/// A friends notification with the same look as the ones with the app closed (`AvisosAmigos.kt`):
+/// the Tapete icon, and the text also when the notification is expanded. On desktop, `Unsupported`
+/// (it goes through the notifications plugin).
 #[cfg(target_os = "android")]
 pub fn notify_friend(app: &AppHandle, friend: &str, title: &str, body: &str) -> AppResult<()> {
     plugin(app)
@@ -275,7 +274,7 @@ pub fn notify_friend(_app: &AppHandle, _friend: &str, _title: &str, _body: &str)
     Err(no_android())
 }
 
-/// Pide permiso para enseñar avisos (Android 13+), si aún no se ha decidido.
+/// Asks for permission to show notifications (Android 13+), if it has not been decided yet.
 #[cfg(target_os = "android")]
 pub fn request_notification_permission(app: &AppHandle) {
     use tauri_plugin_notification::{NotificationExt, PermissionState};
@@ -285,7 +284,7 @@ pub fn request_notification_permission(app: &AppHandle) {
         Ok(PermissionState::Prompt | PermissionState::PromptWithRationale)
     ) {
         if let Err(e) = n.request_permission() {
-            tracing::info!("avisos: no se pudo pedir el permiso: {e}");
+            tracing::info!("notifications: could not request the permission: {e}");
         }
     }
 }
@@ -293,8 +292,7 @@ pub fn request_notification_permission(app: &AppHandle) {
 #[cfg(not(target_os = "android"))]
 pub fn request_notification_permission(_app: &AppHandle) {}
 
-/// El Android Keystore, para que la clave de la identidad no se pueda usar fuera de
-/// este móvil.
+/// The Android Keystore, so that the identity key cannot be used outside this phone.
 #[cfg(target_os = "android")]
 struct AndroidVault(AppHandle);
 
@@ -321,8 +319,8 @@ impl crate::net::identity::Vault for AndroidVault {
     }
 }
 
-/// Dónde guardar secretos en este sistema: en el escritorio, en ningún cofre (el
-/// fichero con permisos del usuario).
+/// Where to keep secrets on this system: on desktop, in no vault (the file with the user's
+/// permissions).
 #[cfg(target_os = "android")]
 pub fn vault(app: &AppHandle) -> Option<Box<dyn crate::net::identity::Vault>> {
     Some(Box::new(AndroidVault(app.clone())))
@@ -333,8 +331,8 @@ pub fn vault(_app: &AppHandle) -> Option<Box<dyn crate::net::identity::Vault>> {
     None
 }
 
-/// Pide que cada fichero que otra app abra con esta (`ACTION_VIEW`, incluido
-/// el que arrancó la app) llegue a `f` como `content://`.
+/// Asks for every file that another app opens with this one (`ACTION_VIEW`, including the one that
+/// launched the app) to reach `f` as `content://`.
 #[cfg(target_os = "android")]
 pub fn on_open(app: &AppHandle, f: impl Fn(String) + Send + Sync + 'static) -> AppResult<()> {
     plugin(app).on_open(f).map_err(from_plugin)
@@ -375,9 +373,9 @@ mod tests {
         let mut u = std::collections::BTreeSet::new();
         assert_eq!(count_uses(&mut u, MulticastUse::Search, true), Some(true));
         assert_eq!(count_uses(&mut u, MulticastUse::Receive, true), None);
-        // Cerrar «Recibir» no se lo quita a la búsqueda.
+        // Closing "Receive" does not take it away from the search.
         assert_eq!(count_uses(&mut u, MulticastUse::Receive, false), None);
-        // Soltarlo otra vez no cuenta doble.
+        // Releasing it again does not count twice.
         assert_eq!(count_uses(&mut u, MulticastUse::Receive, false), None);
         assert_eq!(count_uses(&mut u, MulticastUse::Search, true), None);
         assert_eq!(count_uses(&mut u, MulticastUse::Search, false), Some(false));

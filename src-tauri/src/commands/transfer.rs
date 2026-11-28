@@ -1,7 +1,7 @@
-//! Pasar decks a otro equipo (`pasar/`), compartir y abrir el `.pbdeck` con
-//! las mismas opciones: optimizado, en calidad original o sin proxies, y qué
-//! hacer si el deck ya existe aquí. Los comandos solo lanzan y consultan; lo que pasa lo cuenta el
-//! estado (`pasar://receptor`, `pasar://emisor`, `pasar://cerca`).
+//! Transferring decks to another device (`transfer/`), sharing and opening the `.pbdeck` with
+//! the same options: optimized, in original quality or without proxies, and what
+//! to do if the deck already exists here. The commands only launch and query; what happens is told
+//! by the state (`pasar://receptor`, `pasar://emisor`, `pasar://cerca`).
 
 use std::path::PathBuf;
 
@@ -20,10 +20,10 @@ use crate::transfer::types::{
 };
 use crate::transfer::{self, lock, TransferEnv};
 
-// ── Recibir ─────────────────────────────────────────────────────────────
+// ── Receive ─────────────────────────────────────────────────────────────
 
-/// Abre «Recibir»: el código, su QR y, si se puede, el anuncio en la red
-/// local durante 15 minutos. Da `Cancelled` si se cierra antes de terminar.
+/// Opens "Receive": the code, its QR and, if possible, the announcement on the local
+/// network for 15 minutes. Gives `Cancelled` if closed before finishing.
 #[tauri::command]
 pub async fn transfer_receive_open(
     app: AppHandle,
@@ -35,15 +35,15 @@ pub async fn transfer_receive_open(
     transfer::receive::open(&app, ep, &nickname, with_relay).await
 }
 
-/// El nombre con el que este equipo se presenta a los demás. `async`: en
-/// Android pregunta al Kotlin, que no puede esperar en el hilo principal.
+/// The name this device introduces itself to others with. `async`: on
+/// Android it asks the Kotlin side, which cannot wait on the main thread.
 #[tauri::command]
 pub async fn transfer_name(app: AppHandle) -> String {
     transfer::device_name(&app)
 }
 
-/// Lo cambia (vacío: el de fábrica) y devuelve el que queda. Si «Recibir» está
-/// abierto, los demás lo ven enseguida.
+/// Changes it (empty: the factory one) and returns the resulting one. If "Receive" is
+/// open, the others see it right away.
 #[tauri::command]
 pub async fn transfer_name_set(
     app: AppHandle,
@@ -53,8 +53,8 @@ pub async fn transfer_name_set(
     crate::net::identity::save_nickname(&state.db, &name)?;
     let stored = transfer::device_name(&app);
     transfer::receive::rename(&app, &stored);
-    // Es también el nombre para los amigos: el siguiente `sync` se presenta con él (`hello`) y el
-    // servidor se lo cuenta a todos al momento.
+    // It is also the name for friends: the next `sync` introduces itself with it (`hello`) and the
+    // server tells everyone at once.
     state.amigos.now_please();
     Ok(stored)
 }
@@ -64,38 +64,38 @@ pub fn transfer_receive_state(app: AppHandle) -> Option<ReceiverState> {
     transfer::receive::state(&app)
 }
 
-/// Cierra «Recibir» (y corta lo que hubiera en curso). `async`: en Android suelta
-/// el `MulticastLock` preguntando al Kotlin, que no puede esperar en el hilo
-/// principal; lo mismo vale para `pasar_recibir_cancelar` y `pasar_cerca_parar`.
+/// Closes "Receive" (and cuts whatever was in progress). `async`: on Android it releases
+/// the `MulticastLock` by asking the Kotlin side, which cannot wait on the main
+/// thread; the same goes for `transfer_receive_cancel` and `transfer_nearby_stop`.
 #[tauri::command]
 pub async fn transfer_receive_close(app: AppHandle) {
     transfer::receive::close(&app);
 }
 
-/// Acepta o rechaza al equipo de la red local que quiere enviar (el código
-/// de 8 cifras).
+/// Accepts or rejects the local network device that wants to send (the 8-digit
+/// code).
 #[tauri::command]
 pub fn transfer_answer_request(app: AppHandle, accept: bool) {
     transfer::answer_request(&app, accept);
 }
 
-/// Lo que se elige de cada deck de la oferta.
+/// What is chosen for each deck of the offer.
 #[tauri::command]
 pub fn transfer_respond(app: AppHandle, decisions: Vec<Decision>) -> AppResult<()> {
     transfer::respond(&app, decisions)
 }
 
-/// Cancela lo que se esté recibiendo (se ve el resultado) o, si no había nada
-/// en curso, cierra «Recibir».
+/// Cancels whatever is being received (the result is seen) or, if nothing was
+/// in progress, closes "Receive".
 #[tauri::command]
 pub async fn transfer_receive_cancel(app: AppHandle) {
     transfer::receive::cancel(&app);
 }
 
-// ── Enviar ──────────────────────────────────────────────────────────────
+// ── Send ────────────────────────────────────────────────────────────────
 
-/// Empieza a buscar equipos cerca (los que tienen «Recibir» abierto en la
-/// misma red). La lista llega por `pasar://cerca`.
+/// Starts looking for devices nearby (those with "Receive" open on the
+/// same network). The list arrives through `pasar://cerca`.
 #[tauri::command]
 pub async fn transfer_nearby_search(
     app: AppHandle,
@@ -109,8 +109,8 @@ pub async fn transfer_nearby_search(
     let list = b.list();
     let first_one = {
         let mut g = lock(&state.pasar.search);
-        // Si mientras tanto se paró o se volvió a buscar, esta ya sobra (al
-        // soltarla se para sola).
+        // If meanwhile it was stopped or searched again, this one is now surplus (on
+        // dropping it, it stops on its own).
         if state.pasar.search_request() != ticket {
             return Ok(list);
         }
@@ -136,22 +136,22 @@ pub async fn transfer_nearby_stop(app: AppHandle) {
     stop_search(&app);
 }
 
-/// Manda el código de «Recibir» por otra app (WhatsApp, Telegram…), con el
-/// selector del sistema. Solo en Android; en el escritorio se copia.
+/// Sends the "Receive" code through another app (WhatsApp, Telegram…), with the
+/// system picker. Android only; on desktop it is copied.
 #[tauri::command]
 pub async fn transfer_share_code(app: AppHandle, text: String) -> AppResult<()> {
     crate::net::code::Code::from_deck_text(&text)?;
     crate::android::share_text(&app, &text)
 }
 
-/// Comprueba un código pegado o leído de un QR antes de enviar: uno de una
-/// partida (`PB1-`) da su error.
+/// Checks a code pasted or read from a QR before sending: a game
+/// one (`PB1-`) gives its error.
 #[tauri::command]
 pub fn transfer_code_check(text: String) -> AppResult<()> {
     crate::net::code::Code::from_deck_text(&text).map(|_| ())
 }
 
-/// Envía estos decks. Vuelve al momento; el avance llega por `pasar://emisor`.
+/// Sends these decks. Returns at once; progress arrives through `pasar://emisor`.
 #[tauri::command]
 pub async fn transfer_send(
     app: AppHandle,
@@ -164,7 +164,7 @@ pub async fn transfer_send(
     transfer::send::send(&app, ep, destination, decks, mode).await
 }
 
-/// Cancela el envío en marcha.
+/// Cancels the send in progress.
 #[tauri::command]
 pub fn transfer_send_cancel(app: AppHandle) {
     transfer::send::cancel(&app);
@@ -175,24 +175,24 @@ pub fn transfer_sender_state(app: AppHandle) -> Option<SenderState> {
     transfer::send::state(&app)
 }
 
-/// Olvida un envío terminado (al empezar otro o cerrar la pantalla).
+/// Forgets a finished send (on starting another or closing the screen).
 #[tauri::command]
 pub fn transfer_sender_forget(app: AppHandle) {
     transfer::send::forget(&app);
 }
 
-// ── Las imágenes que faltan ─────────────────────────────────────────────
+// ── The missing images ──────────────────────────────────────────────────
 
-/// Baja las imágenes que le faltan a un deck recibido «solo con las cartas
-/// originales». Devuelve el id del trabajo; el avance llega por
-/// `pasar://imagenes-progress` y el final por `pasar://imagenes-done`.
+/// Downloads the images missing from a deck received "with original cards
+/// only". Returns the job id; progress arrives through
+/// `pasar://imagenes-progress` and the end through `pasar://imagenes-done`.
 #[tauri::command]
 pub fn transfer_complete(
     app: AppHandle,
     state: State<'_, AppState>,
     deck_id: String,
 ) -> AppResult<u32> {
-    // El deck tiene que existir.
+    // The deck has to exist.
     decks::open(&state.db, &deck_id)?;
     let (job_id, cancelled) = state.jobs.register();
     tauri::async_runtime::spawn(async move {
@@ -238,14 +238,14 @@ pub fn transfer_complete(
     Ok(job_id)
 }
 
-// ── El fichero `.pbdeck` ────────────────────────────────────────────────
+// ── The `.pbdeck` file ──────────────────────────────────────────────────
 
 fn package_name(d: &Deck) -> String {
     file_access::safe_name(&format!("{}.pbdeck", d.name))
 }
 
-/// Lo que pesa el paquete de un deck en cada modo y si lleva proxies (para
-/// elegir al compartirlo).
+/// What a deck package weighs in each mode and whether it has proxies (to
+/// choose when sharing it).
 #[tauri::command]
 pub async fn deck_package_info(state: State<'_, AppState>, id: String) -> AppResult<PackageInfo> {
     let deck = decks::open(&state.db, &id)?;
@@ -262,8 +262,8 @@ pub async fn deck_package_info(state: State<'_, AppState>, id: String) -> AppRes
     })
 }
 
-/// Guarda el deck en un `.pbdeck` (una ruta o un `content://`), en el modo
-/// elegido.
+/// Saves the deck to a `.pbdeck` (a path or a `content://`), in the chosen
+/// mode.
 #[tauri::command]
 pub async fn deck_package_save(
     app: AppHandle,
@@ -286,8 +286,8 @@ pub async fn deck_package_save(
     })
 }
 
-/// Comparte el deck con otra app del móvil (el selector del sistema), en el
-/// modo elegido: se escribe en la caché y se ofrece desde allí.
+/// Shares the deck with another app on the phone (the system picker), in the
+/// chosen mode: it is written to the cache and offered from there.
 #[tauri::command]
 pub async fn deck_package_share(
     app: AppHandle,
@@ -302,7 +302,7 @@ pub async fn deck_package_share(
     crate::commands::file_access::file_share(app, path.to_string_lossy().into_owned()).await
 }
 
-/// Lee un `.pbdeck` sin importarlo: qué trae y si ya hay uno igual aquí.
+/// Reads a `.pbdeck` without importing it: what it brings and whether an identical one is here.
 #[tauri::command]
 pub async fn package_read(
     app: AppHandle,
@@ -331,7 +331,7 @@ pub async fn package_read(
     Ok(ReadPackage { deck, conflict })
 }
 
-/// Importa un `.pbdeck` con lo que eligió la persona.
+/// Imports a `.pbdeck` with what the person chose.
 #[tauri::command]
 pub async fn package_import(
     app: AppHandle,
@@ -344,7 +344,7 @@ pub async fn package_import(
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "eleccion"));
     }
     let copy = file_access::read(&app, &path, None)?;
-    // El deck de aquí con el que coincide, mirado ahora y no fiado a la pantalla.
+    // The local deck it matches, looked up now and not trusted to the screen.
     let summary = {
         let f = std::fs::File::open(copy.path())?;
         package::read_summary(std::io::BufReader::new(f))?

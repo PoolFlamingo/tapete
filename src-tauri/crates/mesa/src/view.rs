@@ -1,11 +1,10 @@
-//! **Lo que ve cada uno**: la vista de la mesa para la pantalla y sus
-//! parches.
+//! **What each one sees**: the table view for the screen and its patches.
 //!
-//! 🛑 Es lo que guarda lo oculto. De una zona que el mirador no ve solo va
-//! **el número** de cartas (ni ids ni orden: no se puede seguir una carta
-//! conocida por su id después de barajar), más las que conozca (la de
-//! arriba revelada, las que está mirando), con su sitio. Una carta boca
-//! abajo que no conoce va sin `origen`, solo con su dorso.
+//! 🛑 It is what protects the hidden. Of a zone the viewer cannot see, only **the
+//! number** of cards goes (no ids and no order: a known card cannot be tracked by its id
+//! after shuffling), plus the ones they know (the revealed top one, those they are
+//! looking at), with their place. A face-down card they do not know goes without
+//! `origin`, only with its back.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -27,10 +26,10 @@ use crate::visibility::{open_zone, sees, Viewer};
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableView {
-    /// El `seq` del último evento.
+    /// The `seq` of the last event.
     #[ts(type = "number")]
     pub version: u64,
-    /// Quién mira (`None` = espectador o repetición).
+    /// Who is looking (`None` = spectator or replay).
     #[serde(rename = "yo")]
     pub me: Option<PlayerId>,
     #[serde(rename = "formato")]
@@ -41,10 +40,10 @@ pub struct TableView {
     pub options: Options,
     #[serde(rename = "jugadores")]
     pub players: Vec<PlayerView>,
-    /// Ordenadas por id.
+    /// Sorted by id.
     #[serde(rename = "cartas")]
     pub cards: Vec<CardView>,
-    /// Ordenadas por zona.
+    /// Sorted by zone.
     #[serde(rename = "zonas")]
     pub zones: Vec<ZoneView>,
     pub general: GeneralView,
@@ -62,7 +61,7 @@ pub struct GeneralView {
     pub arrows: Vec<Arrow>,
     #[serde(rename = "bolitas")]
     pub markers: Vec<Marker>,
-    /// Las notas que este mirador puede leer (las privadas, solo su autor).
+    /// The notes this viewer can read (private ones, only their author).
     #[serde(rename = "notas")]
     pub notes: Vec<Note>,
     #[serde(rename = "designaciones")]
@@ -106,8 +105,8 @@ pub struct PlayerView {
     pub mulligans: u8,
     #[serde(rename = "eliminado")]
     pub eliminated: Option<Elimination>,
-    /// Ha llegado a un límite (vida, veneno, comandante) y no ha sido
-    /// eliminado: la mesa lo avisa y la persona lo confirma (G8).
+    /// Has reached a limit (life, poison, commander) and has not been eliminated: the table
+    /// warns and the person confirms it (G8).
     #[serde(rename = "fueraDeJuego")]
     pub out_of_game: Option<Cause>,
     #[serde(rename = "manoRevelada")]
@@ -116,7 +115,7 @@ pub struct PlayerView {
     pub top_revealed: bool,
     #[serde(rename = "senal")]
     pub signal: Option<Signal>,
-    /// Las fichas de su deck (solo las del que mira).
+    /// The tokens of their deck (only the viewer's).
     #[serde(rename = "fichas")]
     pub tokens: Vec<CardOrigin>,
     #[serde(rename = "dorso")]
@@ -134,7 +133,7 @@ pub struct CardView {
     pub owner: PlayerId,
     #[serde(rename = "controlador")]
     pub controller: PlayerId,
-    /// `None`: boca abajo y no la conoce.
+    /// `None`: face down and not known to them.
     #[serde(rename = "origen")]
     pub origin: Option<CardOrigin>,
     #[serde(rename = "dorso")]
@@ -158,7 +157,7 @@ pub struct CardView {
     pub pt: Pt,
     #[serde(rename = "adjuntaA")]
     pub attached_to: Option<CardId>,
-    /// Con el control robado hasta el final del turno: a quién vuelve.
+    /// With control stolen until end of turn: whom it goes back to.
     #[serde(rename = "devolverA")]
     pub return_to: Option<PlayerId>,
     pub pos: Option<Pos>,
@@ -177,11 +176,11 @@ pub struct CardView {
     pub entered_round: u32,
     #[serde(rename = "habilidad")]
     pub ability: Option<String>,
-    /// La está mirando el que mira (escrutar, buscar): para que la
-    /// pantalla sepa qué enseñar en el diálogo.
+    /// The viewer is looking at it (scry, search): so the screen knows what to show in the
+    /// dialog.
     #[serde(rename = "mirada")]
     pub gaze: bool,
-    /// Revelada a todos (en una zona oculta).
+    /// Revealed to everyone (in a hidden zone).
     #[serde(rename = "revelada")]
     pub revealed: bool,
 }
@@ -194,15 +193,15 @@ pub struct ZoneView {
     pub zone: ZoneRef,
     #[serde(rename = "cuantas")]
     pub count: u32,
-    /// Las cartas en orden, si el que mira ve la zona.
+    /// The cards in order, if the viewer sees the zone.
     #[serde(rename = "cartas")]
     pub cards: Option<Vec<CardId>>,
-    /// En una zona oculta, las que conoce y su sitio.
+    /// In a hidden zone, the ones they know and their place.
     #[serde(rename = "visibles")]
     pub visible: Vec<(u32, CardId)>,
 }
 
-/// Solo lo que cambió.
+/// Only what changed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -333,8 +332,8 @@ fn zone_view(p: &Game, z: &ZoneRef, m: Viewer) -> ZoneView {
     }
 }
 
-/// La carta tal como la ve el mirador, si la ve en algo (si está en una
-/// zona oculta y no la conoce, `None`: para él no existe).
+/// The card as the viewer sees it, if they see any of it (if it is in a hidden zone and
+/// they do not know it, `None`: for them it does not exist).
 fn card_for(p: &Game, id: CardId, m: Viewer) -> Option<CardView> {
     let c = p.cards.get(&id)?;
     let (z, i) = p.location(id)?;
@@ -374,17 +373,17 @@ pub fn view(p: &Game, m: Viewer) -> TableView {
     }
 }
 
-/// El parche de lo tocado por un evento, para un mirador.
+/// The patch of what an event touched, for one viewer.
 pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
     let mut zones: BTreeSet<ZoneRef> = t.zones.clone();
-    // Lo que ve uno de las zonas de un jugador depende de él (mano
-    // revelada, la de arriba revelada).
+    // What one sees of a player's zones depends on that player (revealed hand, revealed top
+    // card).
     for j in &t.players {
         for z in [Zone::Hand, Zone::Library, Zone::Sideboard] {
             zones.insert(ZoneRef::from(*j, z));
         }
     }
-    // Lo que se sabe de una zona oculta (`visibles`) cambia con sus cartas.
+    // What is known about a hidden zone (`visible`) changes with its cards.
     for id in &t.cards {
         if let Some((z, _)) = p.location(*id) {
             zones.insert(z);
@@ -414,7 +413,7 @@ pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
         players: p
             .players
             .iter()
-            // La vida compartida de un equipo está en `general`, no en el jugador.
+            // A team's shared life is in `general`, not in the player.
             .filter(|j| t.players.contains(&j.id) || (t.general && j.team.is_some()))
             .map(|j| player_view(p, j, m))
             .collect(),
@@ -422,8 +421,8 @@ pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
     }
 }
 
-/// Aplica un parche sobre una vista (lo mismo que hace `mesa-store` en la
-/// pantalla; aquí, para los tests).
+/// Applies a patch to a view (the same thing `table-store` does on the screen; here, for
+/// the tests).
 pub fn apply_patch(v: &mut TableView, pa: &ViewPatch) {
     let mut cards: BTreeMap<CardId, CardView> = v.cards.drain(..).map(|c| (c.id, c)).collect();
     for id in &pa.removed {

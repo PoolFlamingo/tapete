@@ -1,14 +1,14 @@
-//! **Packs de marcos**: cómo es cada estilo de carta. Un pack es un
-//! `pack.json` y sus capas, SVG o PNG (marcos de imagen, uno por color). El de la casa (`builtin`) va dentro de la app
-//! y se escribe en este mismo formato, así que un pack hecho por cualquiera
-//! funciona igual. El formato se documenta en `docs/packs-de-marcos.md`.
+//! **Frame packs**: what each card style is like. A pack is a
+//! `pack.json` and its layers, SVG or PNG (image frames, one per color). The house one
+//! (`builtin`) goes inside the app and is written in this same format, so a pack made by anyone
+//! works the same. The format is documented in `docs/packs-de-marcos.md`.
 //!
-//! - Medidas en **milímetros** sobre la carta de 63×88; el motor las escala
-//!   al tamaño de la carta y a los píxeles de salida.
-//! - Las capas SVG llevan variables `{{nombre}}` que el motor rellena antes
-//!   de pintarlas: colores de la paleta, la geometría de la caja de reglas
-//!   que crece y los degradados (`{{defs}}`).
-//! - Los huecos pueden usar expresiones sencillas con esas variables
+//! - Measures in **millimeters** on the 63×88 card; the engine scales them
+//!   to the card size and the output pixels.
+//! - SVG layers have `{{name}}` variables that the engine fills in before
+//!   painting them: palette colors, the geometry of the growing rules box
+//!   and the gradients (`{{defs}}`).
+//! - Slots can use simple expressions with those variables
 //!   (`"yTipo+1.5"`).
 
 use std::collections::BTreeMap;
@@ -17,34 +17,34 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-/// Versión del formato que entiende esta app.
-/// La 2 (19/10/2026) trae estilos propios, variantes, símbolos, etiquetas,
-/// colores de texto, capas de fondo, escalado `pixel` y mezclas: una app
-/// anterior rechaza un pack que los use en vez de pintarlo mal sin avisar.
-/// La 3 añade a las capas PNG el trozo (`desde`) y la máscara (`mascara`), y
-/// la condición de la caja de reglas elegida (`si.caja`).
+/// Version of the format this app understands.
+/// Version 2 (2026-10-19) brings own styles, variants, symbols, labels,
+/// text colors, background layers, `pixel` scaling and blends: an earlier
+/// app rejects a pack that uses them instead of painting it wrong without warning.
+/// Version 3 adds to PNG layers the fragment (`desde`) and the mask (`mascara`), and
+/// the condition on the chosen rules box (`si.caja`).
 pub const PACK_VERSION: u32 = 3;
 
-/// Lo que puede fallar al cargar un pack (códigos, no prosa).
+/// What can fail when loading a pack (codes, not prose).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PackError {
-    #[error("pack.json no se entiende: {0}")]
+    #[error("pack.json cannot be understood: {0}")]
     Json(String),
-    #[error("versión de pack no admitida: {0}")]
+    #[error("unsupported pack version: {0}")]
     Version(u32),
-    #[error("falta el fichero {0}")]
+    #[error("missing file {0}")]
     MissingFile(String),
-    #[error("falta el hueco {slot} en el estilo {style}")]
+    #[error("missing slot {slot} in style {style}")]
     MissingSlot { style: String, slot: String },
-    #[error("falta el estilo {0}")]
+    #[error("missing style {0}")]
     MissingStyle(String),
-    #[error("color mal escrito: {0}")]
+    #[error("badly written color: {0}")]
     Color(String),
-    #[error("expresión no válida: {0}")]
+    #[error("invalid expression: {0}")]
     Expression(String),
 }
 
-/// Un número o una expresión con variables (`"yTipo+1.5"`).
+/// A number or an expression with variables (`"yTipo+1.5"`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NumExpr {
@@ -61,7 +61,7 @@ impl NumExpr {
     }
 }
 
-/// Suma y resta de números y variables, sin paréntesis.
+/// Addition and subtraction of numbers and variables, without parentheses.
 pub fn evaluate(e: &str, vars: &BTreeMap<&str, f32>) -> Result<f32, PackError> {
     let mut total = 0.0;
     let mut sign = 1.0;
@@ -94,28 +94,28 @@ pub fn evaluate(e: &str, vars: &BTreeMap<&str, f32>) -> Result<f32, PackError> {
     Ok(total)
 }
 
-/// Un color de una paleta.
+/// A color of a palette.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaletteDef {
-    /// Brillo, cuerpo y sombra del marco (degradado vertical).
+    /// Highlight, body and shadow of the frame (vertical gradient).
     #[serde(rename = "claro")]
     pub light: String,
     #[serde(rename = "medio")]
     pub mid: String,
     #[serde(rename = "oscuro")]
     pub dark: String,
-    /// Tinte de la caja de reglas translúcida (despejado).
+    /// Tint of the translucent rules box (borderless).
     #[serde(rename = "tinte")]
     pub tint: String,
-    /// Caja de reglas clara (clásico, extendido) y su tinta.
+    /// Light rules box (classic, extended) and its ink.
     #[serde(rename = "caja")]
     pub text_box: String,
     #[serde(rename = "tinta")]
     pub ink: String,
 }
 
-/// La letra de un papel (título, reglas…).
+/// The font of a role (title, rules…).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FontDef {
@@ -124,8 +124,8 @@ pub struct FontDef {
     #[serde(default = "normal_weight")]
     #[serde(rename = "peso")]
     pub weight: f32,
-    /// Altura de mayúscula / cuerpo de esta letra (para medir el texto por
-    /// la altura de las mayúsculas, que es lo que se ve).
+    /// Cap height / size of this font (to measure text by the
+    /// height of capital letters, which is what one sees).
     #[serde(rename = "mayuscula")]
     pub cap_height: f32,
 }
@@ -134,14 +134,14 @@ fn normal_weight() -> f32 {
     400.0
 }
 
-/// Cuándo se pinta una capa.
+/// When a layer is painted.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Condition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "corona")]
     pub crown: Option<bool>,
-    /// Lleva fuerza/resistencia.
+    /// Has power/toughness.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "fr")]
     pub pt: Option<bool>,
@@ -151,67 +151,67 @@ pub struct Condition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "emblema")]
     pub emblem: Option<bool>,
-    /// Alguno de estos tipos de carta (en inglés y minúsculas: `land`,
+    /// Any of these card types (in English and lowercase: `land`,
     /// `creature`, `planeswalker`, `artifact`, `enchantment`, `instant`,
     /// `sorcery`, `battle`, `token`…).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "tipo")]
     pub card_type: Option<Vec<String>>,
-    /// Tierra básica (o no).
+    /// Basic land (or not).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "basica")]
     pub basic: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "legendaria")]
     pub legendary: Option<bool>,
-    /// Cuántos colores tiene la carta, como rango `[min, max]`.
+    /// How many colors the card has, as a range `[min, max]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "colores")]
     pub colors: Option<[u8; 2]>,
-    /// Cuántos símbolos tiene el coste, como rango (`[3, 3]`: solo con tres).
+    /// How many symbols the cost has, as a range (`[3, 3]`: only with three).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "simbolos")]
     pub symbols: Option<[u8; 2]>,
-    /// La variante del estilo que ha elegido el usuario (`variantes`).
+    /// The style variant the user has chosen (`variantes`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "variante")]
     pub variant: Option<String>,
-    /// Alguna de estas cajas de reglas elegidas en el diseño (`auto`,
-    /// `dark`, `light`, `tint`): el pergamino del despejado Original solo
-    /// con la automática o la clara, para que la oscura y la de tinte sigan
-    /// dejando ver la ilustración.
+    /// Any of these rules boxes chosen in the design (`auto`,
+    /// `dark`, `light`, `tint`): the parchment of the Original borderless only
+    /// with the automatic or the light one, so that the dark and tinted ones still
+    /// let the art show through.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "caja")]
     pub text_box: Option<Vec<String>>,
-    /// La cara lleva texto en la caja (reglas o sabor, en el idioma que se
-    /// pinta): la ficha del Original sin texto se queda sin caja.
+    /// The face has text in the box (rules or flavor, in the language being
+    /// painted): the Original token without text is left without a box.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "reglas")]
     pub rules: Option<bool>,
 }
 
-/// Lo que se sabe de la carta que se pinta, para las condiciones (`si`).
+/// What is known about the card being painted, for the conditions (`si`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Facts {
     pub crown: bool,
     pub pt: bool,
     pub ribbon: bool,
     pub emblem: bool,
-    /// Los tipos (en inglés y minúsculas).
+    /// The types (in English and lowercase).
     pub types: Vec<String>,
     pub basic: bool,
     pub legendary: bool,
     pub colors: u8,
     pub symbols: u8,
     pub variant: Option<String>,
-    /// La caja de reglas del diseño (`auto`, `dark`, `light` o `tint`).
+    /// The design's rules box (`auto`, `dark`, `light` or `tint`).
     pub text_box: String,
-    /// Hay reglas o sabor que pintar.
+    /// There are rules or flavor to paint.
     pub rules: bool,
 }
 
 impl Condition {
-    /// ¿Se cumple con estos hechos? Lo que la condición no pide, vale.
+    /// Is it met with these facts? What the condition does not ask for is fine.
     pub fn holds(&self, h: &Facts) -> bool {
         let same = |asks: Option<bool>, has: bool| asks.is_none_or(|p| p == has);
         let range = |asks: Option<[u8; 2]>, has: u8| asks.is_none_or(|[a, b]| has >= a && has <= b);
@@ -239,7 +239,7 @@ impl Condition {
     }
 }
 
-/// Un rectángulo en mm.
+/// A rectangle in mm.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Area {
     pub x: f32,
@@ -248,8 +248,8 @@ pub struct Area {
     pub h: f32,
 }
 
-/// Un rectángulo en mm cuyos lados pueden ser expresiones (`"yTipo-1.3"`):
-/// la zona de una capa que se mueve con la caja de reglas que crece.
+/// A rectangle in mm whose sides can be expressions (`"yTipo-1.3"`):
+/// the area of a layer that moves with the growing rules box.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AreaExpr {
     pub x: NumExpr,
@@ -259,7 +259,7 @@ pub struct AreaExpr {
 }
 
 impl AreaExpr {
-    /// La zona en mm con las variables de la carta (las que falten, error).
+    /// The area in mm with the card's variables (missing ones, error).
     pub fn evaluate(&self, vars: &BTreeMap<&str, f32>) -> Result<Area, PackError> {
         Ok(Area {
             x: self.x.evaluate(vars)?,
@@ -270,105 +270,105 @@ impl AreaExpr {
     }
 }
 
-/// Cómo se reescala una capa PNG a su medida en la carta.
+/// How a PNG layer is rescaled to its size on the card.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Scaling {
-    /// Suave (Lanczos3): para marcos pintados o fotografiados.
+    /// Smooth (Lanczos3): for painted or photographed frames.
     #[default]
     #[serde(rename = "suave")]
     Smooth,
-    /// Para pixel art: al ampliar, cada píxel se repite (vecino más cercano);
-    /// al reducir, la media de lo que cubre cada píxel. Nada de halos ni de
-    /// bordes emborronados.
+    /// For pixel art: when enlarging, each pixel is repeated (nearest neighbor);
+    /// when reducing, the average of what each pixel covers. No halos and no
+    /// blurred edges.
     Pixel,
 }
 
-/// Cómo se mezcla una capa con lo que hay debajo.
+/// How a layer is blended with what is below.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LayerBlend {
     #[default]
     Normal,
-    /// Se queda el más oscuro de los dos (el «Oscurecer» de Photoshop: las
-    /// líneas de barrido de un monitor viejo).
+    /// The darker of the two stays (Photoshop's "Darken": the scan
+    /// lines of an old monitor).
     #[serde(rename = "oscurecer")]
     Darken,
-    /// Multiplicar.
+    /// Multiply.
     #[serde(rename = "multiplicar")]
     Multiply,
 }
 
-/// Una capa del marco: un SVG (con variables) o una imagen PNG.
+/// A layer of the frame: an SVG (with variables) or a PNG image.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Layer {
-    /// Ruta del SVG dentro del pack.
+    /// Path of the SVG inside the pack.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub svg: String,
-    /// Ruta de un PNG dentro del pack. `{color}` se cambia por la letra del
-    /// color del marco (ver `colores`): `m15/m15Frame{color}.png`.
+    /// Path of a PNG inside the pack. `{color}` is replaced with the letter of the
+    /// frame color (see `colores`): `m15/m15Frame{color}.png`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub png: Option<String>,
-    /// Dónde va el PNG (estirado a esa zona); sin ella, la carta entera. Sus
-    /// lados admiten las variables de la caja que crece (`yTipo`, `yReglas`,
+    /// Where the PNG goes (stretched to that area); without it, the whole card. Its
+    /// sides accept the variables of the growing box (`yTipo`, `yReglas`,
     /// `altoReglas`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub en: Option<AreaExpr>,
-    /// Estirar solo por el medio: los mm de arriba y de abajo (a la escala
-    /// de su ancho) se pintan sin deformar y lo de en medio se estira hasta
-    /// el alto de la zona. Para las cajas de pixel art que crecen.
+    /// Stretch only the middle: the mm at the top and bottom (at the scale
+    /// of its width) are painted without distortion and what is in between is stretched
+    /// to the height of the area. For growing pixel art boxes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "tramos")]
     pub slices: Option<[f32; 2]>,
-    /// Solo este trozo del PNG: un rectángulo en mm medido como si la imagen
-    /// cubriera la carta entera. Sin `en`, va en ese mismo sitio de la
-    /// carta; con ella, estirado a esa zona. Para sacar una pieza de otro
-    /// marco (el pergamino de la caja de reglas del clásico en el despejado).
+    /// Only this fragment of the PNG: a rectangle in mm measured as if the image
+    /// covered the whole card. Without `en`, it goes in that same place on the
+    /// card; with it, stretched to that area. To take a piece from another
+    /// frame (the parchment of the classic rules box on the borderless).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "desde")]
     pub from: Option<AreaExpr>,
-    /// Un PNG del pack de la medida de la carta cuya transparencia recorta
-    /// la capa (las máscaras de Card Conjurer: solo la barra del tipo). Con
-    /// `desde`, se recorta el mismo trozo de la máscara.
+    /// A card-sized PNG of the pack whose transparency clips
+    /// the layer (Card Conjurer's masks: only the type bar). With
+    /// `desde`, the same fragment of the mask is clipped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "mascara")]
     pub mask: Option<String>,
-    /// No es una imagen: aquí va el tinte de la caja de reglas (en la zona
-    /// `en`) cuando el diseño pide uno (oscura, clara u otro tinte). Para los
-    /// marcos de imagen, que traen la caja pintada; con ella, el texto de las
-    /// reglas cambia de color para que se lea.
+    /// It is not an image: the tint of the rules box goes here (in the `en`
+    /// area) when the design asks for one (dark, light or another tint). For
+    /// image frames, which bring the box painted; with it, the rules
+    /// text changes color so that it can be read.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[serde(rename = "cajaReglas")]
     pub rules_box_tint: bool,
-    /// Letras de color propias de esta capa (paleta → texto de `{color}`);
-    /// lo que no diga, como el pack.
+    /// Color letters of this layer's own (palette → `{color}` text);
+    /// whatever it does not say, like the pack.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "colores")]
     pub colors: BTreeMap<String, String>,
     #[serde(default)]
     #[serde(rename = "si")]
     pub when: Condition,
-    /// Cómo se reescala el PNG (si no lo dice, como el pack).
+    /// How the PNG is rescaled (if it does not say, like the pack).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "escalado")]
     pub scaling: Option<Scaling>,
-    /// Cómo se mezcla con lo de debajo.
+    /// How it is blended with what is below.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "mezcla")]
     pub blend: Option<LayerBlend>,
-    /// Opacidad del PNG (0–1; de partida, entera): el barrido de Balatro va
-    /// al 5 %.
+    /// Opacity of the PNG (0–1; initially, full): Balatro's scanline goes
+    /// at 5 %.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "opacidad")]
     pub opacity: Option<f32>,
 }
 
 impl Layer {
-    /// La ruta del PNG para la paleta `clave` (`W`, `gold`…), si es de PNG.
-    /// `{color1}` y `{color2}` son el primer y el segundo color de la carta
-    /// (`colores`, en orden WUBRG; sin colores, la letra de incoloro; con uno
-    /// solo, los dos el mismo): los cuadros de color junto al título.
+    /// The PNG path for palette `key` (`W`, `gold`…), if it is a PNG one.
+    /// `{color1}` and `{color2}` are the card's first and second color
+    /// (`colores`, in WUBRG order; without colors, the colorless letter; with only
+    /// one, both the same): the color squares next to the title.
     pub fn png_for(&self, pack: &PackDef, key: &str, colors: &[String]) -> Option<String> {
         let template = self.png.as_ref()?;
         let letter_for = |key: &str| -> String {
@@ -393,7 +393,7 @@ impl Layer {
     }
 }
 
-/// La letra de cada paleta si el pack no dice otra (la de Card Conjurer).
+/// The letter of each palette if the pack does not say otherwise (Card Conjurer's).
 pub fn default_color_letter(key: &str) -> &str {
     match key {
         "gold" => "M",
@@ -404,7 +404,7 @@ pub fn default_color_letter(key: &str) -> &str {
     }
 }
 
-/// Alineación de un texto en su hueco.
+/// Alignment of a text in its slot.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SlotAlign {
@@ -417,7 +417,7 @@ pub enum SlotAlign {
     End,
 }
 
-/// Un rectángulo de la carta, con lo que se escribe en él.
+/// A rectangle of the card, with what is written in it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FrameSlot {
@@ -425,15 +425,15 @@ pub struct FrameSlot {
     pub y: NumExpr,
     pub w: NumExpr,
     pub h: NumExpr,
-    /// Papel de la letra (`titulo`, `tipo`, `reglas`, `fr`, `pie`, `cinta`).
+    /// Font role (`titulo`, `tipo`, `reglas`, `fr`, `pie`, `cinta`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "rol")]
     pub role: Option<String>,
-    /// Altura de mayúscula en mm.
+    /// Cap height in mm.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "mayuscula")]
     pub cap_height: Option<f32>,
-    /// Color del texto: `#rrggbb[aa]` o una variable (`{{tintaCaja}}`).
+    /// Text color: `#rrggbb[aa]` or a variable (`{{tintaCaja}}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(default)]
@@ -442,53 +442,53 @@ pub struct FrameSlot {
     #[serde(default)]
     #[serde(rename = "sombra")]
     pub shadow: bool,
-    /// Tabuladores en mm desde el borde izquierdo (pie).
+    /// Tab stops in mm from the left edge (footer).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tabs: Vec<f32>,
-    /// Separación entre líneas en mm (pie de dos líneas).
+    /// Separation between lines in mm (two-line footer).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "interlinea")]
     pub line_spacing: Option<f32>,
-    /// Versalitas (títulos de las fichas).
+    /// Small caps (token titles).
     #[serde(default)]
     #[serde(rename = "versalitas")]
     pub small_caps: bool,
-    /// Todo en mayúsculas (los títulos de algunos marcos).
+    /// All uppercase (the titles of some frames).
     #[serde(default)]
     #[serde(rename = "mayusculas")]
     pub uppercase: bool,
-    /// Dónde va el texto en vertical en una caja fija (las reglas): de
-    /// partida, centrado.
+    /// Where the text goes vertically in a fixed box (the rules): initially,
+    /// centered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "alinearV")]
     pub vertical_align: Option<SlotAlign>,
-    /// En el hueco `etiqueta`, qué lleva: `rareza` (de partida),
-    /// `supertipo` («Legendaria») o `subtipoTierra` («Montaña»).
+    /// In the `etiqueta` slot, what it holds: `rareza` (initially),
+    /// `supertipo` ("Legendaria") or `subtipoTierra` ("Montaña").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "contenido")]
     pub content: Option<String>,
 }
 
-/// Una etiqueta de la línea de tipo (`etiquetas` del pack, por valor:
+/// A label of the type line (the pack's `etiquetas`, by value:
 /// `common`, `uncommon`, `rare`, `mythic`, `special`, `bonus`, `legendary`,
 /// `plains`…).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LabelDef {
-    /// El texto por idioma (`es`, `en`). Sin el del idioma, el inglés.
+    /// The text per language (`es`, `en`). Without that of the language, the English one.
     #[serde(default)]
     #[serde(rename = "texto")]
     pub text: BTreeMap<String, String>,
-    /// El fondo: un PNG del pack (estirado al hueco) o un color.
+    /// The background: a PNG of the pack (stretched to the slot) or a color.
     #[serde(rename = "fondo")]
     pub background: String,
-    /// El color del texto (si no, el del hueco).
+    /// The text color (if not, the slot's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
 }
 
-/// Cómo se pintan las insignias de las secciones (lealtad, capítulos,
-/// niveles) en un pack.
+/// How the section badges (loyalty, chapters,
+/// levels) are painted in a pack.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BadgesDef {
@@ -501,18 +501,18 @@ pub struct BadgesDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "texto")]
     pub text: Option<String>,
-    /// Un PNG del pack en lugar de la forma de la insignia de lealtad.
+    /// A PNG of the pack instead of the shape of the loyalty badge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "pngLealtad")]
     pub loyalty_png: Option<String>,
-    /// Colores propios de las de nivel (leveler, estación): en las cartas
-    /// impresas son claras aunque la lealtad y los capítulos sean oscuros.
+    /// Own colors for the level ones (leveler, station): on printed
+    /// cards they are light even if loyalty and chapters are dark.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "nivel")]
     pub level: Option<BadgeSkin>,
 }
 
-/// Los colores de una clase de insignia; lo que no diga, como las demás.
+/// The colors of a badge class; whatever it does not say, like the others.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BadgeSkin {
@@ -527,8 +527,8 @@ pub struct BadgeSkin {
     pub text: Option<String>,
 }
 
-/// La caja de reglas que crece (§3.7 del plan): de `altoMin` a `altoMax`
-/// con el borde de abajo fijo en `fondo`. La barra de tipo va encima.
+/// The growing rules box (§3.7 of the plan): from `altoMin` to `altoMax`
+/// with the bottom edge fixed at `fondo`. The type bar goes above.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GrowingBox {
@@ -544,42 +544,42 @@ pub struct GrowingBox {
     pub pad_top: f32,
     #[serde(rename = "padAbajo")]
     pub pad_bottom: f32,
-    /// Hasta dónde crece la caja (mm) antes de bajar un poco la letra (hasta
-    /// el 75 %): así un texto largo no se come el arte. Sin él, la caja crece
-    /// hasta `altoMax` con la letra entera.
+    /// How far the box grows (mm) before shrinking the font a bit (down to
+    /// 75 %): this way a long text does not eat the art. Without it, the box grows
+    /// up to `altoMax` with the full font.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "altoComodo")]
     pub comfort_height: Option<f32>,
-    /// La caja mide siempre `altoMax` mientras el usuario no pida la altura
-    /// según el texto (ajuste fino `rulesBoxDynamic`). Sin esto, de serie
-    /// se adapta al texto.
+    /// The box always measures `altoMax` as long as the user does not ask for the height
+    /// according to the text (fine tuning `rulesBoxDynamic`). Without this, by default
+    /// it adapts to the text.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[serde(rename = "fijaDeSerie")]
     pub fixed_by_default: bool,
 }
 
-/// Qué caja de reglas lleva el estilo de serie.
+/// Which rules box the style has by default.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DefaultBox {
-    /// Translúcida y teñida del color de la carta (despejado).
+    /// Translucent and tinted with the card's color (borderless).
     #[default]
     #[serde(rename = "tinte")]
     Tint,
-    /// Clara y opaca (clásico, extendido).
+    /// Light and opaque (classic, extended).
     #[serde(rename = "clara")]
     Light,
 }
 
-/// Cambios de un layout (ficha…) sobre el estilo.
+/// Changes of a layout (token…) over the style.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LayoutDef {
-    /// Otra ventana para el arte (la variante alta la acorta).
+    /// Another window for the art (the tall variant shortens it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "arte")]
     pub art: Option<FrameSlot>,
-    /// Otra caja de reglas que crece (la variante alta la deja crecer más).
+    /// Another growing rules box (the tall variant lets it grow more).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "caja")]
     pub text_box: Option<GrowingBox>,
@@ -597,12 +597,12 @@ pub struct LayoutDef {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StyleDef {
-    /// Medida del lienzo en mm (`[ancho, alto]`); sin ella, 63×88. Los
-    /// layouts apaisados (batalla, plano) llevan la suya.
+    /// Canvas size in mm (`[width, height]`); without it, 63×88. Landscape
+    /// layouts (battle, plane) have their own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "tamano")]
     pub size: Option<[f32; 2]>,
-    /// Dónde va la ilustración.
+    /// Where the art goes.
     #[serde(rename = "arte")]
     pub art: FrameSlot,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -613,8 +613,8 @@ pub struct StyleDef {
     pub default_box: DefaultBox,
     #[serde(rename = "capas")]
     pub layers: Vec<Layer>,
-    /// Capas que van **debajo** de la ilustración (el fondo de la ventana
-    /// del arte, que se ve a través de una ilustración con transparencia).
+    /// Layers that go **below** the art (the background of the art
+    /// window, which shows through art with transparency).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "fondo")]
     pub background: Vec<Layer>,
@@ -622,57 +622,57 @@ pub struct StyleDef {
     pub slots: BTreeMap<String, FrameSlot>,
     #[serde(default)]
     pub layouts: BTreeMap<String, LayoutDef>,
-    /// Radio de las esquinas de la carta en pantalla (mm).
+    /// Radius of the card corners on screen (mm).
     #[serde(default = "default_radius")]
     #[serde(rename = "radio")]
     pub radius: f32,
-    /// ¿Las legendarias llevan corona sin pedirla? Sin decirlo, solo en el
-    /// despejado (como el pack de la casa).
+    /// Do legendaries have a crown without asking for it? If it does not say, only on
+    /// borderless (like the house pack).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "coronaLegendaria")]
     pub legendary_crown: Option<bool>,
-    /// Cuánto (mm) se funde con negro el borde de abajo de la ilustración
-    /// (el extendido de la casa, para que no acabe en seco). Los ajustes
-    /// finos de la carta o de la colección lo cambian.
+    /// How much (mm) the bottom edge of the art fades to black
+    /// (the house extended one, so that it does not end abruptly). The fine
+    /// tuning of the card or the collection changes it.
     #[serde(default, skip_serializing_if = "is_zero")]
     #[serde(rename = "difuminadoArte")]
     pub art_fade: f32,
-    /// Cuánto (mm) sigue la ilustración por debajo de su hueco, perdiéndose
-    /// (la extensión del difuminado). Va con `difuminadoArte`: si los ajustes
-    /// finos ponen un difuminado propio, la extensión es la suya (o ninguna).
+    /// How much (mm) the art continues below its slot, fading away
+    /// (the fade extension). It goes with `difuminadoArte`: if the fine
+    /// tuning sets its own fade, the extension is its own (or none).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub extension_difuminado: f32,
-    /// La ventana de la ilustración: fuera de ella, negro, con las esquinas
-    /// redondeadas a su radio (o al de los ajustes finos). Se pinta encima
-    /// de la ilustración y debajo de las capas.
+    /// The art window: outside it, black, with the corners
+    /// rounded to its radius (or to the fine tuning's). Painted on top
+    /// of the art and below the layers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "ventanaArte")]
     pub art_window: Option<ArtWindow>,
-    /// El nombre que se enseña de un estilo propio del pack, por idioma
+    /// The name shown for a pack's own style, per language
     /// (`{"es": "Tarot", "en": "Tarot"}`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "nombre")]
     pub name: BTreeMap<String, String>,
-    /// En un estilo propio del pack (no uno de los cuatro de serie), de cuál
-    /// de serie hereda el comportamiento (`borderless`, `extended`,
-    /// `classic` o `fullArt`): lo que el motor decide por el estilo (esquinas
-    /// redondeadas, símbolo del paisaje…) y a qué estilo cae si el pack no
-    /// está. Sin decirlo, `classic`.
+    /// In a pack's own style (not one of the four stock ones), which
+    /// stock one it inherits behavior from (`borderless`, `extended`,
+    /// `classic` or `fullArt`): what the engine decides by style (rounded
+    /// corners, landscape symbol…) and which style it falls back to if the pack is not
+    /// there. If it does not say, `classic`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<String>,
-    /// Variantes que elige el usuario (id → nombre por idioma): encienden las
-    /// capas con `si.variante` y, si hay un layout con su mismo id, ese.
+    /// Variants the user chooses (id → name per language): they turn on the
+    /// layers with `si.variante` and, if there is a layout with its same id, that one.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "variantes")]
     pub variants: BTreeMap<String, BTreeMap<String, String>>,
-    /// Layouts que se eligen por la carta (la primera regla que se cumpla):
+    /// Layouts chosen by the card (the first rule that is met):
     /// `[{"si": {"tipo": ["land"], "basica": false}, "layout": "noBasica"}]`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "layoutSi")]
     pub layout_rules: Vec<LayoutRule>,
 }
 
-/// Un layout del estilo que toca cuando la carta cumple una condición.
+/// A layout of the style that applies when the card meets a condition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LayoutRule {
@@ -681,10 +681,10 @@ pub struct LayoutRule {
     pub layout: String,
 }
 
-/// Los estilos de serie (los de `DesignStyle`).
+/// The stock styles (those of `DesignStyle`).
 pub const STOCK_STYLES: &[&str] = &["borderless", "extended", "classic", "fullArt"];
 
-/// La ventana de la ilustración (mm).
+/// The art window (mm).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArtWindow {
@@ -694,19 +694,19 @@ pub struct ArtWindow {
     pub h: f32,
     #[serde(rename = "radio")]
     pub radius: f32,
-    /// Solo las esquinas de abajo (las de arriba son las de la carta).
+    /// Only the bottom corners (the top ones are the card's).
     #[serde(default)]
     #[serde(rename = "soloAbajo")]
     pub bottom_only: bool,
-    /// Zonas (mm: `[x, y, ancho, alto]`) donde la curva de la ventana viene
-    /// dibujada en una capa de imagen: con un radio en los ajustes finos, ahí
-    /// se vuelve a pintar la ilustración (o el negro) encima de las capas,
-    /// para que la esquina quede con ese radio, mayor o menor.
+    /// Areas (mm: `[x, y, width, height]`) where the window curve comes
+    /// drawn in an image layer: with a radius in the fine tuning,
+    /// the art (or the black) is painted again there on top of the layers,
+    /// so that the corner ends up with that radius, larger or smaller.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "repintar")]
     pub repaint: Vec<[f32; 4]>,
-    /// Tras cuántas capas se repinta (para no tapar las de encima, como la
-    /// caja de F/R). Sin decirlo, tras todas.
+    /// After how many layers it is repainted (so as not to cover those on top, like the
+    /// P/T box). If it does not say, after all of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "repintarTras")]
     pub repaint_after: Option<usize>,
@@ -720,7 +720,7 @@ fn is_zero(v: &f32) -> bool {
     *v == 0.0
 }
 
-/// El `pack.json`.
+/// The `pack.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PackDef {
@@ -734,68 +734,68 @@ pub struct PackDef {
     pub fonts: BTreeMap<String, FontDef>,
     #[serde(rename = "estilos")]
     pub styles: BTreeMap<String, StyleDef>,
-    /// Layouts completos que valen para cualquier estilo (saga, batalla,
-    /// plano…): se usan cuando el estilo no trae el suyo en `layouts`.
+    /// Complete layouts valid for any style (saga, battle,
+    /// plane…): used when the style does not bring its own in `layouts`.
     #[serde(default)]
     pub layouts: BTreeMap<String, StyleDef>,
-    /// Qué se pone en `{color}` de las capas PNG para cada paleta (`W`,
-    /// `gold`…). Lo que no se diga: `W U B R G`, `M`, `A`, `L` y `C`.
+    /// What is put in `{color}` of the PNG layers for each palette (`W`,
+    /// `gold`…). Whatever is not said: `W U B R G`, `M`, `A`, `L` and `C`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "colores")]
     pub colors: BTreeMap<String, String>,
-    /// De dónde salen las imágenes, para decirlo en la app.
+    /// Where the images come from, to say so in the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "origen")]
     pub origin: Option<String>,
-    /// Cómo se reescalan sus capas PNG si la capa no dice otra cosa
-    /// (`pixel` para un pack de pixel art).
+    /// How its PNG layers are rescaled if the layer does not say otherwise
+    /// (`pixel` for a pixel art pack).
     #[serde(default)]
     #[serde(rename = "escalado")]
     pub scaling: Scaling,
-    /// Símbolos propios (código sin llaves → ruta de un SVG o PNG del pack):
-    /// tapan a los de Scryfall en el coste y en el texto (`"W"`, `"2"`,
-    /// `"T"`…). Los que no trae, los de Scryfall.
+    /// Own symbols (code without braces → path of an SVG or PNG of the pack):
+    /// they override Scryfall's in the cost and in the text (`"W"`, `"2"`,
+    /// `"T"`…). Those it does not bring, Scryfall's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "simbolos")]
     pub symbols: BTreeMap<String, String>,
-    /// Las etiquetas de la línea de tipo (hueco `etiqueta`), por valor.
+    /// The labels of the type line (`etiqueta` slot), by value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "etiquetas")]
     pub labels: BTreeMap<String, LabelDef>,
-    /// Los colores (y la imagen de la de lealtad) de las insignias.
+    /// The colors (and the loyalty image) of the badges.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "insignias")]
     pub badges: Option<BadgesDef>,
-    /// Colores dentro de las reglas: lo marcado con `[[…]]` y las palabras de
-    /// habilidad. Sin ellos, todo del color normal (y sin las marcas).
+    /// Colors inside the rules: what is marked with `[[…]]` and the ability
+    /// words. Without them, everything in the normal color (and without the marks).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "coloresTexto")]
     pub text_colors: Option<TextColors>,
-    /// Caracteres que su letra no tiene y por cuáles se cambian al escribir
-    /// con este pack (`{"—": "-"}`).
+    /// Characters its font does not have and what they are replaced with when writing
+    /// with this pack (`{"—": "-"}`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "sustituir")]
     pub substitutions: BTreeMap<String, String>,
-    /// El pie de fábrica de este pack por idioma (`es`, `en`), con las mismas
-    /// claves que el de las colecciones (`{num}`, `{set}`…). Solo cuando la
-    /// colección no pone uno propio.
+    /// This pack's factory footer per language (`es`, `en`), with the same
+    /// keys as that of collections (`{num}`, `{set}`…). Only when the
+    /// collection does not set its own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(rename = "plantillaPie")]
     pub footer_template: BTreeMap<String, String>,
-    /// Separación entre los símbolos del coste, en proporción a su lado (de
-    /// partida, 0,05).
+    /// Separation between the cost symbols, in proportion to their side (initially,
+    /// 0.05).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "separacionCoste")]
     pub cost_spacing: Option<f32>,
-    /// El estilo propio que hace de estilo de serie cuando el pack no trae el
-    /// que pide la carta (ver `Pack::propio_para`). Sin decirlo, el primero
-    /// (por id) de los que se basan en ese estilo de serie.
+    /// The own style that acts as stock style when the pack does not bring the
+    /// one the card asks for (see `Pack::substitute_for`). If it does not say, the first
+    /// (by id) of those based on that stock style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "estiloPorDefecto")]
     pub default_style: Option<String>,
 }
 
-/// Los colores de texto de las reglas de un pack.
+/// The rules text colors of a pack.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextColors {
@@ -807,22 +807,22 @@ pub struct TextColors {
     pub ability: Option<String>,
 }
 
-/// Un pack cargado: la definición y sus ficheros.
+/// A loaded pack: the definition and its files.
 #[derive(Debug, Clone)]
 pub struct Pack {
     pub def: PackDef,
     pub files: BTreeMap<String, String>,
-    /// Los PNG de las capas de imagen, tal cual (se decodifican al usarlos).
+    /// The PNGs of the image layers, as they are (decoded when used).
     pub images: BTreeMap<String, Arc<Vec<u8>>>,
-    /// Huella de todo el pack (entra en la huella del render).
+    /// Fingerprint of the whole pack (goes into the render fingerprint).
     pub fingerprint: String,
-    /// Sus símbolos propios, ya cargados (si trae).
+    /// Its own symbols, already loaded (if it brings any).
     pub symbols: Option<Arc<super::symbols::CustomSymbols>>,
 }
 
-/// Los huecos que todo estilo tiene que tener.
+/// The slots every style has to have.
 pub const REQUIRED_SLOTS: &[&str] = &["titulo", "tipo", "reglas", "pie"];
-/// Las paletas que el motor elige solo.
+/// The palettes the engine picks on its own.
 pub const PALETTES: &[&str] = &[
     "W",
     "U",
@@ -834,10 +834,10 @@ pub const PALETTES: &[&str] = &[
     "land",
     "colorless",
 ];
-/// Los papeles de letra.
+/// The font roles.
 pub const ROLES: &[&str] = &["titulo", "tipo", "reglas", "fr", "pie", "cinta"];
 
-/// ¿`#rgb`, `#rrggbb` o `#rrggbbaa`?
+/// `#rgb`, `#rrggbb` or `#rrggbbaa`?
 pub fn is_valid_color(c: &str) -> bool {
     let Some(h) = c.strip_prefix('#') else {
         return false;
@@ -845,7 +845,7 @@ pub fn is_valid_color(c: &str) -> bool {
     matches!(h.len(), 3 | 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit())
 }
 
-/// Un color `#rrggbb[aa]` a RGBA.
+/// A `#rrggbb[aa]` color to RGBA.
 pub fn rgba(c: &str) -> Option<[u8; 4]> {
     let h = c.strip_prefix('#')?;
     let n = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok();
@@ -861,12 +861,12 @@ pub fn rgba(c: &str) -> Option<[u8; 4]> {
 }
 
 impl Pack {
-    /// Carga y valida un pack desde sus ficheros (ruta relativa → contenido).
+    /// Loads and validates a pack from its files (relative path → contents).
     pub fn load(files: BTreeMap<String, String>) -> Result<Pack, PackError> {
         Pack::load_with_images(files, BTreeMap::new())
     }
 
-    /// Como `cargar`, con los PNG de las capas de imagen.
+    /// Like `load`, with the PNGs of the image layers.
     pub fn load_with_images(
         files: BTreeMap<String, String>,
         images: BTreeMap<String, Arc<Vec<u8>>>,
@@ -888,10 +888,10 @@ impl Pack {
         }
         for p in PALETTES {
             if !def.palettes.contains_key(*p) {
-                return Err(PackError::Color(format!("falta la paleta {p}")));
+                return Err(PackError::Color(format!("missing palette {p}")));
             }
         }
-        // Los fondos de las etiquetas y la imagen de la insignia de lealtad.
+        // The label backgrounds and the loyalty badge image.
         let requested_images = def
             .labels
             .values()
@@ -916,7 +916,7 @@ impl Pack {
         if let Some(d) = &def.default_style {
             if !def.styles.contains_key(d) || STOCK_STYLES.contains(&d.as_str()) {
                 return Err(PackError::Json(format!(
-                    "el estilo por defecto no es un estilo propio del pack: {d}"
+                    "the default style is not one of the pack's own styles: {d}"
                 )));
             }
         }
@@ -924,7 +924,7 @@ impl Pack {
             if let Some(b) = &e.base {
                 if !STOCK_STYLES.contains(&b.as_str()) {
                     return Err(PackError::Json(format!(
-                        "el estilo {name} tiene una base que no existe: {b}"
+                        "style {name} has a base that does not exist: {b}"
                     )));
                 }
             }
@@ -986,9 +986,9 @@ impl Pack {
             h.update(v.as_slice());
             h.update([0]);
         }
-        // A un estilo de serie que no trae, un pack con estilos propios lo
-        // pinta con uno suyo (`propio_para`; antes, con el de la casa): solo
-        // las cartas de esos packs se vuelven a pintar.
+        // For a stock style it does not bring, a pack with own styles paints it
+        // with one of its own (`substitute_for`; before, with the house one): only
+        // the cards of those packs are repainted.
         let missing_stock = STOCK_STYLES.iter().any(|s| !def.styles.contains_key(*s));
         let has_own_styles = def
             .styles
@@ -1027,15 +1027,15 @@ impl Pack {
         })
     }
 
-    /// El pack de la casa, cargado una vez (para lo que un pack importado no
-    /// trae: los layouts de la Fase 5 en packs de antes).
+    /// The house pack, loaded once (for what an imported pack does not
+    /// bring: the Phase 5 layouts in earlier packs).
     pub fn shared_factory_default() -> Option<&'static Pack> {
         static FACTORY: std::sync::LazyLock<Option<Pack>> =
             std::sync::LazyLock::new(|| Pack::factory_default().ok());
         FACTORY.as_ref()
     }
 
-    /// El pack de la casa, dentro de la app.
+    /// The house pack, inside the app.
     pub fn factory_default() -> Result<Pack, PackError> {
         let files = BUILTIN
             .iter()
@@ -1044,7 +1044,7 @@ impl Pack {
         Pack::load(files)
     }
 
-    /// Un layout completo del pack (`saga`, `batalla`…), si lo trae.
+    /// A complete layout of the pack (`saga`, `batalla`…), if it brings it.
     pub fn layout(&self, name: &str) -> Option<&StyleDef> {
         self.def.layouts.get(name)
     }
@@ -1056,11 +1056,11 @@ impl Pack {
             .ok_or_else(|| PackError::MissingStyle(name.into()))
     }
 
-    /// El estilo propio con el que se pinta el estilo de serie `serie` si el
-    /// pack no lo trae: uno que se base en él (el `estiloPorDefecto` si es de
-    /// esos; si no, el primero por id) o, si ninguno, el `estiloPorDefecto`.
-    /// Así un pack temático (Balatro) pinta siempre con sus marcos y no con
-    /// los de la casa. `None` si el pack trae el de serie o no tiene propios.
+    /// The own style stock style `stock` is painted with if the
+    /// pack does not bring it: one based on it (`estiloPorDefecto` if it is one of
+    /// those; if not, the first by id) or, if none, `estiloPorDefecto`.
+    /// This way a themed pack (Balatro) always paints with its frames and not with
+    /// the house ones. `None` if the pack brings the stock one or has none of its own.
     pub fn substitute_for(&self, stock_style: &str) -> Option<&str> {
         if self.def.styles.contains_key(stock_style) {
             return None;
@@ -1083,8 +1083,8 @@ impl Pack {
     }
 }
 
-/// Una capa es SVG o PNG, y lo que nombra está en el pack (los PNG, para
-/// cada color que puede tocar).
+/// A layer is SVG or PNG, and what it names is in the pack (the PNGs, for
+/// each color that may apply).
 fn check_layer(
     c: &Layer,
     def: &PackDef,
@@ -1096,14 +1096,14 @@ fn check_layer(
             Ok(())
         } else {
             Err(PackError::Json(
-                "la caja de reglas va sola y con su zona".into(),
+                "the rules box goes alone and with its area".into(),
             ))
         };
     }
-    // El trozo y la máscara son de los PNG, y no se mezclan con los tramos.
+    // The fragment and the mask belong to PNGs, and are not mixed with slices.
     if (c.from.is_some() || c.mask.is_some()) && (c.png.is_none() || c.slices.is_some()) {
         return Err(PackError::Json(
-            "desde y mascara van en capas png sin tramos".into(),
+            "desde and mascara go in png layers without slices".into(),
         ));
     }
     if let Some(m) = &c.mask {
@@ -1118,7 +1118,7 @@ fn check_layer(
             }
         }
         (Some(_), true) => {
-            // Cada paleta y, si la ruta lleva `{color1}`/`{color2}`, cada color.
+            // Each palette and, if the path has `{color1}`/`{color2}`, each color.
             let colors: Vec<Vec<String>> = std::iter::once(Vec::new())
                 .chain(["W", "U", "B", "R", "G"].map(|c| vec![c.to_string()]))
                 .collect();
@@ -1132,14 +1132,18 @@ fn check_layer(
                 }
             }
         }
-        // Las dos o ninguna: no se sabe qué pintar.
-        _ => return Err(PackError::Json("capa con svg y png, o sin ninguno".into())),
+        // Both or neither: it is not known what to paint.
+        _ => {
+            return Err(PackError::Json(
+                "layer with both svg and png, or with neither".into(),
+            ))
+        }
     }
     Ok(())
 }
 
-/// Rellena las variables `{{x}}` de una plantilla. Las que no están se
-/// quedan vacías.
+/// Fills in the `{{x}}` variables of a template. Those that are not there are
+/// left empty.
 pub fn fill_template(template: &str, vars: &BTreeMap<String, String>) -> String {
     let mut out = String::with_capacity(template.len() + 256);
     let mut rest = template;
@@ -1150,8 +1154,8 @@ pub fn fill_template(template: &str, vars: &BTreeMap<String, String>) -> String 
             Some(f) => {
                 let name = after_open[..f].trim();
                 if let Some(expr) = name.strip_prefix('=') {
-                    // `{{= 56.25 - subeCaja}}`: la cuenta con las variables
-                    // que son números (la caja de reglas a medida).
+                    // `{{= 56.25 - subeCaja}}`: the calculation with the variables
+                    // that are numbers (the custom-sized rules box).
                     let nums: BTreeMap<&str, f32> = vars
                         .iter()
                         .filter_map(|(k, v)| Some((k.as_str(), v.parse::<f32>().ok()?)))
@@ -1183,7 +1187,7 @@ macro_rules! file {
     };
 }
 
-/// Los ficheros del pack de la casa.
+/// The files of the house pack.
 const BUILTIN: &[(&str, &str)] = &[
     file!("pack.json"),
     file!("despejado/mascara.svg"),
@@ -1215,9 +1219,9 @@ const BUILTIN: &[(&str, &str)] = &[
     file!("layouts/vanguard.svg"),
 ];
 
-/// El pack **«Original»**: los marcos de imagen de Card Conjurer. Aquí van
-/// solo su definición y sus SVG; los PNG se descargan la primera vez que se
-/// usan (la lista, con la huella de cada uno, en `ORIGINAL_IMAGENES`).
+/// The **"Original"** pack: Card Conjurer's image frames. Only
+/// its definition and its SVGs are here; the PNGs are downloaded the first time they are
+/// used (the list, with the hash of each one, in `ORIGINAL_IMAGES`).
 pub const ORIGINAL: &[(&str, &str)] = &[
     (
         "pack.json",
@@ -1241,7 +1245,7 @@ pub const ORIGINAL: &[(&str, &str)] = &[
     ),
 ];
 
-/// `{ commit, base, imagenes: { ruta: sha256 } }` del pack «Original».
+/// `{ commit, base, imagenes: { path: sha256 } }` of the "Original" pack.
 pub const ORIGINAL_IMAGES: &str = include_str!("../../assets/marcos/original/imagenes.json");
 
 #[cfg(test)]
@@ -1260,7 +1264,7 @@ pub(crate) mod tests {
         let z = c.en.as_ref().unwrap().evaluate(&v).unwrap();
         assert_eq!((z.x, z.y, z.w, z.h), (2.0, 51.5, 59.0, 30.0));
         assert_eq!(c.slices, Some([1.6, 0.5]));
-        // Sin la variable (caja fija), error: la capa no se pinta.
+        // Without the variable (fixed box), error: the layer is not painted.
         assert!(c.en.unwrap().evaluate(&BTreeMap::new()).is_err());
     }
 
@@ -1298,7 +1302,7 @@ pub(crate) mod tests {
         for e in ["borderless", "extended", "classic", "fullArt"] {
             p.style(e).unwrap();
         }
-        // Cada SVG, con sus variables de ejemplo, lo entiende usvg sin quejas.
+        // usvg understands every SVG, with its sample variables, without complaints.
         let vars = super::super::render::sample_vars();
         for (path, svg) in &p.files {
             if path.ends_with(".svg") {
@@ -1314,7 +1318,7 @@ pub(crate) mod tests {
         p.files
     }
 
-    /// Cambia el `pack.json` como JSON (no como texto: el formato da igual).
+    /// Changes the `pack.json` as JSON (not as text: the formatting does not matter).
     pub(crate) fn with_json(
         f: &mut BTreeMap<String, String>,
         change: impl FnOnce(&mut serde_json::Value),
@@ -1361,13 +1365,13 @@ pub(crate) mod tests {
         assert!(matches!(Pack::load(f).unwrap_err(), PackError::Json(_)));
     }
 
-    /// Un PNG de 2×2 de un color.
+    /// A 2×2 PNG of one color.
     fn png(c: [u8; 4]) -> Arc<Vec<u8>> {
         let img = image::RgbaImage::from_pixel(2, 2, image::Rgba(c));
         Arc::new(crate::imaging::encode::png(&img).unwrap())
     }
 
-    /// El pack de la casa con una capa PNG por color en el despejado.
+    /// The house pack with a PNG layer per color on borderless.
     pub(crate) type PngMap = BTreeMap<String, Arc<Vec<u8>>>;
 
     pub(crate) fn with_png() -> (BTreeMap<String, String>, PngMap) {
@@ -1437,7 +1441,7 @@ pub(crate) mod tests {
             variant: Some("sinDados".into()),
             ..Facts::default()
         }));
-        // Sin pedir nada, vale siempre.
+        // Asking for nothing, it always holds.
         assert!(Condition::default().holds(&Facts::default()));
     }
 
@@ -1568,14 +1572,14 @@ pub(crate) mod tests {
         for e in ["borderless", "extended", "classic", "fullArt", "ficha"] {
             p.style(e).unwrap();
         }
-        // La ficha es un estilo propio que hereda del despejado.
+        // Token is an own style that inherits from borderless.
         let token = p.style("ficha").unwrap();
         assert_eq!(token.base.as_deref(), Some("borderless"));
         assert_eq!(token.name.len(), 15);
-        // En el despejado, la barra del tipo y la caja van después del
-        // repintado de la ventana: un radio propio repinta los lados también
-        // junto a la barra del tipo (si no, queda la curva de la imagen como
-        // una cuña negra) sin comerse sus extremos.
+        // On borderless, the type bar and the box go after the window
+        // repaint: its own radius repaints the sides also
+        // next to the type bar (if not, the image's curve stays as
+        // a black wedge) without eating its ends.
         let borderless = p.style("borderless").unwrap();
         let after_open = borderless
             .art_window
@@ -1597,20 +1601,20 @@ pub(crate) mod tests {
             moved.iter().all(|i| *i >= after_open),
             "{moved:?} < {after_open}"
         );
-        // Las tierras básicas (paisaje) llevan el marco del pack, no el de la
-        // casa: la barra de mármol, sin la franja oscura.
+        // Basic lands (landscape) have the pack's frame, not the house
+        // one: the marble bar, without the dark band.
         let full_art = p.style("fullArt").unwrap();
         assert!(full_art.layers.iter().any(|c| c.png.is_some()));
         assert!(full_art
             .layers
             .iter()
             .all(|c| c.svg != "paisaje/franja.svg"));
-        // Las flechas de nivel, claras como las impresas; las demás insignias,
-        // las oscuras de siempre.
+        // The level arrows, light like the printed ones; the other badges,
+        // the usual dark ones.
         let badges = p.def.badges.clone().unwrap();
         assert!(badges.level.is_some_and(|n| n.background.is_some()));
         assert!(badges.background.is_none());
-        // La lista trae justo las que piden las capas: ni una de más ni de menos.
+        // The list has exactly those the layers ask for: not one more nor one less.
         let mut requested = std::collections::BTreeSet::new();
         for e in p.def.styles.values() {
             for c in &e.layers {
@@ -1622,7 +1626,7 @@ pub(crate) mod tests {
         }
         let list: std::collections::BTreeSet<String> = paths.into_iter().collect();
         assert_eq!(requested, list);
-        // Sin imágenes no carga.
+        // Without images it does not load.
         assert!(Pack::load(files).is_err());
     }
 }

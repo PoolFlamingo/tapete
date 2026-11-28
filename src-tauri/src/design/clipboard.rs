@@ -1,8 +1,8 @@
-//! **La imagen del portapapeles**, leída desde Rust: WebKitGTK no deja que
-//! la vista web use `navigator.clipboard.read()` («The request is not allowed
-//! by the user agent…»). En Linux se pide al portapapeles de GTK (el de la
-//! propia ventana, vale igual en X11 que en Wayland); en Windows y macOS, con
-//! arboard; en móvil no se puede (Tauri solo da texto en Android).
+//! **The clipboard image**, read from Rust: WebKitGTK does not let the web view use
+//! `navigator.clipboard.read()` ("The request is not allowed by the user agent…"). On Linux it is
+//! requested from the GTK clipboard (that of our own window, which works the same on X11 and on
+//! Wayland); on Windows and macOS, with arboard; on mobile it cannot be done (Tauri only gives text
+//! on Android).
 
 use image::RgbaImage;
 use tauri::AppHandle;
@@ -14,12 +14,12 @@ fn failure(e: impl ToString) -> AppError {
     AppError::new(ErrorCode::Internal).with("detalle", e)
 }
 
-/// La imagen que haya en el portapapeles; `None` si no hay ninguna.
+/// The image in the clipboard, if any; `None` if there is none.
 #[cfg(target_os = "linux")]
 pub async fn image(app: &AppHandle) -> AppResult<Option<RgbaImage>> {
     let (tx, rx) = tokio::sync::oneshot::channel();
-    // GTK solo se toca en el hilo principal. `request_image` no bloquea: GTK
-    // llama de vuelta cuando el dueño del portapapeles ha entregado la imagen.
+    // GTK is only touched on the main thread. `request_image` does not block: GTK calls back when
+    // the clipboard owner has delivered the image.
     app.run_on_main_thread(move || {
         gtk::Clipboard::get(&gtk::gdk::SELECTION_CLIPBOARD).request_image(move |_, p| {
             let _ = tx.send(p.and_then(rgba));
@@ -29,7 +29,7 @@ pub async fn image(app: &AppHandle) -> AppResult<Option<RgbaImage>> {
     rx.await.map_err(failure)
 }
 
-/// Copia los píxeles de un `Pixbuf` (RGB o RGBA de 8 bits, filas con relleno).
+/// Copies the pixels of a `Pixbuf` (8-bit RGB or RGBA, rows with padding).
 #[cfg(target_os = "linux")]
 fn rgba(p: &gtk::gdk_pixbuf::Pixbuf) -> Option<RgbaImage> {
     let n = usize::try_from(p.n_channels()).ok()?;
@@ -54,7 +54,7 @@ fn rgba(p: &gtk::gdk_pixbuf::Pixbuf) -> Option<RgbaImage> {
     RgbaImage::from_raw(w, h, out)
 }
 
-/// La imagen que haya en el portapapeles; `None` si no hay ninguna.
+/// The image in the clipboard, if any; `None` if there is none.
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub async fn image(_app: &AppHandle) -> AppResult<Option<RgbaImage>> {
     tauri::async_runtime::spawn_blocking(|| {
@@ -73,7 +73,7 @@ pub async fn image(_app: &AppHandle) -> AppResult<Option<RgbaImage>> {
     .map_err(failure)?
 }
 
-/// La imagen que haya en el portapapeles: en móvil no se puede leer.
+/// The image in the clipboard: it cannot be read on mobile.
 #[cfg(mobile)]
 pub async fn image(_app: &AppHandle) -> AppResult<Option<RgbaImage>> {
     Err(AppError::new(ErrorCode::Unsupported))

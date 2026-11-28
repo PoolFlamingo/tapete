@@ -1,16 +1,16 @@
-//! **El registro de la partida**: deshacer, rehacer y repetición.
+//! **The game log**: undo, redo and replay.
 //!
-//! - `Registro { inicial, eventos, fotos }` con una foto cada 50 eventos. Lo
-//!   lleva el host; un invitado que entra a media partida empieza el suyo en
-//!   la instantánea que recibe (su `inicial`).
-//! - **Deshacer** lo calcula el host: la partida tal como estaba antes del
-//!   evento deshecho (`en(seq - 1)`) viaja entera en un
-//!   `Cambio::Restaurar`. Quien lo recibe reemplaza su copia, sin necesitar
-//!   fotos de antes ni «el contrario» de cada acción.
-//! - **Rehacer** (solo en solitario) vuelve a resolver las intenciones
-//!   deshechas: un barajado rehecho da otro orden, como en la mesa.
-//! - Permisos: en solitario sin límite; en multijugador, solo la última
-//!   acción propia y si nadie ha hecho nada después.
+//! - `Log { initial, events, snapshots }` with a snapshot every 50 events. The host
+//!   keeps it; a guest who joins mid-game starts theirs from the snapshot they receive
+//!   (their `initial`).
+//! - **Undo** is computed by the host: the game as it was before the undone event
+//!   (`within(seq - 1)`) travels whole in a `Change::Restore`. Whoever receives it
+//!   replaces their copy, without needing earlier snapshots or "the opposite" of each
+//!   action.
+//! - **Redo** (solo play only) resolves the undone intents again: a redone shuffle
+//!   gives a different order, as at the table.
+//! - Permissions: in solo play, no limit; in multiplayer, only your own last action and
+//!   only if no one has done anything since.
 
 use std::collections::BTreeMap;
 
@@ -22,18 +22,18 @@ use crate::model::Game;
 use crate::random::Rng;
 use crate::resolve::resolve;
 
-/// Cada cuántos eventos se guarda una foto de la partida.
+/// How many events between game snapshots.
 pub const SNAPSHOT_EVERY: u64 = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UndoMode {
-    /// Solitario (o partida local): todo lo que se quiera.
+    /// Solo play (or local game): as much as wanted.
     Unlimited,
-    /// En red: solo la última acción propia.
+    /// Over the network: only your own last action.
     OwnLast,
 }
 
-/// Un evento metido en el registro y lo que tocó.
+/// An event put into the log and what it touched.
 #[derive(Debug, Clone)]
 pub struct Done {
     pub event: Event,
@@ -47,11 +47,11 @@ pub struct Log {
     pub snapshots: Vec<(u64, Game)>,
     pub mode: UndoMode,
     current: Game,
-    /// Los `seq` que se pueden deshacer, en orden.
+    /// The `seq`s that can be undone, in order.
     alive: Vec<u64>,
-    /// Lo que pidió cada evento (solo el host lo sabe).
+    /// What each event asked for (only the host knows).
     intents: BTreeMap<u64, Intent>,
-    /// Lo deshecho, para rehacer (la última, la primera en salir).
+    /// What has been undone, to redo it (the last one in is the first one out).
     redo: Vec<Intent>,
 }
 
@@ -77,9 +77,8 @@ impl Log {
         }
     }
 
-    /// Un registro guardado (la partida inicial y sus eventos), vuelto a
-    /// aplicar. Lo que se pierde es solo lo que no viaja en los eventos: las
-    /// intenciones para rehacer.
+    /// A saved log (the initial game and its events), applied again. The only thing lost is
+    /// what does not travel in the events: the intents for redo.
     pub fn rebuild(initial: Game, events: Vec<Event>, mode: UndoMode) -> Result<Self, Rejection> {
         let mut r = Log::new_card(initial, mode);
         for ev in events {
@@ -92,11 +91,10 @@ impl Log {
         &self.current
     }
 
-    /// Los eventos que siguen contando, en orden: sin lo deshecho, sin lo
-    /// de antes de reiniciar y sin los propios `Restaurar` (el registro que
-    /// se enseña). Lo que no se deshace (el chat, los avisos, las notas) se
-    /// queda aunque caiga en medio de lo deshecho: en red, deshacer lo mío no
-    /// borra lo que dijeron los demás.
+    /// The events that still count, in order: without what was undone, without what came
+    /// before restarting and without the `Restore`s themselves (the log that is shown).
+    /// What is not undone (chat, notices, notes) stays even if it falls in the middle of
+    /// what was undone: over the network, undoing mine does not erase what others said.
     pub fn in_effect(&self) -> Vec<&Event> {
         let mut v: Vec<&Event> = Vec::new();
         for ev in &self.events {
@@ -111,9 +109,9 @@ impl Log {
         v
     }
 
-    /// ¿Cayó este evento en medio de algo que luego se deshizo? Su momento
-    /// en la partida ya no existe (lo que había alrededor se quitó): la
-    /// repetición lo enseña con la mesa de antes.
+    /// Did this event fall in the middle of something that was later undone? Its moment in
+    /// the game no longer exists (what was around it was removed): the replay shows it with
+    /// the table from before.
     pub fn in_undone(&self, seq: u64) -> bool {
         self.events.iter().any(|e| {
             matches!(&e.change, Change::Restore { undone: Some(k), .. } if *k <= seq && seq < e.seq)
@@ -128,8 +126,8 @@ impl Log {
         self.to_undo(actor, None).is_ok()
     }
 
-    /// Lo que hace el host con una intención: la resuelve, la aplica y la
-    /// apunta (o deshace, o rehace).
+    /// What the host does with an intent: resolves it, applies it and records it (or
+    /// undoes, or redoes).
     pub fn process(
         &mut self,
         i: &Intent,
@@ -152,7 +150,7 @@ impl Log {
         }
     }
 
-    /// Un evento que genera la propia mesa (la reacción del sparring).
+    /// An event generated by the table itself (the sparring reaction).
     pub fn from_table(&mut self, change: Change, now_ms: u64) -> Result<Done, Rejection> {
         let ev = Event {
             seq: self.current.seq.saturating_add(1),
@@ -163,7 +161,7 @@ impl Log {
         self.insert(ev)
     }
 
-    /// Cambia la partida entera (reiniciar): no se puede deshacer más allá.
+    /// Changes the whole game (restart): it cannot be undone past it.
     pub fn replace(&mut self, actor: PlayerId, game: Game, now_ms: u64) -> Result<Done, Rejection> {
         let ev = Event {
             seq: self.current.seq.saturating_add(1),
@@ -178,7 +176,7 @@ impl Log {
         self.insert(ev)
     }
 
-    /// Lo que hace un invitado con lo que le manda el host.
+    /// What a guest does with what the host sends.
     pub fn receive(&mut self, ev: Event) -> Result<Touched, Rejection> {
         Ok(self.insert(ev)?.touched)
     }
@@ -200,7 +198,7 @@ impl Log {
         Ok(Done { event: ev, touched })
     }
 
-    /// Desde qué `seq` se deshace (y si se puede).
+    /// From which `seq` to undo (and whether it can be).
     fn to_undo(&self, actor: PlayerId, until: Option<u64>) -> Result<u64, Rejection> {
         let last = *self.alive.last().ok_or(Rejection::NotAllowed)?;
         match self.mode {
@@ -216,8 +214,7 @@ impl Log {
                 if until.is_some_and(|h| h != last) {
                     return Err(Rejection::NotAllowed);
                 }
-                // El último evento que cuenta (sin el chat) tiene que ser
-                // ese y del actor.
+                // The last event that counts (without chat) has to be that one and the actor's.
                 let last_event = self
                     .events
                     .iter()
@@ -244,7 +241,7 @@ impl Log {
     ) -> Result<Done, Rejection> {
         let k = self.to_undo(actor, until)?;
         let mut before = self.within(k.saturating_sub(1))?;
-        // Las notas y los tapetes no son del juego: deshacer no se los lleva.
+        // Notes and playmats are not part of play: undo does not take them away.
         before.notes = self.current.notes.clone();
         for j in &mut before.players {
             if let Some(now) = self.current.player(j.id) {
@@ -267,7 +264,7 @@ impl Log {
             },
         };
         let done = self.insert(ev)?;
-        // Se rehacen en el orden en que se hicieron.
+        // They are redone in the order they were done.
         for i in undone.into_iter().rev() {
             self.redo.push(i);
         }
@@ -287,8 +284,8 @@ impl Log {
         Ok(done)
     }
 
-    /// La partida justo después del evento `seq` (la repetición). Con las
-    /// fotos, en menos de `CADA_FOTO` aplicaciones.
+    /// The game right after event `seq` (the replay). With the snapshots, in fewer than
+    /// `SNAPSHOT_EVERY` applications.
     pub fn within(&self, seq: u64) -> Result<Game, Rejection> {
         let base = self.initial.seq;
         if seq < base || seq > self.current.seq {

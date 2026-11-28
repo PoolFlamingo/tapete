@@ -1,5 +1,5 @@
-//! Cartas: resolver una lista contra Scryfall, buscar, elegir variante,
-//! importar de Archidekt.
+//! Cards: resolving a list against Scryfall, searching, choosing a variant,
+//! importing from Archidekt.
 
 use proxy_core::decklist::ParsedDecklist;
 use proxy_core::model::{BackSpec, CardEdits, CardSource, DeckCard, FaceImage, ImageOrigin};
@@ -16,7 +16,7 @@ use crate::scryfall::resolve::{self, Guardar, ResolveOptions, ResolveProgress, R
 use crate::scryfall::{cache, client::Scryfall};
 use crate::state::AppState;
 
-/// Guarda en el almacén de la app y apunta en la caché de Scryfall.
+/// Saves in the app store and records it in the Scryfall cache.
 struct InApp<'a>(&'a AppState);
 
 impl Guardar for InApp<'_> {
@@ -60,7 +60,7 @@ impl Guardar for InApp<'_> {
             match crate::sources::cockatrice_card(self.0, &id).await {
                 Ok(card) => out.push(card),
                 Err(e) => {
-                    tracing::warn!(codigo = ?e.code, ficha = %id, "ficha de Cockatrice sin imagen")
+                    tracing::warn!(codigo = ?e.code, ficha = %id, "Cockatrice token without an image")
                 }
             }
         }
@@ -85,8 +85,8 @@ pub struct ResolveDoneEvent {
     pub error: Option<AppError>,
 }
 
-/// Empieza a resolver una lista. Devuelve el id del trabajo; el avance llega
-/// por `resolve://progress` y el final por `resolve://done`.
+/// Starts resolving a list. Returns the job id; progress arrives
+/// through `resolve://progress` and the end through `resolve://done`.
 #[tauri::command]
 pub fn resolve_decklist(
     app: AppHandle,
@@ -132,7 +132,7 @@ pub fn job_cancel(state: State<'_, AppState>, job_id: u32) -> bool {
     state.jobs.cancel(job_id)
 }
 
-/// Una impresión, para los resultados de búsqueda y el selector de variantes.
+/// A printing, for the search results and the variant picker.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -144,20 +144,20 @@ pub struct CardSummary {
     pub set: String,
     pub set_name: String,
     pub collector_number: String,
-    /// Huella para pedir la miniatura al protocolo (`pbimg://…/t/<huella>`).
+    /// Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<huella>`).
     pub thumb: Option<String>,
     pub highres: bool,
     pub image_status: Option<String>,
     pub is_dfc: bool,
     pub type_line: Option<String>,
-    /// De qué fuente es, si no es de Scryfall (`id` es entonces el de allí).
+    /// Which source it comes from, if not Scryfall (`id` is then the one there).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "fuente")]
     pub source: Option<proxy_core::model::CardSourceKind>,
 }
 
-/// Apunta la URL de una miniatura para el protocolo (`/t/<huella>`).
+/// Records the URL of a thumbnail for the protocol (`/t/<huella>`).
 pub(crate) fn register_thumbnail(state: &AppState, url: &str) -> String {
     let h = url_fingerprint(url);
     if let Ok(mut r) = state.thumbnails.lock() {
@@ -224,7 +224,7 @@ fn escape_quotes(name: &str) -> String {
     name.replace('"', "")
 }
 
-/// La consulta de `card_search`.
+/// The `card_search` query.
 fn search_query(q: &str, lang: &Option<String>, highres_only: bool) -> String {
     let mut query = format!("{}{}", q.trim(), language_filter(lang));
     if highres_only {
@@ -233,7 +233,7 @@ fn search_query(q: &str, lang: &Option<String>, highres_only: bool) -> String {
     query
 }
 
-/// La consulta de `card_prints`: todas las impresiones de un nombre exacto.
+/// The `card_prints` query: all printings of an exact name.
 pub(crate) fn printings_query(name: &str, lang: &Option<String>, highres_only: bool) -> String {
     let mut q = format!("!\"{}\"{}", escape_quotes(name), language_filter(lang));
     if highres_only {
@@ -242,12 +242,12 @@ pub(crate) fn printings_query(name: &str, lang: &Option<String>, highres_only: b
     q
 }
 
-/// La consulta de `set_cards`: el código y el tipo, sin nada que no sean
-/// letras (y números en el código), para que no se cuele otra consulta.
+/// The `set_cards` query: the code and the type, with nothing other than
+/// letters (and digits in the code), so that no other query slips in.
 fn set_query(code: &str, type_filter: Option<String>) -> String {
     let code: String = code.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
     let mut q = format!("e:{code}");
-    // Se limpia antes de mirar si está vacío: «-» no puede dejar un `t:` suelto.
+    // It is cleaned before checking whether it is empty: «-» cannot leave a dangling `t:`.
     let kind = type_filter.map(|t| {
         t.chars()
             .filter(|c| c.is_ascii_alphabetic())
@@ -267,7 +267,7 @@ pub async fn card_autocomplete(state: State<'_, AppState>, q: String) -> AppResu
     state.scryfall.autocomplete(q.trim()).await
 }
 
-/// Busca cartas (máx. 50) con la sintaxis de Scryfall.
+/// Searches cards (max. 50) with Scryfall syntax.
 #[tauri::command]
 pub async fn card_search(
     state: State<'_, AppState>,
@@ -278,9 +278,9 @@ pub async fn card_search(
     let query = search_query(&q, &lang, highres_only);
     let r = state.scryfall.search(&query, lang.is_some(), 50).await?;
     let mut v = summarize(&state, r);
-    // Las fichas que Scryfall no tiene (solo en inglés y sin pedir alta
-    // resolución: las de Cockatrice no lo son). Detrás, salvo si se llama
-    // exactamente así y en Scryfall no hay ninguna que se llame así.
+    // The tokens Scryfall does not have (English only and without asking for high
+    // resolution: the Cockatrice ones are not). Placed after, unless it is called
+    // exactly that and Scryfall has none with that name.
     if lang.as_deref().is_none_or(|l| l == "en") && !highres_only {
         let externals =
             crate::sources::search_cockatrice(&state, std::slice::from_ref(&q), false).await;
@@ -289,8 +289,8 @@ pub async fn card_search(
     Ok(v)
 }
 
-/// Añade las de otras fuentes detrás, o delante si una se llama exactamente
-/// como lo buscado y de Scryfall ninguna.
+/// Appends those from other sources after, or before if one is called exactly
+/// what was searched and none from Scryfall is.
 fn merge_externals(v: &mut Vec<CardSummary>, externals: Vec<CardSummary>, q: &str) {
     use crate::commands::identify::normalize;
     let q = normalize(q);
@@ -302,7 +302,7 @@ fn merge_externals(v: &mut Vec<CardSummary>, externals: Vec<CardSummary>, q: &st
     v.extend(behind);
 }
 
-/// Todas las impresiones de una carta (selector de variantes).
+/// All printings of a card (variant picker).
 #[tauri::command]
 pub async fn card_prints(
     state: State<'_, AppState>,
@@ -311,7 +311,7 @@ pub async fn card_prints(
     highres_only: bool,
 ) -> AppResult<Vec<CardSummary>> {
     let q = printings_query(&name, &lang, highres_only);
-    // Sin resultados en Scryfall (una ficha que no tiene) no es un error.
+    // No results in Scryfall (a token it does not have) is not an error.
     let r = state
         .scryfall
         .search(&q, true, 175)
@@ -326,8 +326,8 @@ pub async fn card_prints(
     Ok(v)
 }
 
-/// Trae una carta de otra fuente como carta del deck (una propia con su imagen
-/// y el vínculo), para añadirla o para reemplazar otra.
+/// Brings a card from another source as a deck card (a custom one with its image
+/// and the link), to add it or to replace another.
 #[tauri::command]
 pub async fn card_fetch_external(
     state: State<'_, AppState>,
@@ -342,7 +342,7 @@ pub async fn card_fetch_external(
     }
 }
 
-/// Una ficha que falta en el deck y la carta que la crea.
+/// A token missing from the deck and the card that creates it.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -353,9 +353,9 @@ pub struct SuggestedToken {
     pub created_by: String,
 }
 
-/// **Detectar fichas** en un deck ya hecho: las que crean sus cartas (también
-/// las propias vinculadas) y que no tiene. Solo las propone; se añaden con
-/// `card_fetch` las que se elijan.
+/// **Detect tokens** in an existing deck: those its cards create (including
+/// the linked custom ones) and that it does not have. It only proposes them; the
+/// chosen ones are added with `card_fetch`.
 #[tauri::command]
 pub async fn deck_tokens_detect(
     state: State<'_, AppState>,
@@ -380,8 +380,8 @@ pub async fn deck_tokens_detect(
         .zip(creators)
         .map(|(card, created_by)| SuggestedToken { card, created_by })
         .collect();
-    // Las fichas que Scryfall no tiene (Cockatrice) y que crean las cartas
-    // del deck, si no están ya (por nombre: también una propia hecha a mano).
+    // The tokens Scryfall does not have (Cockatrice) that the deck's cards
+    // create, if not already there (by name: also a handmade custom one).
     if let Ok(cat) = crate::sources::cockatrice::catalog(&state.external, &state.paths.cache).await
     {
         let mut existing: std::collections::HashSet<String> = cards
@@ -403,15 +403,15 @@ pub async fn deck_tokens_detect(
     Ok(out)
 }
 
-/// Descarga una impresión concreta y la devuelve como carta del deck (para
-/// añadirla o para reemplazar la imagen de otra).
+/// Downloads a specific printing and returns it as a deck card (to
+/// add it or to replace the image of another).
 #[tauri::command]
 pub async fn card_fetch(state: State<'_, AppState>, scryfall_id: String) -> AppResult<DeckCard> {
     let _running = state.start_job();
     fetch_card(state.scryfall.as_ref(), &state, &scryfall_id).await
 }
 
-/// Lo que hace `card_fetch`, con el Scryfall que se le dé.
+/// What `card_fetch` does, with whatever Scryfall it is given.
 pub(crate) async fn fetch_card<A: CardApi>(
     api: &A,
     state: &AppState,
@@ -475,7 +475,7 @@ pub async fn sets_list(state: State<'_, AppState>) -> AppResult<Vec<SetInfo>> {
     state.scryfall.sets().await
 }
 
-/// Las cartas de un set, opcionalmente de un tipo (Creature, Instant…).
+/// The cards of a set, optionally of one type (Creature, Instant…).
 #[tauri::command]
 pub async fn set_cards(
     state: State<'_, AppState>,
@@ -491,12 +491,12 @@ pub async fn set_cards(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ArchidektImport {
-    /// El texto equivalente, para el cuadro de la lista.
+    /// The equivalent text, for the list box.
     pub text: String,
     pub list: ParsedDecklist,
 }
 
-/// Importa un deck público de Archidekt por su URL.
+/// Imports a public Archidekt deck from its URL.
 #[tauri::command]
 pub async fn import_archidekt(url: String, include_sideboard: bool) -> AppResult<ArchidektImport> {
     let id = archidekt::id_from_url(&url)
@@ -546,8 +546,8 @@ mod tests {
         (dir, s)
     }
 
-    /// Un Scryfall de mentira: da las cartas que tiene y descarga PNG de
-    /// verdad (distintos por URL).
+    /// A fake Scryfall: gives the cards it has and downloads real
+    /// PNGs (distinct per URL).
     struct Api {
         cards: Vec<ScryCard>,
         downloads: Mutex<Vec<String>>,
@@ -583,7 +583,7 @@ mod tests {
         }
     }
 
-    // ── Consultas ──
+    // ── Queries ──
 
     #[test]
     fn url_fingerprint_is_stable_and_distinct() {
@@ -614,7 +614,7 @@ mod tests {
     #[test]
     fn printings_ask_exact_name_without_stray_quotes() {
         assert_eq!(printings_query("Sol Ring", &None, false), "!\"Sol Ring\"");
-        // Unas comillas en el nombre cerrarían la consulta antes de tiempo.
+        // Quotes in the name would close the query too early.
         assert_eq!(
             printings_query("Kongming, \"Sleeping Dragon\"", &Some("any".into()), true),
             "!\"Kongming, Sleeping Dragon\" is:hires"
@@ -633,12 +633,12 @@ mod tests {
             set_query("neo", Some("creature or t:land".into())),
             "e:neo t:creatureortland"
         );
-        // Un tipo vacío, o que se queda vacío al limpiarlo, no filtra.
+        // An empty type, or one left empty after cleaning it, does not filter.
         assert_eq!(set_query("neo", Some(String::new())), "e:neo");
         assert_eq!(set_query("neo", Some("-!".into())), "e:neo");
     }
 
-    // ── Resúmenes ──
+    // ── Summaries ──
 
     #[test]
     fn summary_records_thumbnails_for_protocol() {
@@ -664,9 +664,9 @@ mod tests {
         let r = summarize(&s, cards);
         assert_eq!(r.len(), 4);
         assert_eq!(r[0].thumb, Some(url_fingerprint("https://img/a-n.jpg")));
-        // Sin la normal, la pequeña.
+        // Without the normal one, the small one.
         assert_eq!(r[1].thumb, Some(url_fingerprint("https://img/b-s.jpg")));
-        // Una DFC, la de delante.
+        // For a DFC, the front one.
         assert_eq!(r[2].thumb, Some(url_fingerprint("https://img/c0.jpg")));
         assert!(r[2].is_dfc && !r[0].is_dfc);
         assert_eq!(r[3].thumb, None);
@@ -693,11 +693,11 @@ mod tests {
             sample_card(json!({"id":"a","name":"A","image_uris":{"normal":"https://img/a.jpg"}}));
         summarize(&s, vec![c]);
         let reg = s.thumbnails.lock().unwrap();
-        assert_eq!(reg.len(), 1, "se vacía antes de apuntar la nueva");
+        assert_eq!(reg.len(), 1, "emptied before recording the new one");
         assert!(reg.contains_key(&url_fingerprint("https://img/a.jpg")));
     }
 
-    // ── Traer una impresión ──
+    // ── Fetching a printing ──
 
     #[tokio::test]
     async fn a_normal_card_brings_its_png_and_deck_back() {
@@ -726,9 +726,9 @@ mod tests {
         assert_eq!(c.meta.layout.as_deref(), Some("normal"));
         assert_eq!(c.meta.type_line.as_deref(), Some("Artifact"));
         assert!(c.meta.highres && !c.meta.is_dfc && !c.locked);
-        // Queda en la caché de Scryfall.
+        // It stays in the Scryfall cache.
         assert!(cache::read(&s.db, "sol").unwrap().is_some());
-        // Cada vez es una copia nueva del deck.
+        // Each time it is a new copy in the deck.
         let another = fetch_card(&a, &s, "sol").await.unwrap();
         assert_ne!(another.id, c.id);
         assert_eq!(another.front, c.front);
@@ -754,7 +754,7 @@ mod tests {
         }))]);
         let c = fetch_card(&a, &s, "delver").await.unwrap();
         let BackSpec::Dfc { image } = &c.back else {
-            panic!("se esperaba el dorso de la DFC: {:?}", c.back);
+            panic!("expected the DFC back: {:?}", c.back);
         };
         assert_ne!(Some(image), c.front.as_ref());
         assert!(c.meta.is_dfc);

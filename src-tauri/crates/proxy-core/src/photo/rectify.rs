@@ -1,26 +1,26 @@
-//! **Dejar la carta plana**: de las cuatro esquinas que da `detectar` a una
-//! carta de `ANCHO × ALTO` vista de frente (homografía y remuestreo bilineal,
-//! con varias muestras por píxel si la carta de la foto es mucho mayor).
+//! **Laying the card flat**: from the four corners given by `detect` to a
+//! `WIDTH × HEIGHT` card seen head-on (homography and bilinear resampling, with several
+//! samples per pixel if the card in the photo is much larger).
 
 use image::RgbaImage;
 use rayon::prelude::*;
 
 use super::{Corners, Point};
 
-/// Medida de la carta enderezada: la de una imagen de Scryfall «normal»
-/// ampliada, con el título y el pie con letra de sobra para el OCR.
+/// Size of the rectified card: that of an enlarged Scryfall "normal" image, with the
+/// title and footer in type large enough for the OCR.
 pub const WIDTH: u32 = 630;
 pub const HEIGHT: u32 = 880;
 
-/// Una transformación proyectiva del plano (la matriz 3 × 3 con h₈ = 1).
+/// A projective transformation of the plane (the 3 × 3 matrix with h₈ = 1).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Homography([f64; 8]);
 
 impl Homography {
-    /// La que lleva cada punto de `desde` al mismo de `hasta`. `None` si los
-    /// puntos están alineados (no hay ninguna).
+    /// The one that takes each point of `from` to the same one of `until`. `None` if the
+    /// points are aligned (there is none).
     pub fn from(from: &[Point; 4], until: &[Point; 4]) -> Option<Homography> {
-        // x' = (h0 x + h1 y + h2) / (h6 x + h7 y + 1); y' igual con h3, h4, h5.
+        // x' = (h0 x + h1 y + h2) / (h6 x + h7 y + 1); y' likewise with h3, h4, h5.
         let mut m = [[0.0f64; 9]; 8];
         for (i, (p, q)) in from.iter().zip(until).enumerate() {
             let (x, y, u, v) = (p.x as f64, p.y as f64, q.x as f64, q.y as f64);
@@ -41,8 +41,8 @@ impl Homography {
     }
 }
 
-/// Eliminación gaussiana con pivote parcial de un sistema 8 × 8 (la última
-/// columna es el término independiente).
+/// Gaussian elimination with partial pivoting of an 8 × 8 system (the last column is
+/// the constant term).
 fn resolve(mut m: [[f64; 9]; 8]) -> Option<[f64; 8]> {
     for col in 0..8 {
         let pivot = (col..8).max_by(|&a, &b| m[a][col].abs().total_cmp(&m[b][col].abs()))?;
@@ -70,7 +70,7 @@ fn resolve(mut m: [[f64; 9]; 8]) -> Option<[f64; 8]> {
     x.iter().all(|v| v.is_finite()).then_some(x)
 }
 
-/// Un píxel de `img` en (x, y) con interpolación bilineal (fuera, el borde).
+/// A pixel of `img` at (x, y) with bilinear interpolation (outside, the border).
 fn sample(img: &RgbaImage, x: f32, y: f32) -> [f32; 4] {
     let (w, h) = (img.width() as i64, img.height() as i64);
     let (x, y) = (x - 0.5, y - 0.5);
@@ -92,13 +92,13 @@ fn sample(img: &RgbaImage, x: f32, y: f32) -> [f32; 4] {
     r
 }
 
-/// La carta de la foto, plana y de `ANCHO × ALTO`, con `esquinas[0]` arriba a
-/// la izquierda. `None` si las esquinas no forman un cuadrilátero.
+/// The card from the photo, flat and `WIDTH × HEIGHT`, with `corners[0]` at the top
+/// left. `None` if the corners do not form a quadrilateral.
 pub fn rectify(photo: &RgbaImage, corners: &Corners) -> Option<RgbaImage> {
     rectify_to(photo, corners, WIDTH, HEIGHT)
 }
 
-/// Como `enderezar`, a la medida que se pida.
+/// Like `rectify`, at whatever size is asked for.
 pub fn rectify_to(
     photo: &RgbaImage,
     corners: &Corners,
@@ -121,8 +121,8 @@ pub fn rectify_to(
         },
     ];
     let h = Homography::from(&destination, corners)?;
-    // Cuántos píxeles de la foto caen en uno de la carta: si son muchos, se
-    // toman n × n muestras por píxel para no perder la letra pequeña.
+    // How many photo pixels fall into one of the card: if many, n × n samples are taken per
+    // pixel so as not to lose the small print.
     let side = corners[0]
         .distance(corners[3])
         .max(corners[1].distance(corners[2]));
@@ -152,7 +152,7 @@ pub fn rectify_to(
     RgbaImage::from_raw(width, height, px)
 }
 
-/// La carta al revés (estaba boca abajo en la foto).
+/// The card reversed (it was upside down in the photo).
 pub fn rotate180(img: &RgbaImage) -> RgbaImage {
     image::imageops::rotate180(img)
 }
@@ -183,7 +183,7 @@ mod tests {
             .map(|(x, y)| Point { x, y });
         let b =
             [(0.0, 0.0), (630.0, 0.0), (630.0, 880.0), (0.0, 880.0)].map(|(x, y)| Point { x, y });
-        let h = Homography::from(&a, &b).expect("homografía");
+        let h = Homography::from(&a, &b).expect("homography");
         for (p, q) in a.iter().zip(&b) {
             let (x, y) = h.apply(p.x, p.y);
             assert!(
@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn rectify_undoes_perspective() {
         let card = extra_tests::card(3);
-        // Un trapecio: la carta vista desde abajo y algo girada.
+        // A trapezoid: the card seen from below and somewhat rotated.
         let corners = [
             (310.0, 140.0),
             (760.0, 175.0),
@@ -215,7 +215,7 @@ mod tests {
         let flat = rectify(&photo, &corners).expect("enderezada");
         assert_eq!((flat.width(), flat.height()), (WIDTH, HEIGHT));
         let e = mean_error(&card, &flat, 12);
-        assert!(e <= 6.0, "error medio {e}");
+        assert!(e <= 6.0, "average error {e}");
     }
 
     #[test]

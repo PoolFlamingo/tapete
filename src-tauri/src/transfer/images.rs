@@ -1,13 +1,13 @@
-//! **Bajar las imágenes que faltan** tras recibir «solo cartas originales»:
-//! las propias vinculadas pasaron a su carta de Scryfall sin imagen
-//! (`proxy_core::compartir`), y las fichas de otra fuente conservan su
-//! referencia. Un trabajo con progreso y cancelable (`lanzarTrabajo` en la
-//! pantalla) las baja con `traer_carta` y `card_fetch_externa`.
+//! **Downloading the missing images** after receiving "original cards only":
+//! the linked custom ones became their Scryfall card without an image
+//! (`proxy_core::share`), and tokens from another source keep their
+//! reference. A job with progress and cancellable (`runJob` on the
+//! screen) downloads them with `fetch_card` and `card_fetch_external`.
 //!
-//! La carta del deck se completa con lo que llega (`compartir::completar`) y
-//! **conserva su id**, así las listas para jugar, la portada y las marcas
-//! siguen valiendo. Lo que ya se bajó se guarda cada pocas cartas: si se
-//! cancela, no se pierde.
+//! The deck card is completed with what arrives (`share::complete`) and
+//! **keeps its id**, so the game lists, the cover and the marks
+//! remain valid. What was already downloaded is saved every few cards: if
+//! cancelled, it is not lost.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -19,10 +19,10 @@ use crate::scryfall::client::CardApi;
 use crate::state::AppState;
 use crate::store::decks;
 
-/// Cada cuántas cartas se guarda el deck.
+/// Every how many cards the deck is saved.
 const SAVE_EVERY: usize = 10;
 
-/// Lo que se hizo.
+/// What was done.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ImageDownloads {
     pub downloaded: u32,
@@ -30,7 +30,7 @@ pub struct ImageDownloads {
     pub cancelled: bool,
 }
 
-/// De dónde sacar una carta.
+/// Where to get a card from.
 async fn fetch<A: CardApi>(
     api: &A,
     st: &AppState,
@@ -46,7 +46,7 @@ async fn fetch<A: CardApi>(
     }
 }
 
-/// Guarda las cartas traídas en el deck tal como está ahora en la base.
+/// Saves the fetched cards in the deck as it is now in the database.
 fn save(
     st: &AppState,
     deck_id: &str,
@@ -65,8 +65,8 @@ fn save(
     Ok(())
 }
 
-/// Baja las imágenes que le faltan al deck. `avance(hechas, total)` se llama
-/// tras cada carta.
+/// Downloads the images the deck lacks. `advance(done, total)` is called
+/// after each card.
 pub async fn complete<A: CardApi>(
     api: &A,
     st: &AppState,
@@ -96,7 +96,7 @@ pub async fn complete<A: CardApi>(
                 break;
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "pasar: no se pudo bajar una imagen");
+                tracing::warn!(codigo = ?e.code, "transfer: could not download an image");
                 r.failed += 1;
             }
         }
@@ -123,7 +123,7 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::Mutex;
 
-    /// Un Scryfall de mentira: da las cartas que tiene y descarga PNG de verdad.
+    /// A fake Scryfall: gives the cards it has and downloads real PNGs.
     struct Api {
         cards: Vec<ScryCard>,
         downloads: Mutex<Vec<String>>,
@@ -172,8 +172,8 @@ mod tests {
         (dir, s)
     }
 
-    /// Un deck recién recibido «solo originales» con `n` propias vinculadas
-    /// (más una sin vínculo, que queda como hueco).
+    /// A freshly received "originals only" deck with `n` linked custom ones
+    /// (plus one unlinked, which stays as a blank slot).
     fn received_deck(st: &AppState, n: usize) -> Deck {
         let origin = {
             let dir = tempfile::tempdir().unwrap();
@@ -250,19 +250,19 @@ mod tests {
                 cancelled: false
             }
         );
-        // El progreso va de 0 a 10.
+        // Progress goes from 0 to 10.
         let a = advances.lock().unwrap();
         assert_eq!(a.first(), Some(&(0, 10)));
         assert_eq!(a.last(), Some(&(10, 10)));
-        // El deck de la base: 10 cartas de Scryfall con su imagen, con sus ids.
+        // The database deck: 10 Scryfall cards with their image, with their ids.
         let now = crate::store::decks::open(&st.db, &deck.id).unwrap();
         for (before, c) in deck.cards.iter().zip(&now.cards) {
-            assert_eq!(c.id, before.id, "la carta conserva su id");
+            assert_eq!(c.id, before.id, "the card keeps its id");
             assert!(matches!(c.source, CardSource::Scryfall { .. }));
-            let f = c.front.as_ref().expect("con su imagen");
+            let f = c.front.as_ref().expect("with its image");
             assert!(st.blobs.locate(&st.db, &f.blob).unwrap().is_some());
             assert_eq!(f.origin, ImageOrigin::ScryfallPng);
-            assert_eq!(c.mark, before.mark, "y su marca");
+            assert_eq!(c.mark, before.mark, "and its mark");
         }
         assert!(share::pending(&now).is_empty());
     }
@@ -271,7 +271,7 @@ mod tests {
     async fn failed_downloads_are_counted_and_cancellable() {
         let (_dir, st) = state();
         let deck = received_deck(&st, 5);
-        // Scryfall solo conoce tres.
+        // Scryfall only knows three.
         let api = Api {
             cards: (0..3).map(|i| scry(&format!("s{i}"))).collect(),
             downloads: Mutex::new(Vec::new()),
@@ -283,7 +283,7 @@ mod tests {
         let now = crate::store::decks::open(&st.db, &deck.id).unwrap();
         assert_eq!(share::pending(&now).len(), 2);
 
-        // Cancelar: se para y lo ya bajado se queda.
+        // Cancel: it stops and what was already downloaded stays.
         let (_d2, st2) = state();
         let deck2 = received_deck(&st2, 6);
         let api2 = Api {
@@ -302,7 +302,7 @@ mod tests {
         assert_eq!(r.downloaded, 2);
         let now = crate::store::decks::open(&st2.db, &deck2.id).unwrap();
         assert_eq!(share::pending(&now).len(), 4);
-        // Un deck que no existe.
+        // A deck that does not exist.
         assert!(
             complete(&api2, &st2, "no-existe", &AtomicBool::new(false), |_, _| {})
                 .await

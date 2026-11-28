@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.92"
-description = "Núcleo puro de Tapete: modelo, geometría de página, parser de listas, imagen y PDF"
+description = "Pure core of Tapete: model, page geometry, list parser, imaging and PDF"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -12,24 +12,24 @@ serde_json = "1"
 thiserror = "2"
 ts-rs = "12"
 regex = "1"
-# Leer formato y medidas de una imagen sin decodificarla (la misma que usa krilla).
+# Reading an image's format and size without decoding it (the same one krilla uses).
 imagesize = "0.14"
-# Decodificar y codificar imágenes (solo los formatos que se usan).
+# Decoding and encoding images (only the formats that are used).
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp", "rayon"] }
-# Remuestreo Lanczos3 con SIMD (mucho más rápido que el de `image`).
+# Lanczos3 resampling with SIMD (much faster than the one in `image`).
 fast_image_resize = { version = "6.1.0", features = ["rayon"] }
 rayon = "1.12"
 sha2 = "0.11"
-# El PDF, como en judlex: determinista, fuentes en subconjunto, sin nada
-# nativo. `raster-images` para incrustar las cartas (el JPEG va tal cual,
-# con DCTDecode); `simple-text` para las etiquetas de la hoja de calibración.
+# The PDF, as in judlex: deterministic, subset fonts, nothing native.
+# `raster-images` to embed the cards (JPEG goes in as it is, with DCTDecode);
+# `simple-text` for the labels of the calibration sheet.
 krilla = { version = "0.8.2", default-features = false, features = ["raster-images", "simple-text"] }
 parley = { version = "0.12", default-features = false, features = ["std"] }
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 resvg = { version = "0.48", default-features = false }
 skrifa = { version = "0.44", default-features = false, features = ["std"] }
-# Contornos y polígonos para encontrar una carta en una foto (`foto`): la misma
-# versión que ya trae el OCR de la app (`ocrs` → `rten`).
+# Contours and polygons to find a card in a photo (`photo`): the same version
+# that the app's OCR already brings (`ocrs` → `rten`).
 rten-imageproc = { version = "0.26", default-features = false }
 rten-tensor = { version = "0.26", default-features = false }
 

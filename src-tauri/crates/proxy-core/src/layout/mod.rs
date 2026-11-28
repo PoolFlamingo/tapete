@@ -1,5 +1,5 @@
-//! **Geometría de página.** `grid` cuenta casillas; `plan` coloca cada carta
-//! en cada cara de cada hoja. Ver `plan.rs` para las reglas de dúplex y DFC.
+//! **Page geometry.** `grid` counts slots; `plan` places each card on each side of each
+//! sheet. See `plan.rs` for the duplex and DFC rules.
 
 pub mod arrange;
 pub mod grid;
@@ -9,13 +9,13 @@ pub use arrange::arrange;
 pub use grid::{Grid, RectMm};
 pub use plan::{plan, LineMm, Page, PagePlan, PlanWarning, SheetSide, Slot, SlotFace};
 
-/// Lo que puede fallar al calcular la geometría.
+/// What can fail when computing the geometry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum LayoutError {
-    /// La carta no cabe en el papel con esos márgenes.
-    #[error("la carta no cabe en el papel")]
+    /// The card does not fit on the paper with those margins.
+    #[error("the card does not fit on the paper")]
     CardDoesNotFit,
-    /// Medidas imposibles (negativas o cero).
-    #[error("ajustes de página no válidos")]
+    /// Impossible dimensions (negative or zero).
+    #[error("invalid page settings")]
     InvalidSettings,
 }

@@ -1,4 +1,4 @@
-//! La biblioteca: decks guardados, imágenes subidas y ajustes sueltos.
+//! The library: saved decks, uploaded images and loose settings.
 
 use std::path::PathBuf;
 
@@ -23,7 +23,7 @@ pub fn deck_list(state: State<'_, AppState>) -> AppResult<Vec<DeckSummary>> {
     decks::list(&state.db)
 }
 
-/// Crea un deck vacío con el reverso genérico de la app.
+/// Creates an empty deck with the app's generic back.
 #[tauri::command]
 pub fn deck_create(state: State<'_, AppState>, name: String) -> AppResult<Deck> {
     create_deck(&state, &name)
@@ -41,15 +41,15 @@ pub fn deck_open(state: State<'_, AppState>, id: String) -> AppResult<Deck> {
     Ok(d)
 }
 
-/// El deck, para mirarlo desde la biblioteca (elegir la portada) sin
-/// apuntarlo como abierto.
+/// The deck, to look at it from the library (choosing the cover) without
+/// recording it as open.
 #[tauri::command]
 pub fn deck_peek(state: State<'_, AppState>, id: String) -> AppResult<Deck> {
     decks::open(&state.db, &id)
 }
 
-/// Colores, clase, precio, idiomas… de los decks (todos si `ids` va vacío),
-/// con la caché de Scryfall y sin red.
+/// Colors, class, price, languages… of the decks (all if `ids` is empty),
+/// with the Scryfall cache and without a network.
 #[tauri::command]
 pub async fn deck_details(
     state: State<'_, AppState>,
@@ -63,7 +63,7 @@ pub fn tag_list(state: State<'_, AppState>) -> AppResult<Vec<Tag>> {
     tags::list(&state.db)
 }
 
-/// Crea una etiqueta (o devuelve la que ya se llama así).
+/// Creates a tag (or returns the one already called that).
 #[tauri::command]
 pub fn tag_create(state: State<'_, AppState>, name: String, color: String) -> AppResult<Tag> {
     tags::create(&state.db, &name, &color)
@@ -79,7 +79,7 @@ pub fn tag_update(
     tags::update(&state.db, &id, &name, &color)
 }
 
-/// El icono de una etiqueta (`None`: sin icono).
+/// A tag's icon (`None`: no icon).
 #[tauri::command]
 pub fn tag_icon_set(state: State<'_, AppState>, id: String, icon: Option<String>) -> AppResult<()> {
     tags::set_icon(&state.db, &id, icon.as_deref())
@@ -90,7 +90,7 @@ pub fn tag_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
     tags::delete(&state.db, &id)
 }
 
-/// Pone y quita etiquetas a varios decks a la vez.
+/// Adds and removes tags on several decks at once.
 #[tauri::command]
 pub fn deck_tags_set(
     state: State<'_, AppState>,
@@ -111,7 +111,7 @@ pub fn deck_notes_set(state: State<'_, AppState>, id: String, notes: String) -> 
     tags::set_notes(&state.db, &id, &notes)
 }
 
-/// El idioma de varios decks elegido a mano (`None`: el que se calcula).
+/// The language of several decks chosen by hand (`None`: the computed one).
 #[tauri::command]
 pub fn deck_lang_set(
     state: State<'_, AppState>,
@@ -121,7 +121,7 @@ pub fn deck_lang_set(
     tags::set_language(&state.db, &decks, lang.as_deref())
 }
 
-/// El formato de varios decks elegido a mano (`None`: el que se deduce de las cartas).
+/// The format of several decks chosen by hand (`None`: the one deduced from the cards).
 #[tauri::command]
 pub fn deck_kind_set(
     state: State<'_, AppState>,
@@ -131,7 +131,7 @@ pub fn deck_kind_set(
     tags::set_kind(&state.db, &decks, kind)
 }
 
-/// El formato elegido a mano de un deck (`None`: automático).
+/// The hand-picked format of a deck (`None`: automatic).
 #[tauri::command]
 pub fn deck_kind_get(
     state: State<'_, AppState>,
@@ -179,11 +179,11 @@ pub fn deck_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
     decks::delete(&state.db, &id)
 }
 
-/// Lo más que se lee de una imagen elegida en el selector del sistema.
+/// The most that is read from an image chosen in the system picker.
 const IMAGE_CAP: u64 = 256 * 1024 * 1024;
 
-/// Copia al almacén las imágenes que el usuario ha elegido en el diálogo. En
-/// Android son `content://`: se leen por el sistema, sin pasar por rutas.
+/// Copies to the store the images the user has chosen in the dialog. On
+/// Android they are `content://`: they are read through the system, without going through paths.
 #[tauri::command]
 pub async fn blob_import_files(
     app: tauri::AppHandle,
@@ -205,25 +205,25 @@ pub async fn blob_import_files(
         .collect()
 }
 
-/// El reverso genérico de la app (para devolverlo a un deck).
+/// The app's generic back (to give it back to a deck).
 #[tauri::command]
 pub fn blob_generic_back(state: State<'_, AppState>) -> AppResult<FaceImage> {
     state.blobs.generic_back(&state.db)
 }
 
-/// Borra las imágenes que ya no usa ningún deck.
+/// Deletes the images no deck uses any more.
 #[tauri::command]
 pub fn blob_gc(state: State<'_, AppState>) -> AppResult<GcReport> {
     state.blobs.gc(&state.db, state.is_busy())
 }
 
-/// Los decks con imágenes que se pueden optimizar («Liberar espacio»).
+/// The decks with images that can be optimized ("Free up space").
 #[tauri::command]
 pub fn optimize_decks(state: State<'_, AppState>) -> AppResult<Vec<OptimizableDeck>> {
     crate::optimize::optimizable_decks(&state)
 }
 
-/// Lo que liberaría optimizar estos decks.
+/// What optimizing these decks would free.
 #[tauri::command]
 pub fn optimize_estimate(
     state: State<'_, AppState>,
@@ -232,10 +232,10 @@ pub fn optimize_estimate(
     crate::optimize::estimate(&state, &ids)
 }
 
-/// Optimiza estos decks, en segundo plano: el avance llega por
-/// `optimizar://progress` y el final por `optimizar://done`. Se cancela con
-/// `job_cancel` (mientras se hacen los JPEG). No con una partida o un trabajo
-/// en marcha: usan estas imágenes.
+/// Optimizes these decks, in the background: progress arrives through
+/// `optimizar://progress` and the end through `optimizar://done`. Cancelled with
+/// `job_cancel` (while the JPEGs are being made). Not with a game or a job
+/// running: they use these images.
 #[tauri::command]
 pub fn optimize_start(
     app: tauri::AppHandle,
@@ -270,7 +270,7 @@ pub fn optimize_start(
                 error: None,
             },
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "no se pudieron optimizar las imágenes");
+                tracing::warn!(codigo = ?e.code, "could not optimize the images");
                 OptimizeDone {
                     job_id,
                     images: 0,
@@ -325,7 +325,7 @@ fn measure(dir: &std::path::Path) -> CacheStats {
     s
 }
 
-/// Borra la carpeta y devuelve lo que ocupaba.
+/// Deletes the folder and returns what it occupied.
 fn empty_folder(dir: &std::path::Path) -> AppResult<CacheStats> {
     let before = measure(dir);
     if dir.exists() {
@@ -334,20 +334,20 @@ fn empty_folder(dir: &std::path::Path) -> AppResult<CacheStats> {
     Ok(before)
 }
 
-/// Lo que ocupa la caché de miniaturas (se puede borrar sin perder nada).
+/// What the thumbnail cache occupies (it can be deleted without losing anything).
 #[tauri::command]
 pub fn cache_stats(state: State<'_, AppState>) -> CacheStats {
     measure(&state.renders_dir())
 }
 
-/// Borra la caché de miniaturas. 🛑 Nunca toca el almacén de imágenes de los decks.
+/// Deletes the thumbnail cache. 🛑 It never touches the deck image store.
 #[tauri::command]
 pub fn cache_clear(state: State<'_, AppState>) -> AppResult<CacheStats> {
     empty_folder(&state.renders_dir())
 }
 
-/// Guarda el deck con todas sus imágenes en un `.pbdeck`. En Android `path` es
-/// un `content://`: se escribe en la caché y se copia al destino.
+/// Saves the deck with all its images in a `.pbdeck`. On Android `path` is
+/// a `content://`: it is written to the cache and copied to the destination.
 #[tauri::command]
 pub async fn deck_export_package(
     app: tauri::AppHandle,
@@ -361,8 +361,8 @@ pub async fn deck_export_package(
     })
 }
 
-/// Mete en la biblioteca un `.pbdeck` (ids nuevos, imágenes comprobadas). Un
-/// `content://` de Android se copia antes a la caché: el ZIP necesita `Seek`.
+/// Puts a `.pbdeck` into the library (new ids, images checked). An
+/// Android `content://` is first copied to the cache: the ZIP needs `Seek`.
 #[tauri::command]
 pub async fn deck_import_package(
     app: tauri::AppHandle,
@@ -435,7 +435,7 @@ mod tests {
         let back_image = s.blobs.generic_back(&s.db).unwrap();
         assert_eq!(d.default_back.as_ref(), Some(&back_image));
         assert_eq!(back_image.origin, ImageOrigin::Generated);
-        // El segundo deck comparte la misma imagen de reverso.
+        // The second deck shares the same back image.
         let other = create_deck(&s, "Otro").unwrap();
         assert_eq!(other.default_back, d.default_back);
         assert_ne!(other.id, d.id);
@@ -450,7 +450,7 @@ mod tests {
         write(&dir.path().join("x/y/c.jpg"), 30);
         let m = measure(dir.path());
         assert_eq!((m.files, m.bytes), (3, 60));
-        // Una carpeta que no existe ocupa cero, sin error.
+        // A folder that does not exist occupies zero, without error.
         let m = measure(&dir.path().join("no-existe"));
         assert_eq!((m.files, m.bytes), (0, 0));
     }
@@ -463,7 +463,7 @@ mod tests {
             .put_bytes(&s.db, &png(4, 4, 1), ImageOrigin::Upload)
             .unwrap();
         let renders = s.renders_dir();
-        // La caché vive en la carpeta de caché, lejos del almacén.
+        // The cache lives in the cache folder, away from the store.
         assert!(renders.starts_with(&s.paths.cache));
         assert!(!renders.starts_with(&s.paths.data));
         write(&renders.join("ab.jpg"), 100);
@@ -472,11 +472,11 @@ mod tests {
         let before = empty_folder(&renders).unwrap();
         assert_eq!((before.files, before.bytes), (2, 150));
         assert!(!renders.exists());
-        // La imagen del almacén sigue ahí y se puede leer.
+        // The store image is still there and can be read.
         let (path, _) = s.blobs.locate(&s.db, &img.blob).unwrap().unwrap();
         assert!(path.exists());
         assert!(s.read_blob(&img.blob).is_ok());
-        // Vaciar otra vez no falla y ya no hay nada.
+        // Emptying again does not fail and there is nothing left.
         let another = empty_folder(&renders).unwrap();
         assert_eq!((another.files, another.bytes), (0, 0));
     }

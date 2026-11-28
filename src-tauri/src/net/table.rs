@@ -1,6 +1,6 @@
-//! **La mesa vista desde la red**: lo que necesitan las tareas del anfitrión y
-//! del invitado de la app (la sesión abierta y avisar a la pantalla), detrás
-//! de un trait para poder probarlas sin Tauri.
+//! **The table as seen from the network**: what the app's host and guest
+//! tasks need (the open session and notifying the screen), behind
+//! a trait to be able to test them without Tauri.
 
 use std::sync::{Arc, Mutex};
 
@@ -16,21 +16,21 @@ use super::spectator::SpectatorView;
 use crate::state::AppState;
 use crate::table::session::Session;
 
-/// Lo que la red le cuenta a la pantalla (`red://aviso`).
+/// What the network tells the screen (`red://aviso`).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum NetNotice {
-    /// Quién hay en la sala de espera.
+    /// Who is in the waiting room.
     #[serde(rename = "sala")]
     Room {
         #[serde(rename = "jugadores")]
         players: Vec<RoomMember>,
     },
-    /// Empezó la partida (o volvió): la pantalla se suscribe a la mesa.
+    /// The game started (or they returned): the screen subscribes to the table.
     #[serde(rename = "empezada")]
     Started,
-    /// Se cortó la conexión con el anfitrión y se intenta volver.
+    /// The connection with the host was cut and a return is being attempted.
     #[serde(rename = "reconectando")]
     Reconnecting {
         #[serde(rename = "intento")]
@@ -38,21 +38,21 @@ pub enum NetNotice {
     },
     #[serde(rename = "conectada")]
     Connected,
-    /// No se pudo volver.
+    /// Could not return.
     #[serde(rename = "perdida")]
     Lost,
-    /// El anfitrión cerró la partida.
+    /// The host closed the game.
     #[serde(rename = "cerrada")]
     Closed,
-    /// El anfitrión no dejó entrar (versión distinta, código malo, llena…).
+    /// The host did not let them in (different version, bad code, full…).
     #[serde(rename = "rechazada")]
     Refused {
         #[serde(rename = "motivo")]
         reason: String,
     },
-    /// Cómo va el enlace de cada jugador con el anfitrión y cuánto va el reloj
-    /// de aquí por detrás del suyo (`desfase_ms`: se suma a `Date.now()` para
-    /// el temporizador del turno).
+    /// How each player's link with the host is going and how far the clock
+    /// here is behind its own (`offset_ms`: it is added to `Date.now()` for
+    /// the turn timer).
     #[serde(rename_all = "camelCase")]
     #[serde(rename = "enlaces")]
     Links {
@@ -61,15 +61,15 @@ pub enum NetNotice {
         #[serde(rename = "filas")]
         rows: Vec<PlayerLink>,
     },
-    /// Quién falta de la partida (los que no están conectados con el
-    /// anfitrión) y desde hace cuánto: sustituye a la lista anterior.
+    /// Who is missing from the game (those not connected with the
+    /// host) and for how long: it replaces the previous list.
     #[serde(rename = "ausentes")]
     AbsentPlayers {
         #[serde(rename = "filas")]
         rows: Vec<AbsentPlayer>,
     },
-    /// Alguien arrastra una carta (o mueve su cursor, sin carta) por un
-    /// tablero, en coordenadas 0–10.000. Nada de esto se guarda.
+    /// Someone drags a card (or moves their cursor, without a card) over a
+    /// board, in 0–10,000 coordinates. None of this is saved.
     #[serde(rename_all = "camelCase")]
     #[serde(rename = "fantasma")]
     Ghost {
@@ -79,13 +79,13 @@ pub enum NetNotice {
         board: PlayerId,
         #[serde(rename = "carta")]
         card: Option<CardId>,
-        /// Las demás cartas que arrastra con ella.
+        /// The other cards dragged with it.
         #[serde(rename = "mas")]
         more: Vec<CardId>,
         x: u16,
         y: u16,
     },
-    /// Alguien señala una carta o a un jugador (un aro de 2 s).
+    /// Someone pings a card or a player (a 2 s ring).
     #[serde(rename = "senal")]
     Signal {
         #[serde(rename = "jugador")]
@@ -95,13 +95,13 @@ pub enum NetNotice {
         #[serde(rename = "a")]
         to: Option<PlayerId>,
     },
-    /// El anfitrión no vuelve: se prueba con el siguiente (Fase K).
+    /// The host does not come back: the next one is tried (Phase K).
     #[serde(rename = "buscandoAnfitrion")]
     SearchingHost {
         #[serde(rename = "candidato")]
         candidate: PlayerId,
     },
-    /// Hay anfitrión nuevo (`soy_yo`: esta app).
+    /// There is a new host (`is_me`: this app).
     #[serde(rename_all = "camelCase")]
     #[serde(rename = "nuevoAnfitrion")]
     NewHost {
@@ -110,8 +110,8 @@ pub enum NetNotice {
         #[serde(rename = "soyYo")]
         is_me: bool,
     },
-    /// Esta app es el anfitrión: cuántos jugadores están conectados (con
-    /// ella) de cuántos hay, y si deja jugar (con más de la mitad).
+    /// This app is the host: how many players are connected (with
+    /// it) out of how many there are, and whether it allows playing (with more than half).
     #[serde(rename = "mayoria")]
     Majority {
         #[serde(rename = "activa")]
@@ -123,24 +123,24 @@ pub enum NetNotice {
 }
 
 pub trait Table: Clone + Send + Sync + 'static {
-    /// Hace algo con la sesión abierta (si la hay).
+    /// Does something with the open session (if there is one).
     fn with_session<R>(&self, f: impl FnOnce(&mut Option<Session>) -> R) -> R;
-    /// Lo que ve un espectador (no tiene sesión).
+    /// What a spectator sees (they have no session).
     fn spectator_view<R>(&self, f: impl FnOnce(&mut Option<SpectatorView>) -> R) -> R;
     fn notify(&self, notice: NetNotice);
-    /// La carpeta de las imágenes de la mesa (`app_cache_dir/mesa/`).
+    /// The table images folder (`app_cache_dir/mesa/`).
     fn folder(&self) -> std::path::PathBuf;
-    /// Esta app pasa a ser el anfitrión (Fase K): `tarea` atiende a los que
-    /// llegan y `codigo` es el código nuevo (su dirección, el mismo secreto).
+    /// This app becomes the host (Phase K): `task` serves those who
+    /// arrive and `code` is the new code (its address, the same secret).
     fn become_host(&self, host_state: Arc<Host>, task: tokio::task::AbortHandle, code: String);
-    /// Esta app, que era el anfitrión, sigue como invitado de otro (Fase K).
+    /// This app, which was the host, carries on as another's guest (Phase K).
     fn become_guest(&self, connection: GuestLink, role: RoomRole);
-    /// Apunta (o, con `None`, olvida) la partida a la que se puede volver
-    /// (`vuelta.rs`). En los tests no se guarda nada.
+    /// Records (or, with `None`, forgets) the game that can be returned to
+    /// (`rejoin.rs`). In tests nothing is saved.
     fn remember_rejoin(&self, _u: Option<&super::guest::JoinInfo>) {}
-    /// Llega una conexión `proxy-builder/deck/1` (pasar un deck) a un nodo
-    /// que atiende una partida: es de `pasar/`, que no toca la mesa. Por
-    /// defecto se cierra sin leer nada.
+    /// A `proxy-builder/deck/1` connection (transferring a deck) arrives at a node
+    /// serving a game: it belongs to `transfer/`, which does not touch the table. By
+    /// default it is closed without reading anything.
     fn handle_deck(&self, conn: iroh::endpoint::Connection) {
         conn.close(
             crate::transfer::CLOSE_UNEXPECTED.into(),
@@ -149,7 +149,7 @@ pub trait Table: Clone + Send + Sync + 'static {
     }
 }
 
-/// La de la app: la sesión de `AppState.mesa` y los avisos por evento.
+/// The app's: the session of `AppState.mesa` and the notices by event.
 pub struct AppTable<Rt: tauri::Runtime = tauri::Wry>(pub tauri::AppHandle<Rt>);
 
 impl<Rt: tauri::Runtime> Clone for AppTable<Rt> {
@@ -179,7 +179,7 @@ impl<Rt: tauri::Runtime> Table for AppTable<Rt> {
 
     fn notify(&self, notice: NetNotice) {
         if let Err(e) = self.0.emit("red://aviso", notice) {
-            tracing::warn!(error = %e, "no se pudo avisar a la pantalla");
+            tracing::warn!(error = %e, "could not notify the screen");
         }
     }
 
@@ -195,7 +195,7 @@ impl<Rt: tauri::Runtime> Table for AppTable<Rt> {
                 code,
             })
         });
-        // El bucle del invitado ya terminó (o termina solo): nada que cerrar.
+        // The guest's loop has already ended (or ends on its own): nothing to close.
         drop(old);
     }
 
@@ -205,7 +205,7 @@ impl<Rt: tauri::Runtime> Table for AppTable<Rt> {
             .state::<AppState>()
             .net
             .with_room(|s| s.replace(super::Room::Guest { connection, role }));
-        // Deja de atender a los que lleguen como anfitrión.
+        // Stops serving those arriving as host.
         if let Some(super::Room::Host { task, .. }) = old {
             task.abort();
         }
@@ -223,31 +223,31 @@ impl<Rt: tauri::Runtime> Table for AppTable<Rt> {
             None => super::rejoin::forget(db),
         };
         if let Err(e) = r {
-            tracing::warn!(error = ?e, "no se pudo apuntar la partida a la que volver");
+            tracing::warn!(error = ?e, "could not record the game to return to");
         }
     }
 }
 
-/// Para los tests: una sesión en memoria y los avisos apuntados.
+/// For tests: an in-memory session and the recorded notices.
 #[derive(Clone)]
 pub struct MemoryTable {
     pub session: Arc<Mutex<Option<Session>>>,
     pub spectator_view: Arc<Mutex<Option<SpectatorView>>>,
     pub notices: Arc<Mutex<Vec<NetNotice>>>,
-    /// Una carpeta temporal propia para las imágenes.
+    /// Its own temporary folder for the images.
     pub folder: std::path::PathBuf,
-    /// Lo que esta app es en la partida tras un traspaso (Fase K):
-    /// `"anfitrion"` o `"invitado"`, con lo que haga falta para seguir.
+    /// What this app is in the game after a handover (Phase K):
+    /// `"anfitrion"` or `"invitado"`, with whatever is needed to go on.
     pub role: Arc<Mutex<Option<MemoryRole>>>,
-    /// Qué hacer con una conexión `deck/1` (en los tests de `pasar/`); sin
-    /// él, se cierra.
+    /// What to do with a `deck/1` connection (in the tests of `transfer/`); without
+    /// it, it is closed.
     pub deck: Arc<Mutex<Option<DeckHook>>>,
 }
 
-/// Lo que hace un test con una conexión `deck/1` que llega.
+/// What a test does with an incoming `deck/1` connection.
 pub type DeckHook = Arc<dyn Fn(iroh::endpoint::Connection) + Send + Sync>;
 
-/// Lo que queda en los tests de un traspaso.
+/// What remains in tests of a handover.
 pub enum MemoryRole {
     Host {
         host_state: Arc<Host>,

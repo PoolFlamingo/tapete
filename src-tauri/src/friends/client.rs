@@ -1,9 +1,9 @@
-//! **El cliente del API de Tapete** (`/api/v1/`, contrato v1 en `docs/api.md` del servidor): cada
-//! ruta, firmada (`firma.rs`), con el cuerpo en JSON. El cliente HTTP sale de `tls.rs` (el TLS
-//! va en un solo sitio) y los fallos de red se montan con `error::red`/`error::estado_http`.
+//! **The Tapete API client** (`/api/v1/`, contract v1 in the server's `docs/api.md`): each
+//! route, signed (`signature.rs`), with the body in JSON. The HTTP client comes from `tls.rs` (TLS
+//! lives in a single place) and network failures are built with `error::red`/`error::estado_http`.
 //!
-//! Un error del servidor (`{ code, params }`) llega a la pantalla como `ErrorCode::Server` con
-//! `params.code` = el código del servidor (`not_friends`, `friend_code_not_found`…) y sus datos.
+//! A server error (`{ code, params }`) reaches the screen as `ErrorCode::Server` with
+//! `params.code` = the server's code (`not_friends`, `friend_code_not_found`…) and its data.
 
 use std::time::Duration;
 
@@ -15,10 +15,10 @@ use serde::{Deserialize, Serialize};
 use super::signature;
 use crate::error::{self, AppError, AppResult, ErrorCode};
 
-/// El servidor de producción. En depuración, `PB_TAPETE` lo cambia (por ejemplo, el servidor en
-/// local: `PB_TAPETE=http://127.0.0.1:1530`): al arrancar o, para Android, donde la app no ve
-/// las variables de quien la lanza, al compilar (`PB_TAPETE=http://10.0.2.2:1530` desde el
-/// emulador).
+/// The production server. In debug, `PB_TAPETE` changes it (for example, the server
+/// running locally: `PB_TAPETE=http://127.0.0.1:1530`): at startup or, for Android, where the app
+/// does not see the variables of whoever launches it, at compile time
+/// (`PB_TAPETE=http://10.0.2.2:1530` from the emulator).
 pub const PRODUCTION: &str = "https://tapete.zodhub.app";
 
 pub fn base() -> String {
@@ -33,7 +33,7 @@ pub fn base() -> String {
     PRODUCTION.to_string()
 }
 
-/// La plataforma, con los nombres del API.
+/// The platform, with the API names.
 pub fn platform() -> &'static str {
     if cfg!(target_os = "android") {
         "android"
@@ -50,7 +50,7 @@ pub fn platform() -> &'static str {
     }
 }
 
-// ── Lo que viaja (los nombres son los del contrato) ─────────────────────────
+// ── What travels (the names are those of the contract) ──────────────────────
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -167,28 +167,28 @@ struct ServerError {
     params: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
-// ── El cliente ─────────────────────────────────────────────────────────────
+// ── The client ─────────────────────────────────────────────────────────────
 
 pub struct FriendsClient {
     http: Client,
-    /// Para `/events`, que se queda abierta: sin tope total, pero con tope entre dos lecturas
-    /// (el servidor manda un latido cada 20 s; sin bytes en 60 s, la conexión está muerta).
+    /// For `/events`, which stays open: no total limit, but a limit between two reads
+    /// (the server sends a heartbeat every 20 s; without bytes for 60 s, the connection is dead).
     direct: Client,
     base: String,
 }
 
-/// Lo que llega por `/events` (SSE).
+/// What arrives through `/events` (SSE).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LiveEvent {
-    /// Recién conectada: hay que ponerse al día.
+    /// Just connected: it has to catch up.
     Hello,
-    /// Algo mío cambió en el servidor: toca `sync`.
+    /// Something of mine changed on the server: time to `sync`.
     Change,
-    /// Un amigo me está escribiendo (su clave).
+    /// A friend is typing to me (their key).
     Typing(String),
 }
 
-/// Va troceando el texto de un SSE en eventos. Los latidos (`: …`) y lo desconocido no cuentan.
+/// Splits the text of an SSE stream into events. Heartbeats (`: …`) and unknown things do not count.
 #[derive(Default)]
 pub struct SseReader {
     rest: String,
@@ -197,7 +197,7 @@ pub struct SseReader {
 impl SseReader {
     pub fn read(&mut self, chunk: &[u8]) -> Vec<LiveEvent> {
         self.rest.push_str(&String::from_utf8_lossy(chunk));
-        // Un `\r\n` del camino no debe romper el corte por líneas en blanco.
+        // A `\r\n` along the way must not break the splitting on blank lines.
         if self.rest.contains('\r') {
             self.rest = self.rest.replace("\r\n", "\n");
         }
@@ -285,7 +285,7 @@ impl FriendsClient {
         }
         match serde_json::from_slice::<ServerError>(&bytes) {
             Ok(e) => {
-                tracing::info!(code = %e.code, estado = current_state.as_u16(), "amigos: el servidor dice que no");
+                tracing::info!(code = %e.code, estado = current_state.as_u16(), "friends: the server says no");
                 let mut err = AppError::new(ErrorCode::Server).with("code", e.code);
                 for (k, v) in e.params {
                     let v = match v {
@@ -305,7 +305,7 @@ impl FriendsClient {
     }
 
     pub async fn sync(&self, key: &SecretKey, cursor: Option<&str>) -> AppResult<Sync> {
-        // El cursor es base64url: viaja tal cual en la query (lo firmado es lo que viaja).
+        // The cursor is base64url: it travels as is in the query (what is signed is what travels).
         let path = match cursor.filter(|c| {
             !c.is_empty()
                 && c.bytes()
@@ -452,7 +452,7 @@ impl FriendsClient {
         Ok(c.friend_code)
     }
 
-    /// Abre `/events` (SSE). Un servidor que no la tiene (404) da `NotFound`, `motivo: sin_directo`.
+    /// Opens `/events` (SSE). A server without it (404) gives `NotFound`, `motivo: sin_directo`.
     pub async fn open_live(&self, key: &SecretKey) -> AppResult<reqwest::Response> {
         let path = "/api/v1/events";
         let h = signature::sign(key, "GET", path, &[]);
@@ -471,7 +471,7 @@ impl FriendsClient {
         if current_state.is_success() {
             return Ok(r);
         }
-        // Un 404 del propio API (`not_registered`: aún sin `hello`) no es «no hay `/events`».
+        // A 404 from the API itself (`not_registered`: no `hello` yet) is not "there is no `/events`".
         let bytes = r.bytes().await.unwrap_or_default();
         match serde_json::from_slice::<ServerError>(&bytes) {
             Ok(e) => Err(AppError::new(ErrorCode::Server).with("code", e.code)),
@@ -482,7 +482,7 @@ impl FriendsClient {
         }
     }
 
-    /// «Estoy escribiendo» a este amigo (el servidor se lo pasa si está conectado).
+    /// "I am typing" to this friend (the server passes it on if they are connected).
     pub async fn typing(&self, key: &SecretKey, to: &str) -> AppResult<()> {
         #[derive(Serialize)]
         struct TypingTo<'a> {

@@ -1,53 +1,53 @@
-//! **Pasar un deck a otro equipo con o sin proxies** (puro, sin red ni disco).
+//! **Transferring a deck to another device with or without proxies** (pure, no network or disk).
 //!
-//! «Sin proxies» (solo cartas originales) deja un deck que pesa una fracción:
+//! "Without proxies" (original cards only) leaves a deck that weighs a fraction:
 //!
-//! - las de Scryfall y las fichas, igual;
-//! - las propias **vinculadas** (y las diseñadas con vínculo) pasan a su carta
-//!   de Scryfall, sin imagen ni diseño: quien recibe las baja;
-//! - las de **otra fuente** (las fichas de Cockatrice) conservan su referencia
-//!   y van sin imagen: quien recibe las baja de allí;
-//! - las propias **sin vínculo** pasan a un hueco con su nombre (`meta.name`),
-//!   para que quien recibe sepa qué carta era;
-//! - ni colecciones ni imágenes propias (tampoco el reverso propio del deck:
-//!   queda el de la app, el que genera ella misma).
+//! - Scryfall ones and tokens, the same;
+//! - **linked** custom ones (and designed ones with a link) become their Scryfall card,
+//!   without image or design: the receiver downloads them;
+//! - those from **another source** (Cockatrice tokens) keep their reference and go
+//!   without an image: the receiver downloads them from there;
+//! - custom ones **without a link** become a blank slot with their name (`meta.name`),
+//!   so that the receiver knows which card it was;
+//! - no collections and no custom images (nor the deck's custom back: the app's remains,
+//!   the one it generates itself).
 //!
-//! 🛑 **Cada carta conserva su id**: las listas para jugar (que apuntan a ids
-//! de carta, también el comandante), la portada y las marcas siguen valiendo.
+//! 🛑 **Each card keeps its id**: the game lists (which point to card ids, the commander
+//! too), the cover and the marks remain valid.
 
 use crate::model::{
     BackSpec, CardEdits, CardSource, Deck, DeckCard, ExternalRef, FaceImage, ImageOrigin,
 };
 
-/// De dónde se baja la imagen de una carta que llegó sin ella.
+/// Where to download the image of a card that arrived without it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
-    /// Una impresión de Scryfall (`card_fetch`).
+    /// A Scryfall printing (`card_fetch`).
     Scryfall(String),
-    /// Una ficha de Scryfall.
+    /// A Scryfall token.
     Token(String),
-    /// Una carta de otra fuente (`card_fetch_externa`).
+    /// A card from another source (`card_fetch_external`).
     External(ExternalRef),
 }
 
-/// Una carta del deck a la que le falta la imagen y de dónde sacarla.
+/// A deck card that is missing its image and where to get it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingImage {
-    /// El id de la carta en el deck (se conserva al completarla).
+    /// The card's id in the deck (kept when completing it).
     pub card: String,
     pub origin: Origin,
 }
 
-/// Lo que el deck tiene de «proxy» (hecho por quien lo hizo, no de Scryfall).
+/// What the deck has of "proxy" (made by whoever made it, not from Scryfall).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ProxySummary {
-    /// Cartas propias con su imagen (subida o de otra fuente), vinculadas o no.
+    /// Custom cards with their image (uploaded or from another source), linked or not.
     pub custom_ones: u32,
-    /// Cartas con un diseño del editor de cartas.
+    /// Cards with a card editor design.
     pub designed: u32,
-    /// Cartas con un reverso propio.
+    /// Cards with a custom back.
     pub backs_list: u32,
-    /// El deck lleva un reverso propio por defecto.
+    /// The deck has a custom default back.
     pub deck_back_flag: bool,
 }
 
@@ -57,7 +57,7 @@ impl ProxySummary {
     }
 }
 
-/// Lo que lleva el deck que no es de Scryfall.
+/// What the deck carries that is not from Scryfall.
 pub fn proxy_summary(deck: &Deck) -> ProxySummary {
     let mut r = ProxySummary {
         deck_back_flag: deck.default_back.as_ref().is_some_and(is_custom),
@@ -77,7 +77,7 @@ pub fn proxy_summary(deck: &Deck) -> ProxySummary {
     r
 }
 
-/// La imagen no la puso la app ni la bajó de Scryfall.
+/// The image was neither set by the app nor downloaded from Scryfall.
 fn is_custom(i: &FaceImage) -> bool {
     !matches!(
         i.origin,
@@ -85,7 +85,7 @@ fn is_custom(i: &FaceImage) -> bool {
     )
 }
 
-/// El mismo deck sin proxies (ver el módulo). Es idempotente.
+/// The same deck without proxies (see the module). It is idempotent.
 pub fn without_proxies(deck: &Deck) -> Deck {
     let mut d = deck.clone();
     d.cards = deck.cards.iter().map(card_without_proxy).collect();
@@ -105,7 +105,7 @@ fn link(c: &DeckCard) -> Option<&str> {
     }
 }
 
-/// La carta sin su imagen, su diseño ni sus retoques, con esta fuente.
+/// The card without its image, its design or its adjustments, with this source.
 fn slot_of(c: &DeckCard, source: CardSource) -> DeckCard {
     let mut meta = c.meta.clone();
     meta.image_lang = None;
@@ -149,13 +149,13 @@ fn card_without_proxy(c: &DeckCard) -> DeckCard {
                 slot_of(c, CardSource::Blank)
             }
         }
-        // Una de Scryfall con diseño (no pasa, pero por si acaso): sin él.
+        // A Scryfall one with a design (does not happen, but just in case): without it.
         CardSource::Scryfall { .. } | CardSource::Token { .. } if c.design.is_some() => {
             slot_of(c, c.source.clone())
         }
         CardSource::Scryfall { .. } | CardSource::Token { .. } => {
             let mut c = c.clone();
-            // Un reverso elegido a mano es una imagen propia.
+            // A back chosen by hand is a custom image.
             if matches!(c.back, BackSpec::Custom { .. }) {
                 c.back = BackSpec::DeckDefault;
             }
@@ -171,8 +171,8 @@ fn card_without_proxy(c: &DeckCard) -> DeckCard {
     }
 }
 
-/// Las cartas que se pueden completar bajando su imagen: sin frente y con una
-/// fuente de la que bajarla.
+/// The cards that can be completed by downloading their image: without a front and with a
+/// source to download it from.
 pub fn pending(deck: &Deck) -> Vec<PendingImage> {
     deck.cards
         .iter()
@@ -198,9 +198,8 @@ pub fn pending(deck: &Deck) -> Vec<PendingImage> {
         .collect()
 }
 
-/// Pone en `carta` lo que trae la bajada (fuente, imágenes, datos de la
-/// carta) y conserva lo suyo: el id, la marca, si está fijada y su sitio en
-/// el deck.
+/// Puts into `card` what the download brings (source, images, card data) and keeps its
+/// own: the id, the mark, whether it is pinned and its place in the deck.
 pub fn complete(card: &mut DeckCard, brought: DeckCard) {
     card.source = brought.source;
     card.front = brought.front;
@@ -245,7 +244,7 @@ mod tests {
 
     fn deck_with_everything() -> Deck {
         let mut cards = vec![
-            // 0: Scryfall tal cual.
+            // 0: Scryfall as is.
             card(
                 "c0",
                 "Sol Ring",
@@ -254,7 +253,7 @@ mod tests {
                 },
                 Some(img(1, ImageOrigin::ScryfallPng)),
             ),
-            // 1: ficha.
+            // 1: token.
             card(
                 "c1",
                 "Treasure",
@@ -263,7 +262,7 @@ mod tests {
                 },
                 Some(img(2, ImageOrigin::ScryfallLarge)),
             ),
-            // 2: propia vinculada.
+            // 2: linked custom one.
             card(
                 "c2",
                 "Lightning Bolt",
@@ -273,7 +272,7 @@ mod tests {
                 },
                 Some(img(3, ImageOrigin::Upload)),
             ),
-            // 3: propia de otra fuente.
+            // 3: custom one from another source.
             card(
                 "c3",
                 "Kelp",
@@ -286,7 +285,7 @@ mod tests {
                 },
                 Some(img(4, ImageOrigin::Upload)),
             ),
-            // 4: propia sin vínculo.
+            // 4: custom one without a link.
             card(
                 "c4",
                 "Mi carta rara",
@@ -296,9 +295,9 @@ mod tests {
                 },
                 Some(img(5, ImageOrigin::Upload)),
             ),
-            // 5: hueco.
+            // 5: blank slot.
             card("c5", "", CardSource::Blank, None),
-            // 6: diseñada con vínculo, con arte propio.
+            // 6: designed with a link, with custom art.
             card(
                 "c6",
                 "Diseñada",
@@ -308,7 +307,7 @@ mod tests {
                 },
                 Some(img(6, ImageOrigin::Designed)),
             ),
-            // 7: diseñada desde cero (vínculo vacío).
+            // 7: designed from scratch (empty link).
             card(
                 "c7",
                 "Desde cero",
@@ -352,10 +351,10 @@ mod tests {
     fn each_card_kind_maps_correctly() {
         let d = without_proxies(&deck_with_everything());
         let c = &d.cards;
-        // Scryfall y ficha, igual (y la cara trasera de Scryfall se queda).
+        // Scryfall and token, the same (and Scryfall's back face stays).
         assert_eq!(c[0], deck_with_everything().cards[0]);
         assert_eq!(c[1], deck_with_everything().cards[1]);
-        // Propia vinculada: su carta de Scryfall, sin imagen, sin reverso propio.
+        // Linked custom one: its Scryfall card, without image, without custom back.
         assert_eq!(
             c[2].source,
             CardSource::Scryfall {
@@ -365,7 +364,7 @@ mod tests {
         assert!(c[2].front.is_none());
         assert_eq!(c[2].back, BackSpec::DeckDefault);
         assert_eq!(c[2].meta.name, "Lightning Bolt");
-        // De otra fuente: su referencia y sin imagen.
+        // From another source: its reference and without image.
         assert!(matches!(
             &c[3].source,
             CardSource::Custom {
@@ -374,13 +373,13 @@ mod tests {
             } if e.id == "kelp"
         ));
         assert!(c[3].front.is_none());
-        // Sin vínculo: un hueco con su nombre.
+        // Without a link: a blank slot with its name.
         assert_eq!(c[4].source, CardSource::Blank);
         assert_eq!(c[4].meta.name, "Mi carta rara");
         assert!(c[4].front.is_none());
-        // El hueco sigue igual.
+        // The blank slot stays the same.
         assert_eq!(c[5].source, CardSource::Blank);
-        // Diseñada con vínculo: Scryfall sin diseño; desde cero: hueco.
+        // Designed with a link: Scryfall without design; from scratch: blank slot.
         assert_eq!(
             c[6].source,
             CardSource::Scryfall {
@@ -390,7 +389,7 @@ mod tests {
         assert!(c[6].design.is_none() && c[6].front.is_none());
         assert_eq!(c[7].source, CardSource::Blank);
         assert!(c[7].design.is_none());
-        // El reverso propio del deck se va.
+        // The deck's custom back goes.
         assert!(d.default_back.is_none());
         assert!(!proxy_summary(&d).has());
     }
@@ -438,12 +437,12 @@ mod tests {
     fn pending_ones_are_downloadable() {
         let p = pending(&without_proxies(&deck_with_everything()));
         let by_id = |id: &str| p.iter().find(|x| x.card == id).map(|x| x.origin.clone());
-        // Scryfall y ficha traían imagen: no faltan.
+        // Scryfall and token came with an image: they are not missing.
         assert_eq!(by_id("c0"), None);
         assert_eq!(by_id("c1"), None);
         assert_eq!(by_id("c2"), Some(Origin::Scryfall("bolt".into())));
         assert!(matches!(by_id("c3"), Some(Origin::External(_))));
-        // Un hueco no se puede completar.
+        // A blank slot cannot be completed.
         assert_eq!(by_id("c4"), None);
         assert_eq!(by_id("c5"), None);
         assert_eq!(by_id("c6"), Some(Origin::Scryfall("dis".into())));

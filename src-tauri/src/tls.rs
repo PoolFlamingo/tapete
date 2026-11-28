@@ -1,29 +1,25 @@
-//! **El TLS de cada plataforma**, en un solo sitio. Hay dos consumidores: los
-//! clientes HTTP (`reqwest`: Scryfall, el actualizador, el servidor de Tapete…) y
-//! el nodo de iroh.
+//! **The TLS of each platform**, in a single place. There are two consumers: the HTTP clients
+//! (`reqwest`: Scryfall, the updater, the Tapete server…) and the iroh node.
 //!
-//! En escritorio, el verificador del sistema (los certificados que el sistema ya
-//! tiene, con su revocación). En Android (y iOS,
-//! hasta que se pruebe allí) ese verificador entra en pánico si no se inicializa
-//! con su parte de Kotlin, así que en móvil se usan los certificados raíz de
-//! Mozilla incrustados en la app: sin Kotlin ni JNI en el arranque. Se pierden
-//! las autoridades que alguien instale a mano en el teléfono, que esta app no
-//! necesita.
+//! On desktop, the system verifier (the certificates the system already has, with their
+//! revocation). On Android (and iOS, until it is tested there) that verifier panics if it is not
+//! initialized with its Kotlin part, so on mobile the Mozilla root certificates embedded in the app
+//! are used: no Kotlin or JNI at startup. The authorities someone installs by hand on the phone are
+//! lost, which this app does not need.
 //!
-//! 🛑 Nadie más crea un cliente: ningún `reqwest::Client::builder()`,
-//! `with_platform_verifier` ni `CaTlsConfig::` fuera de este fichero (lo
-//! vigila un test).
+//! 🛑 Nobody else creates a client: no `reqwest::Client::builder()`, `with_platform_verifier` or
+//! `CaTlsConfig::` outside this file (a test watches it).
 
-/// El `User-Agent` de todas las peticiones de la app: Scryfall pide nombre y una forma de
-/// contacto, y lo ven también GitHub, Google Fonts y los demás sitios de `fuentes`.
+/// The `User-Agent` of all the app's requests: Scryfall asks for a name and a way of contact, and
+/// GitHub, Google Fonts and the other sites of `sources` see it too.
 pub const USER_AGENT: &str = concat!(
     "Tapete/",
     env!("CARGO_PKG_VERSION"),
     " (+https://tapete.zodhub.app)"
 );
 
-/// Un `reqwest::ClientBuilder` con el TLS de esta plataforma. Se usa así:
-/// `tls::reqwest(reqwest::Client::builder()).user_agent(tls::AGENTE).build()`.
+/// A `reqwest::ClientBuilder` with the TLS of this platform. It is used like this:
+/// `tls::reqwest(reqwest::Client::builder()).user_agent(tls::USER_AGENT).build()`.
 pub fn reqwest(b: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     #[cfg(mobile)]
     {
@@ -35,7 +31,7 @@ pub fn reqwest(b: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     }
 }
 
-/// Los certificados raíz de Mozilla como los quiere `reqwest`, hechos una vez.
+/// The Mozilla root certificates the way `reqwest` wants them, built once.
 #[cfg(mobile)]
 fn reqwest_roots() -> &'static [reqwest::Certificate] {
     use std::sync::OnceLock;
@@ -48,7 +44,7 @@ fn reqwest_roots() -> &'static [reqwest::Certificate] {
     })
 }
 
-/// Los certificados con los que el nodo de iroh comprueba los relés.
+/// The certificates the iroh node checks the relays with.
 pub fn iroh() -> iroh::tls::CaTlsConfig {
     #[cfg(mobile)]
     {
@@ -98,6 +94,6 @@ mod tests {
                 }
             }
         }
-        assert!(offenders.is_empty(), "TLS fuera de tls.rs: {offenders:?}");
+        assert!(offenders.is_empty(), "TLS outside tls.rs: {offenders:?}");
     }
 }

@@ -1,36 +1,30 @@
-//! **Paquetes `.pbdeck`**: un deck con todas sus imágenes en un ZIP, para
-//! llevárselo a otro equipo.
+//! **`.pbdeck` packages**: a deck with all its images in a ZIP, to take it to another device.
 //!
-//! - `manifest.json`: `{ format: "proxy-builder-deck", version: 2, deck,
-//!   colecciones }`.
-//! - `blobs/<sha256>.<ext>`: cada imagen que usa el deck (frentes, reversos,
-//!   reverso por defecto y, desde la 2, arte, emblemas e imágenes de «antes»
-//!   de los diseños), una vez.
+//! - `manifest.json`: `{ format: "proxy-builder-deck", version: 2, deck, colecciones }`.
+//! - `blobs/<sha256>.<ext>`: every image the deck uses (fronts, backs, default back and, since 2,
+//!   art, emblems and the "before" images of the designs), once.
 //!
-//! La versión 2 lleva diseños del editor de cartas y las colecciones que
-//! usan; una app 1.x la rechaza (`version > VERSION`). Las letras y los packs
-//! importados no viajan: en el otro equipo se usan los de la casa.
+//! Version 2 carries card editor designs and the collections they use; a 1.x app rejects it
+//! (`version > VERSION`). Imported fonts and packs do not travel: on the other device the house
+//! ones are used.
 //!
-//! Desde la 3.3, `biblioteca` lleva también el **linaje** del deck y la hora de
-//! su versión (`store::linaje`) y la portada elegida, y un paquete se puede
-//! escribir y leer **sin proxies** (`proxy_core::compartir`). Los campos son
-//! opcionales: un paquete viejo se importa como un deck nuevo, y una app vieja
-//! ignora los nuevos (`package::VERSION` sigue en 2).
+//! Since 3.3, `biblioteca` also carries the deck **lineage** and the time of its version
+//! (`store::lineage`) and the chosen cover, and a package can be written and read **without
+//! proxies** (`proxy_core::share`). The fields are optional: an old package is imported as a new
+//! deck, and an old app ignores the new ones (`package::VERSION` is still 2).
 //!
-//! Un paquete puede ir **optimizado** ([`Modo::Optimizado`]): los
-//! PNG sin transparencia viajan como JPEG con las mismas medidas y el manifiesto
-//! apunta a sus huellas nuevas. El almacén de quien comparte no cambia. Para una
-//! app vieja es un paquete normal: solo lleva JPEG en vez de PNG.
+//! A package can be **optimized** ([`Mode::Optimized`]): the PNGs without transparency travel as
+//! JPEG with the same dimensions and the manifest points to their new hashes. The store of whoever
+//! shares does not change. For an old app it is a normal package: it only carries JPEG instead of
+//! PNG.
 //!
-//! 🛑 Al importar no se confía en nada: se rechazan las entradas con rutas
-//! raras (zip-slip), cada imagen tiene que dar la huella que dice su nombre y
-//! el deck nace con ids nuevos.
+//! 🛑 When importing nothing is trusted: entries with odd paths (zip-slip) are rejected, every image
+//! has to give the hash its name says and the deck is born with new ids.
 //!
-//! 🛑 Un paquete no tiene tope de tamaño, así que **nunca se tiene entero en
-//! memoria**: se lee y se escribe imagen a imagen, y lo que manda es el espacio
-//! libre del disco. Si una imagen sale mal a medias, las anteriores se quedan en
-//! el almacén sin que nadie las use y las recoge la limpieza (`BlobStore::gc`):
-//! el deck no llega a existir.
+//! 🛑 A package has no size cap, so it is **never held whole in memory**: it is read and written
+//! image by image, and what rules is the free disk space. If an image goes wrong halfway, the
+//! earlier ones stay in the store with nobody using them and the cleanup collects them
+//! (`BlobStore::gc`): the deck never comes into existence.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, Write};
@@ -54,42 +48,41 @@ use mesa::list::GameList;
 
 pub const FORMAT: &str = "proxy-builder-deck";
 pub const VERSION: u32 = 2;
-/// Tope por imagen al descomprimir (una de 12.000 px en PNG cabe de sobra). Es
-/// por imagen, no por paquete: frena las bombas de compresión.
+/// Cap per image when decompressing (a 12,000 px PNG fits with room to spare). It is per image, not
+/// per package: it stops compression bombs.
 const MAX_ENTRY: u64 = 512 * 1024 * 1024;
-/// Tope del manifiesto: el texto de un deck, sin imágenes.
+/// Cap of the manifest: the text of a deck, without images.
 const MAX_MANIFEST: u64 = 128 * 1024 * 1024;
-/// Topes de lo que dice un manifiesto: muy por encima de cualquier deck de verdad.
+/// Caps on what a manifest says: far above any real deck.
 const MAX_CARDS: usize = 100_000;
 const MAX_NAME: usize = 500;
 const MAX_NOTES: usize = 1024 * 1024;
 const MAX_LISTS: usize = 1_000;
 const MAX_TAGS: usize = 1_000;
 const MAX_COLLECTIONS: usize = 1_000;
-/// La calidad JPEG de un paquete optimizado: a la medida de impresión no se
-/// nota.
+/// The JPEG quality of an optimized package: at print size it does not show.
 const OPTIMIZED_QUALITY: u8 = 92;
-/// La de las imágenes de «antes» de un diseño: solo sirven para quitarlo.
+/// That of the "before" images of a design: they are only good for removing it.
 const BEFORE_QUALITY: u8 = 85;
-/// Lo que suele pesar por píxel cada calidad, medido con ilustraciones reales:
-/// para decir cuánto pesará el paquete sin tener que comprimirlo.
+/// What each quality usually weighs per pixel, measured with real art: to say how much the package
+/// will weigh without having to compress it.
 const OPTIMIZED_BYTES_PER_PIXEL: f64 = 0.33;
 const BEFORE_BYTES_PER_PIXEL: f64 = 0.24;
-/// Cuántas imágenes se tienen en memoria a la vez, como mucho.
+/// How many images are held in memory at once, at most.
 const MAX_BATCH: usize = 16;
 
-/// Cómo va un deck en su paquete.
+/// How a deck goes in its package.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ModoPaquete")]
 pub enum Mode {
-    /// Con sus imágenes tal cual.
+    /// With its images as they are.
     #[default]
     Original,
-    /// Con los PNG sin transparencia en JPEG.
+    /// With the PNGs without transparency as JPEG.
     #[serde(rename = "optimizado")]
     Optimized,
-    /// Solo lo que se puede volver a bajar (`proxy_core::compartir`).
+    /// Only what can be downloaded again (`proxy_core::share`).
     #[serde(rename = "sinProxies")]
     WithoutProxies,
 }
@@ -99,12 +92,11 @@ struct Manifest {
     format: String,
     version: u32,
     deck: Deck,
-    /// Las colecciones que usan los diseños del deck.
+    /// The collections the deck designs use.
     #[serde(default)]
     #[serde(rename = "colecciones")]
     collections: Vec<Collection>,
-    /// Desde la 2.2: etiquetas (nombre y color) y notas del deck. Una app
-    /// anterior lo ignora.
+    /// Since 2.2: tags (name and color) and notes of the deck. An earlier app ignores it.
     #[serde(default)]
     #[serde(rename = "biblioteca")]
     library: Option<Library>,
@@ -118,33 +110,32 @@ struct Library {
     #[serde(default)]
     #[serde(rename = "notas")]
     notes: String,
-    /// El idioma del deck elegido a mano (desde la 2.3).
+    /// The deck language chosen by hand (since 2.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "idioma")]
     language: Option<String>,
-    /// El formato elegido a mano (desde la 4.2). Una app anterior lo ignora.
+    /// The format chosen by hand (since 4.2). An earlier app ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "clase")]
     deck_kind: Option<proxy_core::stats::DeckKind>,
-    /// Las listas para jugar (mesa de juego), con los ids de copias del deck.
+    /// The game lists (game table), with the copy ids of the deck.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "listas")]
     game_lists: Vec<GameList>,
-    /// El linaje del deck (`store::linaje`): el mismo en todas sus copias.
+    /// The deck lineage (`store::lineage`): the same in all its copies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "linaje")]
     lineage: Option<String>,
-    /// La hora (ms) en que se cambió por última vez el contenido de esta
-    /// versión, en el equipo donde se cambió.
+    /// The time (ms) when the content of this version was last changed, on the device where it was
+    /// changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "actualizado")]
     updated_at: Option<i64>,
-    /// La carta elegida como portada (su id en el deck del paquete).
+    /// The card chosen as cover (its id in the package deck).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "portada")]
     cover: Option<String>,
-    /// Lleva imágenes comprimidas para compartirlo: quien lo recibe no tiene
-    /// las originales.
+    /// It carries images compressed for sharing: whoever receives it does not have the originals.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[serde(rename = "optimizado")]
     optimized: bool,
@@ -155,7 +146,7 @@ struct PackageTag {
     #[serde(rename = "nombre")]
     name: String,
     color: String,
-    /// Desde la 3.2.
+    /// Since 3.2.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "icono")]
     icon: Option<String>,
@@ -172,7 +163,7 @@ fn from_zip(e: zip::result::ZipError) -> AppError {
     }
 }
 
-/// Las huellas de todas las imágenes que usa un deck.
+/// The hashes of all the images a deck uses.
 pub fn deck_blobs(deck: &Deck) -> BTreeSet<String> {
     let mut s = BTreeSet::new();
     if let Some(b) = &deck.default_back {
@@ -192,7 +183,7 @@ pub fn deck_blobs(deck: &Deck) -> BTreeSet<String> {
     s
 }
 
-/// Las colecciones que usan los diseños de un deck.
+/// The collections the designs of a deck use.
 fn deck_collections(deck: &Deck, db: &Db) -> AppResult<Vec<Collection>> {
     let used: BTreeSet<&str> = deck
         .cards
@@ -208,16 +199,16 @@ fn deck_collections(deck: &Deck, db: &Db) -> AppResult<Vec<Collection>> {
         .collect())
 }
 
-/// Las imágenes del deck que merece la pena intentar comprimir, con su calidad.
-/// Las de Scryfall no: llevan las esquinas transparentes.
+/// The deck images worth trying to compress, with their quality. Not the Scryfall ones: they have
+/// transparent corners.
 pub(crate) fn qualities_for(
     deck: &Deck,
     blobs: &BlobStore,
     db: &Db,
 ) -> AppResult<BTreeMap<String, u8>> {
     let mut c: BTreeMap<String, u8> = BTreeMap::new();
-    // Primero lo de «antes»: si esa imagen se usa también en otro sitio, manda
-    // la calidad de ese otro.
+    // First the "before" ones: if that image is also used somewhere else, the quality of that other
+    // place rules.
     for d in deck.cards.iter().filter_map(|c| c.design.as_ref()) {
         if let Some(f) = &d.before.front {
             c.insert(f.blob.clone(), BEFORE_QUALITY);
@@ -265,8 +256,8 @@ pub(crate) fn qualities_for(
     Ok(eligible)
 }
 
-/// Cambia en todo el JSON cada huella por la nueva: así no se queda fuera
-/// ninguna referencia, ni las que se añadan al modelo más adelante.
+/// Replaces every hash in the whole JSON with the new one: this way no reference is left out, not
+/// even those added to the model later.
 pub(crate) fn replace_fingerprints(v: &mut serde_json::Value, changes: &BTreeMap<String, String>) {
     match v {
         serde_json::Value::String(s) => {
@@ -282,7 +273,7 @@ pub(crate) fn replace_fingerprints(v: &mut serde_json::Value, changes: &BTreeMap
     }
 }
 
-/// Una imagen tal como va en el paquete.
+/// An image as it goes in the package.
 struct PackagedImage {
     origin: String,
     hash: String,
@@ -315,8 +306,8 @@ fn prepare_image(hash: &str, path: &Path, quality: Option<u8>) -> AppResult<Pack
     })
 }
 
-/// `avance(hechas, total)` se llama tras cada lote de imágenes; si devuelve
-/// `false`, se deja de escribir (`Cancelled`).
+/// `advance(done, total)` is called after each batch of images; if it returns `false`, writing
+/// stops (`Cancelled`).
 fn write<W: Write + Seek>(
     w: W,
     deck: &Deck,
@@ -347,7 +338,7 @@ fn write<W: Write + Seek>(
         })
         .collect::<AppResult<Vec<_>>>()?;
 
-    // Fecha fija: el mismo deck da el mismo fichero.
+    // Fixed date: the same deck gives the same file.
     let date = zip::DateTime::default();
     let deflate = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
@@ -356,8 +347,8 @@ fn write<W: Write + Seek>(
         .compression_method(CompressionMethod::Stored)
         .last_modified_time(date);
 
-    // Las imágenes, unas pocas a la vez. El manifiesto va después: necesita
-    // las huellas nuevas (se lee por su nombre, el orden da igual).
+    // The images, a few at a time. The manifest goes afterwards: it needs the new hashes (it is
+    // read by its name, the order does not matter).
     let total = file_paths.len() as u32;
     let cancelled = || AppError::new(ErrorCode::Cancelled);
     if !advance(0, total) {
@@ -374,8 +365,8 @@ fn write<W: Write + Seek>(
             .collect::<AppResult<Vec<_>>>()?;
         made += prepared.len() as u32;
         for img in prepared {
-            // Dos PNG con los mismos píxeles dan el mismo JPEG, y un ZIP no
-            // admite dos entradas con el mismo nombre.
+            // Two PNGs with the same pixels give the same JPEG, and a ZIP does not allow two
+            // entries with the same name.
             if written.insert(img.hash.clone()) {
                 zip.start_file(format!("blobs/{}.{}", img.hash, img.ext), stored)
                     .map_err(from_zip)?;
@@ -429,12 +420,12 @@ fn write<W: Write + Seek>(
     zip.finish().map_err(from_zip)
 }
 
-/// Escribe el paquete de un deck (de una vez: nunca queda uno a medias).
+/// Writes the package of a deck (all at once: a half one is never left).
 pub fn export(deck: &Deck, destination: &Path, blobs: &BlobStore, db: &Db) -> AppResult<u64> {
     export_with(deck, destination, blobs, db, Mode::Original)
 }
 
-/// Lo mismo, en cualquiera de los modos.
+/// The same, in any of the modes.
 pub fn export_with(
     deck: &Deck,
     destination: &Path,
@@ -456,9 +447,8 @@ pub fn export_with(
     done
 }
 
-/// Escribe el paquete directamente en un fichero (para enviarlo: sin tenerlo
-/// entero en memoria, unas pocas imágenes cada vez), avisando de cómo va. El
-/// que llama lo borra después.
+/// Writes the package directly to a file (for sending it: without holding it whole in memory, a few
+/// images at a time), reporting progress. The caller deletes it afterwards.
 pub fn export_to_file(
     deck: &Deck,
     destination: &Path,
@@ -490,7 +480,7 @@ fn for_mode(deck: &Deck, mode: Mode) -> Deck {
     }
 }
 
-/// Lo que suele pesar en JPEG una imagen, sin comprimirla.
+/// What an image usually weighs as JPEG, without compressing it.
 pub(crate) fn jpeg_weight(f: &BlobRecord, quality: u8) -> u64 {
     let per_pixel = if quality == BEFORE_QUALITY {
         BEFORE_BYTES_PER_PIXEL
@@ -501,10 +491,10 @@ pub(crate) fn jpeg_weight(f: &BlobRecord, quality: u8) -> u64 {
     jpeg.min(f.bytes)
 }
 
-/// Lo que pesaría el paquete del deck en este modo, para la oferta, sin
-/// construir nada: la suma de sus imágenes (ya vienen comprimidas) y, en
-/// `Optimizado`, lo que suelen pesar en JPEG las que van a cambiar. Es una
-/// estimación: un PNG con transparencia no cambia, pero saberlo pide leerlo.
+/// What the deck package would weigh in this mode, for the offer, without building anything: the
+/// sum of its images (they come already compressed) and, in `Optimized`, what those that are going
+/// to change usually weigh as JPEG. It is an estimate: a PNG with transparency does not change, but
+/// finding that out requires reading it.
 pub fn estimated_size(deck: &Deck, blobs: &BlobStore, db: &Db, mode: Mode) -> u64 {
     let d = for_mode(deck, mode);
     let mut all = deck_blobs(&d);
@@ -531,7 +521,7 @@ pub fn estimated_size(deck: &Deck, blobs: &BlobStore, db: &Db, mode: Mode) -> u6
     total
 }
 
-/// Una entrada entera en memoria, con su tope y sin pasar de lo que dice medir.
+/// A whole entry in memory, with its cap and without going past what it claims to measure.
 fn read_entry<R: Read + Seek>(zip: &mut ZipArchive<R>, i: usize, cap: u64) -> AppResult<Vec<u8>> {
     let mut f = zip.by_index(i).map_err(from_zip)?;
     let claimed_size = f.size();
@@ -546,34 +536,34 @@ fn read_entry<R: Read + Seek>(zip: &mut ZipArchive<R>, i: usize, cap: u64) -> Ap
     Ok(v)
 }
 
-/// Qué se hace con el deck del paquete en esta biblioteca.
+/// What is done with the package deck in this library.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum ImportTarget {
-    /// Un deck nuevo que conserva el linaje del que vino (si traía uno).
+    /// A new deck that keeps the lineage of the one it came from (if it had one).
     #[default]
     NewDeck,
-    /// «Guardar los dos»: un deck nuevo y aparte (otro linaje, como un
-    /// duplicado): ya no es el mismo deck que el de allí.
+    /// "Keep both": a new, separate deck (another lineage, like a duplicate): it is no longer the
+    /// same deck as the one over there.
     KeepBoth,
-    /// «Reemplazar el de aquí»: este deck (su id).
+    /// "Replace the one here": this deck (its id).
     Replace(String),
 }
 
-/// Cómo importar un paquete.
+/// How to import a package.
 #[derive(Debug, Clone, Default)]
 pub struct ImportOptions {
-    /// Quedarse solo con las cartas originales (`compartir::sin_proxies`):
-    /// no se guardan ni las imágenes propias ni las colecciones.
+    /// Keep only the original cards (`share::without_proxies`): neither the custom images nor the
+    /// collections are saved.
     pub only_originals: bool,
     pub destination: ImportTarget,
 }
 
-/// Importa un paquete y devuelve el deck nuevo (ya guardado).
+/// Imports a package and returns the new deck (already saved).
 pub fn import<R: Read + Seek>(r: R, blobs: &BlobStore, db: &Db) -> AppResult<Deck> {
     import_with(r, blobs, db, &ImportOptions::default())
 }
 
-/// Un linaje de fuera solo vale si es corto y de caracteres de un id.
+/// A lineage from outside is only valid if it is short and made of the characters of an id.
 fn valid_lineage(l: &str) -> bool {
     !l.is_empty()
         && l.len() <= 64
@@ -581,7 +571,7 @@ fn valid_lineage(l: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-/// Comprueba el manifiesto de fuera antes de hacer nada con él.
+/// Checks the outside manifest before doing anything with it.
 fn validate_manifest(m: &Manifest) -> AppResult<()> {
     if m.format != FORMAT {
         return Err(invalid("formato"));
@@ -605,15 +595,14 @@ fn validate_manifest(m: &Manifest) -> AppResult<()> {
     }
 }
 
-/// Un nombre de fuera, sin caracteres de control (los saltos de línea rompen la
-/// biblioteca y los nombres de fichero).
+/// A name from outside, without control characters (line breaks break the library and file names).
 fn clean_deck_name(n: &str) -> String {
     let clean: String = n.chars().filter(|c| !c.is_control()).collect();
     clean.trim().to_string()
 }
 
-/// Lo que el paquete dice de sí mismo, sin tocar la biblioteca: el manifiesto y
-/// dónde está cada imagen (se leen luego, una a una).
+/// What the package says about itself, without touching the library: the manifest and where each
+/// image is (they are read later, one by one).
 struct ParsedPackage {
     manifest: Manifest,
     images: BTreeMap<String, usize>,
@@ -624,7 +613,7 @@ fn read_package<R: Read + Seek>(zip: &mut ZipArchive<R>) -> AppResult<ParsedPack
     let mut images = BTreeMap::new();
     for i in 0..zip.len() {
         let f = zip.by_index_raw(i).map_err(from_zip)?;
-        // `enclosed_name` rechaza `..` y rutas absolutas.
+        // `enclosed_name` rejects `..` and absolute paths.
         let name = f
             .enclosed_name()
             .and_then(|p| p.to_str().map(|s| s.replace('\\', "/")))
@@ -638,7 +627,7 @@ fn read_package<R: Read + Seek>(zip: &mut ZipArchive<R>) -> AppResult<ParsedPack
             }
             images.insert(hash.to_string(), i);
         }
-        // Cualquier otra entrada se ignora.
+        // Any other entry is ignored.
     }
     let i = manifest_index.ok_or_else(|| invalid("manifiesto"))?;
     let bytes = read_entry(zip, i, MAX_MANIFEST)?;
@@ -650,7 +639,7 @@ fn read_package<R: Read + Seek>(zip: &mut ZipArchive<R>) -> AppResult<ParsedPack
     })
 }
 
-/// Importa un paquete con estas opciones y devuelve el deck guardado.
+/// Imports a package with these options and returns the saved deck.
 pub fn import_with<R: Read + Seek>(
     r: R,
     blobs: &BlobStore,
@@ -662,7 +651,7 @@ pub fn import_with<R: Read + Seek>(
         manifest: m,
         images,
     } = read_package(&mut zip)?;
-    // El deck que se va a reemplazar tiene que existir antes de tocar nada.
+    // The deck that is going to be replaced has to exist before touching anything.
     let local = match &op.destination {
         ImportTarget::Replace(id) => Some(decks::open(db, id)?),
         _ => None,
@@ -677,8 +666,7 @@ pub fn import_with<R: Read + Seek>(
             deck.default_back = Some(blobs.generic_back(db)?);
         }
     }
-    // Solo se guardan las imágenes que el deck usa (y los emblemas de sus
-    // colecciones).
+    // Only the images the deck uses are saved (and the emblems of its collections).
     let mut needed = deck_blobs(&deck);
     needed.extend(
         cols.iter()
@@ -697,8 +685,8 @@ pub fn import_with<R: Read + Seek>(
     {
         return Err(invalid("falta_imagen").with("blob", missing));
     }
-    // Solo las que no están ya, y si caben. Lo que dice medir cada entrada es de
-    // fiar: al leerla no se pasa de ahí (`leer_entrada`).
+    // Only those that are not there yet, and if they fit. What each entry claims to measure is
+    // trustworthy: reading does not go past it (`read_entry`).
     let mut new_ones = Vec::new();
     let mut total = 0u64;
     for h in &needed {
@@ -722,8 +710,7 @@ pub fn import_with<R: Read + Seek>(
         blobs.put_bytes(db, &bytes, deck_image_origin(&deck, h))?;
     }
 
-    // Las colecciones: si ya hay una con el mismo id, se queda la de este
-    // equipo.
+    // The collections: if there is already one with the same id, that of this device stays.
     let existing: BTreeSet<String> = collections::list(db)?.into_iter().map(|c| c.id).collect();
     for col in cols {
         if !existing.contains(&col.id) {
@@ -731,14 +718,14 @@ pub fn import_with<R: Read + Seek>(
         }
     }
 
-    // Ids nuevos para las copias; las listas para jugar los siguen.
+    // New ids for the copies; the game lists follow them.
     let mut new_ids = std::collections::BTreeMap::new();
     for c in &mut deck.cards {
         let id = uuid::Uuid::new_v4().to_string();
         new_ids.insert(std::mem::replace(&mut c.id, id.clone()), id);
     }
     match &local {
-        // Reemplazar: el id y el nombre son de este equipo.
+        // Replace: the id and the name belong to this device.
         Some(l) => {
             deck.id = l.id.clone();
             deck.name = l.name.clone();
@@ -751,44 +738,44 @@ pub fn import_with<R: Read + Seek>(
             }
         }
     }
-    // Al reemplazar, lo de aquí antes de tocarlo: si algo de lo que sigue
-    // falla, se vuelve a poner tal cual (cada paso pide la conexión por su
-    // cuenta, así que no cabe en una sola transacción).
+    // When replacing, what is here before touching it: if anything that follows fails, it is put
+    // back as it was (each step asks for the connection on its own, so it does not fit in a single
+    // transaction).
     let copy = match &local {
         Some(l) => Some(LocalCopy::of(db, l)?),
         None => None,
     };
     decks::save(db, &deck)?;
     let fresh = local.is_none();
-    // Lo que sigue, si falla, no deja un deck a medias: el nuevo se borra y
-    // el reemplazado vuelve a como estaba.
+    // What follows, if it fails, does not leave a half deck: the new one is deleted and the
+    // replaced one goes back to how it was.
     let rest = (|| -> AppResult<()> {
         let b = m.library.unwrap_or_default();
         let remap = |ids: &[String]| -> Vec<String> {
             ids.iter().filter_map(|i| new_ids.get(i).cloned()).collect()
         };
-        // El linaje.
+        // The lineage.
         let own = lineage::of(db, &deck.id)?;
         let lineage_value = match (
             &op.destination,
             b.lineage.as_deref().filter(|l| valid_lineage(l)),
         ) {
             (ImportTarget::NewDeck, Some(l)) => l.to_string(),
-            // El mismo deck de aquí, o uno aparte: el suyo.
+            // The same deck as here, or a separate one: its own.
             _ => own.lineage,
         };
         let timestamp = b.updated_at.unwrap_or(own.updated_at);
         lineage::set(db, &deck.id, &lineage_value, timestamp)?;
-        // Las listas para jugar: las de aquí apuntaban a ids de carta que ya
-        // no existen, así que se toman las del paquete.
+        // The game lists: the ones here pointed to card ids that no longer exist, so the package
+        // ones are taken.
         if !fresh {
             for l in game_lists::of_deck(db, &deck.id)? {
                 game_lists::remove(db, &deck.id, &l.id)?;
             }
         }
         for l in &b.game_lists {
-            // Una lista que no se puede guardar (sin nombre, hecha a mano)
-            // no deja el deck a medias: se salta.
+            // A list that cannot be saved (without a name, made by hand) does not leave the deck
+            // half done: it is skipped.
             let _ = game_lists::save(
                 db,
                 &deck.id,
@@ -800,19 +787,19 @@ pub fn import_with<R: Read + Seek>(
                 },
             );
         }
-        // La portada: la que trae (con el id nuevo) o ninguna.
+        // The cover: the one it brings (with the new id) or none.
         let cover = b.cover.as_deref().and_then(|p| new_ids.get(p));
         tags::set_cover(db, &deck.id, cover.map(String::as_str))?;
         if !fresh {
-            // Etiquetas, favorito, notas, idioma e historial son de este
-            // equipo: no se tocan.
+            // Tags, favorite, notes, language and history belong to this device: they are not
+            // touched.
             return Ok(());
         }
-        // Las etiquetas: las de este equipo con el mismo nombre, o nuevas.
+        // The tags: those of this device with the same name, or new ones.
         let mut ids = Vec::new();
         for e in &b.tags {
             if let Ok(t) = tags::create(db, &e.name, &e.color) {
-                // La de este equipo manda; solo se le pone si no tenía.
+                // That of this device rules; it only gets it if it had none.
                 if t.icon.is_none() {
                     if let Some(i) = &e.icon {
                         let _ = tags::set_icon(db, &t.id, Some(i));
@@ -825,7 +812,7 @@ pub fn import_with<R: Read + Seek>(
         if !b.notes.is_empty() {
             tags::set_notes(db, &deck.id, &b.notes)?;
         }
-        // Un idioma que este equipo no conoce se ignora.
+        // A language this device does not know is ignored.
         if let Some(l) = b.language.as_deref() {
             let _ = tags::set_language(db, std::slice::from_ref(&deck.id), Some(l));
         }
@@ -840,7 +827,7 @@ pub fn import_with<R: Read + Seek>(
         }
         if let Some(c) = copy {
             if let Err(other) = c.restore(db) {
-                tracing::error!(codigo = ?other.code, "importar: no se pudo restaurar el deck reemplazado");
+                tracing::error!(codigo = ?other.code, "import: could not restore the replaced deck");
             }
         }
         return Err(e);
@@ -848,7 +835,7 @@ pub fn import_with<R: Read + Seek>(
     Ok(deck)
 }
 
-/// Lo que «Reemplazar» cambia de un deck de aquí, para volver atrás.
+/// What "Replace" changes in a deck here, to be able to go back.
 struct LocalCopy {
     deck: Deck,
     game_lists: Vec<GameList>,
@@ -881,25 +868,25 @@ impl LocalCopy {
     }
 }
 
-/// Lo que dice un paquete de sí mismo, para enseñarlo antes de importarlo.
+/// What a package says about itself, to show it before importing it.
 #[derive(Debug, Clone)]
 pub struct PackageSummary {
     pub name: String,
     pub cards: u32,
-    /// Lleva imágenes propias, diseños o reversos propios.
+    /// It carries custom images, designs or custom backs.
     pub proxies: bool,
-    /// Lo que pesaría el paquete con solo las cartas originales (la suma de
-    /// las imágenes que seguirían en él).
+    /// What the package would weigh with only the original cards (the sum of the images that would
+    /// remain in it).
     pub originals_size: u64,
     pub lineage: Option<String>,
     pub updated_at: Option<i64>,
-    /// Una miniatura JPEG de la portada.
+    /// A JPEG thumbnail of the cover.
     pub cover: Option<Vec<u8>>,
-    /// Lleva imágenes comprimidas para compartirlo.
+    /// It carries images compressed for sharing.
     pub optimized: bool,
 }
 
-/// Lee solo el manifiesto (y la imagen de la portada) de un paquete.
+/// Reads only the manifest (and the cover image) of a package.
 pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
     let mut zip = ZipArchive::new(r).map_err(from_zip)?;
     let idx = zip
@@ -909,7 +896,7 @@ pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
     let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifiesto"))?;
     validate_manifest(&m)?;
     let b = m.library.unwrap_or_default();
-    // La portada: la elegida o la primera carta con imagen.
+    // The cover: the chosen one or the first card with an image.
     let card = b
         .cover
         .as_deref()
@@ -928,7 +915,7 @@ pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
             }
         }
     }
-    // Lo que quedaría sin proxies: las imágenes que sigue usando el deck.
+    // What would remain without proxies: the images the deck keeps using.
     let remaining = deck_blobs(&proxy_core::share::without_proxies(&m.deck));
     let mut originals_size = 16 * 1024u64;
     for i in 0..zip.len() {
@@ -958,7 +945,7 @@ pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
     })
 }
 
-/// Una miniatura JPEG pequeña (36 px de ancho) de una imagen de carta.
+/// A small JPEG thumbnail (36 px wide) of a card image.
 pub fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
     let img = proxy_core::imaging::decode::decode(bytes).ok()?;
     let (w, h) = (img.width().max(1), img.height().max(1));
@@ -968,7 +955,7 @@ pub fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
     proxy_core::imaging::encode::jpeg(&small, 55).ok()
 }
 
-/// El origen con el que entró la imagen en el equipo de origen (lo dice el deck).
+/// The origin with which the image entered the origin device (the deck says it).
 fn deck_image_origin(deck: &Deck, hash: &str) -> proxy_core::model::ImageOrigin {
     let all = deck
         .default_back
@@ -1030,7 +1017,7 @@ mod tests {
         (name, read_entry(zip, i, MAX_ENTRY).unwrap())
     }
 
-    /// Azar repetible (xorshift): la semilla que falle se puede volver a probar.
+    /// Repeatable randomness (xorshift): a seed that fails can be tried again.
     struct Rng(u64);
 
     impl Rng {
@@ -1048,7 +1035,7 @@ mod tests {
         }
     }
 
-    /// Cuántas vueltas: pocas en el CI, las que se quiera a mano con `PB_ITERACIONES`.
+    /// How many rounds: few in CI, as many as wanted by hand with `PB_ITERACIONES`.
     fn iterations(factory_default: u64) -> u64 {
         std::env::var("PB_ITERACIONES")
             .ok()
@@ -1056,8 +1043,7 @@ mod tests {
             .unwrap_or(factory_default)
     }
 
-    /// Unos bytes con cambios al azar: voltear, cortar, meter o pisar con lo que
-    /// más rompe.
+    /// Some bytes with random changes: flip, cut, insert or overwrite with what breaks the most.
     fn corrupt(rng: &mut Rng, bytes: &[u8]) -> Vec<u8> {
         let mut b = bytes.to_vec();
         for _ in 0..1 + rng.below(8) {
@@ -1079,7 +1065,7 @@ mod tests {
         b
     }
 
-    /// Cambia un valor cualquiera del JSON por algo raro.
+    /// Changes any value of the JSON into something odd.
     fn corrupt_json(rng: &mut Rng, v: &mut serde_json::Value) {
         use serde_json::{json, Value};
         let weird = |rng: &mut Rng| -> Value {
@@ -1118,8 +1104,8 @@ mod tests {
         }
     }
 
-    /// Lo que se le pide a un paquete hostil: que nunca reviente, y que lo que entre
-    /// sea un deck entero, con todas sus imágenes.
+    /// What is asked of a hostile package: that it never blows up, and that whatever gets in is a
+    /// whole deck, with all its images.
     fn check_import(seed: u64, downloaded: Vec<u8>, s: &BlobStore, db: &Db) -> bool {
         let before = decks::list(db).unwrap().len();
         let _ = read_summary(std::io::Cursor::new(&downloaded));
@@ -1128,10 +1114,10 @@ mod tests {
                 for h in deck_blobs(&d) {
                     assert!(
                         s.locate(db, &h).unwrap().is_some(),
-                        "semilla {seed}: entró un deck sin su imagen {h}"
+                        "seed {seed}: a deck got in without its image {h}"
                     );
                 }
-                assert!(decks::open(db, &d.id).is_ok(), "semilla {seed}");
+                assert!(decks::open(db, &d.id).is_ok(), "seed {seed}");
                 decks::delete(db, &d.id).unwrap();
                 true
             }
@@ -1139,7 +1125,7 @@ mod tests {
                 assert_eq!(
                     decks::list(db).unwrap().len(),
                     before,
-                    "semilla {seed}: un error dejó un deck a medias"
+                    "seed {seed}: an error left a half deck"
                 );
                 false
             }
@@ -1160,7 +1146,7 @@ mod tests {
             let mut rng = Rng::new(seed);
             accepted += u64::from(check_import(seed, corrupt(&mut rng, &good), &s2, &db2));
         }
-        eprintln!("bytes estropeados: entran {accepted} de {iterations}");
+        eprintln!("damaged bytes: {accepted} of {iterations} get in");
     }
 
     #[test]
@@ -1177,11 +1163,11 @@ mod tests {
             let downloaded = rewrite_manifest(&path, |v| corrupt_json(&mut rng, v));
             accepted += u64::from(check_import(seed, downloaded, &s2, &db2));
         }
-        eprintln!("manifiestos estropeados: entran {accepted} de {iterations}");
-        // Si no entrara ninguno, o entraran todos, esto no estaría probando nada.
+        eprintln!("damaged manifests: {accepted} of {iterations} get in");
+        // If none got in, or all of them did, this would not be testing anything.
         assert!(
             accepted > 0 && accepted < iterations,
-            "entran {accepted} de {iterations}"
+            "{accepted} of {iterations} get in"
         );
     }
 
@@ -1221,14 +1207,14 @@ mod tests {
             let e = import(std::io::Cursor::new(p), &s2, &db2).unwrap_err();
             assert_eq!(e.params["motivo"], "manifiesto");
         }
-        // Un nombre con saltos de línea entra limpio.
+        // A name with line breaks gets in clean.
         let p = rewrite_manifest(&path, |v| v["deck"]["name"] = " a\nb\u{1b} ".into());
         let (_d2, db2, s2) = environment();
         let n = import(std::io::Cursor::new(p), &s2, &db2).unwrap();
         assert_eq!(n.name, "ab");
     }
 
-    /// Una imagen de verdad con una cola de relleno: pesa lo que se quiera.
+    /// A real image with a tail of padding: it weighs whatever is wanted.
     fn image_with_padding(i: u32, mb: usize) -> Vec<u8> {
         let mut bytes = png(20, 28, 9);
         let start = bytes.len();
@@ -1243,8 +1229,8 @@ mod tests {
         bytes
     }
 
-    /// Un ZIP pasa de 4 GiB (ZIP64): se escribe, se lee y no se tiene en memoria. A
-    /// mano: `cargo test --lib -- --ignored --nocapture de_mas_de_4_gb`.
+    /// A ZIP goes past 4 GiB (ZIP64): it is written, read and not held in memory. By hand: `cargo
+    /// test --lib -- --ignored --nocapture a_package_over_4gb_round_trips`.
     #[test]
     #[ignore]
     fn a_package_over_4gb_round_trips() {
@@ -1287,7 +1273,7 @@ mod tests {
         }
     }
 
-    /// Un manifiesto de más del tope (una bomba de compresión) ni se intenta leer.
+    /// A manifest over the cap (a compression bomb) is not even read.
     #[test]
     fn a_huge_manifest_is_not_read() {
         let dir = tempfile::tempdir().unwrap();
@@ -1336,7 +1322,11 @@ mod tests {
         let id = fresh.cards[0].id.clone();
         assert_ne!(id, "c1");
         assert_eq!(l[0].commanders, vec![id.clone()]);
-        assert_eq!(l[0].cards, vec![id], "la que no estaba en el deck, fuera");
+        assert_eq!(
+            l[0].cards,
+            vec![id],
+            "the one that was not in the deck, out"
+        );
     }
 
     #[test]
@@ -1356,7 +1346,7 @@ mod tests {
         let path = dir.path().join("x.pbdeck");
         export(&d, &path, &s, &db).unwrap();
 
-        // En el otro equipo ya hay una «torneo» (azul): se usa esa.
+        // On the other device there is already a "torneo" tag (blue): that one is used.
         let (_dir2, db2, s2) = environment();
         let existing = tags::create(&db2, "torneo", "blue").unwrap();
         let fresh = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
@@ -1389,7 +1379,7 @@ mod tests {
         for h in deck_blobs(&fresh) {
             assert!(s2.locate(&db2, &h).unwrap().is_some());
         }
-        // Importar otra vez en el mismo sitio le cambia el nombre.
+        // Importing again in the same place changes its name.
         let other = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
         assert_eq!(other.name, "Mi deck (importado)");
     }
@@ -1434,7 +1424,7 @@ mod tests {
         let cols = collections::list(&db2).unwrap();
         assert_eq!(cols.len(), 1);
         assert_eq!(cols[0].id, col.id);
-        // El arte queda protegido de la limpieza en el equipo nuevo.
+        // The art stays protected from the cleanup on the new device.
         db2.conn()
             .unwrap()
             .execute("UPDATE blobs SET created_at = 0", [])
@@ -1510,14 +1500,14 @@ mod tests {
         let a = dir.path().join("a.pbdeck");
         export(&d, &a, &s, &db).unwrap();
 
-        // En el segundo equipo conserva el linaje y la hora de la versión.
+        // On the second device it keeps the lineage and the version time.
         let (dir2, db2, s2) = environment();
         let on_second = import_from(&a, &s2, &db2, &ImportOptions::default());
         assert_ne!(on_second.id, d.id);
         let l2 = lineage::of(&db2, &on_second.id).unwrap();
         assert_eq!(l2, origin_value);
 
-        // De vuelta al primero, sigue siendo el mismo.
+        // Back to the first one, it is still the same.
         let b = dir2.path().join("b.pbdeck");
         export(&on_second, &b, &s2, &db2).unwrap();
         let returned = import_from(&b, &s, &db, &ImportOptions::default());
@@ -1547,7 +1537,7 @@ mod tests {
         assert_eq!(lineage::decks_of(&db, &d.id).unwrap().len(), 1);
     }
 
-    /// Reescribe el manifiesto de un paquete (para imitar los de antes).
+    /// Rewrites the manifest of a package (to imitate the old ones).
     fn rewrite_manifest(path: &Path, f: impl FnOnce(&mut serde_json::Value)) -> Vec<u8> {
         let mut zip = ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
         let mut entries = Vec::new();
@@ -1593,24 +1583,24 @@ mod tests {
         let path = dir.path().join("a.pbdeck");
         export(&d, &path, &s, &db).unwrap();
 
-        // La 3.2.3: la biblioteca sin linaje, hora ni portada.
+        // 3.2.3: the library data without lineage, time or cover.
         let v3 = rewrite_manifest(&path, |m| {
             let b = m["biblioteca"].as_object_mut().unwrap();
             b.remove("linaje");
             b.remove("actualizado");
             b.remove("portada");
         });
-        // La 2.7.2: ni listas ni iconos (ni la `biblioteca` de antes de la 2.2).
+        // 2.7.2: neither lists nor icons (nor the pre-2.2 `biblioteca`).
         let v2 = rewrite_manifest(&path, |m| {
             m.as_object_mut().unwrap().remove("biblioteca");
         });
         for (name, bytes) in [("3.2.3", v3), ("2.7.2", v2)] {
             let (_d2, db2, s2) = environment();
             let fresh = import(std::io::Cursor::new(bytes), &s2, &db2).unwrap_or_else(|e| {
-                panic!("el paquete de la {name} no se importa: {e:?}");
+                panic!("the {name} package does not import: {e:?}");
             });
             assert_eq!(fresh.cards.len(), 1, "{name}");
-            // Sin linaje: cuenta como un deck nuevo (el suyo propio).
+            // Without lineage: it counts as a new deck (its own).
             assert_eq!(
                 lineage::of(&db2, &fresh.id).unwrap().lineage,
                 fresh.id,
@@ -1635,7 +1625,7 @@ mod tests {
 
     #[test]
     fn replace_keeps_local_data_and_takes_cards_lists_and_cover() {
-        // El equipo de origen: un deck con dos cartas, una lista y portada.
+        // The origin device: a deck with two cards, a list and a cover.
         let (dir, db, s) = environment();
         let mut d = deck_with_images(&db, &s);
         let extra = s
@@ -1662,13 +1652,13 @@ mod tests {
         let path = dir.path().join("a.pbdeck");
         export(&d, &path, &s, &db).unwrap();
 
-        // Este equipo: el mismo deck (primera versión), con lo suyo.
+        // This device: the same deck (first version), with its own things.
         let (_dir2, db2, s2) = environment();
         let first_one = {
             let mut old_one = d.clone();
             old_one.cards.truncate(1);
             let r = dir.path().join("vieja.pbdeck");
-            // La primera versión viaja primero.
+            // The first version travels first.
             let (_d, dbv, sv) = environment();
             for c in &old_one.cards {
                 let f = c.front.as_ref().unwrap();
@@ -1717,7 +1707,7 @@ mod tests {
             },
         )
         .unwrap();
-        // Una partida del historial apunta al deck.
+        // A game of the history points to the deck.
         db2.conn()
             .unwrap()
             .execute_batch(&format!(
@@ -1728,7 +1718,7 @@ mod tests {
             ))
             .unwrap();
 
-        // Reemplazar.
+        // Replace.
         let done = import_from(
             &path,
             &s2,
@@ -1738,27 +1728,27 @@ mod tests {
                 ..ImportOptions::default()
             },
         );
-        assert_eq!(done.id, first_one.id, "conserva el id");
+        assert_eq!(done.id, first_one.id, "keeps the id");
         let now = decks::open(&db2, &first_one.id).unwrap();
-        assert_eq!(now.cards.len(), 2, "toma las cartas");
-        assert_eq!(now.name, "Mi nombre", "conserva el nombre de aquí");
+        assert_eq!(now.cards.len(), 2, "takes the cards");
+        assert_eq!(now.name, "Mi nombre", "keeps the name from here");
         let r = decks::list(&db2).unwrap();
         let r = r.iter().find(|x| x.id == first_one.id).unwrap();
-        assert_eq!(r.tags, vec![t.id], "conserva las etiquetas");
+        assert_eq!(r.tags, vec![t.id], "keeps the tags");
         assert_eq!(r.notes, "mis notas");
         assert!(r.pinned);
         assert_eq!(r.lang_override.as_deref(), Some("fr"));
-        // Las listas son las del paquete, con los ids nuevos.
+        // The lists are those of the package, with the new ids.
         let l = game_lists::of_deck(&db2, &first_one.id).unwrap();
         assert_eq!(l.len(), 1);
         assert_eq!(l[0].name, "Nueva");
         assert_eq!(l[0].commanders, vec![now.cards[1].id.clone()]);
-        // La portada: la del paquete, con el id nuevo.
+        // The cover: that of the package, with the new id.
         assert_eq!(r.cover_card_id.as_deref(), Some(now.cards[1].id.as_str()));
-        // Sigue habiendo un solo deck y su linaje.
+        // There is still only one deck and its lineage.
         assert_eq!(decks::list(&db2).unwrap().len(), 1);
         assert_eq!(lineage::of(&db2, &first_one.id).unwrap().lineage, d.id);
-        // Y el historial sigue colgando del mismo id.
+        // And the history still hangs from the same id.
         let n: i64 = db2
             .conn()
             .unwrap()
@@ -1790,8 +1780,8 @@ mod tests {
         let before = lineage::of(&db, &d.id).unwrap();
         let path = dir.path().join("a.pbdeck");
         export(&d, &path, &s, &db).unwrap();
-        // Un paquete con una hora que la base rechaza al poner el linaje
-        // (después de guardar las cartas nuevas).
+        // A package with a time that the database rejects when setting the lineage (after saving
+        // the new cards).
         let bytes = rewrite_manifest(&path, |v| {
             v["biblioteca"]["actualizado"] = serde_json::json!(4242);
         });
@@ -1816,7 +1806,7 @@ mod tests {
         assert_eq!(
             now.cards.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
             vec!["c1"],
-            "las cartas de antes, con sus ids"
+            "the cards from before, with their ids"
         );
         let l = game_lists::of_deck(&db, &d.id).unwrap();
         assert_eq!(l.len(), 1);
@@ -1847,7 +1837,7 @@ mod tests {
         assert!(decks::list(&db2).unwrap().is_empty());
     }
 
-    /// Un deck con una propia vinculada, una de Scryfall y su reverso propio.
+    /// A deck with a linked custom card, a Scryfall one and its own back.
     fn mixed_deck(db: &Db, s: &BlobStore) -> Deck {
         let mut d = deck_with_images(db, s);
         d.cards[0].source = CardSource::Custom {
@@ -1871,7 +1861,7 @@ mod tests {
         d
     }
 
-    /// Un PNG con detalle, grande de sobra para que `compactar` lo cambie.
+    /// A PNG with detail, more than big enough for `compact::png_to_jpeg` to change it.
     fn photo(seed: u32, alpha: u8) -> Vec<u8> {
         let mut x = seed;
         let img = image::RgbaImage::from_fn(400, 300, |i, j| {
@@ -1887,7 +1877,7 @@ mod tests {
         proxy_core::imaging::encode::png(&img).unwrap()
     }
 
-    /// Un deck con una carta propia, otra con transparencia y el reverso.
+    /// A deck with a custom card, another with transparency and the back.
     fn deck_to_optimize(db: &Db, s: &BlobStore) -> Deck {
         let opaque = s
             .put_bytes(db, &photo(1, 255), ImageOrigin::Upload)
@@ -1922,12 +1912,12 @@ mod tests {
             estimated_size(&d, &s, &db, Mode::Optimized)
                 < estimated_size(&d, &s, &db, Mode::Original)
         );
-        // Lo de aquí sigue igual: el mismo deck y las mismas imágenes.
+        // What is here stays the same: the same deck and the same images.
         assert_eq!(decks::open(&db, &d.id).unwrap(), d);
         for h in deck_blobs(&d) {
             assert!(s.locate(&db, &h).unwrap().is_some());
         }
-        // Lo dice el paquete, y el original no.
+        // The package says so, and the original does not.
         let r = read_summary(std::fs::File::open(&optimized_path).unwrap()).unwrap();
         assert!(r.optimized);
         assert!(
@@ -1935,8 +1925,7 @@ mod tests {
                 .unwrap()
                 .optimized
         );
-        // El mismo deck da el mismo fichero: se puede volver a enviar sin
-        // que haya imágenes nuevas.
+        // The same deck gives the same file: it can be sent again without there being new images.
         let again = dir.path().join("l2.pbdeck");
         export_with(&d, &again, &s, &db, Mode::Optimized).unwrap();
         assert_eq!(
@@ -1949,9 +1938,9 @@ mod tests {
         let mime = |h: &str| s2.blob_record(&db2, h).unwrap().unwrap().ext;
         assert_eq!(mime(&n.cards[0].front.as_ref().unwrap().blob), "jpg");
         assert_eq!(mime(&n.default_back.as_ref().unwrap().blob), "jpg");
-        // Sus medidas son las de antes: el encuadre no cambia.
+        // Its dimensions are the old ones: the framing does not change.
         assert_eq!(n.cards[0].front.as_ref().unwrap().width, 400);
-        // La de la transparencia sigue en PNG, con su huella de siempre.
+        // The transparent one is still PNG, with its usual hash.
         let with_alpha = n.cards.iter().find(|c| {
             c.front.is_some() && {
                 let h = &c.front.as_ref().unwrap().blob;
@@ -1966,7 +1955,7 @@ mod tests {
             "png"
         );
         for h in deck_blobs(&n) {
-            assert!(s2.locate(&db2, &h).unwrap().is_some(), "falta {h}");
+            assert!(s2.locate(&db2, &h).unwrap().is_some(), "{h} is missing");
         }
     }
 
@@ -1975,7 +1964,7 @@ mod tests {
         use image::ImageEncoder;
         let (dir, db, s) = environment();
         let mut d = deck_to_optimize(&db, &s);
-        // Los mismos píxeles en otro PNG: otra huella y el mismo JPEG.
+        // The same pixels in another PNG: another hash and the same JPEG.
         let img = proxy_core::imaging::decode::decode(&photo(1, 255)).unwrap();
         let mut other = Vec::new();
         image::codecs::png::PngEncoder::new_with_quality(
@@ -2043,8 +2032,8 @@ mod tests {
                 < estimated_size(&d, &s, &db, Mode::Original)
         );
 
-        // Recibir «solo originales» un paquete con proxies: la propia pasa a
-        // su carta de Scryfall, sin imagen, y su imagen no se guarda.
+        // Receiving "originals only" a package with proxies: the custom one becomes its Scryfall
+        // card, without an image, and its image is not saved.
         let (_d2, db2, s2) = environment();
         let n = import_from(
             &full,
@@ -2064,22 +2053,22 @@ mod tests {
         assert!(n.cards[0].front.is_none());
         assert!(
             n.cards[1].front.is_some(),
-            "la de Scryfall conserva su imagen"
+            "the Scryfall one keeps its image"
         );
         let own = d.cards[0].front.as_ref().unwrap();
         assert!(s2.locate(&db2, &own.blob).unwrap().is_none());
         assert_eq!(
             proxy_core::share::pending(&n).len(),
             1,
-            "falta bajar una imagen"
+            "an image is still to be downloaded"
         );
-        // El reverso propio del deck se cambia por el de la app.
+        // The deck's own back is replaced by the app one.
         assert_eq!(
             n.default_back.as_ref().unwrap().origin,
             ImageOrigin::Generated
         );
 
-        // El paquete ya escrito sin proxies da lo mismo al importarlo normal.
+        // The package already written without proxies gives the same when imported normally.
         let (_d3, db3, s3) = environment();
         let m = import_from(&without, &s3, &db3, &ImportOptions::default());
         assert_eq!(m.cards[0].source, n.cards[0].source);
@@ -2101,7 +2090,7 @@ mod tests {
             .cover
             .as_ref()
             .is_some_and(|p| p.starts_with(&[0xff, 0xd8])));
-        // Sin proxies, ya no.
+        // Without proxies, no longer.
         let without = dir.path().join("sin.pbdeck");
         export_with(&d, &without, &s, &db, Mode::WithoutProxies).unwrap();
         assert!(

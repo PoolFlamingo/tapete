@@ -1,4 +1,4 @@
-//! Tests de propiedad del motor (A6, A9, A10): mil intenciones al azar.
+//! Engine property tests (A6, A9, A10): a thousand random intents.
 
 mod common;
 
@@ -31,17 +31,17 @@ fn play(seed: u64, n: usize, steps: usize, look: bool) -> String {
                         if *v != whole {
                             for (a, b) in v.cards.iter().zip(whole.cards.iter()) {
                                 if a != b {
-                                    panic!("carta distinta tras {:?}:\n{a:?}\n{b:?}", i.action);
+                                    panic!("different card after {:?}:\n{a:?}\n{b:?}", i.action);
                                 }
                             }
                             assert_eq!(
                                 v.cards.len(),
                                 whole.cards.len(),
-                                "nº de cartas tras {:?}",
+                                "number of cards after {:?}",
                                 i.action
                             );
-                            assert_eq!(v.zones, whole.zones, "zonas tras {:?}", i.action);
-                            assert_eq!(*v, whole, "parche ≠ vista tras {:?}", i.action);
+                            assert_eq!(v.zones, whole.zones, "zones after {:?}", i.action);
+                            assert_eq!(*v, whole, "patch ≠ view after {:?}", i.action);
                         }
                         no_leaks(r.game(), &whole, *m);
                     }
@@ -50,11 +50,11 @@ fn play(seed: u64, n: usize, steps: usize, look: bool) -> String {
             Err(_) => assert_eq!(
                 before,
                 fingerprint(r.game()),
-                "un rechazo cambió la partida"
+                "a rejection changed the game"
             ),
         }
     }
-    assert!(valid > steps / 4, "muy pocas válidas: {valid}");
+    assert!(valid > steps / 4, "too few valid ones: {valid}");
     fingerprint(r.game())
 }
 
@@ -81,7 +81,7 @@ fn arbitrary_events_break_nothing() {
     let mut applied = 0;
     for k in 0..2_000u64 {
         let mut i = random_intent(&p, &mut gen, 2);
-        // Actores que no existen, cartas inventadas…
+        // Actors that do not exist, made-up cards…
         if k % 7 == 0 {
             i.actor = PlayerId(9);
         }

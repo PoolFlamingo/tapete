@@ -1,7 +1,6 @@
-//! **El historial de partidas** (`partidas` y `partida_decks`, migración
-//! 0006): cada partida terminada con su resultado y, si quien la guarda la
-//! tuvo entera, su registro comprimido para repetirla. Aparte del deck: jugar
-//! no cambia su `updated_at`, y al borrar un deck sus partidas se quedan.
+//! **The game history** (`partidas` and `partida_decks`, migration 0006): every finished game with
+//! its result and, if whoever saves it had it whole, its compressed log to replay it. Apart from
+//! the deck: playing does not change its `updated_at`, and when a deck is deleted its games stay.
 
 use mesa::format::Format;
 use mesa::model::WinMethod;
@@ -14,22 +13,22 @@ use super::db::Db;
 use super::game_lists;
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Cómo se jugó.
+/// How it was played.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum GameMode {
-    /// Un jugador (con o sin fantasma).
+    /// One player (with or without a ghost).
     #[serde(rename = "solitario")]
     Solo,
-    /// Varios en este mismo equipo.
+    /// Several on this same device.
     Local,
-    /// Por la red.
+    /// Over the network.
     #[serde(rename = "enLinea")]
     Online,
 }
 
-/// Quién jugó cada asiento y cómo acabó.
+/// Who played each seat and how they ended up.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -39,20 +38,19 @@ pub struct HistoryPlayer {
     #[serde(rename = "nombre")]
     pub name: String,
     pub color: String,
-    /// El deck de la biblioteca (vacío si no se sabe: un invitado en red).
+    /// The library deck (empty if unknown: a guest online).
     pub deck_id: String,
-    /// Cómo se llamaba el deck entonces.
+    /// What the deck was called then.
     pub deck: String,
-    /// La lista para jugar que se llevó (su id; vacío si fue el deck entero).
+    /// The game list that was used (its id; empty if it was the whole deck).
     #[serde(default)]
     #[serde(rename = "listaId")]
     pub list_id: String,
-    /// Cómo se llamaba la lista entonces (vacío si fue el deck entero).
+    /// What the list was called then (empty if it was the whole deck).
     #[serde(default)]
     #[serde(rename = "lista")]
     pub list_name: String,
-    /// Cuántas cartas tenía la lista, comandantes incluidos (0 si fue el deck
-    /// entero).
+    /// How many cards the list had, commanders included (0 if it was the whole deck).
     #[serde(default)]
     #[serde(rename = "cartasLista")]
     pub list_cards: u32,
@@ -60,7 +58,7 @@ pub struct HistoryPlayer {
     pub placing: u32,
 }
 
-/// Una partida para guardar.
+/// A game to save.
 #[derive(Debug, Clone)]
 pub struct NewGame {
     pub id: String,
@@ -75,12 +73,12 @@ pub struct NewGame {
     pub rounds: u32,
     pub duration_ms: u64,
     pub log: Option<Vec<u8>>,
-    /// Las huellas de las imágenes propias que pinta su repetición (vacío sin
-    /// registro): se copian aparte para que la repetición no dependa de la caché.
+    /// The hashes of the custom images its replay paints (empty without a log): they are copied
+    /// separately so that the replay does not depend on the cache.
     pub images: Vec<String>,
 }
 
-/// Una fila de la lista de un deck.
+/// A row of the list of a deck.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -106,17 +104,17 @@ pub struct GameRow {
     #[ts(type = "number")]
     #[serde(rename = "duracionMs")]
     pub duration_ms: u64,
-    /// El mejor puesto de este deck en la partida.
+    /// The best placing of this deck in the game.
     #[serde(rename = "puesto")]
     pub placing: u32,
     #[serde(rename = "gano")]
     pub won: bool,
-    /// Se puede repetir (se guardó entera y esta versión la entiende).
+    /// It can be replayed (it was saved whole and this version understands it).
     #[serde(rename = "repetible")]
     pub replayable: bool,
 }
 
-/// Las partidas de un deck y cómo le ha ido.
+/// The games of a deck and how it has done.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -129,14 +127,14 @@ pub struct DeckHistory {
     pub rows: Vec<GameRow>,
 }
 
-/// Todas las partidas, de la más reciente a la más antigua (una página).
+/// All the games, from the most recent to the oldest (one page).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct GeneralHistory {
-    /// Cuántas partidas hay en total (no solo en esta página).
+    /// How many games there are in total (not just on this page).
     pub total: u32,
-    /// En cuántas ganó alguno de tus decks.
+    /// In how many one of your decks won.
     #[serde(rename = "victorias")]
     pub wins: u32,
     #[serde(rename = "filas")]
@@ -147,7 +145,7 @@ fn json<T: Serialize>(v: &T) -> AppResult<String> {
     serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
-/// Guarda una partida terminada (o la reemplaza si se vuelve a terminar).
+/// Saves a finished game (or replaces it if it is finished again).
 pub fn save(db: &Db, p: &NewGame) -> AppResult<()> {
     let mut p = p.clone();
     fill_game_lists(db, &mut p);
@@ -192,9 +190,9 @@ pub fn save(db: &Db, p: &NewGame) -> AppResult<()> {
     Ok(())
 }
 
-/// Apunta cómo se llama cada lista para jugar y cuántas cartas tiene *ahora*,
-/// para que el historial lo enseñe aunque luego se renombre o se borre. Si la
-/// lista ya no existe o no se puede leer, se guarda solo su id.
+/// Records what each game list is called and how many cards it has *now*, so that the history shows
+/// it even if it is later renamed or deleted. If the list no longer exists or cannot be read, only
+/// its id is saved.
 fn fill_game_lists(db: &Db, p: &mut NewGame) {
     for j in p.players.iter_mut().filter(|j| !j.list_id.is_empty()) {
         if !j.list_name.is_empty() {
@@ -211,8 +209,8 @@ fn from_json<T: for<'a> Deserialize<'a>>(s: &str) -> AppResult<T> {
     serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
-/// Una fila de `partidas` (con su mejor puesto y si se puede repetir, en las
-/// columnas 10 y 11) como `FilaPartida`.
+/// A row of `partidas` (with its best placing and whether it can be replayed, in columns 10 and 11)
+/// as `GameRow`.
 fn row_to_game(r: &rusqlite::Row<'_>) -> rusqlite::Result<GameRow> {
     let sql = |e: AppError| rusqlite::Error::ToSqlConversionFailure(Box::new(e));
     let text = |i: usize| r.get::<_, String>(i);
@@ -234,9 +232,8 @@ fn row_to_game(r: &rusqlite::Row<'_>) -> rusqlite::Result<GameRow> {
     })
 }
 
-/// Las partidas de un deck, de la más reciente a la más antigua. Cada partida
-/// cuenta una vez aunque el deck se haya jugado en dos asientos (vale su
-/// mejor puesto).
+/// The games of a deck, from the most recent to the oldest. Each game counts once even if the deck
+/// was played in two seats (its best placing counts).
 pub fn of_deck(db: &Db, deck_id: &str) -> AppResult<DeckHistory> {
     let c = db.conn()?;
     let mut st = c.prepare(
@@ -258,13 +255,12 @@ pub fn of_deck(db: &Db, deck_id: &str) -> AppResult<DeckHistory> {
     })
 }
 
-/// Más partidas que esto no se piden de una vez.
+/// No more games than this are requested at once.
 pub const MAX_PAGE: u32 = 500;
 
-/// Todas las partidas terminadas, de todos los decks, de la más reciente a la
-/// más antigua: `limite` a partir de `desde` (como mucho `MAX_PAGINA`). El
-/// puesto de cada una es el mejor de los asientos con un deck de la
-/// biblioteca (0 si no hubo ninguno: un invitado en red).
+/// All finished games, of all decks, from the most recent to the oldest: `limit` starting at `from`
+/// (at most `MAX_PAGE`). The placing of each one is the best of the seats with a library deck (0 if
+/// there was none: a guest online).
 pub fn all(db: &Db, limit: u32, from: u32) -> AppResult<GeneralHistory> {
     let c = db.conn()?;
     let mut st = c.prepare(
@@ -291,7 +287,7 @@ pub fn all(db: &Db, limit: u32, from: u32) -> AppResult<GeneralHistory> {
     Ok(GeneralHistory { total, wins, rows })
 }
 
-/// El registro comprimido de una partida, si se guardó.
+/// The compressed log of a game, if it was saved.
 pub fn log(db: &Db, id: &str) -> AppResult<Option<Vec<u8>>> {
     Ok(db
         .conn()?
@@ -302,8 +298,8 @@ pub fn log(db: &Db, id: &str) -> AppResult<Option<Vec<u8>>> {
         .flatten())
 }
 
-/// Borra una partida. Devuelve las huellas de las imágenes guardadas para su
-/// repetición que ya no usa ninguna otra (para borrar sus copias).
+/// Deletes a game. Returns the hashes of the images saved for its replay that no other one uses any
+/// more (to delete their copies).
 pub fn remove(db: &Db, id: &str) -> AppResult<Vec<String>> {
     let mut c = db.conn()?;
     let tx = c.transaction()?;
@@ -385,7 +381,7 @@ mod tests {
         assert_eq!(
             remove(&db, "a").unwrap(),
             vec![sha('a')],
-            "la «b» la usa otra"
+            "\"b\" is used by another one"
         );
         assert_eq!(remove(&db, "b").unwrap(), vec![sha('b')]);
     }
@@ -414,7 +410,7 @@ mod tests {
         assert_eq!(
             h.rows.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
             vec!["b", "a"],
-            "la más reciente primero"
+            "the most recent first"
         );
         assert!(h.rows[1].won && h.rows[1].replayable);
         assert!(!h.rows[0].won && !h.rows[0].replayable);
@@ -462,7 +458,7 @@ mod tests {
         let d = decks::create(&db, "Grande", None).unwrap();
         save(&db, &game("a", 10, vec![player(0, &d.id, 1)], None)).unwrap();
         save(&db, &game("b", 20, vec![player(0, &d.id, 2)], None)).unwrap();
-        // Al borrar el deck, sus partidas se quedan.
+        // When the deck is deleted, its games stay.
         decks::delete(&db, &d.id).unwrap();
         assert_eq!(of_deck(&db, &d.id).unwrap().games, 2);
         remove(&db, "a").unwrap();
@@ -473,10 +469,7 @@ mod tests {
             .unwrap()
             .query_row("SELECT COUNT(*) FROM partida_decks", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(
-            deck_rows, 1,
-            "la fila de partida_decks se va con su partida"
-        );
+        assert_eq!(deck_rows, 1, "the partida_decks row goes with its game");
     }
 
     #[test]
@@ -502,7 +495,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("library.db");
         {
-            // Una base que llegó hasta la migración 5.
+            // A database that got up to migration 5.
             let c = rusqlite::Connection::open(&path).unwrap();
             c.execute_batch(
                 "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);",
@@ -551,16 +544,20 @@ mod tests {
         save(&db, &game("c", 30, vec![player(0, "", 1)], None)).unwrap();
 
         let h = all(&db, 50, 0).unwrap();
-        assert_eq!((h.total, h.wins), (3, 1), "la de c no tiene deck propio");
+        assert_eq!(
+            (h.total, h.wins),
+            (3, 1),
+            "the one of c has no deck of its own"
+        );
         assert_eq!(
             h.rows.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
             vec!["c", "b", "a"]
         );
-        // El invitado sin deck: sin puesto ni victoria. La repetible, repetible.
+        // The guest without a deck: no placing and no win. The replayable one, replayable.
         assert_eq!((h.rows[0].placing, h.rows[0].won), (0, false));
         assert!(h.rows[1].replayable && !h.rows[2].replayable);
-        // La lista se apuntó con su nombre y su tamaño, y se queda aunque se
-        // renombre o se borre después.
+        // The list was recorded with its name and size, and it stays even if it is renamed or
+        // deleted later.
         let mine = &h.rows[2].players[0];
         assert_eq!((mine.list_name.as_str(), mine.list_cards), ("Cien", 3));
         assert_eq!(mine.list_id, list.id);
@@ -569,7 +566,7 @@ mod tests {
             all(&db, 50, 0).unwrap().rows[2].players[0].list_name,
             "Cien"
         );
-        // El deck entero no lleva lista.
+        // The whole deck carries no list.
         assert_eq!(h.rows[1].players[0].list_name, "");
     }
 
@@ -604,7 +601,7 @@ mod tests {
     fn game_saved_before_lists_still_reads() {
         let db = Db::in_memory().unwrap();
         save(&db, &game("a", 10, vec![player(0, "x", 1)], None)).unwrap();
-        // Como la guardaba la fase H: sin los campos de la lista.
+        // As phase H saved it: without the list fields.
         db.conn()
             .unwrap()
             .execute(

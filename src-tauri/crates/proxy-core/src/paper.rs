@@ -1,9 +1,9 @@
-//! Formatos de papel, en milímetros y en vertical (ancho < alto).
+//! Paper formats, in millimeters and in portrait (width < height).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Los formatos que ofrece fabricard: DIN/ISO, EE. UU. y foto.
+/// The formats fabricard offers: DIN/ISO, US and photo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub enum PaperFormat {
@@ -20,7 +20,7 @@ pub enum PaperFormat {
 }
 
 impl PaperFormat {
-    /// Todos, en el orden en que se ofrecen en pantalla.
+    /// All of them, in the order they are offered on screen.
     pub const TODOS: [PaperFormat; 10] = [
         PaperFormat::A4,
         PaperFormat::A3,
@@ -34,7 +34,7 @@ impl PaperFormat {
         PaperFormat::Photo8x12,
     ];
 
-    /// (ancho, alto) en milímetros, en vertical.
+    /// (width, height) in millimeters, in portrait.
     pub fn size_mm(self) -> (f64, f64) {
         match self {
             PaperFormat::A3 => (297.0, 420.0),
@@ -50,7 +50,7 @@ impl PaperFormat {
         }
     }
 
-    /// (ancho, alto) según la orientación.
+    /// (width, height) according to the orientation.
     pub fn oriented_mm(self, landscape: bool) -> (f64, f64) {
         let (w, h) = self.size_mm();
         if landscape {

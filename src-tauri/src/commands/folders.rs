@@ -1,6 +1,6 @@
-//! **Las últimas carpetas**: dónde se importó algo por última vez (imágenes,
-//! decks) y dónde se exportó (PDF, decks), por separado, para que los
-//! diálogos de ficheros empiecen ahí.
+//! **The last folders**: where something was last imported from (images,
+//! decks) and where it was exported to (PDF, decks), separately, so that the
+//! file dialogs start there.
 
 use std::path::Path;
 
@@ -29,8 +29,8 @@ fn settings_key(kind: FolderKind) -> &'static str {
     }
 }
 
-/// La carpeta de una ruta elegida: la propia si es una carpeta; si no (un
-/// fichero, exista o no todavía), la que lo contiene.
+/// The folder of a chosen path: itself if it is a folder; otherwise (a
+/// file, whether it exists yet or not), the one containing it.
 fn folder_of(path: &Path) -> Option<&Path> {
     if path.is_dir() {
         Some(path)
@@ -39,9 +39,9 @@ fn folder_of(path: &Path) -> Option<&Path> {
     }
 }
 
-/// Recuerda la carpeta de `ruta` (un fichero o una carpeta). En móvil no se
-/// recuerda nada: lo que da el selector del sistema es un `content://`, no una
-/// ruta con carpeta.
+/// Remembers the folder of `path` (a file or a folder). On mobile nothing is
+/// remembered: what the system picker gives is a `content://`, not a
+/// path with a folder.
 #[tauri::command]
 pub fn folder_remember(
     state: State<'_, AppState>,
@@ -57,8 +57,8 @@ pub fn folder_remember(
     Ok(())
 }
 
-/// La ruta con la que abrir el diálogo: la última carpeta de ese tipo (si
-/// sigue existiendo) y, si se da, el nombre del fichero dentro de ella.
+/// The path to open the dialog with: the last folder of that kind (if it
+/// still exists) and, if given, the file name inside it.
 #[tauri::command]
 pub fn folder_initial(
     state: State<'_, AppState>,

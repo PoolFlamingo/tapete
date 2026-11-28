@@ -1,4 +1,4 @@
-//! Deshacer, rehacer y repetición (A8), huella (A9) y mulligan (A7).
+//! Undo, redo and replay (A8), fingerprint (A9) and mulligan (A7).
 
 mod common;
 
@@ -26,9 +26,9 @@ fn action_count(r: &mut Log, random: &mut Rng, gen: &mut Rng, n: usize, players:
 #[test]
 fn undoing_20_of_300_is_as_if_never_done() {
     let (mut r, mut random) = started(2, UndoMode::Unlimited);
-    // Con una semilla cuyo rehacer no vuelve a resolver un `Ordenar` tras un
-    // barajado: rehecho, el barajado da otro orden (como en la mesa) y ese
-    // `Ordenar` ya no vale, y se rechaza.
+    // With a seed whose redo does not resolve a `Reorder` again after a shuffle: redone,
+    // the shuffle gives a different order (as at the table) and that `Reorder` is no longer
+    // valid, and is rejected.
     let mut gen = Rng::new(3);
     action_count(&mut r, &mut random, &mut gen, 280, 2);
     let at_280 = fingerprint(r.game());
@@ -47,7 +47,7 @@ fn undoing_20_of_300_is_as_if_never_done() {
     }
     assert_eq!(fingerprint(r.game()), at_280);
     assert_eq!(fingerprint(&r.within(seq_280).unwrap()), at_280);
-    // Rehacer 10: diez eventos nuevos.
+    // Redo 10: ten new events.
     let before = r.events.len();
     for _ in 0..10 {
         r.process(
@@ -70,7 +70,7 @@ fn undo_up_to_a_log_line() {
     action_count(&mut r, &mut random, &mut gen, 30, 1);
     let seq = r.game().seq;
     let target = fingerprint(&r.within(seq - 10).unwrap());
-    // La línea `seq - 9` y todo lo de después.
+    // The `seq - 9` line and everything after.
     let from_side = r
         .events
         .iter()
@@ -89,7 +89,7 @@ fn undo_up_to_a_log_line() {
     )
     .unwrap();
     assert_eq!(fingerprint(r.game()), target);
-    // El registro que se enseña ya no tiene lo deshecho ni el `Restaurar`.
+    // The log that is shown no longer has what was undone or the `Restore`.
     let in_effect = r.in_effect();
     assert!(in_effect.iter().all(|e| e.seq < from_side));
     assert_eq!(
@@ -117,7 +117,7 @@ fn multiplayer_only_own_last() {
     assert_eq!(
         r.process(&undo_it(0), &mut random, 3).err(),
         Some(Rejection::NotAllowed),
-        "otro hizo algo después"
+        "someone else did something afterwards"
     );
     r.process(&undo_it(1), &mut random, 4).unwrap();
     assert_eq!(r.game().player(PlayerId(1)).unwrap().life, 40);
@@ -140,7 +140,7 @@ fn late_guest_follows_host() {
     let (mut host, mut random) = started(2, UndoMode::Unlimited);
     let mut gen = Rng::new(3);
     action_count(&mut host, &mut random, &mut gen, 60, 2);
-    // Entra con una instantánea.
+    // Joins with a snapshot.
     let mut guest = Log::new_card(host.game().clone(), UndoMode::OwnLast);
     let from_side = host.events.len();
     action_count(&mut host, &mut random, &mut gen, 20, 2);
@@ -157,7 +157,7 @@ fn late_guest_follows_host() {
         guest.receive(ev.clone()).unwrap();
     }
     assert_eq!(fingerprint(guest.game()), fingerprint(host.game()));
-    // Un evento fuera de orden se rechaza y no cambia nada.
+    // An out-of-order event is rejected and changes nothing.
     let old = host.events[from_side].clone();
     let h = fingerprint(guest.game());
     assert!(guest.receive(old).is_err());
@@ -169,7 +169,7 @@ fn replay_reaches_any_moment() {
     let (mut r, mut random) = started(2, UndoMode::Unlimited);
     let mut gen = Rng::new(4);
     action_count(&mut r, &mut random, &mut gen, 130, 2);
-    // Aplicando uno a uno desde el principio.
+    // Applying one by one from the beginning.
     let mut p = r.initial.clone();
     for ev in &r.events {
         mesa::apply(&mut p, ev).unwrap();
@@ -191,22 +191,22 @@ fn fingerprint_stable_and_sensitive() {
     let mut q = p.clone();
     q.players[0].life -= 1;
     assert_ne!(fingerprint(&p), fingerprint(&q));
-    // Ningún HashMap en el modelo (revisión del código).
+    // No HashMap in the model (code review).
     for f in ["model.rs", "format.rs", "sparring/mod.rs"] {
         let src =
             std::fs::read_to_string(format!("{}/src/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
         assert!(
             !src.contains("HashMap<") && !src.contains("HashSet<"),
-            "{f} usa HashMap"
+            "{f} uses HashMap"
         );
     }
-    // Sin reloj ni azar de fuera en el crate.
+    // No clock or outside randomness in the crate.
     for f in std::fs::read_dir(format!("{}/src", env!("CARGO_MANIFEST_DIR"))).unwrap() {
         let f = f.unwrap().path();
         if f.is_file() {
             let src = std::fs::read_to_string(&f).unwrap();
             for forbidden in ["SystemTime", "Instant::", "rand::"] {
-                assert!(!src.contains(forbidden), "{f:?} usa {forbidden}");
+                assert!(!src.contains(forbidden), "{f:?} uses {forbidden}");
             }
         }
     }
@@ -291,7 +291,7 @@ fn no_one_starts_until_all_decide() {
     assert!(r.game().mulligan.is_some());
     r.process(&keep_hand(2), &mut random, 0).unwrap();
     assert!(r.game().mulligan.is_none());
-    // Con 3 jugadores el primero sí roba.
+    // With 3 players the first one does draw.
     assert_eq!(
         r.game().zone(&ZoneRef::from(PlayerId(0), Zone::Hand)).len(),
         8
@@ -307,7 +307,7 @@ fn saved_game_rebuilds_identically() {
     let (initial, events): (mesa::Game, Vec<mesa::Event>) = serde_json::from_str(&json).unwrap();
     let mut another = Log::rebuild(initial, events, UndoMode::Unlimited).unwrap();
     assert_eq!(fingerprint(another.game()), fingerprint(r.game()));
-    // Y se puede deshacer lo de antes de guardar.
+    // And what came before saving can be undone.
     another
         .process(
             &Intent {
@@ -348,7 +348,7 @@ fn undoing_mine_keeps_what_others_said() {
         .unwrap();
     assert_eq!(r.game().player(PlayerId(0)).unwrap().life, 40);
     let in_effect: Vec<u64> = r.in_effect().iter().map(|e| e.seq).collect();
-    assert!(in_effect.contains(&chat), "el chat sigue en el registro");
-    assert!(r.in_undone(chat), "pero su momento ya no existe");
+    assert!(in_effect.contains(&chat), "the chat is still in the log");
+    assert!(r.in_undone(chat), "but its moment no longer exists");
     assert!(!r.in_undone(chat - 2));
 }

@@ -1,18 +1,18 @@
-//! **La mesa de juego en red** (Fase E): conexiones directas entre jugadores
-//! con iroh (QUIC por clave pública, camino directo y relé de respaldo).
+//! **The networked game table** (Phase E): direct connections between players
+//! with iroh (QUIC by public key, direct path and fallback relay).
 //!
-//! - `perfil.rs`: `PB_PERFIL`, varias instancias en el mismo equipo (debug).
-//! - `identidad.rs`: la clave de la instalación, el apodo y el avatar.
-//! - `nodo.rs`: el `Endpoint` y sus protocolos.
-//! - `protocolo.rs`: los mensajes de la partida, sus tramas y sus topes.
-//! - `anfitrion.rs` / `invitado.rs`: los dos lados de la partida.
-//! - `codigo.rs`: el código directo (dirección + secreto) para unirse.
-//! - `mesa.rs`: la sesión de la app y los avisos a la pantalla, tras un trait.
-//! - `imagenes.rs`: las imágenes propias de cada jugador.
-//! - `latencia.rs`: RTT, camino y reloj con el anfitrión; el movimiento en vivo.
+//! - `profile.rs`: `PB_PERFIL`, several instances on the same device (debug).
+//! - `identity.rs`: the installation's key, nickname and avatar.
+//! - `node.rs`: the `Endpoint` and its protocols.
+//! - `protocol.rs`: the game messages, their frames and their limits.
+//! - `host.rs` / `guest.rs`: the two sides of the game.
+//! - `code.rs`: the direct code (address + secret) to join.
+//! - `table.rs`: the app session and the notices to the screen, behind a trait.
+//! - `images.rs`: each player's custom images.
+//! - `latency.rs`: RTT, path and clock with the host; live movement.
 //!
-//! Toda entrada que llega de otro equipo es **no confiable**: se valida
-//! antes de tocar nada (tamaños, tipos, permisos en `mesa::resolver`).
+//! Every input arriving from another device is **untrusted**: it is validated
+//! before touching anything (sizes, types, permissions in `mesa::resolve`).
 
 pub mod code;
 pub mod colors;
@@ -39,15 +39,15 @@ use iroh::{Endpoint, SecretKey};
 
 use crate::error::AppResult;
 
-/// La partida en red de esta app (en la sala o ya empezada).
+/// This app's networked game (in the room or already started).
 pub enum Room {
-    /// Esta app la abrió: atiende a los que llegan con `codigo`.
+    /// This app opened it: it serves those arriving with `code`.
     Host {
         host_state: Arc<host::Host>,
         task: tokio::task::AbortHandle,
         code: String,
     },
-    /// Esta app se unió a la de otro.
+    /// This app joined someone else's.
     Guest {
         connection: guest::GuestLink,
         role: protocol::RoomRole,
@@ -55,8 +55,8 @@ pub enum Room {
 }
 
 impl Room {
-    /// Sale: el anfitrión cede la partida a otro jugador si puede y, si no,
-    /// la cierra para todos (`Anfitrion::irse`); el invitado se despide.
+    /// Leaves: the host hands the game over to another player if it can and, if not,
+    /// closes it for everyone (`Host::leave`); the guest says goodbye.
     pub async fn close(self) {
         match self {
             Room::Host {
@@ -70,7 +70,7 @@ impl Room {
     }
 }
 
-/// La red de la app: la clave y, mientras hace falta, el nodo levantado.
+/// The app's networking: the key and, while needed, the node brought up.
 pub struct Net {
     key: std::sync::RwLock<SecretKey>,
     node: tokio::sync::Mutex<Option<Endpoint>>,
@@ -86,7 +86,7 @@ impl Net {
         }
     }
 
-    /// Con la sala (si la hay).
+    /// With the room (if there is one).
     pub fn with_room<R>(&self, f: impl FnOnce(&mut Option<Room>) -> R) -> R {
         let mut g = match self.room.lock() {
             Ok(g) => g,
@@ -95,12 +95,12 @@ impl Net {
         f(&mut g)
     }
 
-    /// Quita la sala (para cerrarla fuera del cerrojo).
+    /// Removes the room (to close it outside the lock).
     pub fn take_room(&self) -> Option<Room> {
         self.with_room(Option::take)
     }
 
-    /// La clave de la instalación (una copia: puede cambiar al importar otra identidad).
+    /// The installation's key (a copy: it may change on importing another identity).
     pub fn key(&self) -> SecretKey {
         match self.key.read() {
             Ok(g) => g.clone(),
@@ -108,8 +108,8 @@ impl Net {
         }
     }
 
-    /// Cambia la identidad: cierra el nodo (que se levantará de nuevo con la clave
-    /// nueva cuando haga falta).
+    /// Changes the identity: closes the node (which will be brought up again with the new
+    /// key when needed).
     pub async fn change_key(&self, fresh: SecretKey) {
         self.stop().await;
         match self.key.write() {
@@ -118,12 +118,12 @@ impl Net {
         }
     }
 
-    /// Si hay una partida en red abierta.
+    /// Whether there is a networked game open.
     pub fn busy(&self) -> bool {
         self.with_room(|s| s.is_some())
     }
 
-    /// El nodo, levantándolo si aún no lo está.
+    /// The node, bringing it up if it is not yet.
     pub async fn node(&self) -> AppResult<Endpoint> {
         let mut n = self.node.lock().await;
         if let Some(ep) = n.as_ref().filter(|e| !e.is_closed()) {
@@ -134,8 +134,8 @@ impl Net {
         Ok(ep)
     }
 
-    /// Avisa al nodo, si hay uno, de que la red ha podido cambiar: Android no lo
-    /// dice al código nativo, así que se llama al volver de segundo plano.
+    /// Tells the node, if there is one, that the network may have changed: Android does not
+    /// tell native code, so it is called on returning from the background.
     pub async fn network_changed(&self) {
         let ep = self.node.lock().await.clone();
         if let Some(ep) = ep.filter(|e| !e.is_closed()) {
@@ -143,7 +143,7 @@ impl Net {
         }
     }
 
-    /// Cierra el nodo (al salir de la partida en red o de la app).
+    /// Closes the node (on leaving the networked game or the app).
     pub async fn stop(&self) {
         if let Some(ep) = self.node.lock().await.take() {
             ep.close().await;
@@ -161,7 +161,7 @@ mod tests {
         let b = SecretKey::generate();
         let net = Net::create(a.clone());
         assert!(!net.busy());
-        // El nodo se levanta con la clave de ahora (sin relé: solo local).
+        // The node is brought up with the current key (without a relay: local only).
         let ep = node::create(net.key(), node::Relay::None).await.unwrap();
         assert_eq!(ep.id(), a.public());
         ep.close().await;
@@ -173,9 +173,9 @@ mod tests {
     }
 }
 
-/// El deck con el que juega esta app la partida en red (y su lista): el
-/// anfitrión lo tiene en su configuración, pero un invitado solo recibe la
-/// partida. Sirve para que su historial la guarde bajo ese deck.
+/// The deck this app plays the networked game with (and its list): the
+/// host has it in its configuration, but a guest only receives the
+/// game. It lets its history save it under that deck.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MyDeck {
     pub deck_id: String,
@@ -185,7 +185,7 @@ pub struct MyDeck {
 
 static MY_DECK: Mutex<Option<MyDeck>> = Mutex::new(None);
 
-/// Apunta el deck con el que se juega (`None`: se mira, sin deck).
+/// Records the deck being played with (`None`: watching, without a deck).
 pub fn remember_my_deck(d: Option<MyDeck>) {
     if let Ok(mut m) = MY_DECK.lock() {
         *m = d;

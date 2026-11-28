@@ -1,11 +1,11 @@
-//! **El bucle de `sync`** (plan D1): al momento cuando llega un aviso por `/events` (`directo.rs`),
-//! cada 60 s con la app abierta, cada 10 s con un chat abierto si `/events` no está conectado,
-//! nada en segundo plano en el móvil, y con espera creciente si el servidor falla.
+//! **The `sync` loop** (plan D1): at once when a notice arrives through `/events` (`live.rs`),
+//! every 60 s with the app open, every 10 s with a chat open if `/events` is not connected,
+//! nothing in the background on the phone, and with a growing wait if the server fails.
 //!
-//! Cada vuelta: `hello` si cambió el apodo, la versión o la clave; reintenta lo que se quedó sin
-//! mandar; pide `sync`, descifra y guarda los mensajes, los confirma (`ack`: el servidor los
-//! borra), apunta los acuses de entrega y deja el estado para la pantalla (`amigos://estado`).
-//! Los mensajes nuevos van en `amigos://mensajes` (las claves de los amigos que escribieron).
+//! Each round: `hello` if the nickname, the version or the key changed; retries what was left
+//! unsent; requests `sync`, decrypts and saves the messages, confirms them (`ack`: the server
+//! deletes them), records the delivery receipts and leaves the state for the screen
+//! (`amigos://estado`). New messages go in `amigos://mensajes` (the keys of the friends who wrote).
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -39,12 +39,13 @@ fn nickname(app: &AppHandle) -> String {
     }
 }
 
-/// Un ajuste de amigos; vacío es como no tenerlo (así se borran al salir o al cambiar de clave).
+/// A friends setting; empty is like not having it (that is how they are cleared on leaving or on
+/// changing key).
 fn read(st: &AppState, key: &str) -> AppResult<Option<String>> {
     Ok(settings::get(&st.db, key)?.filter(|v| !v.is_empty()))
 }
 
-/// `hello` si cambió algo de lo que se publica (o nunca se hizo).
+/// `hello` if something of what is published changed (or it was never done).
 async fn introduce_self(app: &AppHandle, st: &AppState, key: &SecretKey) -> AppResult<()> {
     let (encryption_hex, signature_hex) = encryption::signed_key(key);
     let nickname = nickname(app);
@@ -77,7 +78,7 @@ async fn introduce_self(app: &AppHandle, st: &AppState, key: &SecretKey) -> AppR
     Ok(())
 }
 
-/// Manda (o vuelve a mandar) un mensaje ya guardado. `true` si el servidor lo tiene.
+/// Sends (or sends again) an already saved message. `true` if the server has it.
 pub(crate) async fn send_stored(
     st: &AppState,
     key: &SecretKey,
@@ -104,9 +105,9 @@ pub(crate) async fn send_stored(
             almacen::mark_sent(&st.db, client_id, &r.id)?;
             Ok(true)
         }
-        // Sin red: se queda pendiente y lo reintenta la siguiente vuelta.
+        // No network: it stays pending and the next round retries it.
         Err(e) if e.code == ErrorCode::Network => Ok(false),
-        // El servidor dijo que no (no sois amigos, bandeja llena…): no se reintenta solo.
+        // The server said no (you are not friends, inbox full…): it is not retried on its own.
         Err(e) => {
             almacen::set_status(&st.db, client_id, "fallido")?;
             Err(e)
@@ -129,8 +130,8 @@ fn letter_of(m: &almacen::Message) -> Letter {
     }
 }
 
-/// Lo que se hace con una respuesta de `sync`: devuelve los amigos con mensajes nuevos y los
-/// ids que hay que confirmar.
+/// What is done with a `sync` response: returns the friends with new messages and the
+/// ids that have to be confirmed.
 pub(crate) fn process(
     st: &AppState,
     key: &SecretKey,
@@ -148,14 +149,16 @@ pub(crate) fn process(
             &friend.encryption_key,
             &friend.encryption_key_signature,
         ) else {
-            tracing::warn!("amigos: mensaje de alguien con la clave de cifrado sin firmar bien");
+            tracing::warn!(
+                "friends: message from someone whose encryption key is not properly signed"
+            );
             continue;
         };
         let Ok(data) = base64::engine::general_purpose::STANDARD.decode(&m.ciphertext) else {
             continue;
         };
         let Some(card) = encryption::open(key, &from, &data) else {
-            tracing::warn!("amigos: un mensaje no se pudo abrir (alterado o de otra clave)");
+            tracing::warn!("friends: a message could not be opened (altered or from another key)");
             continue;
         };
         if almacen::save_received(&st.db, &m.from, &card, &m.id, now_ms())?
@@ -172,7 +175,7 @@ pub(crate) fn process(
     Ok((new_ones, to_acknowledge))
 }
 
-/// El estado para la pantalla a partir de la última respuesta.
+/// The state for the screen from the last response.
 pub(crate) fn view(st: &AppState, key: &SecretKey, s: &Sync) -> AppResult<FriendsState> {
     let unread = almacen::unread(&st.db)?;
     let personal = almacen::personal(&st.db)?;
@@ -236,7 +239,7 @@ pub(crate) fn signature_hex(key: &SecretKey) -> String {
     super::signature::hex(key.public().as_bytes())
 }
 
-/// Lo que ve la pantalla sin haber sincronizado todavía (o tras salir).
+/// What the screen sees without having synced yet (or after leaving).
 pub fn initial_state(st: &AppState) -> FriendsState {
     FriendsState {
         active: is_active(st),
@@ -255,7 +258,7 @@ pub(crate) fn publish(app: &AppHandle, e: FriendsState) {
     let _ = app.emit("amigos://estado", e);
 }
 
-/// Una vuelta entera. Devuelve los amigos que escribieron algo nuevo.
+/// A whole round. Returns the friends who wrote something new.
 pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     let st = app.state::<AppState>();
     if !is_active(&st) {
@@ -265,7 +268,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     let key = st.net.key();
     introduce_self(app, &st, &key).await?;
 
-    // Lo que se quedó sin mandar por falta de red.
+    // What was left unsent for lack of network.
     let pending = almacen::pending(&st.db)?;
     if !pending.is_empty() {
         let friends = st
@@ -284,7 +287,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     let mut new_ones: Vec<String> = Vec::new();
     let mut cursor = read(&st, CURSOR)?;
     let mut last: Option<Sync> = None;
-    // Con más de 100 pendientes, el servidor dice `moreMessages`: se piden más tras confirmar.
+    // With more than 100 pending, the server says `moreMessages`: more are requested after confirming.
     for _ in 0..10 {
         let s = st.amigos.client()?.sync(&key, cursor.as_deref()).await?;
         if let Ok(mut a) = st.amigos.friends.lock() {
@@ -324,12 +327,12 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     Ok(new_ones)
 }
 
-/// La identidad de la app ha cambiado (`red_identidad_importar`): para el servidor es otra
-/// persona, con su código, sus amigos y su cursor. Se olvida lo de la clave anterior (las
-/// conversaciones guardadas se quedan) y se presenta de nuevo en la siguiente vuelta.
+/// The app's identity has changed (`net_identity_import`): to the server it is another
+/// person, with their code, their friends and their cursor. What belongs to the previous key is
+/// forgotten (the saved conversations stay) and it introduces itself again in the next round.
 pub async fn key_replaced(app: &AppHandle) -> AppResult<()> {
     let st = app.state::<AppState>();
-    // Tras la vuelta que esté en marcha, que aún escribe el cursor de la clave anterior.
+    // After the round in progress, which still writes the previous key's cursor.
     let _turn_guard = st.amigos.turn.lock().await;
     for k in [CODE, CURSOR, HELLO] {
         settings::set(&st.db, k, "")?;
@@ -338,23 +341,23 @@ pub async fn key_replaced(app: &AppHandle) -> AppResult<()> {
         a.clear();
     }
     publish(app, initial_state(&st));
-    // `/events` va firmada con la clave: se abre otra vez con la nueva.
+    // `/events` is signed with the key: it opens again with the new one.
     st.amigos.cut_off.notify_waiters();
     st.amigos.now_please();
     Ok(())
 }
 
-/// Arranca el bucle (y la escucha en directo) si la persona aceptó usar el servidor y no está ya
-/// en marcha.
+/// Starts the loop (and the live listener) if the person accepted using the server and it is not
+/// already running.
 pub fn start(app: AppHandle) {
     super::live::start(app.clone());
     let st = app.state::<AppState>();
     if !is_active(&st) || st.amigos.running.swap(true, Ordering::SeqCst) {
         return;
     }
-    // Con la app cerrada, WorkManager (D4b). Programarlo otra vez no lo duplica.
+    // With the app closed, WorkManager (D4b). Scheduling it again does not duplicate it.
     if let Err(e) = crate::android::friend_notifications(&app, Some(&st.paths.data)) {
-        tracing::info!(codigo = ?e.code, "amigos: no se programaron los avisos en segundo plano");
+        tracing::info!(codigo = ?e.code, "friends: the background notifications were not scheduled");
     }
     tauri::async_runtime::spawn(async move {
         let mut failures: u32 = 0;
@@ -380,7 +383,7 @@ pub fn start(app: AppHandle) {
             match r {
                 Ok(_) => {
                     failures = 0;
-                    // Con `/events` conectado, lo nuevo llega al momento: no hace falta correr.
+                    // With `/events` connected, new things arrive at once: no need to hurry.
                     wait = if st.amigos.chat_open.load(Ordering::SeqCst)
                         && !st.amigos.live_connected.load(Ordering::SeqCst)
                     {
@@ -391,11 +394,11 @@ pub fn start(app: AppHandle) {
                 }
                 Err(e) => {
                     failures = failures.saturating_add(1);
-                    // 60 s, 120 s, 240 s, 480 s y después 10 min.
+                    // 60 s, 120 s, 240 s, 480 s and then 10 min.
                     wait = NORMAL
                         .saturating_mul(1 << failures.min(5).saturating_sub(1))
                         .min(MAX_BACKOFF);
-                    tracing::info!(codigo = ?e.code, ?wait, "amigos: sync falló");
+                    tracing::info!(codigo = ?e.code, ?wait, "friends: sync failed");
                     let mut current = st.amigos.state();
                     current.active = true;
                     current.error = Some(e);

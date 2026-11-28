@@ -1,29 +1,29 @@
-//! **El protocolo de pasar decks** (`proxy-builder/deck/1`).
+//! **The deck transfer protocol** (`proxy-builder/deck/1`).
 //!
-//! Un stream bidireccional por intercambio. Tramas de `u32` (big endian) de
-//! longitud + JSON, como el de la mesa (`red/protocolo.rs`), y después de un
-//! `Paquete` van, sin trama, exactamente `tamano` bytes del `.pbdeck`.
+//! One bidirectional stream per exchange. Frames of `u32` (big endian)
+//! length + JSON, like the table's (`net/protocol.rs`), and after a
+//! `Package` go, unframed, exactly `size` bytes of the `.pbdeck`.
 //!
 //! ```text
-//! emisor                              receptor
-//!   Hola { version, secreto?, pase?, apodo } →
-//!                                     ← Listo { apodo }  |  Rechazo { motivo }
-//!   Oferta { decks } →
-//!                                     ← Respuesta { decisiones }
-//!   Paquete { indice, tamano, huella } + bytes →      (por cada deck aceptado)
-//!                                     ← Hecho { indice, ok, motivo? }
-//!   Fin →
-//!                                     ← Adios
+//! sender                              receiver
+//!   Hello { version, secret?, pass?, nickname } →
+//!                                     ← Ready { nickname }  |  Rejection { reason }
+//!   Offer { decks } →
+//!                                     ← Reply { decisions }
+//!   Package { index, size, fingerprint } + bytes →    (for each accepted deck)
+//!                                     ← Done { index, ok, reason? }
+//!   Finished →
+//!                                     ← Goodbye
 //! ```
 //!
-//! Topes (lo que pasa se corta y la conexión se cierra): 64 KiB por trama
-//! (también la oferta) y 32 decks por oferta. **Un paquete no tiene tope fijo**:
-//! manda el espacio libre de quien recibe (`hay_espacio`), que además ha visto
-//! el peso y ha aceptado.
+//! Limits (whatever exceeds them is cut and the connection closes): 64 KiB per frame
+//! (the offer too) and 32 decks per offer. **A package has no fixed limit**:
+//! the receiver's free space rules (`fits_when_receiving`), and the receiver has also seen
+//! the weight and accepted.
 //!
-//! 🛑 Todo lo que llega de otro equipo es entrada no confiable: tramas con
-//! tope antes de leerlas, JSON tipado, la oferta validada (`validar_oferta`) y
-//! el paquete comprobado (tamaño y SHA-256 aquí, y `package::import` después).
+//! 🛑 Everything arriving from another device is untrusted input: frames with a
+//! limit before reading them, typed JSON, the validated offer (`validate_offer`) and
+//! the checked package (size and SHA-256 here, and `package::import` afterwards).
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -33,32 +33,32 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use super::types::{Choice, OfferedDeck};
 use crate::net::protocol::{read_frame, write_frame, FrameError};
 
-/// La versión del protocolo (la del ALPN).
+/// The protocol version (that of the ALPN).
 pub const VERSION: u32 = 1;
-/// Lo más grande que puede ser una trama de control, la oferta incluida.
+/// The biggest a control frame can be, the offer included.
 pub const FRAME_CAP: usize = 64 * 1024;
 pub const MAX_DECKS: usize = 32;
 pub const MAX_NAME: usize = 120;
 pub const MAX_NICKNAME: usize = 32;
-/// Lo más largo que puede ser la portada en base64.
+/// The longest the cover in base64 can be.
 pub const MAX_COVER: usize = 6 * 1024;
 const CHUNK: usize = 64 * 1024;
 
-/// De emisor a receptor.
+/// From sender to receiver.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum ToReceiver {
     #[serde(rename = "hola")]
     Hello {
         version: u32,
-        /// El del código en texto o el QR; sin él, hay que aceptar el
-        /// encuentro a mano (el código de 8 cifras).
+        /// That of the text code or the QR; without it, the meeting has to be
+        /// accepted by hand (the 8-digit code).
         #[serde(default)]
         #[serde(rename = "secreto")]
         secret: Option<String>,
-        /// El pase del anuncio de la red local (`encontrar::Anuncio`): dice que
-        /// quien llama ha visto a este equipo en la lista de «cerca». Con él
-        /// aún hay que aceptar el encuentro a mano.
+        /// The pass of the local network announcement (`discover::Announcement`): it says that
+        /// whoever is calling has seen this device in the "nearby" list. With it
+        /// the meeting still has to be accepted by hand.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[serde(rename = "pase")]
         pass: Option<String>,
@@ -67,14 +67,14 @@ pub enum ToReceiver {
     },
     #[serde(rename = "oferta")]
     Offer { decks: Vec<OfferedDeck> },
-    /// Va seguido de `tamano` bytes sin trama.
+    /// It is followed by `size` unframed bytes.
     #[serde(rename = "paquete")]
     Package {
         #[serde(rename = "indice")]
         index: u32,
         #[serde(rename = "tamano")]
         size: u64,
-        /// SHA-256 del paquete entero, en hexadecimal.
+        /// SHA-256 of the whole package, in hexadecimal.
         #[serde(rename = "huella")]
         fingerprint: String,
     },
@@ -82,7 +82,7 @@ pub enum ToReceiver {
     Finished,
 }
 
-/// De receptor a emisor.
+/// From receiver to sender.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum ToSender {
@@ -91,14 +91,14 @@ pub enum ToSender {
         #[serde(rename = "apodo")]
         nickname: String,
     },
-    /// No se acepta (`motivo`: `version`, `codigo`, `no_admite`, `ocupado`,
+    /// Not accepted (`motivo`: `version`, `codigo`, `no_admite`, `ocupado`,
     /// `rechazado`, `caducado`).
     #[serde(rename = "rechazo")]
     Rejection {
         #[serde(rename = "motivo")]
         reason: String,
     },
-    /// Una elección por cada deck de la oferta, en el mismo orden.
+    /// One choice for each deck of the offer, in the same order.
     #[serde(rename = "respuesta")]
     Reply {
         #[serde(rename = "decisiones")]
@@ -129,14 +129,14 @@ pub async fn read<R: AsyncRead + Unpin, T: DeserializeOwned>(r: &mut R) -> Resul
     Ok(serde_json::from_slice(&b)?)
 }
 
-/// ¿Es un texto de una línea sin caracteres de control?
+/// Is it a one-line text without control characters?
 fn sane_text(t: &str, max: usize) -> bool {
     !t.trim().is_empty() && t.chars().count() <= max && !t.chars().any(char::is_control)
 }
 
-/// Comprueba la oferta de fuera: cuántos decks, nombres y linajes. El peso solo
-/// se enseña: lo que cuenta es el del paquete (`recibir::recibir_uno`). No toca
-/// la portada (la limpia quien la enseña, en Rust).
+/// Checks the outside offer: how many decks, names and lineages. The weight is only
+/// shown: what counts is the package's (`receive::receive_one`). It does not touch
+/// the cover (whoever shows it cleans it, in Rust).
 pub fn validate_offer(decks: &[OfferedDeck]) -> Result<(), &'static str> {
     if decks.is_empty() || decks.len() > MAX_DECKS {
         return Err("decks");
@@ -165,8 +165,8 @@ fn is_id_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '-' || c == '_'
 }
 
-/// Un apodo de fuera, limpio (para enseñarlo): sin saltos ni caracteres de
-/// control y con un largo razonable.
+/// An outside nickname, cleaned (to show it): without line breaks or control
+/// characters and with a reasonable length.
 pub fn clean_nickname(a: &str) -> String {
     let clean: String = a
         .chars()
@@ -178,14 +178,14 @@ pub fn clean_nickname(a: &str) -> String {
     clean.chars().take(MAX_NICKNAME).collect()
 }
 
-/// Sin un solo byte en este tiempo, quien manda se da por perdido (un emisor
-/// parado no deja «Recibir» ocupado sin fin). Es holgado: por datos móviles y
-/// por un relé con tope de velocidad hay parones de muchos segundos; si la
-/// conexión se muere de verdad, QUIC lo dice antes.
+/// Without a single byte in this time, the sender is considered lost (a stopped sender
+/// does not leave "Receive" busy without end). It is generous: over mobile data and
+/// a speed-capped relay there are stalls of many seconds; if the
+/// connection really dies, QUIC says so sooner.
 pub fn idle_timeout() -> std::time::Duration {
     #[cfg(test)]
     {
-        // Las pruebas de velocidad por el relé necesitan el de verdad.
+        // The relay speed tests need the real one.
         if std::env::var_os("PB_PLAZO_REAL").is_none() {
             return std::time::Duration::from_millis(300);
         }
@@ -193,9 +193,9 @@ pub fn idle_timeout() -> std::time::Duration {
     std::time::Duration::from_secs(120)
 }
 
-/// Copia exactamente `tamano` bytes de `r` a `w` por trozos, calculando su
-/// SHA-256 y avisando del avance. Si el otro lado corta antes, es un error;
-/// si pasa [`plazo_sin_bytes`] sin que llegue nada, un `Io` de `TimedOut`.
+/// Copies exactly `size` bytes from `r` to `w` in chunks, computing their
+/// SHA-256 and reporting progress. If the other side cuts earlier, it is an error;
+/// if [`idle_timeout`] passes without anything arriving, a `TimedOut` `Io`.
 pub async fn receive_bytes<R, W, F>(
     r: &mut R,
     w: &mut W,
@@ -233,7 +233,7 @@ where
     Ok(hex(&h.finalize()))
 }
 
-/// Manda un fichero entero por trozos, avisando del avance.
+/// Sends a whole file in chunks, reporting progress.
 pub async fn send_bytes<R, W, F>(
     r: &mut R,
     w: &mut W,
@@ -276,9 +276,9 @@ mod tests {
         let r = receive_bytes(&mut b, &mut outside, 100, |_| {}).await;
         match r {
             Err(FrameError::Io(e)) => assert_eq!(e.kind(), std::io::ErrorKind::TimedOut),
-            other => panic!("se esperaba un plazo: {other:?}"),
+            other => panic!("expected a timeout: {other:?}"),
         }
-        // Lento pero sin pararse del todo, llega entero.
+        // Slow but without stopping altogether, it arrives whole.
         let (mut a, mut b) = tokio::io::duplex(1024);
         let sending = tokio::spawn(async move {
             for _ in 0..4 {
@@ -292,7 +292,7 @@ mod tests {
             .unwrap();
         assert_eq!(outside.len(), 20);
         sending.await.unwrap();
-        // Y si corta antes, es un corte.
+        // And if it cuts earlier, it is a cut.
         let (a, mut b) = tokio::io::duplex(1024);
         drop(a);
         let r = receive_bytes(&mut b, &mut Vec::new(), 10, |_| {}).await;
@@ -327,13 +327,13 @@ mod tests {
         write(&mut a, &m).await.unwrap();
         let read_back: ToReceiver = read(&mut b).await.unwrap();
         assert_eq!(read_back, m);
-        // Una trama que dice medir más del tope ni se lee.
+        // A frame claiming to measure more than the limit is not even read.
         a.write_all(&((FRAME_CAP as u32) + 1).to_be_bytes())
             .await
             .unwrap();
         let e = read::<_, ToReceiver>(&mut b).await.unwrap_err();
         assert!(matches!(e, FrameError::TooLarge(_)));
-        // Ni se escribe.
+        // Nor is it written.
         let huge = ToReceiver::Offer {
             decks: (0..2_000).map(|i| deck(&format!("deck {i}"))).collect(),
         };
@@ -368,7 +368,7 @@ mod tests {
             validate_offer(&[deck(&"x".repeat(MAX_NAME + 1))]),
             Err("nombre")
         );
-        // El peso no tiene tope: lo decide quien recibe al verlo.
+        // The weight has no limit: whoever receives decides on seeing it.
         let mut d = deck("g");
         d.size = 40 * 1024 * 1024 * 1024;
         assert_eq!(validate_offer(&[d]), Ok(()));
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn hello_without_pass_still_works_for_older_apps() {
-        // Una 3.5 no lo manda ni lo lee: el campo es opcional en los dos sentidos.
+        // A 3.5 neither sends nor reads it: the field is optional both ways.
         let old = br#"{"t":"hola","version":1,"secreto":null,"apodo":"Ana"}"#;
         let h: ToReceiver = serde_json::from_slice(old).unwrap();
         assert!(matches!(h, ToReceiver::Hello { pass: None, .. }));
@@ -411,7 +411,7 @@ mod tests {
         let data: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
         let (mut tx, mut rx) = tokio::io::duplex(1 << 20);
         let mut source = std::io::Cursor::new(data.clone());
-        // `Cursor` no es AsyncRead de tokio; se usa un duplex intermedio.
+        // `Cursor` is not tokio's AsyncRead; an intermediate duplex is used.
         let (mut f_tx, mut f_rx) = tokio::io::duplex(1 << 20);
         f_tx.write_all(&data).await.unwrap();
         drop(f_tx);
@@ -428,7 +428,7 @@ mod tests {
         let expected = hex(&Sha256::digest(&data));
         assert_eq!(fingerprint, expected);
         assert_eq!(*advances.last().unwrap(), data.len() as u64);
-        // Si el otro corta antes de tiempo, error.
+        // If the other one cuts too early, error.
         let (mut tx, mut rx) = tokio::io::duplex(1 << 20);
         tx.write_all(&data[..1000]).await.unwrap();
         drop(tx);

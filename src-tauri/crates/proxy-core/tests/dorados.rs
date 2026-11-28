@@ -1,10 +1,10 @@
-//! **Dorados del motor de diseño** (Paso 2.9 del plan de la 2.0): una imagen
-//! de referencia por caso base y estilo, para no romper sin querer el
-//! aspecto aprobado. Arte y símbolos de prueba hechos aquí (nada con
-//! derechos), letras y pack de la casa.
+//! **Goldens of the design engine** (Step 2.9 of the 2.0 plan): a reference
+//! image per base case and style, so as not to break the approved look
+//! by accident. Sample art and symbols made here (nothing
+//! copyrighted), house fonts and pack.
 //!
-//! `PB_ACTUALIZAR_DORADOS=1 cargo test -p proxy-core --test dorados` los
-//! reescribe (solo con el visto bueno de Pablo).
+//! `PB_ACTUALIZAR_DORADOS=1 cargo test -p proxy-core --test dorados`
+//! rewrites them (only with Pablo's approval).
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -38,7 +38,7 @@ struct Case {
     legendary: bool,
     layout: &'static str,
     art: u32,
-    /// El nombre original en la cinta en vez de en el pie.
+    /// The original name in the ribbon instead of in the footer.
     ribbon: bool,
 }
 
@@ -328,7 +328,7 @@ fn cases() -> Vec<Case> {
     ]
 }
 
-/// Cartas de texto largo para los packs con cajas fijas (Balatro).
+/// Long-text cards for packs with fixed boxes (Balatro).
 fn long_cases() -> Vec<Case> {
     vec![Case {
         file: "largo-yusri",
@@ -410,11 +410,11 @@ fn goldens_of_base_cases() {
             failures.push(format!("{}: {d:.2} %", c.file));
         }
     }
-    assert!(failures.is_empty(), "dorados distintos: {failures:?}");
+    assert!(failures.is_empty(), "goldens differ: {failures:?}");
 }
 
-/// La legendaria de los casos base en otro idioma: su nombre, tipo y reglas
-/// (si `reglas` es `None`, sin impresión: las del inglés).
+/// The legendary of the base cases in another language: its name, type and rules
+/// (if `rules` is `None`, without a printing: the English ones).
 fn in_language(
     lang: DesignLang,
     name: &str,
@@ -444,8 +444,8 @@ fn in_language(
 
 const LEGENDARY_EN: &str = "Flying, vigilance\nWhenever Arcades, the Strategist or another creature you control with defender enters, draw a card.";
 
-/// Los idiomas nuevos (Fase E): latino con acentos, cirílico y uno sin
-/// cartas impresas (tipo de las tablas, reglas en inglés y pie «RO»).
+/// The new languages (Phase E): Latin with accents, Cyrillic and one without
+/// printed cards (type from the tables, rules in English and footer "RO").
 fn language_cases() -> Vec<(&'static str, DesignLang, CardDesign)> {
     vec![
         (
@@ -485,7 +485,7 @@ fn language_cases() -> Vec<(&'static str, DesignLang, CardDesign)> {
     ]
 }
 
-/// Compara con su dorado (o lo escribe si no está o se pide).
+/// Compares with its golden (or writes it if missing or asked for).
 fn compare(file: &str, image: &image::RgbaImage, failures: &mut Vec<String>) {
     let path = dir().join(format!("{file}.png"));
     if std::env::var("PB_ACTUALIZAR_DORADOS").is_ok() || !path.exists() {
@@ -533,7 +533,7 @@ fn goldens_in_other_languages() {
             "{file}: {:?}",
             r.warnings
         );
-        // Sin impresión en rumano: el aviso de reglas en inglés.
+        // No printing in Romanian: the English rules warning.
         assert_eq!(
             r.warnings.contains(&DesignWarning::NoOfficialText),
             lang == DesignLang::Ro,
@@ -542,12 +542,12 @@ fn goldens_in_other_languages() {
         );
         compare(file, &r.image, &mut failures);
     }
-    assert!(failures.is_empty(), "dorados distintos: {failures:?}");
+    assert!(failures.is_empty(), "goldens differ: {failures:?}");
 }
 
-/// El japonés, con la letra que la app baja aparte: `PB_CJK=<NotoSansJP[wght].ttf>
-/// cargo test -p proxy-core --test dorados -- --ignored dorado_en_japones`.
-/// Sin la letra, sale el aviso `FaltanLetras`.
+/// Japanese, with the font the app downloads separately: `PB_CJK=<NotoSansJP[wght].ttf>
+/// cargo test -p proxy-core --test dorados -- --ignored golden_in_japanese`.
+/// Without the font, the `MissingFonts` warning comes out.
 #[test]
 #[ignore]
 fn golden_in_japanese() {
@@ -602,7 +602,7 @@ fn golden_in_japanese() {
         .any(|a| matches!(a, DesignWarning::MissingFonts { .. })));
     let mut failures = Vec::new();
     compare("idioma-ja", &r.image, &mut failures);
-    assert!(failures.is_empty(), "dorados distintos: {failures:?}");
+    assert!(failures.is_empty(), "goldens differ: {failures:?}");
 }
 
 #[test]
@@ -639,7 +639,7 @@ fn same_renders_give_same_bytes() {
     )
     .unwrap();
     assert_eq!(a.image.as_raw(), b.image.as_raw());
-    // Para imprimir, opaca: las esquinas no son transparentes.
+    // For printing, opaque: the corners are not transparent.
     assert_eq!(a.image.get_pixel(0, 0).0[3], 255);
     let p = render(
         &mut engine,
@@ -653,7 +653,7 @@ fn same_renders_give_same_bytes() {
     )
     .unwrap();
     assert_eq!(p.image.get_pixel(0, 0).0[3], 0);
-    // Tamaño póker: la imagen sale con su proporción.
+    // Poker size: the image comes out with its proportion.
     let k = render(
         &mut engine,
         &e,
@@ -704,7 +704,7 @@ fn changing_a_pack_color_changes_the_golden() {
     assert!(difference(&a, &b) > 0.5);
 }
 
-/// Los tiempos del plan: `cargo test --release -p proxy-core --test dorados -- --ignored --nocapture`.
+/// The plan's timings: `cargo test --release -p proxy-core --test dorados -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn timings() {
@@ -733,13 +733,13 @@ fn timings() {
             )
             .unwrap();
         }
-        println!("{width} px: {:?} por carta", t.elapsed() / n);
+        println!("{width} px: {:?} per card", t.elapsed() / n);
     }
 }
 
-/// Prueba a ojo del pack «Original» con sus imágenes de verdad:
-/// `PB_ORIGINAL=<carpeta img/frames de Card Conjurer> cargo test -p proxy-core
-/// --test dorados original -- --ignored`. Deja las cartas en el temporal.
+/// Visual check of the "Original" pack with its real images:
+/// `PB_ORIGINAL=<Card Conjurer img/frames folder> cargo test -p proxy-core
+/// --test dorados original -- --ignored`. It leaves the cards in the temp folder.
 #[test]
 #[ignore]
 fn original_with_its_images() {
@@ -792,7 +792,7 @@ fn original_with_its_images() {
                 .unwrap();
         }
     }
-    // Con ajustes finos: radios y caja más opaca.
+    // With fine tuning: radii and a more opaque box.
     for radius in [0.0, 4.0, 12.0] {
         let c = &cases()[0];
         let mut d = design_of(c);
@@ -821,9 +821,9 @@ fn original_with_its_images() {
     }
 }
 
-/// Prueba a ojo de las letras libres del catálogo de la app: `PB_GF=<copia
-/// de google/fonts/ofl> cargo test -p proxy-core --test dorados letras_libres
-/// -- --ignored`. Deja una carta por letra en el temporal.
+/// Visual check of the free fonts of the app catalog: `PB_GF=<copy
+/// of google/fonts/ofl> cargo test -p proxy-core --test dorados free_fonts
+/// -- --ignored`. It leaves one card per font in the temp folder.
 #[test]
 #[ignore]
 fn free_fonts_by_eye() {
@@ -851,7 +851,7 @@ fn free_fonts_by_eye() {
         let family = f["familia"].as_str().unwrap();
         let mut col = collection();
         col.font_title = Some(family.into());
-        // Las de título solo van en el título; las demás, en las dos.
+        // Title ones go only in the title; the others, in both.
         if f["uso"] != "titulo" {
             col.font_rules = Some(family.into());
         }
@@ -874,9 +874,9 @@ fn free_fonts_by_eye() {
     }
 }
 
-/// El pack de Balatro con sus imágenes (Fase D): cada caso con cada estilo
-/// propio, en español y en inglés, a `PB_SALIDA` (o la carpeta temporal).
-/// `PB_BALATRO=<carpeta del pack> cargo test -p proxy-core --test dorados
+/// The Balatro pack with its images (Phase D): each case with each own
+/// style, in Spanish and English, to `PB_SALIDA` (or the temp folder).
+/// `PB_BALATRO=<pack folder> cargo test -p proxy-core --test dorados
 /// balatro -- --ignored --nocapture`.
 #[test]
 #[ignore]
@@ -939,9 +939,9 @@ fn balatro_with_its_images() {
     }
 }
 
-/// Las cartas del autor de las plantillas, pintadas con el pack con su
-/// propia ilustración (recortada de su carta) y sus mismos datos, para
-/// ponerlas al lado del original. `PB_AUTOR=<carpeta del Drive>`.
+/// The cards of the template author, painted with the pack with their
+/// own art (cropped from their card) and their same data, to
+/// put them next to the original. `PB_AUTOR=<Drive folder>`.
 #[test]
 #[ignore]
 fn balatro_against_the_author() {
@@ -965,7 +965,7 @@ fn balatro_against_the_author() {
                 .unwrap_or_default()
         };
         let style = s("estilo");
-        // La ilustración: la carta del autor recortada a la ventana del arte.
+        // The art: the author's card cropped to the art window.
         let card = image::open(author.join(s("archivo"))).unwrap().to_rgba8();
         let card = if card.width() == 1365 {
             image::imageops::crop_imm(&card, 62, 62, 1240, 1730).to_image()
@@ -1119,10 +1119,10 @@ fn balatro_against_the_author() {
     }
 }
 
-/// El pack «Original» con los colores y cajas pedidos a mano (degradado,
-/// color propio, caja oscura, clara y con tinte), en clásico y despejado:
-/// `PB_ORIGINAL=<carpeta> PB_SALIDA=<carpeta> cargo test -p proxy-core --test
-/// dorados original_colores -- --ignored`.
+/// The "Original" pack with the colors and boxes asked for by hand (gradient,
+/// custom color, dark, light and tinted box), in classic and borderless:
+/// `PB_ORIGINAL=<folder> PB_SALIDA=<folder> cargo test -p proxy-core --test
+/// dorados original_colors -- --ignored`.
 #[test]
 #[ignore]
 fn original_colors() {

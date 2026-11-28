@@ -1,13 +1,12 @@
-//! **Lector de listas de cartas.**
+//! **Card list reader.**
 //!
-//! Acepta lo que acepta fabricard: texto plano (`Sol Ring`, `2x Sol Ring`), el
-//! formato de MTG Arena (`4 Lightning Bolt (M10) 146`), las exportaciones de
-//! Moxfield (`*F*`, `*E*`, `*CMDR*`) y de Archidekt (`1x Sol Ring (cmm) 410
-//! [Commander{top}] ^Tag^`), y las secciones habituales (Deck, Commander,
-//! Sideboard, Companion, Maybeboard, `SB:`).
+//! It accepts what fabricard accepts: plain text (`Sol Ring`, `2x Sol Ring`), the MTG
+//! Arena format (`4 Lightning Bolt (M10) 146`), the Moxfield (`*F*`, `*E*`, `*CMDR*`)
+//! and Archidekt (`1x Sol Ring (cmm) 410 [Commander{top}] ^Tag^`) exports, and the usual
+//! sections (Deck, Commander, Sideboard, Companion, Maybeboard, `SB:`).
 //!
-//! No adivina nada: cada línea sale con su tipo y, si no se entiende, con el
-//! motivo (`LineError`) para marcarla en pantalla.
+//! It guesses nothing: each line comes out with its type and, if it is not understood,
+//! with the reason (`LineError`) to mark it on screen.
 
 mod export_list;
 
@@ -19,7 +18,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Sección del deck a la que pertenece una carta.
+/// The deck section a card belongs to.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -34,7 +33,7 @@ pub enum Section {
 }
 
 impl Section {
-    /// Lo que se imprime por defecto: todo menos la maybeboard.
+    /// What gets printed by default: everything except the maybeboard.
     pub fn included_by_default(self) -> bool {
         self != Section::Maybeboard
     }
@@ -51,7 +50,7 @@ pub enum LineKind {
     Invalid,
 }
 
-/// Por qué no se entiende una línea (la pantalla tiene un texto para cada uno).
+/// Why a line is not understood (the screen has a text for each one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -60,9 +59,9 @@ pub enum LineError {
     ZeroQuantity,
     /// `x3 Sol Ring`, `3xx Sol Ring`…
     BadQuantity,
-    /// Más de 999 copias.
+    /// More than 999 copies.
     TooMany,
-    /// Solo hay cantidad o marcas, sin nombre.
+    /// There is only a quantity or marks, without a name.
     EmptyName,
 }
 
@@ -70,18 +69,18 @@ pub enum LineError {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ParsedLine {
-    /// Número de línea, empezando en 1.
+    /// Line number, starting at 1.
     pub line_no: u32,
     pub raw: String,
     pub kind: LineKind,
     pub qty: u32,
     pub name: String,
-    /// Código del set en minúsculas (`cmm`).
+    /// Set code in lowercase (`cmm`).
     pub set: Option<String>,
     pub collector: Option<String>,
     pub foil: bool,
     pub section: Section,
-    /// `false` para la maybeboard y lo marcado `{noDeck}` en Archidekt.
+    /// `false` for the maybeboard and what is marked `{noDeck}` in Archidekt.
     pub included: bool,
     pub error: Option<LineError>,
 }
@@ -91,7 +90,7 @@ pub struct ParsedLine {
 #[ts(export)]
 pub struct ParsedDecklist {
     pub lines: Vec<ParsedLine>,
-    /// Suma de cantidades de las cartas incluidas.
+    /// Sum of the quantities of the included cards.
     pub card_count: u32,
     pub invalid_count: u32,
 }
@@ -110,7 +109,7 @@ static RE_MARKS: LazyLock<Option<Regex>> =
 
 fn header_section(text: &str) -> Option<Section> {
     let t = text.trim().trim_end_matches(':').trim().to_lowercase();
-    // «Commander (1)», «Sideboard (15)»: Moxfield y otros ponen el recuento.
+    // "Commander (1)", "Sideboard (15)": Moxfield and others add the count.
     let t = match t.find('(') {
         Some(i) if t.ends_with(')') => t[..i].trim().to_string(),
         _ => t,
@@ -127,17 +126,17 @@ fn header_section(text: &str) -> Option<Section> {
     }
 }
 
-/// Normaliza el nombre: comillas tipográficas, espacios repetidos.
+/// Normalizes the name: typographic quotes, repeated spaces.
 fn clean_name(s: &str) -> String {
     let s = s.replace(['’', '‘', '`'], "'").replace(['“', '”'], "\"");
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Quita y devuelve las categorías de Archidekt (`[Commander{top}]`) y las
-/// etiquetas (`^Have,#37d67a^`) del final de la línea.
+/// Removes and returns the Archidekt categories (`[Commander{top}]`) and tags
+/// (`^Have,#37d67a^`) at the end of the line.
 fn strip_archidekt(s: &str) -> (String, Option<String>) {
     let mut rest = s.trim_end().to_string();
-    // `^…^` al final.
+    // `^…^` at the end.
     if rest.ends_with('^') {
         if let Some(i) = rest[..rest.len() - 1].rfind('^') {
             rest = rest[..i].trim_end().to_string();
@@ -172,9 +171,9 @@ fn text_line(line_no: u32, raw: &str, section: &mut Section, in_about: &mut bool
         *in_about = false;
         return p;
     }
-    // Hay sitios que ponen la cabecera como comentario al copiar la lista como
-    // texto («#SIDEBOARD», «// Sideboard (15)»): si lo de detrás es una
-    // cabecera, cuenta como tal; si no, es un comentario.
+    // Some sites put the header as a comment when copying the list as text
+    // ("#SIDEBOARD", "// Sideboard (15)"): if what follows is a header, it counts as such;
+    // if not, it is a comment.
     let comment = t.starts_with("//") || t.starts_with('#');
     let header = if comment {
         t.trim_start_matches(['/', '#']).trim()
@@ -192,7 +191,7 @@ fn text_line(line_no: u32, raw: &str, section: &mut Section, in_about: &mut bool
         p.kind = LineKind::Comment;
         return p;
     }
-    // MTG Arena: «About» / «Name Mi mazo».
+    // MTG Arena: "About" / "Name My deck".
     if *in_about && t.len() > 5 && t[..5].eq_ignore_ascii_case("name ") {
         p.kind = LineKind::Comment;
         return p;
@@ -230,7 +229,7 @@ fn text_line(line_no: u32, raw: &str, section: &mut Section, in_about: &mut bool
         }
     }
 
-    // Cantidad.
+    // Quantity.
     let (qty, rest) = match RE_QUANTITY.as_ref().and_then(|re| re.captures(&body)) {
         Some(c) => {
             let n: u64 = c[1].parse().unwrap_or(u64::MAX);
@@ -269,7 +268,7 @@ fn text_line(line_no: u32, raw: &str, section: &mut Section, in_about: &mut bool
         return p;
     }
 
-    // Set y número.
+    // Set and number.
     let (name, set, num) = match RE_SET.as_ref().and_then(|re| re.captures(&rest)) {
         Some(c) => (
             c["name"].to_string(),
@@ -294,7 +293,7 @@ fn text_line(line_no: u32, raw: &str, section: &mut Section, in_about: &mut bool
     p
 }
 
-/// Lee una lista entera.
+/// Reads a whole list.
 pub fn parse(text: &str) -> ParsedDecklist {
     let mut section = Section::Main;
     let mut in_about = false;
@@ -320,7 +319,7 @@ pub fn parse(text: &str) -> ParsedDecklist {
 mod tests {
     use super::*;
 
-    /// (línea, cantidad, nombre, set, número)
+    /// (line, quantity, name, set, number)
     fn card(l: &str) -> (u32, String, Option<String>, Option<String>) {
         let p = parse(l);
         let x = &p.lines[0];
@@ -350,7 +349,7 @@ mod tests {
         assert_eq!(p.lines[1].section, Section::Commander);
         assert_eq!(p.lines[2].kind, LineKind::Comment);
         assert_eq!(p.lines[3].kind, LineKind::Comment);
-        // Los comentarios no cambian de sección.
+        // Comments do not change section.
         assert_eq!(p.lines[4].section, Section::Commander);
     }
 
@@ -373,7 +372,7 @@ mod tests {
         assert_eq!(card("Bird (teoc)"), (1, "Bird".into(), s("teoc"), None));
     }
 
-    /// (línea, cantidad, nombre, set, número) esperados.
+    /// Expected (line, quantity, name, set, number).
     type Case<'a> = (&'a str, u32, &'a str, Option<&'a str>, Option<&'a str>);
 
     #[test]

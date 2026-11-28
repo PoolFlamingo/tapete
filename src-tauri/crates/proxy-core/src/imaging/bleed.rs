@@ -1,9 +1,8 @@
-//! **Sangrado**: ampliar la imagen `b` píxeles por cada lado, repitiendo el
-//! píxel del canto (o en espejo), para que un corte imperfecto no deje filos.
+//! **Bleed**: enlarging the image by `b` pixels on each side, repeating the edge pixel
+//! (or mirrored), so that an imperfect cut leaves no slivers.
 //!
-//! El render lleva siempre el sangrado completo en los cuatro lados; el
-//! recorte entre cartas vecinas lo hace el PDF (y la pantalla) con la caja de
-//! cada casilla.
+//! The render always carries the full bleed on all four sides; the trimming between
+//! neighboring cards is done by the PDF (and the screen) with each slot's box.
 
 use image::RgbaImage;
 use rayon::prelude::*;
@@ -59,7 +58,7 @@ mod tests {
         let img = RgbaImage::from_fn(1488, 2079, |x, _| Rgba([(x % 256) as u8, 0, 0, 255]));
         let r = extend(&img, 24, BleedMode::Clamp);
         assert_eq!(r.dimensions(), (1536, 2127));
-        // La fila 0 del sangrado repite la fila 0 de la imagen.
+        // Row 0 of the bleed repeats row 0 of the image.
         assert_eq!(r.get_pixel(24 + 7, 0), img.get_pixel(7, 0));
         assert_eq!(r.get_pixel(0, 500), img.get_pixel(0, 476));
         assert_eq!(r.get_pixel(24 + 100, 24 + 100), img.get_pixel(100, 100));

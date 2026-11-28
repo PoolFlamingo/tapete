@@ -1,6 +1,5 @@
-//! **Pintar diseños en la app**: el diseño efectivo (con su colección), su
-//! huella y el render con los recursos de la app (símbolos, letras, packs e
-//! imágenes del almacén).
+//! **Painting designs in the app**: the effective design (with its collection), its fingerprint and
+//! the render with the app resources (symbols, fonts, packs and images from the store).
 
 use std::collections::HashMap;
 
@@ -18,7 +17,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::collections;
 
-/// Las colecciones, por id (se leen una vez por trabajo).
+/// The collections, by id (read once per job).
 pub fn collections_by_id(state: &AppState) -> AppResult<HashMap<String, Collection>> {
     Ok(collections::list(&state.db)?
         .into_iter()
@@ -31,14 +30,14 @@ pub fn effective_of(d: &CardDesign, cols: &HashMap<String, Collection>) -> Effec
     effective(d, c)
 }
 
-/// La huella de un render (diseño efectivo + recursos + cara + idioma).
+/// The fingerprint of a render (effective design + resources + face + language).
 pub fn fingerprint_of(
     state: &AppState,
     e: &EffectiveDesign,
     face: u32,
     lang: DesignLang,
 ) -> AppResult<String> {
-    // El pack es el de la cara, que puede llevar un marco propio.
+    // The pack is that of the face, which may carry its own frame.
     let inst = state
         .design
         .snapshot(&e.for_face(face as usize).frame.pack)?;
@@ -50,7 +49,7 @@ pub fn fingerprint_of(
     ))
 }
 
-/// Pinta una cara de un diseño.
+/// Paints a face of a design.
 pub fn paint(
     state: &AppState,
     e: &EffectiveDesign,
@@ -79,8 +78,8 @@ pub fn paint(
         .map_err(|e| AppError::new(ErrorCode::Image).with("detalle", e))
 }
 
-/// La carta sin la ilustración y dónde va (ver [`render_capa`]); `None` en
-/// las compuestas y las grandes.
+/// The card without the art and where it goes (see [`render_overlay`]); `None` for composite and
+/// oversized ones.
 pub fn paint_layer(
     state: &AppState,
     e: &EffectiveDesign,
@@ -107,9 +106,8 @@ pub fn paint_layer(
         .map_err(|e| AppError::new(ErrorCode::Image).with("detalle", e))
 }
 
-/// Qué cara del diseño va en una casilla del plan, si va alguna: el frente
-/// de la carta, o la otra cara en las DFC diseñadas (como dorso o como carta
-/// aparte).
+/// Which face of the design goes in a slot of the plan, if any: the front of the card, or the other
+/// face for designed DFCs (as a back or as a separate card).
 pub fn face_for_slot(card: &DeckCard, slot: &Slot) -> Option<u32> {
     let d = card.design.as_ref()?;
     match slot.face {
@@ -121,8 +119,8 @@ pub fn face_for_slot(card: &DeckCard, slot: &Slot) -> Option<u32> {
     }
 }
 
-/// Los diseños de un deck listos para exportar: por id de carta, su diseño
-/// efectivo; y por huella, lo que hay que pintar.
+/// The designs of a deck ready to export: by card id, its effective design; and by fingerprint,
+/// what has to be painted.
 pub struct DeckDesigns {
     pub effective: HashMap<String, EffectiveDesign>,
     pub lang: DesignLang,
@@ -149,7 +147,7 @@ impl DeckDesigns {
         })
     }
 
-    /// La referencia de diseño de una casilla, si es de una carta diseñada.
+    /// The design reference of a slot, if it belongs to a designed card.
     pub fn reference(
         &self,
         state: &AppState,
@@ -211,7 +209,7 @@ mod tests {
         }
     }
 
-    /// Una carta del deck; con `dfc`, de dos caras y con su dorso propio.
+    /// A deck card; with `dfc`, double-faced and with its own back.
     fn card(s: &AppState, id: &str, dfc: bool, designed: bool) -> DeckCard {
         let mut c = DeckCard {
             id: id.into(),
@@ -286,7 +284,7 @@ mod tests {
         }
     }
 
-    // ── Qué cara va en cada casilla ──
+    // ── Which face goes in each slot ──
 
     #[test]
     fn card_without_design_has_no_design_face() {
@@ -324,7 +322,7 @@ mod tests {
         assert_eq!(face_for_slot(&c, &slot(SlotFace::Back)), None);
     }
 
-    // ── Diseño efectivo y huella ──
+    // ── Effective design and fingerprint ──
 
     #[test]
     fn effective_design_finds_its_collection_by_id() {
@@ -337,7 +335,7 @@ mod tests {
         let e = effective_of(&d, &cols);
         assert!(!e.collection_lost);
         assert_eq!(e.footer.set_code, "RTS");
-        // Una colección borrada: valores de fábrica y aviso.
+        // A deleted collection: factory values and a notice.
         d.collection = Some("borrada".into());
         let e = effective_of(&d, &cols);
         assert!(e.collection_lost);
@@ -371,7 +369,7 @@ mod tests {
         ids.sort();
         assert_eq!(ids, ["a", "c"]);
         assert_eq!(dd.lang, DesignLang::En);
-        // Sin cartas diseñadas, nada.
+        // Without designed cards, nothing.
         let empty = DeckDesigns::load(&s, &deck(vec![card(&s, "b", false, false)], DesignLang::Es))
             .unwrap();
         assert!(empty.effective.is_empty());
@@ -398,7 +396,7 @@ mod tests {
             .reference(&s, &without, &slot(SlotFace::Front))
             .unwrap()
             .is_none());
-        // Una carta diseñada que no estaba en el deck al preparar: sin referencia.
+        // A designed card that was not in the deck when preparing: no reference.
         let mut foreign = dfc.clone();
         foreign.id = "otra".into();
         assert!(dd
@@ -424,7 +422,7 @@ mod tests {
             )
             .unwrap();
             assert_eq!(r.image.dimensions(), (80, 112));
-            assert_eq!(r.image.get_pixel(0, 0).0[3], 0, "esquina redondeada");
+            assert_eq!(r.image.get_pixel(0, 0).0[3], 0, "rounded corner");
         }
         let r = paint(
             &s,

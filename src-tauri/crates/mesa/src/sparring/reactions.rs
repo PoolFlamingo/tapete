@@ -1,31 +1,28 @@
-//! **Cuándo y cómo reacciona el fantasma.** Sin IA y sin reglas: tablas,
-//! como Playgroup (`inventario-playgroup.md` §10).
+//! **When and how the ghost reacts.** No AI and no rules: tables, like Playgroup
+//! (`inventario-playgroup.md` §10).
 //!
-//! Tres ocasiones, mirando la partida antes y después de cada evento del
-//! jugador:
+//! Three occasions, looking at the game before and after each player event:
 //!
-//! - **lanza** algo (de la mano o el mando a la pila, o un permanente que
-//!   no es tierra directo al campo) → puede contrarrestarlo;
-//! - **llega** al campo un permanente que no es tierra (al resolverse o
-//!   puesto a mano), o una tierra muy fuerte → puede eliminarlo, devolverlo
-//!   a la mano o hacer sacrificar una criatura;
-//! - **pasa el turno** con criaturas → puede barrer.
+//! - they **cast** something (from hand or command to the stack, or a nonland permanent
+//!   straight to the battlefield) → it can counter it;
+//! - a nonland permanent, or a very strong land, **arrives** on the battlefield (on
+//!   resolving or placed by hand) → it can remove it, return it to hand or force a
+//!   creature sacrifice;
+//! - they **pass the turn** with creatures → it can wipe.
 //!
-//! La probabilidad de cada una es `base × ritmo de la ronda × intensidad ×
-//! peso` (el de la amenaza o, en los barridos, el de cuántas criaturas hay),
-//! con un tope. Las bases salen de que, en la mezcla de una partida, las
-//! reacciones se repartan como en Playgroup: eliminar 58 %, contrarrestar
-//! 19 %, barrer 13 %, devolver 7 %, sacrificio 3 % (lo comprueba
-//! `tests/sparring.rs` con 500 partidas simuladas por intensidad). Son
-//! números de partida para afinar jugando, no medidos.
+//! The probability of each is `base × round pace × intensity × weight` (the threat's or,
+//! in wipes, that of how many creatures there are), with a cap. The bases come from
+//! having, across the mix of a game, reactions spread as in Playgroup: removal 58 %,
+//! counter 19 %, wipe 13 %, bounce 7 %, sacrifice 3 % (checked by `tests/sparring.rs`
+//! with 500 simulated games per intensity). They are starting numbers to tune by
+//! playing, not measured.
 //!
-//! Límites del fantasma: en la ronda N tiene N manás (salvo las cartas
-//! gratis); respeta antimaleficio y velo (busca otro objetivo o se espera;
-//! los sacrificios y los barridos no apuntan); no destruye lo indestructible
-//! (sí lo exilia); de las tierras solo apunta a las muy fuertes
-//! (`amenaza::tierra_fuerte`); y como
-//! mucho reacciona una vez por ronda (tres en «Despiadado»), nunca con una
-//! reacción sin decidir y nunca durante el mulligan.
+//! The ghost's limits: in round N it has N mana (except the free cards); it respects
+//! hexproof and shroud (it looks for another target or waits; sacrifices and wipes do
+//! not target); it does not destroy what is indestructible (it does exile it); among
+//! lands it only targets the very strong ones
+//! (`threat::strong_land`); and it reacts at most once per round (three on "Ruthless"),
+//! never with a reaction still undecided and never during the mulligan.
 
 use std::collections::BTreeMap;
 
@@ -37,31 +34,31 @@ use crate::ids::{CardId, PlayerId};
 use crate::model::{Game, SharedZone, Zone, ZoneRef};
 use crate::random::Rng;
 
-/// El ritmo de la interacción por ronda (1 = el pico), del 0 al 12: tranquilo
-/// al principio, el pico a mitad de partida.
+/// The pace of interaction per round (1 = the peak), from 0 to 12: calm at first, the
+/// peak mid-game.
 const PACE: [f64; 13] = [
     0.0, 0.15, 0.35, 0.6, 0.85, 1.0, 1.0, 0.95, 0.85, 0.75, 0.7, 0.65, 0.6,
 ];
-/// El de los barridos: empieza hacia la ronda 4 y tiene el pico más tarde.
+/// That of wipes: it starts around round 4 and peaks later.
 const WIPE_PACE: [f64; 13] = [
     0.0, 0.0, 0.0, 0.1, 0.3, 0.6, 0.85, 1.0, 1.0, 0.9, 0.8, 0.75, 0.7,
 ];
 
-/// La probabilidad de cada ocasión en el pico, con «Realista» y peso 1.
+/// The probability of each occasion at the peak, on "Realistic" and weight 1.
 const BASE_ENTER: f64 = 0.42;
 const BASE_CAST: f64 = 0.072;
 const BASE_PASS: f64 = 0.052;
-/// Ninguna ocasión salta con más de esto.
+/// No occasion triggers with more than this.
 const CAP: f64 = 0.9;
 
-/// Cuánto pesa cada reacción al llegar algo (eliminar, devolver, sacrificio).
+/// How much each reaction weighs when something arrives (removal, bounce, sacrifice).
 const ENTER_SPREAD: [(ReactionKind, u32); 3] = [
     (ReactionKind::Eliminate, 58),
     (ReactionKind::Bounce, 7),
     (ReactionKind::Sacrifice, 3),
 ];
 
-/// El reparto de Playgroup, para la explicación.
+/// Playgroup's spread, for the explanation.
 fn percent_of(t: ReactionKind) -> u32 {
     match t {
         ReactionKind::Eliminate => 58,
@@ -91,7 +88,7 @@ fn intensity_key(i: Intensity) -> &'static str {
     }
 }
 
-/// Cuánto multiplica cada intensidad.
+/// How much each intensity multiplies.
 pub fn factor(i: Intensity) -> f64 {
     match i {
         Intensity::Off => 0.0,
@@ -108,7 +105,7 @@ fn per_round(t: &[f64; 13], round: u32) -> f64 {
         .unwrap_or(0.0)
 }
 
-/// El multiplicador de los barridos por criaturas: 0–1 → 1; 2 → 1,3; 3+ → 2,5.
+/// The wipe multiplier by creatures: 0–1 → 1; 2 → 1.3; 3+ → 2.5.
 fn per_creature(n: usize) -> f64 {
     match n {
         0 | 1 => 1.0,
@@ -135,7 +132,7 @@ fn explanation(key: &str, params: &[(&str, String)]) -> Explanation {
     }
 }
 
-/// Tira con probabilidad `p` (a diezmilésimas).
+/// Rolls with probability `p` (to ten-thousandths).
 fn skips(random: &mut Rng, p: f64) -> bool {
     let threshold = (p.clamp(0.0, 1.0) * 10_000.0).round() as u64;
     random.below(10_000) < threshold
@@ -145,7 +142,7 @@ fn one<'a, T>(random: &mut Rng, v: &'a [T]) -> Option<&'a T> {
     v.get(random.below(v.len() as u64) as usize)
 }
 
-/// Las criaturas del campo de `j`.
+/// The creatures on `j`'s battlefield.
 fn creatures(p: &Game, j: PlayerId) -> Vec<CardId> {
     p.zone(&ZoneRef::from(j, Zone::Battlefield))
         .iter()
@@ -158,7 +155,7 @@ fn creatures(p: &Game, j: PlayerId) -> Vec<CardId> {
         .collect()
 }
 
-/// Lo que se ha movido con el evento: lo lanzado y lo que ha llegado al campo.
+/// What has moved with the event: what was cast and what has reached the battlefield.
 fn moved(before: &Game, after: &Game, j: PlayerId) -> (Vec<CardId>, Vec<CardId>) {
     let mut cast = Vec::new();
     let mut entered = Vec::new();
@@ -180,7 +177,7 @@ fn moved(before: &Game, after: &Game, j: PlayerId) -> (Vec<CardId>, Vec<CardId>)
             cast.push(*id);
         }
         if now == battlefield {
-            // Las tierras no se lanzan; llegar, sí (las fuertes se quitan).
+            // Lands are not cast; arriving, yes (the strong ones get removed).
             if from_hand && !land {
                 cast.push(*id);
             }
@@ -190,9 +187,9 @@ fn moved(before: &Game, after: &Game, j: PlayerId) -> (Vec<CardId>, Vec<CardId>)
     (cast, entered)
 }
 
-/// La reacción del fantasma a un evento del jugador, si la hay. `antes` es la
-/// partida antes de aplicar `ev` y `despues`, la de ahora; la reacción lleva
-/// de id el `seq` del evento que la traerá (`despues.seq + 1`).
+/// The ghost's reaction to a player event, if any. `before` is the game before applying
+/// `ev` and `after`, the current one; the reaction takes as id the `seq` of the event
+/// that will bring it (`after.seq + 1`).
 pub fn react(
     before: &Game,
     after: &Game,
@@ -245,7 +242,7 @@ pub fn react(
             return Some(r);
         }
     }
-    // Lo último que llegó y pesa algo (una tierra básica no cuenta).
+    // The last thing that arrived and weighs something (a basic land does not count).
     let id = entered
         .iter()
         .rev()
@@ -279,7 +276,7 @@ impl Context<'_> {
             .map_or(0.0, |c| weight(&c.origin.info, &c.origin.name, c.is_token))
     }
 
-    /// Las cartas del fantasma de este tipo que puede pagar en esta ronda.
+    /// The ghost cards of this kind that it can pay for this round.
     fn payable(&self, kind: ReactionKind) -> Vec<&'static GhostCard> {
         all()
             .iter()
@@ -287,7 +284,7 @@ impl Context<'_> {
             .collect()
     }
 
-    /// Las que pueden con `id` (tipo, coste, antimaleficio, indestructible).
+    /// Those that can handle `id` (type, cost, hexproof, indestructible).
     fn valid_ones_for(&self, kind: ReactionKind, id: CardId) -> Vec<&'static GhostCard> {
         let Some(c) = self.p.cards.get(&id) else {
             return Vec::new();
@@ -306,7 +303,7 @@ impl Context<'_> {
     fn card(f: &GhostCard) -> PhantomCard {
         PhantomCard {
             name: f.name.clone(),
-            // Va por nombre: la app la busca en Scryfall al enseñarla.
+            // It goes by name: the app looks it up on Scryfall when showing it.
             scryfall_id: String::new(),
             cost: f.cost.clone(),
         }
@@ -374,7 +371,7 @@ impl Context<'_> {
         if w <= 0.0 || !skips(self.random, prob) {
             return None;
         }
-        // Un contrahechizo apunta a un hechizo: el antimaleficio no lo para.
+        // A counterspell targets a spell: hexproof does not stop it.
         let info = &self.p.cards.get(&id)?.origin.info;
         let valid: Vec<_> = self
             .payable(ReactionKind::CounterSpell)
@@ -425,8 +422,8 @@ impl Context<'_> {
             let f = *one(self.random, &payable)?;
             return Some(self.reaction(kind, Vec::new(), f, pace, prob, Some((id, w)), None));
         }
-        // Primero lo que acaba de llegar; si no se puede (antimaleficio,
-        // indestructible, nada que responda), lo que más pese del campo.
+        // First what just arrived; if that is not possible (hexproof, indestructible, nothing
+        // that responds), the heaviest thing on the battlefield.
         let battlefield = ZoneRef::from(self.player, Zone::Battlefield);
         let mut others: Vec<(CardId, f64)> = self
             .p
@@ -467,8 +464,8 @@ impl Context<'_> {
         }
         let payable = self.payable(ReactionKind::Wipe);
         let f = *one(self.random, &payable)?;
-        // Lo indestructible se queda si el barrido destruye (no si exilia;
-        // el daño tampoco lo mata, aunque luego exilie lo que muere).
+        // What is indestructible stays if the wipe destroys (not if it exiles; damage does not
+        // kill it either, even if it then exiles what dies).
         let mut by_hand = 0usize;
         let target: Vec<CardId> = all
             .iter()
@@ -482,8 +479,8 @@ impl Context<'_> {
                 }
                 match f.damage {
                     None => true,
-                    // Un barrido de daño: solo lo que no lo aguanta. Sin
-                    // resistencia que se sepa, no se toca: lo resuelve el jugador.
+                    // A damage wipe: only what cannot withstand it. Without a known toughness, it is not
+                    // touched: the player resolves it.
                     Some(n) => match toughness(c) {
                         Some(r) => r <= n,
                         None => {

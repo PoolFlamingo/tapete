@@ -1,4 +1,4 @@
-//! Abrir la base de datos y aplicar las migraciones.
+//! Opening the database and applying the migrations.
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
@@ -7,8 +7,8 @@ use rusqlite::Connection;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Migraciones en orden. 🛑 Solo se añaden al final; nunca se edita una que
-/// ya haya salido en una versión.
+/// Migrations in order. 🛑 They are only added at the end; one that has already gone out in a
+/// version is never edited.
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("migrations/0001_init.sql")),
     (2, include_str!("migrations/0002_blob_refs.sql")),
@@ -24,8 +24,8 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (12, include_str!("migrations/0012_clase_deck.sql")),
 ];
 
-/// La conexión, protegida por un candado (rusqlite no es `Sync`). Los
-/// trabajos largos sueltan el candado entre pasos.
+/// The connection, protected by a lock (rusqlite is not `Sync`). Long jobs release the lock between
+/// steps.
 pub struct Db {
     conn: Mutex<Connection>,
 }
@@ -39,7 +39,7 @@ impl Db {
         Self::prepare(conn)
     }
 
-    /// Base en memoria, para los tests.
+    /// In-memory database, for the tests.
     pub fn in_memory() -> AppResult<Db> {
         Self::prepare(Connection::open_in_memory()?)
     }

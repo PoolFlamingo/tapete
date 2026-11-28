@@ -1,6 +1,5 @@
-//! El sparring con partidas simuladas: un guion de jugadas (una tierra por
-//! ronda, los hechizos que dé el maná, pasar el turno) y el fantasma
-//! reaccionando con cada intensidad.
+//! Sparring with simulated games: a script of plays (one land per round, the spells the
+//! mana allows, pass the turn) and the ghost reacting at each intensity.
 
 mod common;
 
@@ -28,12 +27,11 @@ fn card(name: &str, kind: &str, cmc: u16, extra: impl Fn(&mut CardInfo)) -> Tabl
     }
 }
 
-/// Un deck de Commander de 99 + comandante, con curva y de todo un poco:
-/// rocas y elfos (que no se quitan), una criatura con antimaleficio y otra
-/// indestructible.
+/// A Commander deck of 99 + commander, with a curve and a bit of everything: rocks and
+/// elves (which are not removed), a creature with hexproof and another indestructible.
 fn deck() -> TableDeck {
     let mut c = Vec::new();
-    // Una tierra legendaria muy fuerte, que sí se puede quitar.
+    // A very strong legendary land, which can be removed.
     c.push(card("Gaea's Cradle", "Legendary Land", 0, |inf| {
         inf.is_legendary = true
     }));
@@ -191,7 +189,7 @@ impl Harness {
         self.r.game()
     }
 
-    /// Hace una jugada y, si el fantasma reacciona, la resuelve.
+    /// Makes a play and, if the ghost reacts, resolves it.
     fn perform(&mut self, action: Action) {
         let before = self.p().clone();
         let Ok(h) = self
@@ -245,7 +243,7 @@ impl Harness {
         &self.p().cards[&id].origin.info
     }
 
-    /// Lanza una carta y, si sigue en la pila, la resuelve.
+    /// Casts a card and, if it is still on the stack, resolves it.
     fn cast(&mut self, id: CardId, how: Option<MoveStyle>) {
         self.perform(move_card(id, STACK, how));
         let stack = ZoneRef::common(SharedZone::Stack);
@@ -264,7 +262,7 @@ impl Harness {
         ));
     }
 
-    /// Una ronda del guion.
+    /// A round of the script.
     fn round(&mut self) {
         let round = self.p().turn.round;
         if let Some(t) = self
@@ -300,13 +298,13 @@ impl Harness {
     }
 }
 
-/// Los límites del fantasma, en cada reacción.
+/// The ghost's limits, on each reaction.
 fn check(p: &Game, re: &SparringReaction) {
-    let f = by_name(&re.card.name).expect("una carta de la lista");
+    let f = by_name(&re.card.name).expect("a card from the list");
     assert_eq!(f.kind, re.kind);
     assert!(
         f.can_pay(p.turn.round),
-        "{} en la ronda {}",
+        "{} in round {}",
         f.name,
         p.turn.round
     );
@@ -317,18 +315,18 @@ fn check(p: &Game, re: &SparringReaction) {
         let info = &c.origin.info;
         assert!(
             !types(info).land || weight(info, &c.origin.name, false) > 0.0,
-            "de las tierras, solo las fuertes"
+            "among lands, only the strong ones"
         );
-        assert!(!c.origin.name.starts_with("Island"), "nunca a una básica");
-        let (z, _) = p.location(*id).expect("está en la mesa");
+        assert!(!c.origin.name.starts_with("Island"), "never a basic one");
+        let (z, _) = p.location(*id).expect("is at the table");
         match re.kind {
             ReactionKind::CounterSpell => assert!(z == stack || z == battlefield),
-            _ => assert_eq!(z, battlefield, "lo que quita está en el campo"),
+            _ => assert_eq!(z, battlefield, "what it removes is on the battlefield"),
         }
         if matches!(re.kind, ReactionKind::Eliminate | ReactionKind::Bounce) {
             assert!(
                 !protected(info, Some(c)) || f.not_logged,
-                "respeta el antimaleficio"
+                "respects hexproof"
             );
             assert!(f.valid_for(info));
         }
@@ -374,7 +372,7 @@ fn summary(intensity: Intensity) -> Summary {
     }
 }
 
-/// Las bandas de reacciones por partida (10 rondas) de cada intensidad.
+/// The bands of reactions per game (10 rounds) of each intensity.
 const BANDS: [(Intensity, f64, f64); 3] = [
     (Intensity::Gentle, 1.0, 3.0),
     (Intensity::Realistic, 2.5, 5.0),
@@ -387,7 +385,7 @@ fn each_intensity_stays_in_band_with_playgroup_spread() {
     let everyone: Vec<_> = BANDS.iter().map(|b| (b, summary(b.0))).collect();
     for ((intensity, _, _), r) in &everyone {
         eprintln!(
-            "{intensity:?}: {:.2} por partida, reparto {:?}",
+            "{intensity:?}: {:.2} per game, spread {:?}",
             r.average,
             r.spread.map(|x| (x * 10.0).round() / 10.0)
         );
@@ -395,13 +393,13 @@ fn each_intensity_stays_in_band_with_playgroup_spread() {
     for (&(intensity, min, max), r) in everyone {
         assert!(
             (min..=max).contains(&r.average),
-            "{intensity:?}: {:.2} reacciones por partida",
+            "{intensity:?}: {:.2} reactions per game",
             r.average
         );
         for (k, (actual, target)) in r.spread.iter().zip(PLAYGROUP).enumerate() {
             assert!(
                 (actual - target).abs() <= 5.0,
-                "{intensity:?}: tipo {k} al {actual:.1} % (Playgroup, {target} %)"
+                "{intensity:?}: kind {k} at {actual:.1} % (Playgroup, {target} %)"
             );
         }
     }
@@ -423,7 +421,7 @@ fn same_seed_gives_same_reactions() {
 
 #[test]
 fn resolving_a_reaction_then_undo_restores_all() {
-    // Hasta que una partida «Despiadada» traiga una eliminación.
+    // Until a "Ruthless" game brings a removal.
     for s in 0..200 {
         let mut j = Harness::new_card(s, Intensity::Ruthless);
         for _ in 0..ROUNDS {
@@ -435,11 +433,11 @@ fn resolving_a_reaction_then_undo_restores_all() {
             if re.kind != ReactionKind::Eliminate {
                 continue;
             }
-            // Resuelta, la carta ya no está en el campo.
+            // Once resolved, the card is no longer on the battlefield.
             let id = re.target[0];
             let (z, _) = j.p().location(id).unwrap();
             assert_ne!(z, ZoneRef::from(J, Zone::Battlefield));
-            // Deshacer hasta antes de la reacción la deja como estaba.
+            // Undoing to before the reaction leaves it as it was.
             j.r.process(
                 &Intent {
                     actor: J,
@@ -462,7 +460,7 @@ fn resolving_a_reaction_then_undo_restores_all() {
             return;
         }
     }
-    panic!("ninguna eliminación en 200 partidas");
+    panic!("no removal in 200 games");
 }
 
 #[test]
@@ -483,10 +481,10 @@ fn removes_strong_lands_but_never_basics() {
             }
         }
     }
-    assert!(cradle > 0, "Gaea's Cradle nunca fue objetivo");
+    assert!(cradle > 0, "Gaea's Cradle was never targeted");
 }
 
-/// Más fantasmas no traen más reacciones: son solo más marcadores.
+/// More ghosts do not bring more reactions: they are only more trackers.
 #[test]
 fn more_ghosts_do_not_change_reactions() {
     let mut there_was = 0;
@@ -494,7 +492,7 @@ fn more_ghosts_do_not_change_reactions() {
         let only = play(seed, Intensity::Realistic);
         let mut j = Harness::new_card(seed, Intensity::Realistic);
         for _ in 0..4 {
-            // Con un azar aparte: añadirlos no debe mover el de la partida.
+            // With separate randomness: adding them must not move the game's.
             j.r.process(
                 &Intent {
                     actor: J,
@@ -509,16 +507,16 @@ fn more_ghosts_do_not_change_reactions() {
         for _ in 0..ROUNDS {
             j.round();
         }
-        // Las mismas, salvo su `id`: es el `seq` del evento, y añadirlos fue un evento más.
+        // The same ones, except their `id`: it is the event's `seq`, and adding them was one more event.
         let without_id = |v: Vec<SparringReaction>| {
             v.into_iter()
                 .map(|r| SparringReaction { id: 0, ..r })
                 .collect::<Vec<_>>()
         };
         there_was += only.len();
-        assert_eq!(without_id(only), without_id(j.reactions), "semilla {seed}");
+        assert_eq!(without_id(only), without_id(j.reactions), "seed {seed}");
     }
-    assert!(there_was > 0, "sin reacciones no se ha comprobado nada");
+    assert!(there_was > 0, "without reactions nothing has been checked");
 }
 
 #[test]
@@ -540,8 +538,8 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
                     f.damage.map(|n| n.to_string())
                 );
                 for id in &re.target {
-                    // Resuelto, cada carta sigue en la mesa (en el cementerio o el exilio).
-                    let (z, _) = j.p().location(*id).expect("la carta sigue en la partida");
+                    // Once resolved, every card is still at the table (in the graveyard or exile).
+                    let (z, _) = j.p().location(*id).expect("the card is still in the game");
                     assert_eq!(
                         z,
                         ZoneRef::from(
@@ -556,7 +554,7 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
                     if let Some(n) = f.damage {
                         of_damage += 1;
                         let r: i32 = j.info(*id).toughness.as_deref().unwrap().parse().unwrap();
-                        assert!(r <= n, "{} no mata una de resistencia {r}", f.name);
+                        assert!(r <= n, "{} does not kill one with toughness {r}", f.name);
                     }
                 }
             }
@@ -564,7 +562,7 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
     }
     assert!(
         wipes > 0 && of_damage > 0,
-        "{wipes} barridos, {of_damage} de daño"
+        "{wipes} wipes, {of_damage} of damage"
     );
 }
 
@@ -590,9 +588,9 @@ fn toughness_of_a_battlefield_card() {
     c.counters.clear();
     c.pt.until_end_of_turn = (0, 0);
     c.origin.info.toughness = Some("*".into());
-    assert_eq!(toughness(&c), None, "una resistencia * no se sabe");
+    assert_eq!(toughness(&c), None, "a * toughness is not known");
     c.origin.info.toughness = Some("1+*".into());
     assert_eq!(toughness(&c), None);
     c.face_down = true;
-    assert_eq!(toughness(&c), Some(2), "boca abajo, 2/2");
+    assert_eq!(toughness(&c), Some(2), "face down, 2/2");
 }

@@ -1,5 +1,5 @@
-//! Las fuentes de cartas aparte de Scryfall que se gestionan desde Ajustes: el
-//! índice de nombres en otros idiomas (MTGJSON).
+//! The card sources other than Scryfall that are managed from Settings: the
+//! index of names in other languages (MTGJSON).
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -27,7 +27,7 @@ pub fn names_index_info(state: State<'_, AppState>) -> LanguageNamesInfo {
     mtgjson::info(&state.paths.cache)
 }
 
-/// Baja (o renueva) el índice de nombres en otros idiomas; avisa por
+/// Downloads (or renews) the index of names in other languages; reports through
 /// `names://progress`.
 #[tauri::command]
 pub async fn names_index_download(

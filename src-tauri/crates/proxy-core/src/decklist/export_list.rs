@@ -1,11 +1,10 @@
-//! **La lista del deck en texto**, para llevarla a otra web o al cliente:
-//! los formatos de «Export» de Moxfield (para Moxfield, Arena, MTGO y texto
-//! plano).
+//! **The deck list as text**, to take it to another website or to the client: the
+//! "Export" formats of Moxfield (for Moxfield, Arena, MTGO and plain text).
 //!
-//! Sale de las cartas del deck (lo que se imprime), juntando las copias de la
-//! misma impresión. Las secciones (comandante, compañero, banquillo) no las
-//! guarda cada carta: se sacan de la lista que escribió el usuario, por el
-//! nombre. Las fichas y los huecos en blanco no van.
+//! It comes from the deck's cards (what gets printed), grouping copies of the same
+//! printing. The sections (commander, companion, sideboard) are not stored by each card:
+//! they are taken from the list the user wrote, by name. Tokens and blank slots do not
+//! go.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -13,35 +12,35 @@ use ts_rs::TS;
 use super::{parse, LineKind, Section};
 use crate::model::{counted, CardMarker, CardSource, Deck, DeckCard};
 
-/// A qué se exporta.
+/// What it is exported to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ListFormat {
-    /// `1 Sol Ring (CMM) 410`; el banquillo tras `SIDEBOARD:`.
+    /// `1 Sol Ring (CMM) 410`; the sideboard after `SIDEBOARD:`.
     Moxfield,
-    /// Con las cabeceras de Arena (`Commander`, `Deck`, `Sideboard`…).
+    /// With Arena's headers (`Commander`, `Deck`, `Sideboard`…).
     Arena,
-    /// `1 Sol Ring`; el banquillo (y el comandante) tras una línea en blanco.
+    /// `1 Sol Ring`; the sideboard (and the commander) after a blank line.
     Mtgo,
-    /// `1 Sol Ring`, todo seguido salvo el banquillo.
+    /// `1 Sol Ring`, all in a row except the sideboard.
     #[serde(rename = "texto")]
     Text,
 }
 
-/// Una línea de la lista: copias de la misma impresión en la misma sección.
+/// A line of the list: copies of the same printing in the same section.
 #[derive(Debug, Clone, PartialEq)]
 struct TextLine {
     section: Section,
     name: String,
-    /// La cara de delante, para las de dos caras (Arena y MTGO la piden así).
+    /// The front face, for double-faced ones (Arena and MTGO ask for it that way).
     front: String,
     set: Option<String>,
     number: Option<String>,
     copies: u32,
 }
 
-/// La lista del deck en ese formato (con salto de línea al final).
+/// The deck list in that format (with a trailing newline).
 pub fn export_list(deck: &Deck, format: ListFormat) -> String {
     let text_lines = merge(deck);
     let from = |s: &[Section]| -> Vec<&TextLine> {
@@ -94,7 +93,7 @@ pub fn export_list(deck: &Deck, format: ListFormat) -> String {
             });
         }
         ListFormat::Mtgo => {
-            // En MTGO el comandante va en el banquillo.
+            // In MTGO the commander goes in the sideboard.
             let mut excluded = top.clone();
             excluded.extend(&sideboard);
             block(None, &main_deck, &|l| format!("{} {}", l.copies, l.front));
@@ -118,11 +117,11 @@ fn with_printing(l: &TextLine, name: &str) -> String {
     }
 }
 
-/// Las cartas del deck en líneas, en el orden en que aparecen.
+/// The deck's cards as lines, in the order they appear.
 fn merge(deck: &Deck) -> Vec<TextLine> {
     let sections = sections_of(&deck.decklist_text);
-    // Por las marcas: sin las opcionales ni las variantes de más; las del
-    // banquillo, al banquillo.
+    // By the marks: without the optional ones or the extra variants; the sideboard ones, to
+    // the sideboard.
     let (inside, _) = counted(&deck.cards);
     let mut out: Vec<TextLine> = Vec::new();
     for c in &deck.cards {
@@ -166,12 +165,12 @@ fn merge(deck: &Deck) -> Vec<TextLine> {
     out
 }
 
-/// Las fichas y los huecos no son cartas del mazo.
+/// Tokens and blank slots are not cards of the main deck.
 fn goes_in_list(c: &DeckCard) -> bool {
     match &c.source {
         CardSource::Token { .. } | CardSource::Blank => false,
-        // Una propia vinculada a una ficha de otra fuente (Cockatrice) es una
-        // ficha; las demás propias, por su tipo si lo tienen.
+        // A custom one linked to a token from another source (Cockatrice) is a token; the other
+        // custom ones, by their type if they have one.
         CardSource::Custom { external, .. } => {
             external.is_none() && !is_token(c.meta.type_line.as_deref())
         }
@@ -186,8 +185,8 @@ fn is_token(card_type: Option<&str>) -> bool {
     })
 }
 
-/// La sección de cada nombre según la lista escrita (la primera vez que
-/// sale). Con las dos caras, también por la de delante.
+/// The section of each name according to the written list (the first time it appears).
+/// With both faces, also by the front one.
 pub fn sections_of(text: &str) -> Vec<(String, Section)> {
     let mut v: Vec<(String, Section)> = Vec::new();
     for l in parse(text).lines {
@@ -323,8 +322,8 @@ mod tests {
     #[test]
     fn marks_take_precedence() {
         let mut d = deck();
-        // Una variante de Sol Ring (que ya está sin marcar), un opcional y
-        // uno del banquillo.
+        // A variant of Sol Ring (which is already there unmarked), an optional one and a
+        // sideboard one.
         let mut variant = card("Sol Ring", "sld", "1011");
         variant.mark = Some(CardMarker::Variant);
         let mut optional = card("Counterspell", "mh2", "267");

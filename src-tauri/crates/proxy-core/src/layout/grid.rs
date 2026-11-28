@@ -1,11 +1,11 @@
-//! **La rejilla de una página**: cuántas cartas caben y dónde, en milímetros.
+//! **A page's grid**: how many cards fit and where, in millimeters.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::LayoutError;
 
-/// Un rectángulo en milímetros, con origen arriba a la izquierda.
+/// A rectangle in millimeters, with origin at the top left.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -25,17 +25,17 @@ impl RectMm {
     }
 }
 
-/// Las casillas de una página: `cols × rows` cartas centradas en el papel.
+/// The slots of a page: `cols × rows` cards centered on the paper.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Grid {
     pub cols: u32,
     pub rows: u32,
-    /// Esquina superior izquierda de la primera carta.
+    /// Top left corner of the first card.
     pub origin_x: f64,
     pub origin_y: f64,
-    /// Margen efectivo usado para calcular cuántas caben.
+    /// Effective margin used to compute how many fit.
     pub margin_mm: f64,
 }
 
@@ -44,8 +44,7 @@ impl Grid {
         self.cols * self.rows
     }
 
-    /// El trim (rectángulo de corte) de la casilla `(row, col)`, sin
-    /// desplazamientos.
+    /// The trim (cut rectangle) of slot `(row, col)`, without offsets.
     pub fn cell(&self, row: u32, col: u32, card_w: f64, card_h: f64, gap: f64) -> RectMm {
         RectMm {
             x: self.origin_x + f64::from(col) * (card_w + gap),
@@ -56,12 +55,12 @@ impl Grid {
     }
 }
 
-/// Tolerancia para no perder una columna por un error de redondeo
-/// (215,9 − 2·5 + 2 dividido entre 65 no puede dar 2,99999).
+/// Tolerance so as not to lose a column to a rounding error (215.9 − 2·5 + 2 divided by
+/// 65 must not give 2.99999).
 const EPS: f64 = 1e-9;
 
-/// Calcula la rejilla. El margen efectivo es `max(min_margin, bleed)`: el
-/// sangrado exterior tiene que caber en el papel. La rejilla se centra.
+/// Computes the grid. The effective margin is `max(min_margin, bleed)`: the outer bleed
+/// has to fit on the paper. The grid is centered.
 pub fn grid(
     paper_w: f64,
     paper_h: f64,

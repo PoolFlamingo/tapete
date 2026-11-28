@@ -1,5 +1,5 @@
-//! Las notas de los jugadores: quién las ve, quién las toca, cuándo se
-//! borran y que deshacer no se las lleva.
+//! The players' notes: who sees them, who touches them, when they are deleted and that
+//! undo does not take them away.
 
 mod common;
 
@@ -49,7 +49,7 @@ fn private_ones_only_visible_to_author() {
     );
     assert_eq!(texts(&r, Viewer::Player(B)), vec!["Tesoro sacrificado"]);
     assert_eq!(texts(&r, Viewer::Spectator), vec!["Tesoro sacrificado"]);
-    // Ni la repetición con todo a la vista enseña lo privado.
+    // Not even the replay with everything in sight shows the private ones.
     assert_eq!(texts(&r, Viewer::Everything), vec!["Tesoro sacrificado"]);
 }
 
@@ -142,7 +142,7 @@ fn the_limits() {
         asks(&mut r, &mut random, A, add("una más", false, false)),
         Err(Rejection::Limit)
     );
-    // El tope es de cada jugador.
+    // The cap is per player.
     asks(&mut r, &mut random, B, add("de B", false, false)).unwrap();
 }
 
@@ -173,11 +173,11 @@ fn undo_keeps_notes() {
         )
         .unwrap();
         asks(&mut r, &mut random, A, add("tras la vida", false, false)).unwrap();
-        // Una nota no cuenta como «la última acción»: se deshace la vida.
+        // A note does not count as "the last action": the life change is undone.
         asks(&mut r, &mut random, A, Action::Undo { until: None }).unwrap();
         assert_eq!(r.game().player(A).unwrap().life, 40, "{mode:?}");
         assert_eq!(r.game().notes.len(), 1, "{mode:?}");
-        // Quitar una nota tampoco se deshace: no vuelve con otro deshacer.
+        // Removing a note is not undone either: it does not come back with another undo.
         let id = r.game().notes[0].id;
         asks(&mut r, &mut random, A, Action::RemoveNote { id }).unwrap();
         let _ = asks(&mut r, &mut random, A, Action::Undo { until: None });

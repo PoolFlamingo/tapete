@@ -1,12 +1,12 @@
-//! **Nombres en otros idiomas, sin red** (descarga opcional en Ajustes): de
-//! MTGJSON (`AtomicCards.json.zip`, ~52 MB) se guarda solo el nombre impreso
-//! de cada carta en cada idioma y su nombre en inglés, en una tabla SQLite en
-//! `app_cache_dir/mtgjson/` (se puede borrar sin perder nada). Sirve para lo
-//! mismo que magicthegathering.io (de «Muro de algas» a Wall of Kelp), pero
-//! al momento. MTGJSON no tiene fichas que Scryfall no tenga: solo nombres.
+//! **Names in other languages, without network** (optional download in Settings): from MTGJSON
+//! (`AtomicCards.json.zip`, ~52 MB) only the printed name of each card in each language and its
+//! English name are saved, in an SQLite table in `app_cache_dir/mtgjson/` (it can be deleted
+//! without losing anything). It serves the same purpose as magicthegathering.io (from "Muro de
+//! algas" to Wall of Kelp), but instantly. MTGJSON has no tokens that Scryfall does not have: only
+//! names.
 //!
-//! El zip se baja por partes a un fichero, se comprueba con el SHA-256 que
-//! publica MTGJSON, se lee con tope de tamaño y se borra.
+//! The zip is downloaded in parts to a file, checked against the SHA-256 MTGJSON publishes, read
+//! with a size cap and deleted.
 
 use std::collections::BTreeSet;
 use std::io::{BufReader, Read};
@@ -23,7 +23,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 
 const URL: &str = "https://mtgjson.com/api/v5/AtomicCards.json.zip";
 const URL_SHA: &str = "https://mtgjson.com/api/v5/AtomicCards.json.zip.sha256";
-/// Tope del zip (hoy, 52 MB) y de lo que tiene dentro (hoy, unos 400 MB).
+/// Cap of the zip (today, 52 MB) and of what it holds (today, about 400 MB).
 const MAX_ZIP: u64 = 120 * 1024 * 1024;
 const MAX_JSON: u64 = 1024 * 1024 * 1024;
 const FOLDER: &str = "mtgjson";
@@ -33,7 +33,7 @@ fn folder(cache: &Path) -> PathBuf {
     cache.join(FOLDER)
 }
 
-/// El código de idioma de Scryfall de un idioma de MTGJSON.
+/// The Scryfall language code of an MTGJSON language.
 fn language_code(language: &str) -> Option<&'static str> {
     Some(match language {
         "Spanish" => "es",
@@ -70,8 +70,8 @@ struct ForeignName {
     name: String,
 }
 
-/// Lee `AtomicCards.json` (sin cargar en memoria más que los nombres: lo demás
-/// se salta al leer) y devuelve (nombre normalizado, idioma, inglés).
+/// Reads `AtomicCards.json` (without loading more than the names into memory: the rest is skipped
+/// while reading) and returns (normalized name, language, English).
 fn read_names(json: impl Read) -> AppResult<BTreeSet<(String, String, String)>> {
     let a: Atomic = serde_json::from_reader(BufReader::new(json)).map_err(|e| {
         AppError::new(ErrorCode::InvalidInput)
@@ -113,7 +113,7 @@ fn write_database(path: &Path, names: &BTreeSet<(String, String, String)>) -> Ap
     Ok(())
 }
 
-/// La base abierta de la sesión (se abre la primera vez que hace falta).
+/// The open database of the session (opened the first time it is needed).
 static OPEN_DATABASE: Mutex<Option<(PathBuf, Connection)>> = Mutex::new(None);
 
 fn with_database<T>(cache: &Path, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Option<T> {
@@ -136,9 +136,8 @@ fn close_database() {
     }
 }
 
-/// Los nombres en inglés de una carta escrita en `idioma` (código de
-/// Scryfall); si en ese idioma no hay ninguna, en cualquiera. `None` si el
-/// índice no se ha descargado.
+/// The English names of a card written in `language` (Scryfall code); if there is none in that
+/// language, in any. `None` if the index has not been downloaded.
 pub fn english_names(cache: &Path, name: &str, language: &str) -> Option<Vec<String>> {
     let n = normalize(name);
     with_database(cache, |c| {
@@ -152,20 +151,20 @@ pub fn english_names(cache: &Path, name: &str, language: &str) -> Option<Vec<Str
     })
 }
 
-/// Cómo está el índice.
+/// The state of the index.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LanguageNamesInfo {
     #[serde(rename = "descargado")]
     pub downloaded: bool,
-    /// Cuándo se descargó (ms desde 1970).
+    /// When it was downloaded (ms since 1970).
     #[ts(type = "number | null")]
     #[serde(rename = "fecha")]
     pub date: Option<i64>,
     #[serde(rename = "nombres")]
     pub names: u32,
-    /// Lo que se baja (el zip), en bytes aproximados.
+    /// What is downloaded (the zip), in approximate bytes.
     #[ts(type = "number")]
     #[serde(rename = "tamano")]
     pub size: u64,
@@ -192,7 +191,7 @@ pub fn info(cache: &Path) -> LanguageNamesInfo {
     }
 }
 
-/// Lo que va haciendo la descarga.
+/// What the download is doing.
 #[derive(Debug, Clone, Copy, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -203,8 +202,8 @@ pub enum NamesPhase {
     Reading,
 }
 
-/// Baja el índice: zip por partes → SHA-256 → nombres → base. `progreso(fase,
-/// hecho, total)`.
+/// Downloads the index: zip in parts → SHA-256 → names → database. `on_progress(phase, done,
+/// total)`.
 pub async fn download(
     external: &ExternalFetcher,
     cache: &Path,
@@ -259,7 +258,7 @@ pub async fn download(
     Ok(info(cache))
 }
 
-/// Quita el índice.
+/// Removes the index.
 pub fn remove(cache: &Path) -> AppResult<()> {
     close_database();
     let dir = folder(cache);
@@ -306,7 +305,7 @@ mod tests {
             english_names(dir.path(), "Hielo", "es").unwrap(),
             vec!["Fire // Ice"]
         );
-        // En otro idioma también, si no hay en el pedido.
+        // In another language too, if there is none in the requested one.
         assert_eq!(
             english_names(dir.path(), "Foudre", "es").unwrap(),
             vec!["Lightning Bolt"]
@@ -321,8 +320,8 @@ mod tests {
     }
 }
 
-/// Prueba en vivo (baja ~52 MB): `cargo test --release --lib mtgjson::en_vivo --
-/// --ignored --nocapture`.
+/// Live test (downloads ~52 MB): `cargo test --release --lib mtgjson::live_tests -- --ignored
+/// --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -345,6 +344,6 @@ mod live_tests {
         let size_bytes = std::fs::metadata(folder(dir.path()).join(DATABASE))
             .unwrap()
             .len();
-        println!("base: {} MB", size_bytes / 1024 / 1024);
+        println!("database: {} MB", size_bytes / 1024 / 1024);
     }
 }

@@ -1,6 +1,6 @@
-//! **El sello en el PDF**: texto vectorial encima de cada carta (así la imagen de la carta
-//! sigue entrando tal cual) y la línea del margen de cada hoja. Los glifos, su posición y la
-//! caja salen de `crate::sello`, lo mismo que pinta la miniatura.
+//! **The seal in the PDF**: vector text on top of each card (that way the card image
+//! still goes in unchanged) and each sheet's margin line. The glyphs, their position and
+//! the box come from `crate::seal`, the same thing the thumbnail paints.
 
 use std::collections::BTreeMap;
 
@@ -17,15 +17,15 @@ use crate::layout::{Page, RectMm};
 use crate::seal::{self, Backdrop, Placement, Stroke, TextLine};
 use crate::units::mm_to_pt;
 
-/// El sello de una casilla: su idioma y cómo va (lo decidió `sello::colocar` mirando la
-/// imagen de la carta).
+/// A slot's seal: its language and how it goes (decided by `seal::place` looking at the
+/// card image).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SlotSeal {
     pub lang: DesignLang,
     pub placement: Placement,
 }
 
-/// El tamaño de la línea del margen (pt) y el hueco mínimo que necesita (mm).
+/// The size of the margin line (pt) and the minimum gap it needs (mm).
 const SHEET_SIZE_PT: f32 = 6.0;
 const SHEET_GAP_MM: f64 = 3.2;
 const SHEET_GRAY: u8 = 120;
@@ -34,7 +34,7 @@ fn pt(mm: f64) -> f32 {
     mm_to_pt(mm) as f32
 }
 
-/// Las letras del documento, una por idioma (krilla las recorta y las incrusta una vez).
+/// The document's fonts, one per language (krilla subsets and embeds them once).
 #[derive(Default)]
 pub(crate) struct Fonts(BTreeMap<DesignLang, Option<Font>>);
 
@@ -98,7 +98,7 @@ fn text(s: &mut Surface, fonts: &mut Fonts, l: &TextLine, x: f32, base: f32, em:
     s.draw_glyphs(Point::from_xy(x, base), &glyphs, source, l.text, em, false);
 }
 
-/// El sello encima de una carta (`trim`, el rectángulo de corte de la casilla).
+/// The seal on top of a card (`trim`, the slot's cut rectangle).
 pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal: &SlotSeal) {
     let l = seal::card_line(seal.lang);
     let (ox, oy) = (pt(trim.x), pt(trim.y));
@@ -133,9 +133,9 @@ pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal:
     s.set_fill(Some(Fill::default()));
 }
 
-/// Dónde va la línea del margen de una hoja: centrada en el margen de abajo, por debajo de las
-/// cartas y de las guías; si no cabe, en el de arriba; si tampoco, no va. Devuelve la línea
-/// base (mm desde arriba).
+/// Where a sheet's margin line goes: centered in the bottom margin, below the cards and
+/// guides; if it does not fit, in the top one; if not there either, it does not go.
+/// Returns the baseline (mm from the top).
 pub(crate) fn sheet_baseline(p: &Page) -> Option<f64> {
     let em_mm = f64::from(SHEET_SIZE_PT) * 25.4 / 72.0;
     let mut bottom = 0.0f64;
@@ -158,7 +158,7 @@ pub(crate) fn sheet_baseline(p: &Page) -> Option<f64> {
     None
 }
 
-/// La línea del margen («Hecho con Tapete · No a la venta», en el idioma de la app).
+/// The margin line ("Made with Tapete · Not for sale", in the app's language).
 pub(crate) fn draw_sheet_line(s: &mut Surface, fonts: &mut Fonts, p: &Page, lang: DesignLang) {
     let Some(base) = sheet_baseline(p) else {
         return;

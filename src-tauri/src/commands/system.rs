@@ -1,11 +1,11 @@
-//! Comandos de sistema: comprobar que el puente con la pantalla funciona.
+//! System commands: checking that the bridge with the screen works.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// En qué sistema corre la app (`app_plataforma`; la pantalla, en `lib/plataforma.ts`).
+/// Which system the app runs on (`app_platform`; the screen, in `lib/platform.ts`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -28,42 +28,42 @@ impl Platform {
     }
 }
 
-/// Contesta `"pong"`. Sirve para comprobar el puente IPC de punta a punta.
+/// Answers `"pong"`. Used to check the IPC bridge end to end.
 #[tauri::command]
 pub fn ping() -> String {
     "pong".to_string()
 }
 
-/// Devuelve siempre un error `InvalidInput`: prueba de que los errores llegan
-/// a la pantalla con su código y se traducen.
+/// Always returns an `InvalidInput` error: proof that errors reach
+/// the screen with their code and are translated.
 #[tauri::command]
 pub fn ping_error() -> AppResult<()> {
     Err(AppError::new(ErrorCode::InvalidInput).with("detalle", "prueba"))
 }
 
-/// En qué sistema corre la app (la pantalla decide con ello si se toca con el
-/// dedo y qué enseñar: sin «Mostrar en la carpeta» en móvil, por ejemplo).
+/// Which system the app runs on (the screen uses it to decide whether it is touched with a
+/// finger and what to show: no "Show in folder" on mobile, for example).
 #[tauri::command]
 pub fn app_platform() -> Platform {
     Platform::current()
 }
 
-/// Sale de la app (el botón «atrás» de Android en la biblioteca: no hay «cerrar»).
-/// La pantalla guarda antes lo suyo.
+/// Exits the app (Android's "back" button in the library: there is no "close").
+/// The screen saves its things first.
 #[tauri::command]
 pub fn app_exit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-/// Esconde o enseña las barras del sistema de Android (la pantalla completa de
-/// la mesa). En escritorio no hace nada: la pantalla usa la ventana.
+/// Hides or shows the Android system bars (the table's
+/// full screen). On desktop it does nothing: the screen uses the window.
 #[tauri::command]
 pub fn app_fullscreen(app: tauri::AppHandle, enabled: bool) -> AppResult<()> {
     without_bars_is_ok(crate::android::fullscreen(&app, enabled))
 }
 
-/// Sin Android no hay barras del sistema que esconder: `Unsupported` es un
-/// «nada que hacer», no un fallo. Cualquier otro error sí se devuelve.
+/// Without Android there are no system bars to hide: `Unsupported` is a
+/// "nothing to do", not a failure. Any other error is returned.
 fn without_bars_is_ok(r: AppResult<()>) -> AppResult<()> {
     match r {
         Err(e) if e.code == ErrorCode::Unsupported => Ok(()),
@@ -71,10 +71,10 @@ fn without_bars_is_ok(r: AppResult<()>) -> AppResult<()> {
     }
 }
 
-/// Comparte un texto (el código o el enlace de invitación de una partida) con
-/// otra app del móvil. El plugin de Android solo comparte ficheros, así que el
-/// texto va en uno temporal de la caché (`invitacion.txt`, borrado por el
-/// barrido). Fuera de Android da `Unsupported`: la pantalla solo lo ofrece allí.
+/// Shares a text (the invitation code or link of a game) with
+/// another app on the phone. The Android plugin only shares files, so the
+/// text goes in a temporary one in the cache (`invitacion.txt`, deleted by the
+/// sweep). Outside Android it gives `Unsupported`: the screen only offers it there.
 #[tauri::command]
 pub async fn app_share_text(app: tauri::AppHandle, text: String) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -100,8 +100,8 @@ mod tests {
     }
 }
 
-/// El icono de la app con los colores del tema (`icono.rs`): lo manda la
-/// pantalla cada vez que cambia el tema (`lib/icono-vivo.ts`).
+/// The app icon with the theme colors (`app_icon.rs`): the screen sends it
+/// every time the theme changes (`lib/live-icon.ts`).
 #[tauri::command]
 pub async fn app_icon(
     app: tauri::AppHandle,

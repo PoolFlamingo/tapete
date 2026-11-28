@@ -1,16 +1,15 @@
-//! **El ciclo de vida en Android.** Ir a segundo plano no avisa antes de que el
-//! sistema congele o mate el proceso (en Android 14 o más nuevo, unos 10 s
-//! después), así que al irse se guarda todo y al volver se avisa a la red.
+//! **The lifecycle on Android.** Going to the background gives no warning before the system freezes
+//! or kills the process (on Android 14 or newer, about 10 s later), so on leaving everything is
+//! saved and on coming back the network is told.
 //!
-//! - Al irse (`WindowEvent::Suspended`): se guarda la partida abierta y se
-//!   avisa a la pantalla (`ciclo://pausa`), que guarda el deck y la carta que
-//!   se diseña (`src/lib/ciclo-de-vida.ts`).
-//! - Al volver (`WindowEvent::Resumed`): el nodo de iroh mira si la red ha
-//!   cambiado (`network_change`; nunca `install_android_jni_context`, que tao
-//!   ya hace y dos veces entra en pánico) y se avisa a la pantalla
-//!   (`ciclo://vuelta`). La mesa en red reconecta sola, como tras un corte.
+//! - On leaving (`WindowEvent::Suspended`): the open game is saved and the frontend is notified
+//!   (`ciclo://pausa`), which saves the deck and the card being designed (`src/lib/lifecycle.ts`).
+//! - On coming back (`WindowEvent::Resumed`): the iroh node checks whether the network has changed
+//!   (`network_change`; never `install_android_jni_context`, which tao already does and twice
+//!   panics) and the frontend is notified (`ciclo://vuelta`). The online table reconnects by
+//!   itself, as after a drop.
 //!
-//! En escritorio no se llama a nada de esto.
+//! On desktop none of this is called.
 
 #[cfg(mobile)]
 use tauri::{AppHandle, Emitter, Manager};
@@ -19,7 +18,7 @@ use tauri::{Window, WindowEvent};
 #[cfg(mobile)]
 use crate::state::AppState;
 
-/// El `on_window_event` de la app.
+/// The `on_window_event` of the app.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
     match event {
         #[cfg(mobile)]
@@ -36,7 +35,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 fn on_background(app: &AppHandle) {
     if let Some(app_state) = app.try_state::<AppState>() {
         crate::commands::table::save_if_due(&app_state, true);
-        // En segundo plano no se llama al servidor de amigos (plan D1).
+        // In the background the friends server is not called (plan D1).
         app_state.amigos.set_background(true);
     }
     let _ = app.emit("ciclo://pausa", ());

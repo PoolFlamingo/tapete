@@ -1,11 +1,11 @@
-//! **Un deck de ejemplo para la mesa**, sin red: cartas diseñadas con el
-//! editor (marco, nombre, tipo y reglas pintados por el motor). Sirve para
-//! probar la mesa y sacar capturas en una máquina sin Scryfall:
+//! **A sample deck for the table**, without a network: cards designed with the
+//! editor (frame, name, type and rules painted by the engine). It serves to
+//! try the table and take screenshots on a machine without Scryfall:
 //!
-//! `PB_DATOS=~/.local/share/com.estigio.proxybuilder PB_CACHE=~/.cache/com.estigio.proxybuilder cargo test --lib deck_de_ejemplo -- --ignored`
+//! `PB_DATOS=~/.local/share/com.estigio.proxybuilder PB_CACHE=~/.cache/com.estigio.proxybuilder cargo test --lib sample_deck -- --ignored`
 //!
-//! `deck_grande_de_ejemplo` hace otro de 110 cartas (dos variantes del
-//! comandante, alternativas, básicas) para probar las listas para jugar.
+//! `big_sample_deck` makes another one of 110 cards (two variants of the
+//! commander, alternatives, basics) to try the game lists.
 
 #[cfg(test)]
 mod tests {
@@ -195,7 +195,7 @@ mod tests {
             ),
             &mut cards,
         );
-        // Planos (Planechase) y planes (Archenemy): van aparte del mazo.
+        // Planes (Planechase) and schemes (Archenemy): they go apart from the deck.
         for (n, kind, layout) in [
             ("Arboria", "Plane — Dominaria", "planar"),
             ("Mercadia", "Plane — Mercadia", "planar"),
@@ -210,7 +210,7 @@ mod tests {
             }
             add(c, &mut cards);
         }
-        // El banquillo (para los encuentros al mejor de varias partidas).
+        // The sideboard (for best-of-several matches).
         for (n, cost, kind, rules) in [
             (
                 "Hongo de reserva",
@@ -239,7 +239,7 @@ mod tests {
         deck.schema_version = DECK_SCHEMA_VERSION;
         let _: &Deck = &deck;
         crate::store::decks::save(&s.db, &deck).unwrap();
-        println!("deck {} con {} cartas", deck.id, deck.cards.len());
+        println!("deck {} with {} cards", deck.id, deck.cards.len());
     }
 
     #[test]
@@ -254,7 +254,7 @@ mod tests {
         .unwrap();
         let mut cards = Vec::new();
         let mut i = 0;
-        // El comandante, en dos variantes de diseño (la segunda, marcada).
+        // The commander, in two design variants (the second one, marked).
         for k in 0..2 {
             i += 1;
             let mut c = card(
@@ -277,7 +277,7 @@ mod tests {
             }
             cards.push(c);
         }
-        // 30 básicas.
+        // 30 basics.
         for k in 0..30 {
             i += 1;
             let (n, t) = if k % 2 == 0 {
@@ -289,7 +289,7 @@ mod tests {
             let en = format!("Basic Land — {t}");
             cards.push(card(i, n, "", (&es, &en), "", None));
         }
-        // 78 criaturas distintas (9 de ellas, de más): 110 en total.
+        // 78 distinct creatures (9 of them, extra): 110 in total.
         for k in 0..78 {
             i += 1;
             let mut c = card(
@@ -311,6 +311,6 @@ mod tests {
         deck.settings = PrintSettings::default();
         deck.schema_version = DECK_SCHEMA_VERSION;
         crate::store::decks::save(&s.db, &deck).unwrap();
-        println!("deck {} con {} cartas", deck.id, deck.cards.len());
+        println!("deck {} with {} cards", deck.id, deck.cards.len());
     }
 }

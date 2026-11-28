@@ -1,4 +1,4 @@
-//! Traducir un `PagePlan` a páginas de krilla.
+//! Translating a `PagePlan` into krilla pages.
 
 use krilla::color::rgb;
 use krilla::geom::{PathBuilder, Rect, Size, Transform};
@@ -15,18 +15,18 @@ use crate::layout::{LineMm, Page, PagePlan, RectMm, Slot};
 use crate::model::CutGuides;
 use crate::units::{css_px_to_pt, mm_to_pt};
 
-/// Metadatos del documento. Sin fecha: así el mismo deck da los mismos bytes.
+/// Document metadata. No date: that way the same deck gives the same bytes.
 #[derive(Debug, Clone)]
 pub struct PdfMeta {
     pub title: String,
-    /// Identificador estable (p. ej. la huella del plan y de las imágenes).
+    /// Stable identifier (e.g. the fingerprint of the plan and the images).
     pub document_id: String,
-    /// El idioma de la línea del margen de cada hoja («Hecho con Tapete · No a la venta»): el
-    /// de la app. `None` solo en la hoja de calibración, que no lleva cartas.
+    /// The language of each sheet's margin line ("Made with Tapete · Not for sale"): the
+    /// app's. `None` only in the calibration sheet, which has no cards.
     pub sheet: Option<crate::design::model::DesignLang>,
 }
 
-/// Lo que va en una casilla: la imagen ya preparada y su sello (texto encima).
+/// What goes in a slot: the already prepared image and its seal (text on top).
 #[derive(Clone)]
 pub struct SheetCell {
     pub image: Image,
@@ -41,8 +41,8 @@ fn rect(r: &RectMm) -> Option<Rect> {
     Rect::from_xywh(pt(r.x), pt(r.y), pt(r.w), pt(r.h))
 }
 
-/// Dibuja una casilla: la imagen (que trae el sangrado completo) recortada a
-/// la caja de sangrado de la casilla (siempre derecha, nunca girada).
+/// Draws a slot: the image (which carries the full bleed) cropped to the slot's bleed box
+/// (always upright, never rotated).
 pub(crate) fn draw_slot(s: &mut Surface, slot: &Slot, img: Image) -> Result<(), PdfError> {
     let rect = rect(&slot.bleed).ok_or(PdfError::Geometry)?;
     let mut pb = PathBuilder::new();
@@ -109,9 +109,9 @@ pub(crate) fn page_size(p: &Page) -> Result<Size, PdfError> {
     Size::from_wh(pt(p.width_mm), pt(p.height_mm)).ok_or(PdfError::Geometry)
 }
 
-/// Escribe el PDF. `casilla(page, slot)` da la imagen ya preparada de cada
-/// casilla y su sello (o `None` si va en blanco); `pagina_hecha(i)` se llama al
-/// terminar cada página y puede pedir que se pare devolviendo `false`.
+/// Writes the PDF. `print_slot(page, slot)` gives the already prepared image of each slot
+/// and its seal (or `None` if it is blank); `page_done(i)` is called when each page is
+/// finished and can ask to stop by returning `false`.
 pub fn compose(
     plan: &PagePlan,
     guides: &CutGuides,
@@ -218,8 +218,8 @@ pub(crate) mod tests {
         .unwrap()
     }
 
-    /// Para cada imagen dibujada, su rectángulo en la página (x, y desde
-    /// ARRIBA, w, h), en puntos, a partir de las matrices del contenido.
+    /// For each drawn image, its rectangle on the page (x, y from the TOP, w, h), in points,
+    /// from the content's matrices.
     pub fn image_rects(pdf: &[u8]) -> Vec<Vec<(f32, f32, f32, f32)>> {
         let doc = Lop::load_mem(pdf).unwrap();
         let mut out = Vec::new();
@@ -314,7 +314,7 @@ pub(crate) mod tests {
                     == Some(b"Image".as_slice())
             })
             .collect();
-        assert_eq!(images.len(), 1, "las copias iguales se escriben una vez");
+        assert_eq!(images.len(), 1, "identical copies are written once");
         let filter = images[0].dict.get(b"Filter").unwrap();
         let is_dct = match filter {
             Object::Name(n) => n == b"DCTDecode",
@@ -371,8 +371,8 @@ pub(crate) mod tests {
             .collect()
     }
 
-    /// El sello va encima como texto: una por carta y la línea de cada hoja, sin tocar la
-    /// imagen de la carta (el JPEG entra igual que sin sello).
+    /// The seal goes on top as text: one per card and each sheet's line, without touching the
+    /// card image (the JPEG goes in the same as without a seal).
     #[test]
     fn each_card_gets_its_seal_and_each_sheet_its_line() {
         use crate::seal::Backdrop;
@@ -395,16 +395,16 @@ pub(crate) mod tests {
             .collect();
         assert_eq!(images.len(), 1);
         assert_eq!(images[0].content.len(), test_jpeg().len());
-        // Se puede buscar: el texto lleva su correspondencia a Unicode.
+        // It can be searched: the text carries its Unicode mapping.
         let text = doc.extract_text(&[1]).unwrap();
         assert!(text.contains("Tapete"), "{text}");
-        // Con pastilla, además, un relleno por carta.
+        // With a pill, also a fill per card.
         let with = operators(&with_seal(&d, Backdrop::Pill), "f");
         let without = operators(&pdf, "f");
         for ((c, s), page) in with.iter().zip(&without).zip(&p.pages) {
             assert_eq!(*c, *s + page.slots.len());
         }
-        // Y sigue saliendo igual dos veces.
+        // And it still comes out the same twice.
         assert_eq!(pdf, with_seal(&d, Backdrop::Band { light: true }));
     }
 
@@ -414,14 +414,14 @@ pub(crate) mod tests {
         s.cut_guides.enabled = true;
         let p = plan(&deck(9, s)).unwrap();
         for page in &p.pages {
-            let base = super::super::seal::sheet_baseline(page).expect("cabe en el margen");
+            let base = super::super::seal::sheet_baseline(page).expect("fits in the margin");
             let card_backdrops = page
                 .slots
                 .iter()
                 .map(|x| x.bleed.y + x.bleed.h)
                 .chain(page.guides.iter().map(|g| g.y1.max(g.y2)))
                 .fold(0.0, f64::max);
-            // 6 pt: lo más alto de la letra (≈ 1,6 mm sobre la base) queda por debajo.
+            // 6 pt: the tallest part of the font (≈ 1.6 mm above the baseline) stays below.
             assert!(base - 1.7 > card_backdrops, "{base} vs {card_backdrops}");
             assert!(base < page.height_mm - 0.5);
         }
@@ -496,9 +496,9 @@ pub(crate) mod tests {
         assert_eq!(strokes(pages[1]), 0);
     }
 
-    /// Medida en milímetros de lo que sale en el PDF, no del plan: si alguien
-    /// toca la geometría o las unidades, la carta impresa no puede cambiar de
-    /// tamaño sin que esto falle.
+    /// Measurement in millimeters of what comes out in the PDF, not of the plan: if someone
+    /// touches the geometry or the units, the printed card cannot change size without this
+    /// failing.
     #[test]
     fn card_in_pdf_has_its_size_in_mm() {
         for card_size in [CardSize::MTG, CardSize::POKER, CardSize::FUNDA] {
@@ -513,8 +513,8 @@ pub(crate) mod tests {
                 for page in image_rects(&generate(&d)) {
                     for (_, _, w, h) in page {
                         let mm = |points: f32| f64::from(points) * 25.4 / 72.0;
-                        assert!((mm(w) - card_size.width_mm).abs() < 0.01, "{w} pt de ancho");
-                        assert!((mm(h) - card_size.height_mm).abs() < 0.01, "{h} pt de alto");
+                        assert!((mm(w) - card_size.width_mm).abs() < 0.01, "{w} pt wide");
+                        assert!((mm(h) - card_size.height_mm).abs() < 0.01, "{h} pt tall");
                     }
                 }
             }

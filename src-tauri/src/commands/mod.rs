@@ -1,5 +1,5 @@
-//! Los comandos que la pantalla puede invocar, un módulo por área. `lib.rs`
-//! solo los registra.
+//! The commands the screen can invoke, one module per area. `lib.rs`
+//! only registers them.
 
 pub mod card_image;
 pub mod cards;

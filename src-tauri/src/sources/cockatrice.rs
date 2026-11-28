@@ -1,11 +1,10 @@
-//! **La base de fichas de Cockatrice** (`Cockatrice/Magic-Token`,
-//! `tokens.xml`, licencia Unlicense): unas 1000 fichas, y unas 80 que Scryfall
-//! no tiene («Kelp», la Planta Muro 0/1 de *Wall of Kelp*), con su tipo,
-//! texto, F/R, imagen y las cartas que las crean (`reverse-related`).
+//! **The Cockatrice token database** (`Cockatrice/Magic-Token`, `tokens.xml`, Unlicense license):
+//! about 1000 tokens, and about 80 that Scryfall does not have ("Kelp", the 0/1 Plant Wall of *Wall
+//! of Kelp*), with their type, text, P/T, image and the cards that create them (`reverse-related`).
 //!
-//! Solo se guardan las que **no** tienen ninguna imagen en Scryfall: las demás
-//! ya las da Scryfall, y saldrían repetidas. Se baja a `app_cache_dir` y se
-//! renueva cada semana, como el catálogo de nombres de Scryfall.
+//! Only those that have **no** image in Scryfall are saved: Scryfall already provides the others,
+//! and they would show up twice. It is downloaded to `app_cache_dir` and refreshed every week, like
+//! the Scryfall name catalog.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -24,31 +23,30 @@ use crate::store::blobs::write_atomic;
 const URL: &str = "https://raw.githubusercontent.com/Cockatrice/Magic-Token/master/tokens.xml";
 const FILE_NAME: &str = "cockatrice-tokens.xml";
 const EXPIRES_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
-/// Tope del catálogo (hoy pesa 1,3 MB).
+/// Cap of the catalog (today it weighs 1.3 MB).
 const MAX_CATALOG: usize = 8 * 1024 * 1024;
 
-/// Una ficha de Cockatrice que Scryfall no tiene.
+/// A Cockatrice token Scryfall does not have.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CockatriceToken {
-    /// Estable entre descargas (el XML no trae ids): huella de nombre, tipo,
-    /// texto y F/R.
+    /// Stable between downloads (the XML brings no ids): hash of name, type, text and P/T.
     pub id: String,
     pub name: String,
     pub kind: String,
     pub text: String,
     pub pt: Option<String>,
-    /// Letras de color («U», «WB»).
+    /// Color letters ("U", "WB").
     pub colors: String,
-    /// La colección y la URL de cada imagen (puede no haber ninguna).
+    /// The set and URL of each image (there may be none).
     pub images: Vec<(String, String)>,
-    /// Las cartas que la crean.
+    /// The cards that create it.
     pub creators: Vec<String>,
 }
 
 impl CockatriceToken {
     pub const FUENTE: CardSourceKind = CardSourceKind::Cockatrice;
 
-    /// La línea de tipo con «Token» delante si no lo lleva (como Scryfall).
+    /// The type line with "Token" in front if it does not have it (like Scryfall).
     pub fn type_line(&self) -> String {
         if self.kind.to_lowercase().contains("token") {
             self.kind.clone()
@@ -58,7 +56,7 @@ impl CockatriceToken {
     }
 }
 
-/// Las fichas y sus índices.
+/// The tokens and their indexes.
 #[derive(Debug, Default)]
 pub struct CockatriceCatalog {
     tokens: Vec<CockatriceToken>,
@@ -72,7 +70,7 @@ fn fingerprint(parts: &[&str]) -> String {
 }
 
 impl CockatriceCatalog {
-    /// Lee `tokens.xml`. Tolerante: lo que falte en una ficha queda vacío.
+    /// Reads `tokens.xml`. Tolerant: whatever is missing in a token stays empty.
     pub fn read(xml: &str) -> AppResult<CockatriceCatalog> {
         let doc = roxmltree::Document::parse(xml).map_err(|e| {
             AppError::new(ErrorCode::InvalidInput)
@@ -101,7 +99,7 @@ impl CockatriceCatalog {
                     (!url.is_empty()).then(|| (n.text().unwrap_or("").trim().to_string(), url))
                 })
                 .collect();
-            // Si Scryfall tiene alguna imagen suya, la ficha ya está en Scryfall.
+            // If Scryfall has any image of it, the token is already in Scryfall.
             if images.iter().any(|(_, u)| u.contains("scryfall.io")) {
                 continue;
             }
@@ -151,7 +149,7 @@ impl CockatriceCatalog {
         self.tokens.iter().find(|f| f.id == id)
     }
 
-    /// Las fichas que se llaman exactamente así (sin tildes ni mayúsculas).
+    /// The tokens with exactly that name (ignoring accents and case).
     pub fn exact_matches(&self, name: &str) -> Vec<&CockatriceToken> {
         self.by_name
             .get(&normalize(name))
@@ -159,8 +157,8 @@ impl CockatriceCatalog {
             .unwrap_or_default()
     }
 
-    /// Las que llevan el texto en el nombre: primero las exactas, luego las
-    /// que empiezan así y luego el resto.
+    /// Those with the text in the name: first the exact ones, then those that start that way and
+    /// then the rest.
     pub fn search(&self, text: &str) -> Vec<&CockatriceToken> {
         let t = normalize(text);
         if t.chars().count() < 3 {
@@ -189,7 +187,7 @@ impl CockatriceCatalog {
         v.into_iter().map(|(_, f)| f).collect()
     }
 
-    /// Las fichas que crea una carta (por su nombre en inglés).
+    /// The tokens a card creates (by its English name).
     pub fn created_by(&self, card: &str) -> Vec<&CockatriceToken> {
         let mut v: Vec<&CockatriceToken> = Vec::new();
         let faces = std::iter::once(card).chain(card.split(" // "));
@@ -204,11 +202,11 @@ impl CockatriceCatalog {
     }
 }
 
-/// El catálogo de la sesión (se carga una vez; si falla, se reintenta).
+/// The catalog of the session (loaded once; if it fails, it is retried).
 static CATALOG: Mutex<Option<Arc<CockatriceCatalog>>> = Mutex::const_new(None);
 
-/// El catálogo: el del disco si tiene menos de una semana; si no, se baja (y
-/// sin red vale el viejo).
+/// The catalog: that on disk if it is less than a week old; otherwise, it is downloaded (and
+/// without network the old one will do).
 pub async fn catalog(
     external: &ExternalFetcher,
     cache: &Path,
@@ -231,7 +229,7 @@ pub async fn catalog(
                 let x = String::from_utf8(b).map_err(|_| {
                     AppError::new(ErrorCode::InvalidInput).with("motivo", "cockatrice")
                 })?;
-                // Solo se guarda si se entiende.
+                // It is only saved if it can be understood.
                 CockatriceCatalog::read(&x)?;
                 write_atomic(&path, x.as_bytes())?;
                 x
@@ -253,7 +251,7 @@ mod tests {
     #[test]
     fn only_ones_scryfall_lacks() {
         let c = CockatriceCatalog::read(XML).unwrap();
-        // Goblin tiene imagen de Scryfall: fuera. Kelp y la ficha sin imagen, dentro.
+        // Goblin has a Scryfall image: out. Kelp and the token without an image, in.
         assert_eq!(c.len(), 2);
         let kelp = &c.exact_matches("kelp")[0];
         assert_eq!(kelp.kind, "Token Creature — Plant Wall");
@@ -263,7 +261,7 @@ mod tests {
         assert_eq!(kelp.creators, vec!["Wall of Kelp"]);
         assert!(kelp.images[0].1.ends_with("Kelp.jpeg"));
         assert!(c.exact_matches("Goblin").is_empty());
-        // El id no cambia entre lecturas.
+        // The id does not change between readings.
         assert_eq!(
             CockatriceCatalog::read(XML).unwrap().exact_matches("Kelp")[0].id,
             kelp.id
@@ -289,7 +287,7 @@ mod tests {
     }
 }
 
-/// Prueba en vivo: `cargo test --lib cockatrice::en_vivo -- --ignored --nocapture`.
+/// Live test: `cargo test --lib cockatrice::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -300,7 +298,7 @@ mod live_tests {
         let dir = tempfile::tempdir().unwrap();
         let e = ExternalFetcher::new().unwrap();
         let c = catalog(&e, dir.path()).await.unwrap();
-        println!("{} fichas que Scryfall no tiene", c.len());
+        println!("{} tokens Scryfall does not have", c.len());
         let kelp = c.exact_matches("Kelp")[0].clone();
         println!("{kelp:?}");
         let b = e
@@ -308,6 +306,6 @@ mod live_tests {
             .await
             .unwrap();
         let cleaned = super::super::sanitize_image(&b).unwrap();
-        println!("imagen: {} bytes → {} bytes", b.len(), cleaned.len());
+        println!("image: {} bytes → {} bytes", b.len(), cleaned.len());
     }
 }

@@ -1,4 +1,4 @@
-//! Lo que comparten los tests del motor: decks y partidas de ejemplo.
+//! What the engine tests share: sample decks and games.
 #![allow(dead_code)]
 
 use mesa::action::Intent;
@@ -41,8 +41,8 @@ fn card(name: &str, kind: &str, cmc: u16, section: TableSection) -> TableCard {
     }
 }
 
-/// Un deck de 40 cartas: 16 tierras, 14 criaturas, 6 instantáneos, 2
-/// artefactos, 1 planeswalker, 1 saga; un comandante y una ficha.
+/// A 40-card deck: 16 lands, 14 creatures, 6 instants, 2 artifacts, 1 planeswalker,
+/// 1 saga; a commander and a token.
 pub fn deck(name: &str) -> TableDeck {
     let mut cards = Vec::new();
     for i in 0..16 {
@@ -129,7 +129,7 @@ pub fn game(players: usize) -> Game {
     initialize("p".into(), config(players), 1234, 1_000).unwrap()
 }
 
-/// Una partida ya empezada (todos se quedan con su mano).
+/// A game already started (everyone keeps their hand).
 pub fn started(players: usize, mode: mesa::UndoMode) -> (Log, Rng) {
     let mut r = Log::new_card(game(players), mode);
     let mut random = Rng::new(99);
@@ -163,7 +163,7 @@ fn one_of<T: Clone>(random: &mut Rng, v: &[T]) -> Option<T> {
 }
 
 fn random_card(p: &Game, random: &mut Rng) -> CardId {
-    // A veces una que no existe.
+    // Sometimes one that does not exist.
     if random.below(20) == 0 {
         return CardId(99_999);
     }
@@ -205,9 +205,9 @@ fn random_position(random: &mut Rng) -> Position {
     }
 }
 
-/// Una intención al azar (válida o no) para `n` jugadores.
+/// A random intent (valid or not) for `n` players.
 pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
-    // Casi siempre el activo, para que haya partida.
+    // Almost always the active one, so that there is a game.
     let actor = if random.below(3) == 0 {
         PlayerId(random.below(n as u64) as u8)
     } else {
@@ -442,8 +442,8 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
 use mesa::view::TableView;
 use mesa::visibility::Viewer;
 
-/// La regla de los equipos escrita otra vez a mano: compañeros (mismo equipo
-/// y distinto jugador) y la mano no se ha hecho privada.
+/// The team rule written again by hand: teammates (same team and a different player) and
+/// the hand has not been made private.
 fn are_teammates_with_open_hands(p: &Game, me: Option<PlayerId>, owner: PlayerId) -> bool {
     let Some(me) = me else { return false };
     if me == owner || p.variants.private_hands_in_team {
@@ -453,15 +453,15 @@ fn are_teammates_with_open_hands(p: &Game, me: Option<PlayerId>, owner: PlayerId
     a.is_some() && a == b
 }
 
-/// Comprueba, con las reglas escritas otra vez a mano, que la vista no
-/// enseña nada que el mirador no deba ver.
+/// Checks, with the rules written again by hand, that the view shows nothing the viewer
+/// should not see.
 pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
     let me = m.player();
-    // Las notas privadas son de su autor y de nadie más (tampoco de «todo a la vista»).
+    // Private notes belong to their author and no one else (not even "everything in sight").
     for n in &v.general.notes {
         assert!(
             !n.private || Some(n.author) == me,
-            "nota privada de {:?} para {:?}",
+            "private note of {:?} for {:?}",
             n.author,
             m
         );
@@ -479,7 +479,7 @@ pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
             _ => false,
         };
         if !public && !mine {
-            assert!(z.cards.is_none(), "zona oculta con ids: {:?}", z.zone);
+            assert!(z.cards.is_none(), "hidden zone with ids: {:?}", z.zone);
         }
         assert_eq!(z.count as usize, p.zone(&z.zone).len());
     }
@@ -511,6 +511,6 @@ pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
             } => shown || (i == 0 && p.player(player).unwrap().top_revealed),
             _ => shown,
         };
-        assert!(ok, "fuga: {:?} en {:?} para {:?}", c.id, zone, m);
+        assert!(ok, "leak: {:?} in {:?} for {:?}", c.id, zone, m);
     }
 }

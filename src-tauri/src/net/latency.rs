@@ -1,22 +1,22 @@
-//! **Latencia, camino, reloj con el anfitrión y movimiento en vivo** (E7, E10).
+//! **Latency, path, clock with the host and live movement** (E7, E10).
 //!
-//! Todo va por datagramas de la conexión de la partida (`proxy-builder/mesa/1`):
-//! no son fiables y no importa, porque se repiten solos.
+//! Everything goes by datagrams of the game connection (`proxy-builder/mesa/1`):
+//! they are not reliable and it does not matter, because they repeat on their own.
 //!
-//! - **Latido y eco** (cada 2 s): el jugador manda `Latido { t }` y el
-//!   anfitrión devuelve `Eco { t, t_host }`. De ahí sale el RTT de la propia
-//!   app y el **desfase del reloj**: `t_host − (t + RTT/2)`, con la mediana
-//!   de los últimos 10. El temporizador del turno cuenta desde la hora del
-//!   anfitrión (`Turno.desde_ms` la pone él), así que la pantalla lee la
-//!   hora como `Date.now() + desfase` y todos marcan lo mismo.
-//! - **Enlaces** (cada 2 s): el anfitrión mide cada conexión (RTT de iroh y
-//!   si el camino es directo o por relé) y manda la tabla a todos.
-//! - **Fantasmas y señales** (E7): lo que se arrastra y el cursor de cada
-//!   jugador, y los aros de aviso. El anfitrión **pone** quién los manda
-//!   (nunca se fía del `jugador` que traen), los limita y los reparte; a un
-//!   espectador solo le llegan si la carta es visible para él.
+//! - **Heartbeat and echo** (every 2 s): the player sends `Heartbeat { t }` and the
+//!   host returns `Echo { t, t_host }`. From there come the app's own RTT and
+//!   the **clock offset**: `t_host − (t + RTT/2)`, with the median
+//!   of the last 10. The turn timer counts from the host's time
+//!   (`Turn.since_ms` is set by it), so the screen reads the
+//!   time as `Date.now() + offset` and everyone shows the same.
+//! - **Links** (every 2 s): the host measures each connection (iroh's RTT and
+//!   whether the path is direct or through a relay) and sends the table to everyone.
+//! - **Live movements and pings** (E7): what each player drags and their
+//!   cursor, and the notice rings. The host **sets** who sends them
+//!   (it never trusts the `player` they carry), limits them and distributes them; a
+//!   spectator only gets them if the card is visible to them.
 //!
-//! Nada de esto se guarda, ni entra en el registro, ni en la repetición.
+//! None of this is saved, nor goes into the log or the replay.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
@@ -34,22 +34,22 @@ use super::protocol::{
 use super::table::{NetNotice, Table};
 use crate::state::AppState;
 
-/// Cada cuánto va el latido (y la tabla de enlaces).
+/// How often the heartbeat (and the link table) goes.
 pub const HEARTBEAT_EVERY: Duration = Duration::from_secs(2);
-/// Cuántos desfases se promedian.
+/// How many offsets are averaged.
 const SAMPLES: usize = 10;
-/// Fantasmas por segundo que el anfitrión admite de un jugador (la pantalla
-/// manda 20 del arrastre y 10 del cursor, como mucho).
+/// Live movements per second the host accepts from a player (the screen
+/// sends 20 for the drag and 10 for the cursor, at most).
 const GHOSTS_PER_SECOND: usize = 60;
 
-/// La hora de esta app, en ms desde 1970.
+/// This app's time, in ms since 1970.
 pub fn now_ms() -> u64 {
     crate::table::session::now_ms()
 }
 
-/// La hora de un datagrama que sale de la pantalla: la de ahora, pero nunca
-/// igual ni menor que la del anterior (el anfitrión tira lo que no es más
-/// nuevo, y dos movimientos en el mismo milisegundo no deben pisarse).
+/// The time of a datagram leaving the screen: the current one, but never
+/// equal to or lower than the previous one's (the host drops what is not
+/// newer, and two moves in the same millisecond must not step on each other).
 fn stamp() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
     static LAST: AtomicU64 = AtomicU64::new(0);
@@ -64,20 +64,20 @@ fn stamp() -> u64 {
     }
 }
 
-/// El reloj del anfitrión visto desde aquí.
+/// The host's clock as seen from here.
 #[derive(Debug, Default)]
 pub struct Clock {
     offsets: VecDeque<i64>,
 }
 
 impl Clock {
-    /// Llega el eco de un latido mandado en `t` (hora local), con la hora del
-    /// anfitrión al recibirlo, y `ahora` es la hora local de ahora. Devuelve
-    /// el RTT de la app en ms (`None` si el reloj fue hacia atrás).
+    /// The echo of a heartbeat sent at `t` (local time) arrives, with the host's
+    /// time on receiving it, and `now` is the current local time. Returns
+    /// the app's RTT in ms (`None` if the clock went backwards).
     pub fn echo(&mut self, t: u64, t_host: u64, now: u64) -> Option<u32> {
         let rtt = now.checked_sub(t)?;
-        // El eco tardó medio RTT en volver: en el instante `t + rtt/2` de
-        // aquí, el anfitrión marcaba `t_host`.
+        // The echo took half an RTT to come back: at instant `t + rtt/2` here,
+        // the host showed `t_host`.
         let half = i64::try_from(rtt / 2).unwrap_or(i64::MAX);
         let offset = i64::try_from(t_host)
             .unwrap_or(i64::MAX)
@@ -89,8 +89,8 @@ impl Clock {
         Some(u32::try_from(rtt).unwrap_or(u32::MAX))
     }
 
-    /// Lo que hay que sumar a la hora de aquí para tener la del anfitrión
-    /// (la mediana de las últimas muestras; 0 si aún no hay).
+    /// What has to be added to the time here to get the host's
+    /// (the median of the last samples; 0 if there are none yet).
     pub fn offset_ms(&self) -> i32 {
         if self.offsets.is_empty() {
             return 0;
@@ -107,8 +107,8 @@ impl Clock {
     }
 }
 
-/// Descarta los datagramas viejos: de cada jugador y clase solo valen los
-/// que traen una hora mayor que la del último.
+/// Discards old datagrams: from each player and class only those
+/// carrying a time greater than the last one's count.
 #[derive(Debug, Default)]
 pub struct Freshness {
     latest: BTreeMap<(PlayerId, u8), u64>,
@@ -129,7 +129,7 @@ impl Freshness {
 const GHOST_CLASS: u8 = 0;
 const SIGNAL_CLASS: u8 = 1;
 
-/// Lo que se mide de una conexión: el RTT (ms) y si el camino es directo.
+/// What is measured of a connection: the RTT (ms) and whether the path is direct.
 pub fn measure(conn: &Connection) -> Option<(u32, bool)> {
     let paths = conn.paths();
     let p = paths.iter().find(|p| p.is_selected())?;
@@ -141,13 +141,13 @@ pub fn measure(conn: &Connection) -> Option<(u32, bool)> {
 
 pub(super) fn send(conn: &Connection, d: &Datagram) {
     if let Some(b) = datagram_to_bytes(d) {
-        // Si no cabe o la conexión se cerró, se pierde: es lo que hay.
+        // If it does not fit or the connection closed, it is lost: that is how it is.
         let _ = conn.send_datagram(Bytes::from(b));
     }
 }
 
-/// Si un espectador vería esta carta tal como está ahora (si no, ni el
-/// movimiento de lo que arrastra le llega).
+/// Whether a spectator would see this card as it is now (if not, not even the
+/// movement of what is being dragged reaches them).
 pub fn visible_to_spectator(p: &Game, card: CardId) -> bool {
     let Some(c) = p.cards.get(&card) else {
         return false;
@@ -160,10 +160,10 @@ fn clamp_coordinate(v: u16) -> u16 {
     v.min(COORD_MAX)
 }
 
-// ───────────────────────── anfitrión ─────────────────────────
+// ───────────────────────── host ─────────────────────────────
 
-/// Atiende los datagramas de un jugador (o espectador) conectado al
-/// anfitrión, y cada `cada` le manda la tabla de enlaces.
+/// Serves the datagrams of a player (or spectator) connected to the
+/// host, and every `every` sends them the link table.
 pub async fn handle_host<M: Table>(
     conn: Connection,
     host_state: Arc<Host>,
@@ -254,7 +254,7 @@ fn process_on_host<M: Table>(
             };
             broadcast(host_state, table, &d, Some(who), card.as_slice());
         }
-        // Eco y Enlaces son del anfitrión hacia los demás: de un jugador no valen.
+        // Echo and Links go from the host to the others: from a player they are not valid.
         Datagram::Echo { .. } | Datagram::Links { .. } => {}
     }
 }
@@ -274,7 +274,7 @@ fn within_pace(pace: &mut VecDeque<Instant>) -> bool {
     true
 }
 
-/// Lo reparte a los demás y se lo cuenta a la pantalla del anfitrión.
+/// Distributes it to the others and tells the host's screen.
 fn broadcast<M: Table>(
     host_state: &Arc<Host>,
     table: &M,
@@ -282,8 +282,8 @@ fn broadcast<M: Table>(
     except: Option<PlayerId>,
     cards: &[CardId],
 ) {
-    // Primero la sesión y luego la sala, nunca al revés (orden de cerrojos).
-    // Al espectador solo le llega si ve todas las cartas que se arrastran.
+    // First the session and then the room, never the other way round (lock order).
+    // The spectator only gets it if they see all the cards being dragged.
     let visible = cards.iter().all(|c| {
         table.with_session(|m| {
             m.as_ref()
@@ -294,7 +294,7 @@ fn broadcast<M: Table>(
     notify_movement(table, d);
 }
 
-/// Lo que llega de otro, a la pantalla.
+/// What arrives from another, to the screen.
 fn notify_movement<M: Table>(table: &M, d: &Datagram) {
     match d {
         Datagram::Ghost {
@@ -327,10 +327,10 @@ fn notify_movement<M: Table>(table: &M, d: &Datagram) {
     }
 }
 
-// ───────────────────────── invitado ─────────────────────────
+// ───────────────────────── guest ────────────────────────────
 
-/// Atiende los datagramas del anfitrión y le manda el latido cada `cada`.
-/// `reloj_local` es la hora de esta app (en las pruebas, una desfasada).
+/// Serves the host's datagrams and sends it the heartbeat every `every`.
+/// `local_clock` is this app's time (in tests, an offset one).
 pub async fn handle_guest<M: Table>(
     conn: Connection,
     table: M,
@@ -378,8 +378,8 @@ pub async fn handle_guest<M: Table>(
     }
 }
 
-/// La tabla que ve este jugador: el enlace de cada uno con el anfitrión y,
-/// en la fila del propio anfitrión (el jugador 0), el de este con él.
+/// The table this player sees: each one's link with the host and,
+/// in the host's own row (player 0), this one's with it.
 fn notify_links<M: Table>(
     table: &M,
     conn: &Connection,
@@ -405,9 +405,9 @@ fn notify_links<M: Table>(
     });
 }
 
-// ───────────────────────── desde la pantalla ─────────────────────────
+// ───────────────────────── from the screen ──────────────────
 
-/// Quién manda en esta app cuando la pantalla quiere mover un fantasma.
+/// Who rules in this app when the screen wants to move something live.
 enum Exit {
     Host(Arc<Host>),
     Guest(Connection),
@@ -424,7 +424,7 @@ fn output(state: &AppState) -> Option<Exit> {
     })
 }
 
-/// Quién soy en la partida abierta (el asiento que mira esta pantalla).
+/// Who I am in the open game (the seat this screen watches).
 fn me(state: &AppState) -> Option<PlayerId> {
     let g = match state.table.lock() {
         Ok(g) => g,
@@ -433,7 +433,7 @@ fn me(state: &AppState) -> Option<PlayerId> {
     g.as_ref().map(|s| s.me)
 }
 
-/// Si lo que se mueve es visible para un espectador (todas las cartas).
+/// Whether what moves is visible to a spectator (all the cards).
 fn visible(state: &AppState, cards: &[CardId]) -> bool {
     let g = match state.table.lock() {
         Ok(g) => g,
@@ -445,9 +445,9 @@ fn visible(state: &AppState, cards: &[CardId]) -> bool {
     })
 }
 
-/// La pantalla mueve una carta (o su cursor, sin carta) por el `tablero`, y
-/// con ella `mas` cartas si se arrastran varias.
-/// Sin partida en red (o mirando), no hace nada.
+/// The screen moves a card (or its cursor, without a card) over the `board`, and
+/// with it `more` cards if several are being dragged.
+/// Without a networked game (or when watching), it does nothing.
 pub fn move_ghost(
     state: &AppState,
     board: PlayerId,
@@ -473,7 +473,7 @@ pub fn move_ghost(
     send_message(state, output, &d, me, &cards);
 }
 
-/// La pantalla señala una carta o un jugador (un aro de 2 s en todas).
+/// The screen pings a card or a player (a 2 s ring on all screens).
 pub fn send_signal(state: &AppState, card: Option<CardId>, a: Option<PlayerId>) {
     let (Some(output), Some(me)) = (output(state), me(state)) else {
         return;
@@ -500,20 +500,20 @@ mod tests {
 
     #[test]
     fn offset_found_with_clock_five_seconds_behind() {
-        // El reloj de aquí va 5 s por detrás del anfitrión; la red tarda
-        // 40 ms de ida y 60 de vuelta (asimétrica).
+        // The clock here runs 5 s behind the host; the network takes
+        // 40 ms there and 60 back (asymmetric).
         let mut r = Clock::default();
         let mut local = 1_000_000u64;
         for _ in 0..12 {
             let t = local;
-            let host = (t + 40) + 5_000; // el anfitrión lo recibe
-            local = t + 100; // el eco vuelve
+            let host = (t + 40) + 5_000; // the host receives it
+            local = t + 100; // the echo comes back
             assert_eq!(r.echo(t, host, local), Some(100));
             local += 2_000;
         }
-        // Con la hora del anfitrión = hora local + desfase, a ±50 ms.
+        // With the host's time = local time + offset, to within ±50 ms.
         let d = i64::from(r.offset_ms());
-        assert!((d - 5_000).abs() <= 50, "desfase {d}");
+        assert!((d - 5_000).abs() <= 50, "offset {d}");
     }
 
     #[test]
@@ -523,10 +523,10 @@ mod tests {
             let t = 10_000 + i * 2_000;
             r.echo(t, t + 25 + 800, t + 50);
         }
-        // Un eco que tardó 3 s en volver da un desfase disparatado.
+        // An echo that took 3 s to come back gives a wild offset.
         r.echo(40_000, 40_000 + 25 + 800, 43_000);
         let d = r.offset_ms();
-        assert!((d - 800).abs() <= 5, "desfase {d}");
+        assert!((d - 800).abs() <= 5, "offset {d}");
     }
 
     #[test]
@@ -545,7 +545,7 @@ mod tests {
         assert!(!f.admits(a, GHOST_CLASS, 10));
         assert!(!f.admits(a, GHOST_CLASS, 9));
         assert!(f.admits(a, GHOST_CLASS, 11));
-        // Otro jugador y otra clase llevan su cuenta.
+        // Another player and another class keep their own count.
         assert!(f.admits(b, GHOST_CLASS, 1));
         assert!(f.admits(a, SIGNAL_CLASS, 1));
     }

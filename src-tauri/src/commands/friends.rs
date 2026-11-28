@@ -1,6 +1,6 @@
-//! Comandos de **amigos y mensajes** (plan Tapete, Fase D). La lógica está en `crate::amigos`;
-//! aquí solo se valida, se llama y se pide una sincronización para que la pantalla se ponga al
-//! día. 🛑 Ninguno habla con el servidor si la persona no aceptó (`amigos_activar`).
+//! Commands for **friends and messages** (Tapete plan, Phase D). The logic is in `crate::friends`;
+//! here things are only validated, called and a sync requested so that the screen catches
+//! up. 🛑 None of them talks to the server if the person did not accept (`friends_enable`).
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -27,7 +27,7 @@ fn require_enabled(st: &AppState) -> AppResult<()> {
     }
 }
 
-/// Lo último que se sabe (sin llamar al servidor).
+/// The last thing known (without calling the server).
 #[tauri::command]
 pub fn friends_state(state: State<'_, AppState>) -> FriendsState {
     let e = state.amigos.state();
@@ -38,13 +38,13 @@ pub fn friends_state(state: State<'_, AppState>) -> FriendsState {
     }
 }
 
-/// La persona acepta usar el servidor (D0): se presenta, sincroniza y arranca el bucle.
+/// The person accepts using the server (D0): introduces itself, syncs and starts the loop.
 #[tauri::command]
 pub async fn friends_enable(app: AppHandle) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
     settings::set(&st.db, ACTIVE, "1")?;
-    // Con la app cerrada, los avisos los da el sistema (D4b): el permiso se pide ahora, al
-    // aceptar usar el servidor, y no antes.
+    // With the app closed, the system shows the notifications (D4b): the permission is asked now,
+    // on accepting to use the server, and not before.
     crate::android::request_notification_permission(&app);
     sync_now::start(app.clone());
     if let Err(e) = sync_now::sync_now(&app).await {
@@ -56,8 +56,8 @@ pub async fn friends_enable(app: AppHandle) -> AppResult<FriendsState> {
     Ok(st.amigos.state())
 }
 
-/// Deja de usar el servidor. Con `borrar_servidor`, antes le pide que borre esta clave con sus
-/// amistades y mensajes; con `borrar_local`, borra también las conversaciones de este equipo.
+/// Stops using the server. With `delete_server`, it first asks it to delete this key with its
+/// friendships and messages; with `delete_local`, it also deletes this device's conversations.
 #[tauri::command]
 pub async fn friends_disable(
     app: AppHandle,
@@ -69,7 +69,7 @@ pub async fn friends_disable(
         let key = st.net.key();
         match st.amigos.client()?.delete_me(&key).await {
             Ok(()) => {}
-            // Ya no estaba: da igual.
+            // It was already gone: never mind.
             Err(e) if e.params.get("code").map(String::as_str) == Some("not_registered") => {}
             Err(e) => return Err(e),
         }
@@ -78,10 +78,10 @@ pub async fn friends_disable(
         }
     }
     settings::set(&st.db, ACTIVE, "0")?;
-    // Cierra `/events`; la escucha ve que ya no está activo y se para.
+    // Closes `/events`; the listener sees it is no longer active and stops.
     st.amigos.cut_off.notify_waiters();
     if let Err(e) = crate::android::friend_notifications(&app, None) {
-        tracing::info!(codigo = ?e.code, "amigos: no se pudieron cancelar los avisos");
+        tracing::info!(codigo = ?e.code, "friends: could not cancel the notifications");
     }
     if delete_local {
         almacen::delete_all(&st.db)?;
@@ -92,7 +92,7 @@ pub async fn friends_disable(
     Ok(e)
 }
 
-/// Sincroniza ya (el botón de recargar, al abrir la pantalla de amigos).
+/// Syncs now (the reload button, when opening the friends screen).
 #[tauri::command]
 pub async fn friends_sync(app: AppHandle) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
@@ -101,13 +101,13 @@ pub async fn friends_sync(app: AppHandle) -> AppResult<FriendsState> {
     Ok(st.amigos.state())
 }
 
-/// Pide amistad con un código (`TAP-XXXX-XXXX`). Devuelve `pending` o `accepted` (si el otro
-/// ya te la había pedido).
+/// Requests friendship with a code (`TAP-XXXX-XXXX`). Returns `pending` or `accepted` (if the other
+/// one had already requested it from you).
 #[tauri::command]
 pub async fn friends_request(app: AppHandle, code: String) -> AppResult<String> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
-    // Vale el código suelto o el enlace entero (pegado o leído de un QR).
+    // The bare code or the whole link works (pasted or read from a QR).
     let Some(code) = crate::deep_link::pasted_friend_code(&code) else {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "codigo"));
     };
@@ -120,7 +120,7 @@ pub async fn friends_request(app: AppHandle, code: String) -> AppResult<String> 
     Ok(r.status)
 }
 
-/// El QR de mi código de amigo: el enlace de la web, que cualquier cámara abre (y la app lee).
+/// The QR of my friend code: the web link, which any camera opens (and the app reads).
 #[tauri::command]
 pub fn friends_qr(app: AppHandle) -> AppResult<Option<String>> {
     let st = app.state::<AppState>();
@@ -144,7 +144,7 @@ pub async fn friends_respond(app: AppHandle, id: String, accept: bool) -> AppRes
     Ok(())
 }
 
-/// Quita a un amigo (y borra aquí la conversación).
+/// Removes a friend (and deletes the conversation here).
 #[tauri::command]
 pub async fn friends_remove(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
@@ -155,7 +155,7 @@ pub async fn friends_remove(app: AppHandle, key: String) -> AppResult<()> {
     Ok(())
 }
 
-/// Bloquea (quita la amistad y borra aquí la conversación) o desbloquea.
+/// Blocks (removes the friendship and deletes the conversation here) or unblocks.
 #[tauri::command]
 pub async fn friends_block(app: AppHandle, key: String, block: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
@@ -171,7 +171,7 @@ pub async fn friends_block(app: AppHandle, key: String, block: bool) -> AppResul
     Ok(())
 }
 
-/// Denuncia (con motivo; nunca con mensajes salvo lo que la persona pegue en la nota).
+/// Reports (with a reason; never with messages except what the person pastes in the note).
 #[tauri::command]
 pub async fn friends_report(
     app: AppHandle,
@@ -193,7 +193,7 @@ pub async fn friends_report(
         .await
 }
 
-/// Un código de amigo nuevo (el viejo deja de valer).
+/// A new friend code (the old one stops working).
 #[tauri::command]
 pub async fn friends_new_code(app: AppHandle) -> AppResult<String> {
     let st = app.state::<AppState>();
@@ -204,7 +204,7 @@ pub async fn friends_new_code(app: AppHandle) -> AppResult<String> {
     Ok(c)
 }
 
-/// Lo que devuelve mandar: el mensaje tal como quedó y, si el servidor dijo que no, por qué.
+/// What sending returns: the message as it ended up and, if the server said no, why.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct SendResult {
@@ -228,7 +228,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
         content,
         sent_at: now_ms(),
     };
-    // Antes de guardarlo: que se pueda cifrar y quepa.
+    // Before saving it: that it can be encrypted and fits.
     let to = encryption::friend_key(
         &friend.key,
         &friend.encryption_key,
@@ -259,16 +259,16 @@ pub async fn friends_send(app: AppHandle, key: String, text: String) -> AppResul
     send_message(&app, &key, Content::Text { text }).await
 }
 
-/// Invita a una partida: manda el código directo que lleva solo el relé (`codigoMensaje`),
-/// nunca el del QR con las IP (plan D5).
+/// Invites to a game: sends the direct code that carries only the relay (`message_code`),
+/// never the QR one with the IPs (plan D5).
 #[tauri::command]
 pub async fn friends_invite(app: AppHandle, key: String, code: String) -> AppResult<SendResult> {
-    // Sin las IP del anfitrión, aunque la pantalla mande el código entero.
+    // Without the host's IPs, even if the screen sends the whole code.
     let code = crate::net::code::relay_only(code.trim())?;
     send_message(&app, &key, Content::Invitation { code }).await
 }
 
-/// Vuelve a mandar uno que falló (con el mismo `clientId`: el servidor no lo duplica).
+/// Sends again one that failed (with the same `clientId`: the server does not duplicate it).
 #[tauri::command]
 pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
     let st = app.state::<AppState>();
@@ -300,7 +300,7 @@ pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
     Ok(SendResult { message, error })
 }
 
-/// La conversación con un amigo (los últimos 50, o los 50 anteriores a `antes`).
+/// The conversation with a friend (the last 50, or the 50 before `before`).
 #[tauri::command]
 pub fn friends_conversation(
     state: State<'_, AppState>,
@@ -310,7 +310,7 @@ pub fn friends_conversation(
     almacen::conversation(&state.db, &key, before, 50)
 }
 
-/// La conversación se ha visto: deja de contar como sin leer.
+/// The conversation has been seen: it no longer counts as unread.
 #[tauri::command]
 pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
@@ -323,7 +323,7 @@ pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
     Ok(())
 }
 
-/// Se comprobó (o se retira) el número de seguridad. También quita el aviso de clave cambiada.
+/// The safety number was checked (or is withdrawn). It also removes the changed key warning.
 #[tauri::command]
 pub fn friends_verify(app: AppHandle, key: String, verified: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
@@ -337,8 +337,8 @@ pub fn friends_verify(app: AppHandle, key: String, verified: bool) -> AppResult<
     Ok(())
 }
 
-/// Pone (o quita, con vacío) el nombre con el que veo a un amigo y mi nota sobre él, solo en este
-/// equipo. Devuelve el estado con el cambio ya puesto.
+/// Sets (or removes, with empty) the name I see a friend with and my note about them, only on this
+/// device. Returns the state with the change already applied.
 #[tauri::command]
 pub fn friends_personal(
     app: AppHandle,
@@ -348,11 +348,11 @@ pub fn friends_personal(
     note: String,
 ) -> AppResult<FriendsState> {
     let stored = almacen::set_personal(&st.db, &key, &alias, &note)?;
-    // Para los avisos con la app cerrada (Android), que no leen la base de datos.
+    // For the notifications with the app closed (Android), which do not read the database.
     if cfg!(target_os = "android") {
         let all = almacen::alias(&st.db)?;
         if let Err(e) = crate::friends::background::save_aliases(&st.paths.data, &all) {
-            tracing::info!(codigo = ?e.code, "amigos: no se guardaron los nombres para los avisos");
+            tracing::info!(codigo = ?e.code, "friends: the names for the notifications were not saved");
         }
     }
     let mut e = st.amigos.state();
@@ -364,8 +364,8 @@ pub fn friends_personal(
     Ok(e)
 }
 
-/// «Estoy escribiendo» a un amigo: el servidor se lo pasa al momento si está conectado. La
-/// pantalla lo manda como mucho cada 3 s mientras se escribe; un fallo no importa.
+/// "I am typing" to a friend: the server passes it on at once if they are connected. The
+/// screen sends it at most every 3 s while typing; a failure does not matter.
 #[tauri::command]
 pub async fn friends_typing(app: AppHandle, key: String) {
     let st = app.state::<AppState>();
@@ -375,31 +375,31 @@ pub async fn friends_typing(app: AppHandle, key: String) {
     let me = st.net.key();
     if let Ok(c) = st.amigos.client() {
         if let Err(e) = c.typing(&me, &key).await {
-            tracing::debug!(codigo = ?e.code, "amigos: no se pudo avisar de que se escribe");
+            tracing::debug!(codigo = ?e.code, "friends: could not report that we are typing");
         }
     }
 }
 
-/// El ritmo de `sync`: cada 10 s con un chat abierto, cada 60 s si no.
+/// The pace of `sync`: every 10 s with a chat open, every 60 s otherwise.
 #[tauri::command]
 pub fn friends_pace(state: State<'_, AppState>, chat_open: bool) {
     state.amigos.pace(chat_open);
 }
 
-/// Los textos de los avisos del sistema, ya traducidos (Rust no escribe prosa).
+/// The texts of the system notifications, already translated (Rust writes no prose).
 #[tauri::command]
 pub fn friends_texts(st: State<'_, AppState>, texts: NoticeTexts) {
-    // También para los avisos con la app cerrada (`amigos::fondo`), que no tienen la pantalla.
+    // Also for the notifications with the app closed (`friends::background`), which lack the screen.
     if cfg!(target_os = "android") {
         if let Err(e) = crate::friends::background::save_texts(&st.paths.data, &texts) {
-            tracing::info!(codigo = ?e.code, "amigos: no se guardaron los textos de los avisos");
+            tracing::info!(codigo = ?e.code, "friends: the notification texts were not saved");
         }
     }
     notifications::set_texts(texts);
 }
 
-/// La política de privacidad del servidor, en el navegador del sistema (la vista web no sale a
-/// internet). La enlaza la pantalla de consentimiento (D0).
+/// The server's privacy policy, in the system browser (the web view does not go out to
+/// the internet). The consent screen links to it (D0).
 #[tauri::command]
 pub fn friends_privacy(app: AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;

@@ -1,10 +1,10 @@
-//! **Rellenar esquinas.** Los PNG de Scryfall traen las esquinas redondeadas
-//! transparentes, y muchos escaneos las traen blancas: al recortar o sangrar
-//! saldrían como triángulos claros. Se pintan del color del borde.
+//! **Filling corners.** Scryfall's PNGs come with transparent rounded corners, and many
+//! scans have them white: when cropping or bleeding they would come out as light
+//! triangles. They are painted in the border color.
 
 use image::{Rgba, RgbaImage};
 
-/// Distancia (0..1) entre dos colores RGB.
+/// Distance (0..1) between two RGB colors.
 fn distance(a: [u8; 4], b: [u8; 4]) -> f32 {
     let d: f32 = (0..3)
         .map(|i| {
@@ -15,8 +15,8 @@ fn distance(a: [u8; 4], b: [u8; 4]) -> f32 {
     (d / 3.0).sqrt()
 }
 
-/// Color del borde: la mediana (por canal) de los píxeles opacos de un anillo
-/// entre el 1 % y el 2,5 % del ancho desde el canto.
+/// Border color: the median (per channel) of the opaque pixels of a ring between 1 %
+/// and 2.5 % of the width from the edge.
 pub fn edge_color(img: &RgbaImage) -> [u8; 4] {
     let (w, h) = img.dimensions();
     let a = ((w as f32) * 0.01).round().max(1.0) as u32;
@@ -57,14 +57,14 @@ pub fn edge_color(img: &RgbaImage) -> [u8; 4] {
     [median(r), median(g), median(bb), 255]
 }
 
-/// Qué parte de la caja de una esquina puede ocupar lo que se rellena. Lo que
-/// queda fuera del arco de una esquina redondeada es, como mucho, un 21 % del
-/// cuadrado de su radio (1 − π/4); si lo inundado es más, no es una esquina
-/// sino parte del dibujo (una franja, un fondo) y no se toca.
+/// What part of a corner's box what gets filled may occupy. What lies outside the arc of
+/// a rounded corner is at most 21 % of the square of its radius (1 − π/4); if what is
+/// flooded is more, it is not a corner but part of the drawing (a stripe, a background)
+/// and it is not touched.
 const MAX_CORNER: f32 = 0.3;
 
-/// Radio de la esquina redondeada, medido en la diagonal de la esquina
-/// superior izquierda: el primer píxel opaco está a `r·(1 − 1/√2)` del vértice.
+/// Radius of the rounded corner, measured on the diagonal of the top left corner: the
+/// first opaque pixel is at `r·(1 − 1/√2)` from the vertex.
 fn radius_by_alpha(img: &RgbaImage) -> Option<u32> {
     let (w, h) = img.dimensions();
     if img.get_pixel(0, 0).0[3] == 255 {
@@ -76,8 +76,8 @@ fn radius_by_alpha(img: &RgbaImage) -> Option<u32> {
     Some(r.clamp(1, cap))
 }
 
-/// Sin rellenar: lo transparente (las esquinas de los PNG de Scryfall) se
-/// pone sobre blanco, el color del papel.
+/// Without filling: what is transparent (the corners of Scryfall's PNGs) is put over
+/// white, the paper color.
 pub fn on_white(img: &mut RgbaImage) {
     for p in img.pixels_mut() {
         let a = u32::from(p.0[3]);
@@ -90,16 +90,15 @@ pub fn on_white(img: &mut RgbaImage) {
     }
 }
 
-/// Rellena esquinas transparentes y, en imágenes opacas, las esquinas claras
-/// que no casan con el borde. Devuelve el color de borde usado.
+/// Fills transparent corners and, in opaque images, light corners that do not match the
+/// border. Returns the border color used.
 pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
     let edge = edge_color(img);
     let (w, h) = img.dimensions();
 
-    // (0) Esquinas redondeadas con alfa (los PNG de Scryfall): todo lo que
-    // queda fuera del círculo de la esquina —y un píxel y medio hacia dentro,
-    // donde está el borde suavizado, que trae RGB claro y dejaba un arco gris
-    // al imprimir— se pinta del color del borde.
+    // (0) Rounded corners with alpha (Scryfall's PNGs): everything outside the corner
+    // circle (and a pixel and a half inwards, where the smoothed edge is, which carries
+    // light RGB and left a gray arc when printing) is painted in the border color.
     if let Some(r) = radius_by_alpha(img) {
         let r_f = r as f32;
         let limit = (r_f - 1.5).max(0.0);
@@ -120,7 +119,7 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
         }
     }
 
-    // (1) Lo transparente que quede se compone sobre el color del borde.
+    // (1) Whatever transparency remains is composited over the border color.
     let mut had_alpha = false;
     for p in img.pixels_mut() {
         let a = u32::from(p.0[3]);
@@ -136,11 +135,11 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
         return edge;
     }
 
-    // (2) Sin alfa: inundar desde cada vértice, sin salir de una caja del 4 %.
-    // 🛑 Solo si lo inundado tiene forma de esquina redondeada (un trocito de la
-    // caja). En una carta a sangre con una franja oscura abajo, la «esquina» es
-    // la franja entera: llenaba toda la caja y salía un cuadrado del color del
-    // borde en cada esquina de abajo (Pablo, 13/10/2026).
+    // (2) Without alpha: flood from each vertex, without leaving a 4 % box.
+    // 🛑 Only if what is flooded is shaped like a rounded corner (a small bit of the box).
+    // On a full-bleed card with a dark stripe at the bottom, the "corner" is the whole
+    // stripe: it filled the whole box and a square in the border color came out at each
+    // bottom corner (Pablo, 2026-10-13).
     let rect = ((w as f32) * 0.04).round().max(2.0) as u32;
     for (vx, vy) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] {
         let seed = img.get_pixel(vx, vy).0;
@@ -175,8 +174,8 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
                 stack.push((x, y + 1));
             }
         }
-        // Una esquina redondeada llega más o menos igual de lejos por el canto
-        // de arriba (o abajo) que por el de al lado; una franja, no.
+        // A rounded corner reaches more or less equally far along the top (or bottom) edge as
+        // along the side one; a stripe does not.
         let per_row = flooded.iter().filter(|(_, y)| *y == vy).count() as f32;
         let per_column = flooded.iter().filter(|(x, _)| *x == vx).count() as f32;
         let symmetric = (per_row - per_column).abs() <= (0.25 * per_row.max(per_column)).max(2.0);
@@ -194,8 +193,8 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
 pub(crate) mod tests {
     use super::*;
 
-    /// Una carta de mentira: borde de 35 px del color dado, interior gris
-    /// claro, y esquinas redondeadas de radio 30 con el color `esquina`.
+    /// A fake card: a 35 px border of the given color, light gray interior, and rounded
+    /// corners of radius 30 in the `corner` color.
     pub fn card(w: u32, h: u32, edge: [u8; 4], corner: [u8; 4]) -> RgbaImage {
         let mut img = RgbaImage::from_pixel(w, h, Rgba([180, 170, 160, 255]));
         let g = 35;
@@ -238,8 +237,8 @@ pub(crate) mod tests {
 
     #[test]
     fn smoothed_corner_edge_leaves_no_light_arc() {
-        // Esquina transparente con un anillo semitransparente BLANCO, como el
-        // suavizado de los PNG de Scryfall.
+        // Transparent corner with a semi-transparent WHITE ring, like the smoothing of
+        // Scryfall's PNGs.
         let mut img = card(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
         let r = 30.0f32;
         for y in 0..31u32 {
@@ -268,16 +267,15 @@ pub(crate) mod tests {
         fill(&mut img);
         assert!(img.get_pixel(0, 0).0[0] < 30, "{:?}", img.get_pixel(0, 0));
         assert!(img.get_pixel(744, 0).0[0] < 30);
-        // El interior no se toca.
+        // The interior is not touched.
         assert_eq!(img.get_pixel(372, 520).0, [180, 170, 160, 255]);
     }
 
     #[test]
     fn full_bleed_card_with_dark_strip_is_unchanged() {
-        // Arte a sangre (cielo claro arriba, verde en medio) con una franja
-        // negra abajo de lado a lado, como las tierras de arte completo: las
-        // esquinas de abajo son negras y distintas del «borde», pero no son
-        // esquinas redondeadas y no se pintan.
+        // Full-bleed art (light sky at the top, green in the middle) with a black stripe at the
+        // bottom from side to side, like full-art lands: the bottom corners are black and
+        // different from the "border", but they are not rounded corners and are not painted.
         let (w, h) = (745u32, 1040u32);
         let mut img = RgbaImage::from_fn(w, h, |_, y| {
             if y < 300 {
@@ -292,7 +290,7 @@ pub(crate) mod tests {
         fill(&mut img);
         assert_eq!(img, before);
 
-        // Y con una franja estrecha (menos alta que la caja de la esquina).
+        // And with a narrow stripe (shorter than the corner box).
         let mut img = RgbaImage::from_fn(w, h, |_, y| {
             if y < h - 6 {
                 Rgba([40, 90, 200, 255])
@@ -322,8 +320,8 @@ pub(crate) mod tests {
     }
 }
 
-/// Prueba con una imagen de verdad: `PB_IMG=<png> cargo test -p proxy-core
-/// corners::en_vivo -- --ignored --nocapture` dice cuántos píxeles cambia.
+/// Test with a real image: `PB_IMG=<png> cargo test -p proxy-core
+/// corners::live_tests -- --ignored --nocapture` says how many pixels it changes.
 #[cfg(test)]
 mod live_tests {
     #[test]
@@ -338,7 +336,7 @@ mod live_tests {
             .zip(after.pixels())
             .filter(|(a, b)| a != b)
             .count();
-        println!("{changed} píxeles cambiados");
+        println!("{changed} pixels changed");
         for (x, y, p) in img.enumerate_pixels() {
             if p != after.get_pixel(x, y) {
                 println!("  ({x},{y}) {:?} → {:?}", p.0, after.get_pixel(x, y).0);

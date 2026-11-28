@@ -1,9 +1,8 @@
-//! **Tapete** — arranque de la aplicación.
+//! **Tapete**: application startup.
 //!
-//! Este fichero solo monta Tauri y registra los comandos de cada área
-//! (`commands/`). La lógica vive en su módulo o, si es determinista, en el
-//! crate `proxy-core`. 🛑 Que no crezca: en judlex el `lib.rs` llegó a las
-//! 11.865 líneas.
+//! This file only assembles Tauri and registers the commands of each area (`commands/`). The logic
+//! lives in its module or, if it is deterministic, in the `proxy-core` crate. 🛑 Keep it from
+//! growing: in judlex `lib.rs` reached 11,865 lines.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
@@ -42,11 +41,11 @@ pub mod updater;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // `PB_PERFIL` (solo en debug): varias instancias con sus propios datos.
+    // `PB_PERFIL` (debug only): several instances with their own data.
     let profile = net::profile::current();
-    // Una sola instancia: un enlace `proxybuilder://` abre la primera y se
-    // lo pasa. Va la primera (lo pide el plugin) y no con `PB_PERFIL`, que
-    // existe justo para abrir varias a la vez.
+    // Single instance: a `proxybuilder://` link opens the first one and hands it over. It goes
+    // first (the plugin asks for it) and not with `PB_PERFIL`, which exists precisely to open
+    // several at once.
     #[cfg(desktop)]
     let builder = if profile.is_none() {
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, argv, _| {
@@ -60,31 +59,29 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        // Los avisos de mensajes nuevos de amigos (`amigos/avisar.rs`).
+        // The notifications of new messages from friends (`friends/notifications.rs`).
         .plugin(tauri_plugin_notification::init())
-        // Solo lo usa Rust (`fichero.rs`, para leer y escribir un `content://`
-        // de Android): sin permisos `fs:` en las capacidades.
+        // Only Rust uses it (`file_access.rs`, to read and write an Android `content://`): without
+        // `fs:` permissions in the capabilities.
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::AppUpdater::default());
 
-    // Lo que solo hace Android (compartir, instalar un APK, pantalla encendida y
-    // completa, MulticastLock, abrir ficheros): el plugin propio, solo en móvil.
+    // What only Android does (sharing, installing an APK, keeping the screen on and fullscreen,
+    // MulticastLock, opening files): our own plugin, mobile only.
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_android_extra::init());
 
-    // Leer el QR de «Recibir un deck» con la cámara (`src/lib/escaner.ts`),
-    // solo en móvil.
+    // Reading the QR of "Receive a deck" with the camera (`src/lib/scanner.ts`), mobile only.
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
 
-    // Los enlaces `proxybuilder://unirse/<código>` (`enlace.rs`).
+    // The `proxybuilder://unirse/<code>` links (`deep_link.rs`).
     let builder = builder.plugin(tauri_plugin_deep_link::init());
 
-    // La ventana arranca oculta (sin el destello blanco del primer
-    // fotograma) y la enseña la pantalla cuando ya está pintada: el estado
-    // guardado no debe enseñarla antes. Con perfil, sin estado guardado (las
-    // instancias se pisarían la posición).
+    // The window starts hidden (without the white flash of the first frame) and the frontend shows
+    // it when it is already painted: the saved state must not show it earlier. With a profile,
+    // without saved state (the instances would overwrite each other's position).
     #[cfg(desktop)]
     let builder = if profile.is_none() {
         builder.plugin(
@@ -99,10 +96,9 @@ pub fn run() {
         builder
     };
 
-    // En cuanto la página ha cargado, la ventana se enseña (con su fondo
-    // oscuro, sin destello blanco). No se espera a que pinte la pantalla:
-    // WebKitGTK no da fotogramas (`requestAnimationFrame`) a una ventana
-    // oculta, y entonces solo salía a los 3 segundos.
+    // As soon as the page has loaded, the window is shown (with its dark background, without a
+    // white flash). It does not wait for the frontend to paint: WebKitGTK does not give frames
+    // (`requestAnimationFrame`) to a hidden window, and then it only showed up after 3 seconds.
     #[cfg(desktop)]
     let builder = builder.on_page_load(|webview, payload| {
         if payload.event() == tauri::webview::PageLoadEvent::Finished {
@@ -110,7 +106,7 @@ pub fn run() {
         }
     });
 
-    // El protocolo de imágenes: la vista previa pide aquí cada miniatura.
+    // The image protocol: the preview requests every thumbnail here.
     let builder =
         builder.register_asynchronous_uri_scheme_protocol(protocol::SCHEME, protocol::handler);
 
@@ -130,57 +126,53 @@ pub fn run() {
                 app.deep_link().on_open_url(move |e| {
                     deep_link::receive(&h, e.urls().iter().map(|u| u.as_str().to_owned()));
                 });
-                // El que abrió la app, si la abrió un enlace.
+                // The one that opened the app, if a link opened it.
                 if let Ok(Some(urls)) = app.deep_link().get_current() {
                     deep_link::receive(app.handle(), urls.iter().map(|u| u.as_str().to_owned()));
                 }
-                // AppImage y las pruebas (`pnpm tauri dev`) no pasan por un
-                // instalador que registre el esquema: se registra aquí. En
-                // Android lo declara el `AndroidManifest.xml`.
+                // AppImage and test runs (`pnpm tauri dev`) do not go through an installer that
+                // registers the scheme: it is registered here. On Android the `AndroidManifest.xml`
+                // declares it.
                 #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
                 if let Err(e) = app.deep_link().register_all() {
-                    tracing::warn!("no se pudo registrar proxybuilder://: {e}");
+                    tracing::warn!("could not register proxybuilder://: {e}");
                 }
             }
             logging::initialize(&net::profile::folder(&file_paths.app_log_dir()?, p));
-            // Los `.pbdeck` que otras apps abren con esta (solo Android).
+            // The `.pbdeck` files that other apps open with this one (Android only).
             #[cfg(target_os = "android")]
             open_file::listen(app.handle());
             create_window(app, p, &paths.cache)?;
             let cofre = android::vault(app.handle());
             let app_state =
                 state::AppState::open_with(paths, cofre.as_deref()).map_err(|e| e.to_string())?;
-            // El icono de la ventana con el color del tema que había al cerrar.
+            // The window icon in the color of the theme that was set on closing.
             app_icon::apply_at_startup(app.handle(), &app_state);
             app.manage(app_state);
-            // Amigos y mensajes: solo si la persona aceptó usar el servidor (D0).
+            // Friends and messages: only if the person agreed to use the server (D0).
             friends::sync_now::start(app.handle().clone());
-            // Las partidas que terminan se guardan en el historial (Fase H).
+            // The games that end are saved in the history (Phase H).
             let h = app.handle().clone();
             table::history::install(move |p| {
                 let app_state = h.state::<state::AppState>();
                 if let Err(e) = store::games::save(&app_state.db, &p) {
-                    tracing::warn!(codigo = ?e.code, "no se pudo guardar la partida en el historial");
+                    tracing::warn!(codigo = ?e.code, "could not save the game in the history");
                     return;
                 }
-                // Las imágenes de su repetición, aparte de la caché (sin parar la mesa).
+                // The images of its replay, outside the cache (without stopping the table).
                 let h2 = h.clone();
                 std::thread::spawn(move || {
-                    table::images::save_for_history(
-                        &h2.state::<state::AppState>(),
-                        &p.images,
-                    );
+                    table::images::save_for_history(&h2.state::<state::AppState>(), &p.images);
                 });
             });
-            // Los marcos «Original» que pida esta versión y aún no estén.
+            // The "Original" frames that this version asks for and that are not there yet.
             let app1 = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 design::original::complete(&app1.state::<state::AppState>()).await;
-                // Y los packs descargables ya bajados, a la versión de esta app.
+                // And the already downloaded packs, to the version of this app.
                 design::downloadable_packs::complete(&app1.state::<state::AppState>()).await;
             });
-            // Por si la página no llega a cargar: a los 3 segundos, se enseña
-            // igual.
+            // In case the page never loads: after 3 seconds, it is shown anyway.
             let app2 = app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -438,15 +430,15 @@ pub fn run() {
         .run(tauri::generate_context!());
 
     if let Err(e) = outcome {
-        // Sin ventana no hay dónde enseñarlo: a la salida de error y fuera.
-        eprintln!("Tapete no ha podido arrancar: {e}");
+        // Without a window there is nowhere to show it: to standard error and out.
+        eprintln!("Tapete could not start: {e}");
         std::process::exit(1);
     }
 }
 
-/// La ventana principal, desde su configuración (`tauri.conf.json`, que la
-/// tiene con `create: false`). Con perfil, con su propio directorio de la
-/// vista web (otro `localStorage`) y el perfil en el título.
+/// The main window, from its configuration (`tauri.conf.json`, which has it with `create: false`).
+/// With a profile, with its own web view directory (another `localStorage`) and the profile in the
+/// title.
 fn create_window(
     app: &tauri::App,
     profile: Option<&str>,

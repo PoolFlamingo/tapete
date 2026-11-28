@@ -1,14 +1,14 @@
-//! **Las palabras fijas que pinta el motor**, por idioma de diseño: la de los
-//! niveles de un leveler y el recordatorio de Fusionar.
+//! **The fixed words the engine paints**, per design language: that of a
+//! leveler's levels and the Fuse reminder.
 //!
-//! En los idiomas con cartas impresas salen de cartas reales en Scryfall
-//! (anotadas al lado). En rumano, polaco, neerlandés y ucraniano no hay
-//! cartas: las escribió el desarrollo y van marcadas «sin fuente oficial».
+//! In languages with printed cards they come from real cards on Scryfall
+//! (noted alongside). In Romanian, Polish, Dutch and Ukrainian there are no
+//! cards: development wrote them and they are marked "no official source".
 
 use super::model::DesignLang;
 
-/// La palabra de los rangos de un leveler («NIVEL 2-6»). De *Student of
-/// Warfare* (ROE) o, en coreano y chino tradicional, de *Hexdrinker* (MH1).
+/// The word of a leveler's ranges ("NIVEL 2-6"). From *Student of
+/// Warfare* (ROE) or, in Korean and Traditional Chinese, from *Hexdrinker* (MH1).
 pub fn level_word(lang: DesignLang) -> &'static str {
     match lang {
         DesignLang::Es => "NIVEL",
@@ -22,7 +22,7 @@ pub fn level_word(lang: DesignLang) -> &'static str {
         DesignLang::Ko => "레벨",
         DesignLang::Zhs => "等级",
         DesignLang::Zht => "等級",
-        // Sin fuente oficial.
+        // No official source.
         DesignLang::Ro => "NIVEL",
         DesignLang::Pl => "POZIOM",
         DesignLang::Nl => "NIVEAU",
@@ -30,15 +30,15 @@ pub fn level_word(lang: DesignLang) -> &'static str {
     }
 }
 
-/// El código de idioma que llevan las cartas impresas en el pie (`{lang}` de
-/// la plantilla del pie). Comprobado en el pie de cartas recientes de cada
-/// idioma en Scryfall (FDN en francés, alemán, italiano y japonés; CLB en
-/// ruso, coreano y chino tradicional; ACR en chino simplificado). El
-/// portugués no se pudo ver (Scryfall enseña la imagen inglesa): «PT», como
-/// su código. En los idiomas sin cartas, el código ISO.
+/// The language code printed cards have in the footer (`{lang}` in
+/// the footer template). Checked in the footer of recent cards of each
+/// language on Scryfall (FDN in French, German, Italian and Japanese; CLB in
+/// Russian, Korean and Traditional Chinese; ACR in Simplified Chinese).
+/// Portuguese could not be seen (Scryfall shows the English image): "PT", like
+/// its code. In languages without cards, the ISO code.
 ///
-/// 🛑 Las cartas en español ponen «SP», pero aquí sigue «ES», como antes de
-/// haber más idiomas: cambiarlo cambiaría todas las cartas españolas hechas.
+/// 🛑 Spanish cards say "SP", but here it stays "ES", as before there were
+/// more languages: changing it would change every Spanish card already made.
 pub fn footer_code(lang: DesignLang) -> &'static str {
     match lang {
         DesignLang::Es => "ES",
@@ -59,8 +59,8 @@ pub fn footer_code(lang: DesignLang) -> &'static str {
     }
 }
 
-/// Todas las palabras de nivel, para reconocer los rangos en el texto de
-/// reglas de cualquier idioma.
+/// All the level words, to recognize the ranges in the rules text
+/// of any language.
 pub fn level_words() -> Vec<&'static str> {
     let mut v: Vec<&str> = DesignLang::TODOS.iter().map(|l| level_word(*l)).collect();
     v.sort_unstable();
@@ -68,8 +68,8 @@ pub fn level_words() -> Vec<&'static str> {
     v
 }
 
-/// La palabra clave de Fusionar con su recordatorio. De *Turn // Burn* (GK1)
-/// o *Wear // Tear* (DMC, CMR, PIP).
+/// The Fuse keyword with its reminder. From *Turn // Burn* (GK1)
+/// or *Wear // Tear* (DMC, CMR, PIP).
 pub fn fuse_reminder(lang: DesignLang) -> &'static str {
     match lang {
         DesignLang::Es => {
@@ -96,11 +96,11 @@ pub fn fuse_reminder(lang: DesignLang) -> &'static str {
         }
         DesignLang::Zhs => "融咒（你可以从你手上单独施放此牌任一边或一同施放两边。）",
         DesignLang::Zht => "融咒（你可以從你手上單獨施放此牌任一邊或一同施放兩邊。）",
-        // Scryfall no tiene cartas con Fusionar en coreano: sin fuente oficial.
+        // Scryfall has no cards with Fuse in Korean: no official source.
         DesignLang::Ko => {
             "융합 (당신은 이 카드의 한쪽 또는 양쪽 절반을 당신의 손에서 발동할 수 있다.)"
         }
-        // Sin fuente oficial.
+        // No official source.
         DesignLang::Ro => {
             "Fuziune (Poți lansa una sau ambele jumătăți ale acestei cărți din mâna ta.)"
         }
@@ -114,14 +114,14 @@ pub fn fuse_reminder(lang: DesignLang) -> &'static str {
     }
 }
 
-/// La palabra clave de Fusionar sola (lo que hay antes del recordatorio).
+/// The Fuse keyword alone (what comes before the reminder).
 pub fn fuse_word(lang: DesignLang) -> &'static str {
     let r = fuse_reminder(lang);
     let end = r.find([' ', '（']).unwrap_or(r.len());
     &r[..end]
 }
 
-/// Si una línea de reglas es la de Fusionar, en cualquier idioma.
+/// Whether a rules line is the Fuse one, in any language.
 pub fn is_fuse_line(line: &str) -> bool {
     DesignLang::TODOS
         .iter()

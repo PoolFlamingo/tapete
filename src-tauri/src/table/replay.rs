@@ -1,12 +1,12 @@
-//! **La repetición de una partida** (H3): la mesa en modo «solo mirar» que
-//! va a cualquier momento de una partida terminada. Es la misma sesión (el
-//! mismo canal, las mismas imágenes) con otra partida delante: la que
-//! calcula `Registro::en` para el punto que se mira, y la vista de quien se
-//! elija (un jugador o todo, porque la partida ya terminó).
+//! **The replay of a game** (H3): the table in "watch only" mode that
+//! goes to any moment of a finished game. It is the same session (the
+//! same channel, the same images) with another game in front: the one
+//! `Log::within` computes for the point being watched, and the view of whoever is
+//! chosen (a player or everything, because the game already ended).
 //!
-//! Se entra de dos maneras: en el sitio, al acabar una partida (`entrar`), o
-//! abriendo una guardada del historial (`desde_guardada`, en una sesión que
-//! solo existe para verla).
+//! It is entered in two ways: in place, when a game ends (`enter_replay`), or
+//! opening a saved one from the history (`from_saved`, in a session that
+//! only exists to see it).
 
 use mesa::{apply, Change, Game, PlayerId};
 use serde::Serialize;
@@ -16,28 +16,28 @@ use super::saved_game::{self, SavedGame};
 use super::session::Session;
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// El estado de la repetición dentro de la sesión.
+/// The state of the replay inside the session.
 pub struct Replay {
-    /// La partida en el punto que se mira.
+    /// The game at the point being watched.
     pub point: Game,
-    /// Cuántos eventos vigentes se han aplicado (0 = antes del primero).
+    /// How many in-effect events have been applied (0 = before the first).
     pub pos: u32,
-    /// Quién mira: un jugador, o todo (`None`).
+    /// Who is watching: a player, or everything (`None`).
     pub as_player: Option<PlayerId>,
-    /// Los `seq` de los eventos vigentes, en orden.
+    /// The `seq`s of the in-effect events, in order.
     seqs: Vec<u64>,
-    /// Dónde empieza cada turno.
+    /// Where each turn starts.
     milestones: Vec<Milestone>,
-    /// La sesión se abrió solo para verla (del historial): al salir se cierra.
+    /// The session was opened only to see it (from the history): on leaving it closes.
     pub from_history: bool,
 }
 
-/// Dónde empieza un turno en la línea de tiempo.
+/// Where a turn starts on the timeline.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Milestone {
-    /// Posición (eventos aplicados) justo después de empezar el turno.
+    /// Position (events applied) right after the turn starts.
     pub pos: u32,
     #[serde(rename = "turno")]
     pub turn: u32,
@@ -49,19 +49,19 @@ pub struct Milestone {
     pub t_ms: u64,
 }
 
-/// Lo que la pantalla necesita para pintar la línea de tiempo.
+/// What the screen needs to paint the timeline.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ReplayView {
-    /// Eventos que cuentan.
+    /// Events that count.
     pub total: u32,
     pub pos: u32,
     #[serde(rename = "como")]
     pub as_player: Option<PlayerId>,
     #[serde(rename = "hitos")]
     pub milestones: Vec<Milestone>,
-    /// La hora (del anfitrión) de cada evento, para el ritmo de la reproducción.
+    /// The time (the host's) of each event, for the playback pace.
     #[ts(type = "Array<number>")]
     pub t_ms: Vec<u64>,
     #[serde(rename = "desdeHistorial")]
@@ -69,14 +69,14 @@ pub struct ReplayView {
 }
 
 impl Session {
-    /// Una sesión solo para ver una partida guardada, ya en su último punto.
+    /// A session only to see a saved game, already at its last point.
     pub fn from_saved(g: SavedGame) -> AppResult<Session> {
         let mut s = saved_game::session(g)?;
         s.enter_replay(true)?;
         Ok(s)
     }
 
-    /// Pasa esta sesión a repetición (si no lo estaba), en el último punto.
+    /// Turns this session into a replay (if it was not), at the last point.
     pub fn enter_replay(&mut self, from_history: bool) -> AppResult<ReplayView> {
         if self.replay.is_none() {
             let (seqs, milestones) = index(self)?;
@@ -95,7 +95,7 @@ impl Session {
         self.replay_view()
     }
 
-    /// Va al punto `pos` (eventos aplicados) viendo la partida como `como`.
+    /// Goes to point `pos` (events applied) watching the game as `as_player`.
     pub fn replay_seek(&mut self, pos: u32, as_player: Option<PlayerId>) -> AppResult<ReplayView> {
         let outside = || AppError::new(ErrorCode::Rejected).with("motivo", "no_es_repeticion");
         let r = self.replay.as_ref().ok_or_else(outside)?;
@@ -105,8 +105,8 @@ impl Session {
                 return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_existe"));
             }
         }
-        // Un mensaje dicho en medio de algo que se deshizo: la mesa, la del
-        // último evento de antes que sigue en pie.
+        // A message said in the middle of something that was undone: the table, that of the
+        // last event before it that still stands.
         let mut n = pos as usize;
         while n > 0 && self.log.in_undone(r.seqs[n - 1]) {
             n -= 1;
@@ -128,9 +128,9 @@ impl Session {
         self.replay_view()
     }
 
-    /// Con la repetición abierta llegó algo nuevo (en red, el chat o lo que
-    /// hacen los demás): la línea de tiempo se rehace para que cuadre con el
-    /// registro; el punto que se mira no cambia.
+    /// Something new arrived with the replay open (over the network, the chat or what
+    /// the others do): the timeline is rebuilt so that it matches the
+    /// log; the point being watched does not change.
     pub(super) fn refresh_replay(&mut self) {
         let Ok((seqs, milestones)) = index(self) else {
             return;
@@ -142,7 +142,7 @@ impl Session {
         }
     }
 
-    /// Deja la repetición y vuelve a la partida tal como terminó.
+    /// Leaves the replay and returns to the game as it ended.
     pub fn exit_replay(&mut self) {
         if self.replay.take().is_some() {
             self.send_message(self.view_message());
@@ -166,9 +166,9 @@ impl Session {
     }
 }
 
-/// Los eventos que cuentan y dónde empieza cada turno: se recorre el
-/// registro entero una vez, aplicando también lo deshecho para que cada
-/// estado sea el de verdad.
+/// The events that count and where each turn starts: the whole
+/// log is walked once, also applying what was undone so that each
+/// state is the real one.
 fn index(s: &Session) -> AppResult<(Vec<u64>, Vec<Milestone>)> {
     let in_effect = s.log.in_effect();
     let seqs: Vec<u64> = in_effect.iter().map(|e| e.seq).collect();
@@ -251,7 +251,7 @@ mod tests {
         let e = s.action(Action::Draw { n: 1 }, None).unwrap_err();
         assert_eq!(e.params["motivo"], "repeticion");
         assert!(!s.savable());
-        // Salir deja la partida como terminó.
+        // Leaving leaves the game as it ended.
         s.replay_seek(0, None).unwrap();
         s.exit_replay();
         assert!(s.replay.is_none());

@@ -1,12 +1,11 @@
-//! **Azar determinista**: xoshiro256** sembrado con SplitMix64.
+//! **Deterministic randomness**: xoshiro256** seeded with SplitMix64.
 //!
-//! Propio y no el crate `rand`: son pocas líneas con vectores de prueba
-//! publicados, y lo que importa es que dé lo mismo en todos los equipos y en
-//! todas las versiones. La entropía la pone la app (la semilla); el
-//! resultado de cada tirada viaja dentro del evento, así nadie más necesita
-//! el estado del generador.
+//! Our own and not the `rand` crate: it is a few lines with published test vectors, and
+//! what matters is that it gives the same result on every machine and in every version.
+//! The entropy is provided by the app (the seed); the result of each roll travels inside
+//! the event, so no one else needs the generator's state.
 
-/// SplitMix64: para sembrar xoshiro desde un solo `u64`.
+/// SplitMix64: to seed xoshiro from a single `u64`.
 #[derive(Debug, Clone)]
 pub struct SplitMix64(u64);
 
@@ -37,7 +36,7 @@ impl Rng {
         Rng { s }
     }
 
-    /// Desde el estado tal cual (para los vectores de prueba).
+    /// From the state as is (for the test vectors).
     pub fn from_state(s: [u64; 4]) -> Self {
         Rng { s }
     }
@@ -54,12 +53,12 @@ impl Rng {
         outcome
     }
 
-    /// Un número de `0..n` sin sesgo (por rechazo). `n == 0` da 0.
+    /// A number in `0..n` without bias (by rejection). `n == 0` gives 0.
     pub fn below(&mut self, n: u64) -> u64 {
         if n <= 1 {
             return 0;
         }
-        // El mayor múltiplo de n que cabe: lo de encima se descarta.
+        // The largest multiple of n that fits: what is above it is discarded.
         let zone = u64::MAX - (u64::MAX % n);
         loop {
             let x = self.next_u64();
@@ -69,9 +68,9 @@ impl Rng {
         }
     }
 
-    /// Un número de `1..=caras`.
+    /// A number in `1..=faces`.
     pub fn entre(&mut self, faces: u32) -> u32 {
-        // `menor_que(caras)` es menor que `caras`, que cabe en u32.
+        // `below(faces)` is less than `faces`, which fits in u32.
         (self.below(u64::from(faces)) as u32) + 1
     }
 
@@ -87,7 +86,7 @@ impl Rng {
         }
     }
 
-    /// `n` posiciones distintas de `0..total`, en el orden en que salieron.
+    /// `n` distinct positions in `0..total`, in the order they came out.
     pub fn choose(&mut self, total: usize, n: usize) -> Vec<usize> {
         let mut idx: Vec<usize> = (0..total).collect();
         self.shuffle(&mut idx);
@@ -100,8 +99,7 @@ impl Rng {
 mod tests {
     use super::*;
 
-    /// Vector de referencia de SplitMix64 (semilla 1234567, de la
-    /// implementación de Vigna).
+    /// SplitMix64 reference vector (seed 1234567, from Vigna's implementation).
     #[test]
     fn splitmix64_reference_vector() {
         let mut s = SplitMix64::new(1_234_567);
@@ -117,7 +115,7 @@ mod tests {
         }
     }
 
-    /// Vector de referencia de xoshiro256** (estado 1, 2, 3, 4).
+    /// xoshiro256** reference vector (state 1, 2, 3, 4).
     #[test]
     fn xoshiro_reference_vector() {
         let mut a = Rng::from_state([1, 2, 3, 4]);
@@ -150,7 +148,7 @@ mod tests {
         }
         for c in count {
             let f = f64::from(c) / f64::from(n);
-            assert!((0.047..=0.053).contains(&f), "frecuencia {f}");
+            assert!((0.047..=0.053).contains(&f), "frequency {f}");
         }
     }
 

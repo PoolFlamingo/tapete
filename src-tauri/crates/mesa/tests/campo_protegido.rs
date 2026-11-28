@@ -1,6 +1,7 @@
-//! `Opciones::campo_ajeno_protegido` (red): en el campo solo se toca lo que se
-//! controla; lo de otro se coge con `TomarControl` y, ya suyo, no lo toca su
-//! dueño. Cementerio, exilio y pila siguen abiertos. Apagado, todo igual.
+//! `Options::others_battlefield_protected` (network): on the battlefield you only touch
+//! what you control; someone else's is taken with `TakeControl` and, once yours, its
+//! owner does not touch it. Graveyard, exile and stack remain open. Off, everything
+//! as usual.
 
 mod common;
 
@@ -19,7 +20,7 @@ struct Bench {
 }
 
 impl Bench {
-    /// Dos jugadores con su mano, con la protección encendida o no.
+    /// Two players with their hands, with the protection on or off.
     fn new_card(protected: bool) -> Self {
         let mut cfg = config(2);
         cfg.options.others_battlefield_protected = protected;
@@ -49,7 +50,7 @@ impl Bench {
             .map(|_| ())
     }
 
-    /// Una carta de la mano de `j` al campo de `j`.
+    /// A card from `j`'s hand to `j`'s battlefield.
     fn put_on_battlefield(&mut self, j: PlayerId) -> CardId {
         let id = self.r.game().zone(&ZoneRef::from(j, Zone::Hand))[0];
         self.move_card(j, id, Zone::Battlefield).unwrap();
@@ -95,9 +96,9 @@ fn others_battlefield_is_closed_online() {
         b.move_card(ME, theirs, Zone::Graveyard),
         Err(Rejection::NotPermitted)
     );
-    // Lo suyo, sí.
+    // Their own things, yes.
     b.tap(OTHER, theirs).unwrap();
-    // Y lo mío, también.
+    // And mine too.
     let mine = b.put_on_battlefield(ME);
     b.tap(ME, mine).unwrap();
 }
@@ -115,10 +116,10 @@ fn taking_control_opens_card_and_closes_owner() {
     )
     .unwrap();
     assert_eq!(b.controls(theirs), ME);
-    // Ya es mía: la toco yo y su dueño no.
+    // It is already mine: I touch it and its owner does not.
     b.tap(ME, theirs).unwrap();
     assert_eq!(b.tap(OTHER, theirs), Err(Rejection::NotPermitted));
-    // Para recuperarla, el dueño la toma de vuelta (queda en el registro).
+    // To recover it, the owner takes it back (it goes into the log).
     b.how(
         OTHER,
         Action::TakeControl {
@@ -135,10 +136,10 @@ fn graveyard_and_exile_stay_open() {
     let mut b = Bench::new_card(true);
     let theirs = b.put_on_battlefield(OTHER);
     b.move_card(OTHER, theirs, Zone::Graveyard).unwrap();
-    // Reanimarla desde su cementerio, a mi campo.
+    // Reanimating it from their graveyard, to my battlefield.
     b.move_card(ME, theirs, Zone::Battlefield).unwrap();
     assert_eq!(b.controls(theirs), ME);
-    // Y exiliar la de su cementerio.
+    // And exiling the one in their graveyard.
     let another = b.put_on_battlefield(OTHER);
     b.move_card(OTHER, another, Zone::Graveyard).unwrap();
     b.move_card(ME, another, Zone::Exile).unwrap();
@@ -173,7 +174,7 @@ fn cannot_untap_or_arrange_a_closed_battlefield() {
         Err(Rejection::NotPermitted)
     );
     assert_eq!(b.how(ME, by(Action::Arrange)), Err(Rejection::NotPermitted));
-    // Lo suyo, su dueño sí; y sin la protección, cualquiera (una mesa local).
+    // Their own things, their owner can; and without the protection, anyone (a local table).
     assert!(b.how(OTHER, Action::UntapAll).is_ok());
     let mut b = Bench::new_card(false);
     b.put_on_battlefield(OTHER);

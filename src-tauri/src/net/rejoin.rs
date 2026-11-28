@@ -1,12 +1,12 @@
-//! **Volver a una partida en red** de la que se cayó un invitado (se cortó la
-//! red, se cerró la app, se durmió el equipo…). El anfitrión ya readmite a
-//! quien vuelve por su nodo (`Anfitrion::admitir`) y le manda la partida
-//! entera; lo que faltaba era recordar con qué código se entró.
+//! **Returning to a networked game** a guest dropped from (the network was
+//! cut, the app was closed, the computer went to sleep…). The host already readmits
+//! whoever returns by their node (`Host::admit`) and sends them the whole
+//! game; what was missing was remembering which code was used to enter.
 //!
-//! Se apunta en `app_settings` al recibir la partida (también al reconectar
-//! o tras un traspaso, con el código del anfitrión de ahora) y se olvida
-//! cuando ya no hay a qué volver: el anfitrión la cerró, rechazó la vuelta o
-//! la persona salió a propósito estando conectada.
+//! It is recorded in `app_settings` on receiving the game (also on reconnecting
+//! or after a handover, with the current host's code) and is forgotten
+//! when there is nothing to return to any more: the host closed it, rejected the return or
+//! the person left on purpose while connected.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -19,7 +19,7 @@ use crate::store::settings;
 
 const KEY: &str = "red.vuelta";
 
-/// Lo que se guarda (el código va en texto, como se pega).
+/// What is saved (the code goes as text, as pasted).
 #[derive(Serialize, Deserialize)]
 struct SavedRejoin {
     #[serde(rename = "codigo")]
@@ -30,14 +30,14 @@ struct SavedRejoin {
     when_ms: u64,
 }
 
-/// La partida a la que se puede volver, para la pantalla.
+/// The game that can be returned to, for the screen.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RejoinInfo {
     #[serde(rename = "apodo")]
     pub nickname: String,
-    /// Cuándo se recibió la partida por última vez (ms desde 1970).
+    /// When the game was last received (ms since 1970).
     #[ts(type = "number")]
     #[serde(rename = "cuandoMs")]
     pub when_ms: u64,
@@ -50,7 +50,7 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Apunta la unión de un jugador (los espectadores no vuelven: entran a mirar).
+/// Records a player's join (spectators do not return: they come in to watch).
 pub fn remember(db: &Db, u: &JoinInfo) -> AppResult<()> {
     let g = SavedRejoin {
         code: u.code.to_text()?,
@@ -79,7 +79,7 @@ pub fn read(db: &Db) -> AppResult<Option<RejoinInfo>> {
     }))
 }
 
-/// El código y el apodo con los que volver (un código que ya no se lee, nada).
+/// The code and nickname to return with (a code that can no longer be read, nothing).
 pub fn to_rejoin(db: &Db) -> AppResult<Option<(Code, String)>> {
     Ok(saved_rejoin(db)?.and_then(|g| Code::from_text(&g.code).ok().map(|c| (c, g.nickname))))
 }

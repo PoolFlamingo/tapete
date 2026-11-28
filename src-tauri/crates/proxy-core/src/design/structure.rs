@@ -1,14 +1,14 @@
-//! **La estructura del texto de reglas** de los layouts especiales: las
-//! habilidades de un planeswalker, los capítulos de una saga, los niveles de
-//! una clase… Todo sale del texto oficial (Oracle o impresión española), que
-//! sigue patrones fijos. Si un texto no los sigue, queda como texto normal.
+//! **The structure of the rules text** of the special layouts: the
+//! abilities of a planeswalker, the chapters of a saga, the levels of a
+//! class… Everything comes from the official text (Oracle or Spanish printing), which
+//! follows fixed patterns. If a text does not follow them, it stays as normal text.
 
 use std::sync::LazyLock;
 
 use regex::Regex;
 
-/// Quita lo que no es texto de la carta: las marcas que Scryfall deja en
-/// algunas impresiones (`//Level_2//`, `//PRT-Prototype_Mech//`).
+/// Removes what is not card text: the marks Scryfall leaves on
+/// some printings (`//Level_2//`, `//PRT-Prototype_Mech//`).
 pub fn clean(text: &str) -> String {
     text.lines()
         .filter(|l| {
@@ -19,10 +19,10 @@ pub fn clean(text: &str) -> String {
         .join("\n")
 }
 
-/// Una habilidad de lealtad (o estática, sin coste).
+/// A loyalty ability (or static, without cost).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ability {
-    /// `+1`, `−2`, `0`, `+X`… con el signo menos tipográfico.
+    /// `+1`, `−2`, `0`, `+X`… with the typographic minus sign.
     pub cost: Option<String>,
     pub text: String,
 }
@@ -32,7 +32,7 @@ static LOYALTY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^([+−\-–]?(?:\d+|X)):\s*(.*)$").unwrap()
 });
 
-/// Las habilidades de un planeswalker, una por línea.
+/// The abilities of a planeswalker, one per line.
 pub fn planeswalker(rules: &str) -> Vec<Ability> {
     clean(rules)
         .lines()
@@ -51,15 +51,15 @@ pub fn planeswalker(rules: &str) -> Vec<Ability> {
         .collect()
 }
 
-/// Un capítulo de una saga.
+/// A chapter of a saga.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chapter {
-    /// Los números del capítulo (`I, II —` da `[1, 2]`).
+    /// The chapter numbers (`I, II —` gives `[1, 2]`).
     pub numbers: Vec<u32>,
     pub text: String,
 }
 
-/// Una saga: el recordatorio de arriba y los capítulos.
+/// A saga: the reminder at the top and the chapters.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Saga {
     pub intro: Vec<String>,
@@ -102,7 +102,7 @@ pub fn to_roman(mut n: u32) -> String {
     s
 }
 
-/// Los capítulos de una saga.
+/// The chapters of a saga.
 pub fn saga(rules: &str) -> Saga {
     let mut s = Saga::default();
     for l in clean(rules)
@@ -119,7 +119,7 @@ pub fn saga(rules: &str) -> Saga {
         });
         match cap {
             Some(c) => s.chapters.push(c),
-            // Lo que va después de un capítulo sin número sigue en él.
+            // What comes after a chapter without a number stays in it.
             None => match s.chapters.last_mut() {
                 Some(last) => {
                     last.text.push('\n');
@@ -132,20 +132,20 @@ pub fn saga(rules: &str) -> Saga {
     s
 }
 
-/// Un tramo con cabecera: un nivel de clase, un umbral de estación, el
-/// «Resolver» de un caso, un rango de nivel…
+/// A tier with a header: a class level, a station threshold, a case's
+/// "To solve", a level range…
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Tier {
-    /// La cabecera (`{1}{U}: Nivel 2`, `8+`, `NIVEL 2-6`…), si la hay.
+    /// The header (`{1}{U}: Nivel 2`, `8+`, `NIVEL 2-6`…), if there is one.
     pub header: Option<String>,
-    /// Fuerza/resistencia del tramo (leveler, estación).
+    /// Power/toughness of the tier (leveler, station).
     pub pt: Option<String>,
     pub text: Vec<String>,
 }
 
-/// La cabecera de un nivel de clase (`{2}{U}: Nivel 2`), en cualquier
-/// idioma: de *Wizard Class* (AFR) en cada uno; el coreano pone el número
-/// delante («2레벨») y el japonés, cifras de ancho completo.
+/// The header of a class level (`{2}{U}: Nivel 2`), in any
+/// language: from *Wizard Class* (AFR) in each one; Korean puts the number
+/// first ("2레벨") and Japanese, full-width digits.
 static CLASS_LEVEL: LazyLock<Regex> = LazyLock::new(|| {
     #[allow(clippy::unwrap_used)]
     Regex::new(
@@ -154,7 +154,7 @@ static CLASS_LEVEL: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
-/// Los niveles de una clase: el primero sin cabecera.
+/// The levels of a class: the first one without a header.
 pub fn class_tiers(rules: &str) -> Vec<Tier> {
     let mut t = vec![Tier::default()];
     for l in clean(rules)
@@ -174,7 +174,7 @@ pub fn class_tiers(rules: &str) -> Vec<Tier> {
     t
 }
 
-/// Un caso: lo de siempre, «Resolver —» y «Resuelto —».
+/// A case: the usual, "To solve —" and "Solved —".
 pub fn case_tiers(rules: &str) -> Vec<Tier> {
     let mut t = vec![Tier::default()];
     for l in clean(rules)
@@ -182,7 +182,7 @@ pub fn case_tiers(rules: &str) -> Vec<Tier> {
         .map(str::trim)
         .filter(|l| !l.is_empty())
     {
-        // De *Case of the Shattered Pact* (MKM) en cada idioma.
+        // From *Case of the Shattered Pact* (MKM) in each language.
         let head = [
             "To solve",
             "Solved",
@@ -233,8 +233,8 @@ pub fn case_tiers(rules: &str) -> Vec<Tier> {
     t
 }
 
-/// Un rango de nivel («NIVEL 2-6», «等级2-6», «레벨 3 -7») con la palabra de
-/// cualquier idioma (`textos_motor::palabra_nivel`).
+/// A level range ("NIVEL 2-6", "等级2-6", "레벨 3 -7") with the word of
+/// any language (`engine_texts::level_word`).
 static LEVEL_RANGE: LazyLock<Regex> = LazyLock::new(|| {
     let words: Vec<String> = super::engine_texts::level_words()
         .into_iter()
@@ -252,8 +252,8 @@ static PT_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^[*\d+X−\-]+/[*\d+X−\-]+$").unwrap()
 });
 
-/// Un leveler: lo de arriba («Subir de nivel {W}») y los rangos de nivel con
-/// su fuerza/resistencia.
+/// A leveler: what is at the top ("Level up {W}") and the level ranges with
+/// their power/toughness.
 pub fn leveler(rules: &str) -> Vec<Tier> {
     let mut t = vec![Tier::default()];
     for l in clean(rules)
@@ -282,8 +282,8 @@ static THRESHOLD: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(\d+\+)\s*\|\s*(.*)$").unwrap()
 });
 
-/// Una carta con Estación: lo de arriba y los umbrales (`8+ | Volar`). Una
-/// fuerza/resistencia suelta en un umbral va aparte.
+/// A card with Station: what is at the top and the thresholds (`8+ | Volar`). A
+/// lone power/toughness in a threshold goes separately.
 pub fn station_tiers(rules: &str) -> Vec<Tier> {
     let mut t = vec![Tier::default()];
     for l in clean(rules)
@@ -314,12 +314,12 @@ pub fn station_tiers(rules: &str) -> Vec<Tier> {
     t
 }
 
-/// El prototipo: coste y fuerza/resistencia alternativos, y el resto.
+/// The prototype: alternate cost and power/toughness, and the rest.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Prototype {
     pub cost: String,
     pub pt: String,
-    /// El recordatorio (va en cursiva dentro del recuadro).
+    /// The reminder (goes in italics inside the box).
     pub reminder: Option<String>,
     pub rest: Vec<String>,
 }
@@ -334,9 +334,9 @@ static BARE_COST: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?:\{[^}]+\})+$").unwrap()
 });
 
-/// Lee el prototipo en inglés («Prototype {1}{B}{B} — 3/3 (…)») o como lo
-/// trae la impresión española (coste, «Prototipo. (…)» y la F/R en líneas
-/// sueltas).
+/// Reads the prototype in English (`Prototype {1}{B}{B} — 3/3 (…)`) or as the
+/// Spanish printing brings it (cost, "Prototipo. (…)" and the P/T on separate
+/// lines).
 pub fn prototype(rules: &str) -> Option<Prototype> {
     let lines: Vec<String> = clean(rules)
         .lines()
@@ -376,12 +376,12 @@ pub fn prototype(rules: &str) -> Option<Prototype> {
     found.then_some(p)
 }
 
-/// Una sala de una mazmorra.
+/// A room of a dungeon.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Room {
     pub name: String,
     pub text: String,
-    /// A qué salas lleva (por nombre).
+    /// Which rooms it leads to (by name).
     pub leads_to: Vec<String>,
 }
 
@@ -390,7 +390,7 @@ static ROOM: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(.+?)\s+[—–]\s+(.*?)\s*(?:\((?:Leads to|Lleva a):\s*([^)]*)\))?\s*$").unwrap()
 });
 
-/// Las salas de una mazmorra, con a dónde lleva cada una.
+/// The rooms of a dungeon, with where each one leads.
 pub fn dungeon(rules: &str) -> Vec<Room> {
     clean(rules)
         .lines()
@@ -415,8 +415,8 @@ pub fn dungeon(rules: &str) -> Vec<Room> {
         .collect()
 }
 
-/// Las líneas de una mazmorra que no son salas (la de Undercity: «You can't
-/// enter this dungeon unless…»). Van encima del plano.
+/// The lines of a dungeon that are not rooms (Undercity's: "You can't
+/// enter this dungeon unless…"). They go above the floor plan.
 pub fn dungeon_note(rules: &str) -> Vec<String> {
     clean(rules)
         .lines()
@@ -426,8 +426,8 @@ pub fn dungeon_note(rules: &str) -> Vec<String> {
         .collect()
 }
 
-/// Dónde va una sala en el plano: de qué fila a qué fila (las dos incluidas)
-/// y qué tramo del ancho ocupa (fracciones de 0 a 1).
+/// Where a room goes on the floor plan: from which row to which row (both included)
+/// and which stretch of the width it occupies (fractions from 0 to 1).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RoomSpot {
     pub first_row: usize,
@@ -436,30 +436,30 @@ pub struct RoomSpot {
     pub x1: f32,
 }
 
-/// Una puerta: en la pared de debajo de la fila `fila`, a `x` del ancho.
+/// A door: in the wall below row `row`, at `x` of the width.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Door {
     pub row: usize,
     pub x: f32,
 }
 
-/// El plano de una mazmorra como en las cartas impresas: salas pegadas por
-/// filas, sin huecos entre ellas, y una puerta en cada pared que se cruza.
+/// The floor plan of a dungeon as on printed cards: rooms joined by
+/// rows, without gaps between them, and a door on each wall that is crossed.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FloorPlan {
     pub rows: usize,
-    /// Uno por sala, en el orden del texto.
+    /// One per room, in the order of the text.
     pub spots: Vec<RoomSpot>,
     pub doors: Vec<Door>,
 }
 
-/// Monta el plano. Cada sala va en la fila de su camino más largo desde la
-/// primera y baja hasta la fila de encima de su primer destino (la Oubliette
-/// de Tomb of Annihilation ocupa dos filas, al lado de las dos salas de su
-/// izquierda); la última llega hasta abajo. En cada fila, las salas nuevas
-/// se reparten a partes iguales el ancho que dejan libre las que vienen de
-/// arriba, cada una lo más cerca posible de las salas de las que viene. Sin
-/// ningún «Leads to» (Baldur's Gate Wilderness), una rejilla sin puertas.
+/// Builds the floor plan. Each room goes in the row of its longest path from the
+/// first and goes down to the row above its first destination (the Oubliette
+/// of Tomb of Annihilation takes up two rows, next to the two rooms on its
+/// left); the last one reaches the bottom. In each row, the new rooms
+/// share equally the width left free by those coming from
+/// above, each as close as possible to the rooms it comes from. Without
+/// any "Leads to" (Baldur's Gate Wilderness), a grid without doors.
 pub fn dungeon_floor_plan(rooms: &[Room]) -> FloorPlan {
     let n = rooms.len();
     let destinations: Vec<Vec<usize>> = rooms
@@ -476,8 +476,8 @@ pub fn dungeon_floor_plan(rooms: &[Room]) -> FloorPlan {
     if destinations.iter().all(Vec::is_empty) {
         return grid(n);
     }
-    // El camino más largo; relajación repetida, como mucho n vueltas (las
-    // mazmorras oficiales son grafos sin ciclos).
+    // The longest path; repeated relaxation, at most n rounds (the
+    // official dungeons are acyclic graphs).
     let mut level = vec![0usize; n];
     for _ in 0..n {
         let mut change = false;
@@ -512,7 +512,7 @@ pub fn dungeon_floor_plan(rooms: &[Room]) -> FloorPlan {
         let continuing: Vec<usize> = (0..n).filter(|&i| level[i] < r && end[i] >= r).collect();
         let mut gaps = free_spans(&continuing.iter().map(|&i| x[i]).collect::<Vec<_>>());
         if gaps.is_empty() {
-            // No queda sitio: las que venían de arriba acaban aquí.
+            // No room left: those coming from above end here.
             for &i in &continuing {
                 end[i] = r - 1;
             }
@@ -555,8 +555,8 @@ pub fn dungeon_floor_plan(rooms: &[Room]) -> FloorPlan {
             }
         }
     }
-    // Una puerta por cada paso de una sala a la de debajo: en medio del
-    // tramo que comparten o, si no comparten, en el borde más cercano.
+    // One door per step from a room to the one below: in the middle of the
+    // stretch they share or, if they share none, at the nearest edge.
     let mut doors: Vec<Door> = Vec::new();
     for (i, ds) in destinations.iter().enumerate() {
         for &j in ds {
@@ -593,7 +593,7 @@ pub fn dungeon_floor_plan(rooms: &[Room]) -> FloorPlan {
     }
 }
 
-/// Los tramos de 0 a 1 que no tapan los dados.
+/// The stretches from 0 to 1 not covered by the given ones.
 pub fn free_spans(taken: &[(f32, f32)]) -> Vec<(f32, f32)> {
     let mut o = taken.to_vec();
     o.sort_by(|p, q| p.0.total_cmp(&q.0));
@@ -611,8 +611,8 @@ pub fn free_spans(taken: &[(f32, f32)]) -> Vec<(f32, f32)> {
     out
 }
 
-/// Las salas sin conexiones, en filas de tres (de dos con tres o cuatro
-/// salas); la última fila se reparte el ancho entero.
+/// Rooms without connections, in rows of three (of two with three or four
+/// rooms); the last row shares the whole width.
 fn grid(n: usize) -> FloorPlan {
     let cols = match n {
         0..=2 => 1,
@@ -646,7 +646,7 @@ mod tests {
 
     #[test]
     fn classes_and_cases_in_other_languages() {
-        // De Wizard Class en francés, coreano y japonés.
+        // From Wizard Class in French, Korean and Japanese.
         for (rules, n) in [
             ("Il n'y a pas de limite.\n{2}{U} : Niveau 2\nQuand…\n{4}{U} : Niveau 3\nÀ chaque fois…", 3),
             ("손 제한이 없다.\n{2}{U}: 2레벨\n이 직업이…\n{4}{U}: 3레벨\n당신이…", 3),
@@ -655,7 +655,7 @@ mod tests {
         ] {
             assert_eq!(class_tiers(rules).len(), n, "{rules}");
         }
-        // Case of the Shattered Pact en francés y chino simplificado.
+        // Case of the Shattered Pact in French and Simplified Chinese.
         let pt = case_tiers("Quand cette affaire…\nÀ résoudre — Il y a cinq couleurs.\nRésolue — Au début du combat…");
         assert_eq!(pt.len(), 3);
         assert_eq!(pt[1].header.as_deref(), Some("À résoudre"));
@@ -704,7 +704,7 @@ mod tests {
         assert_eq!(t[0].header, None);
         assert_eq!(t[0].text.len(), 2);
         assert_eq!(t[1].header.as_deref(), Some("{1}{U}: Nivel 2"));
-        assert_eq!(t[1].text.len(), 1, "sin la marca //Level_2//");
+        assert_eq!(t[1].text.len(), 1, "without the //Level_2// mark");
     }
 
     #[test]
@@ -785,11 +785,11 @@ mod tests {
                 (6, 6)
             ]
         );
-        // Las dos salas de en medio, cada una en su mitad.
+        // The two middle rooms, each in its half.
         assert_eq!((p.spots[2].x0, p.spots[2].x1), (0.0, 0.5));
         assert_eq!((p.spots[3].x0, p.spots[3].x1), (0.5, 1.0));
-        // Dungeon Level abre dos puertas, a la cuarta parte y a las tres
-        // cuartas; Goblin Bazaar y Twisted Caverns, una cada una a Lost Level.
+        // Dungeon Level opens two doors, at one quarter and at three
+        // quarters; Goblin Bazaar and Twisted Caverns, one each to Lost Level.
         let en = |row: usize| -> Vec<f32> {
             p.doors
                 .iter()
@@ -820,10 +820,10 @@ mod tests {
         assert_eq!(p.rows, 4);
         let o = p.spots[3];
         assert_eq!((o.first_row, o.last_row, o.x0, o.x1), (1, 2, 0.5, 1.0));
-        // Sandfall Cell, debajo de Veils of Fear, en el sitio que queda.
+        // Sandfall Cell, below Veils of Fear, in the place that is left.
         let c = p.spots[2];
         assert_eq!((c.first_row, c.last_row, c.x0, c.x1), (2, 2, 0.0, 0.5));
-        // La puerta de la Oubliette a la Cradle está bajo la fila 2.
+        // The door from the Oubliette to the Cradle is under row 2.
         assert!(p.doors.iter().any(|q| q.row == 2 && near(q.x, 0.75)));
         assert!(p.doors.iter().any(|q| q.row == 1 && near(q.x, 0.25)));
     }
@@ -842,8 +842,8 @@ mod tests {
         let p = dungeon_floor_plan(&s);
         let third = |i: usize| (p.spots[i].x0 * 3.0).round() as u32;
         assert_eq!([third(3), third(4), third(5)], [0, 1, 2]);
-        // Goblin Lair (la mitad izquierda) da al Storeroom y al Dark Pool en
-        // medio de lo que comparten; lo mismo Mine Tunnels.
+        // Goblin Lair (the left half) leads to the Storeroom and to the Dark Pool in
+        // the middle of what they share; the same for Mine Tunnels.
         let row_one: Vec<f32> = p.doors.iter().filter(|q| q.row == 1).map(|q| q.x).collect();
         assert_eq!(row_one.len(), 4);
         for (a, b) in row_one
@@ -871,9 +871,9 @@ mod tests {
         assert_eq!(s.len(), 9);
         let p = dungeon_floor_plan(&s);
         assert_eq!(p.rows, 5);
-        // Archives a la izquierda y Catacombs a la derecha.
+        // Archives on the left and Catacombs on the right.
         assert!(p.spots[6].x1 <= p.spots[7].x0 + 0.001);
-        // Ninguna puerta cae fuera de las dos salas que une.
+        // No door falls outside the two rooms it joins.
         assert_eq!(p.doors.iter().filter(|q| q.row == 2).count(), 4);
     }
 

@@ -1,12 +1,12 @@
-//! **Encuadre**: llevar cualquier imagen al tamaño exacto de la carta.
-//! Giro (sin pérdidas) → caja de recorte (zoom y desplazamiento) →
-//! remuestreo Lanczos3 al hueco exacto.
+//! **Framing**: bringing any image to the exact card size.
+//! Rotation (lossless) → crop box (zoom and offset) → Lanczos3 resampling to the exact
+//! slot.
 //!
-//! 🛑 **La carta se estira para llenar el hueco** (Pablo, 13/10/2026): una
-//! imagen de proporción algo distinta a 63×88 se deforma un poco en vez de
-//! perder la línea del nombre o el pie por un recorte. Solo si la proporción
-//! se aleja más de [`MAX_ESTIRADO`] (una foto apaisada sin girar, por
-//! ejemplo) se recorta para cubrir, porque estirarla la destrozaría.
+//! 🛑 **The card is stretched to fill the slot** (Pablo, 2026-10-13): an image with a
+//! slightly different ratio from 63×88 is deformed a bit instead of losing the name
+//! line or the footer to a crop. Only if the ratio is further off than [`MAX_STRETCH`]
+//! (an unrotated landscape photo, for example) is it cropped to cover, because
+//! stretching it would wreck it.
 
 use fast_image_resize::images::{Image, ImageRef};
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
@@ -16,15 +16,15 @@ use super::ImagingError;
 use crate::model::{CardSize, Crop, Rotation};
 use crate::units::mm_to_px;
 
-/// Para qué se renderiza: el PDF pide una resolución; la pantalla, un ancho.
+/// What it is rendered for: the PDF asks for a resolution; the screen, a width.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Target {
     Dpi(f64),
-    /// Ancho del trim en píxeles (la miniatura).
+    /// Trim width in pixels (the thumbnail).
     Width(u32),
 }
 
-/// Medidas del trim en píxeles. 🛑 La única función que las calcula.
+/// Trim dimensions in pixels. 🛑 The only function that computes them.
 pub fn trim_px(card: CardSize, target: Target) -> (u32, u32) {
     match target {
         Target::Dpi(d) => (mm_to_px(card.width_mm, d), mm_to_px(card.height_mm, d)),
@@ -35,7 +35,7 @@ pub fn trim_px(card: CardSize, target: Target) -> (u32, u32) {
     }
 }
 
-/// Píxeles por milímetro con ese trim (para los radios de los retoques y el sangrado).
+/// Pixels per millimeter with that trim (for the radii of the adjustments and the bleed).
 pub fn px_per_mm(card: CardSize, trim_w: u32) -> f64 {
     f64::from(trim_w) / card.width_mm
 }
@@ -49,19 +49,19 @@ pub fn rotate_by(img: RgbaImage, r: Rotation) -> RgbaImage {
     }
 }
 
-/// Diferencia de proporción (relativa) hasta la que se estira en vez de recortar.
+/// Ratio difference (relative) up to which it is stretched instead of cropped.
 pub const MAX_STRETCH: f64 = 0.15;
 
-/// ¿Se estira esta imagen al hueco (en vez de recortarla para cubrirlo)?
+/// Is this image stretched to the slot (instead of cropped to cover it)?
 pub fn stretches(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32) -> bool {
     let a = f64::from(src_w) / f64::from(src_h.max(1));
     let b = f64::from(dst_w) / f64::from(dst_h.max(1));
     (a / b - 1.0).abs() <= MAX_STRETCH
 }
 
-/// La caja de recorte (left, top, w, h) en píxeles de origen. Sin zoom es la
-/// imagen entera (que luego se estira al hueco); si la proporción está muy
-/// lejos, la mayor caja con la proporción del hueco.
+/// The crop box (left, top, w, h) in source pixels. Without zoom it is the whole image
+/// (which is then stretched to the slot); if the ratio is very far off, the largest box
+/// with the slot's ratio.
 pub fn rect(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32, crop: Crop) -> (f64, f64, f64, f64) {
     let (sw, sh) = (f64::from(src_w), f64::from(src_h));
     let aspect = f64::from(dst_w) / f64::from(dst_h);
@@ -103,7 +103,7 @@ pub fn fit(
         .resize(&src, &mut dst, &options)
         .map_err(|e| ImagingError::Encode(e.to_string()))?;
     RgbaImage::from_raw(dst_w, dst_h, dst.into_vec())
-        .ok_or_else(|| ImagingError::Encode("búfer de tamaño inesperado".into()))
+        .ok_or_else(|| ImagingError::Encode("buffer of unexpected size".into()))
 }
 
 #[cfg(test)]
@@ -160,10 +160,10 @@ mod tests {
 
     #[test]
     fn a_similar_ratio_is_stretched_whole() {
-        // 700×1040 es más estrecha que 63×88: no se corta nada, se estira.
+        // 700×1040 is narrower than 63×88: nothing is cut, it is stretched.
         let (l, t, w, h) = rect(700, 1040, 630, 880, Crop::default());
         assert_eq!((l, t, w, h), (0.0, 0.0, 700.0, 1040.0));
-        // Con zoom, la caja conserva la proporción de la imagen.
+        // With zoom, the box keeps the image's ratio.
         let (_, _, w, h) = rect(
             700,
             1040,
@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn name_line_is_not_lost() {
-        // Una imagen más alta que la carta: arriba una franja roja (el nombre).
+        // An image taller than the card: a red stripe at the top (the name).
         let mut img = RgbaImage::from_pixel(700, 1100, Rgba([0, 0, 0, 255]));
         for y in 0..20 {
             for x in 0..700 {
@@ -187,7 +187,10 @@ mod tests {
             }
         }
         let r = fit(img, Rotation::R0, Crop::default(), 630, 880).unwrap();
-        assert!(r.get_pixel(315, 3).0[0] > 200, "la franja de arriba sigue");
+        assert!(
+            r.get_pixel(315, 3).0[0] > 200,
+            "the top stripe is still there"
+        );
     }
 
     #[test]

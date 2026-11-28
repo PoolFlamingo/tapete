@@ -1,5 +1,5 @@
-//! **Presets**: desplazamientos de fila por impresora (frente/reverso) y
-//! ajustes de impresión guardados con nombre. Se usan en la Fase 7.
+//! **Presets**: row offsets per printer (front/back) and print settings saved by name. They are
+//! used in Phase 7.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -33,7 +33,7 @@ pub struct Preset {
     pub id: String,
     pub kind: PresetKind,
     pub name: String,
-    /// El contenido (JSON de `Vec<Offset>` o de `PrintSettings`).
+    /// The content (JSON of `Vec<Offset>` or of `PrintSettings`).
     pub json: String,
 }
 
@@ -51,7 +51,7 @@ pub fn list(db: &Db, kind: PresetKind) -> AppResult<Vec<Preset>> {
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-/// Guarda un preset; si ya hay uno del mismo tipo y nombre, lo reemplaza.
+/// Saves a preset; if there is already one of the same kind and name, it replaces it.
 pub fn save(db: &Db, kind: PresetKind, name: &str, json: &str) -> AppResult<Preset> {
     let c = db.conn()?;
     let existing: Option<String> = rusqlite::OptionalExtension::optional(c.query_row(

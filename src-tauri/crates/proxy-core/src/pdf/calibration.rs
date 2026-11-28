@@ -1,10 +1,10 @@
-//! **Hoja de calibración dúplex.**
+//! **Duplex calibration sheet.**
 //!
-//! Frente: el contorno de cada casilla, su etiqueta y dos reglas milimetradas
-//! (±5 mm) centradas. Dorso: una cruz roja en el centro de cada casilla,
-//! colocada con el mismo espejo, giro y desplazamientos que los reversos.
-//! Mirando la hoja al trasluz desde el frente se lee en las reglas cuánto se
-//! desvía la cruz en cada fila.
+//! Front: the outline of each slot, its label and two centered millimeter rulers
+//! (±5 mm). Back: a red cross at the center of each slot, placed with the same mirror,
+//! rotation and offsets as the backs.
+//! Looking at the sheet against the light from the front, you read on the rulers how far
+//! the cross deviates in each row.
 
 use krilla::geom::Point;
 use krilla::page::PageSettings;
@@ -23,8 +23,8 @@ fn pt(mm: f64) -> f32 {
     mm_to_pt(mm) as f32
 }
 
-/// Genera la hoja de calibración para estos ajustes. Si no hay dúplex
-/// elegido, se usa borde largo.
+/// Generates the calibration sheet for these settings. If no duplex is chosen, long edge
+/// is used.
 pub fn calibration(
     settings: &PrintSettings,
     texts: &CalibrationTexts,
@@ -35,7 +35,7 @@ pub fn calibration(
     }
     s.interleave_dfc = false;
     s.cut_guides.enabled = false;
-    // Una hoja llena de cartas sin imagen: solo interesa la geometría.
+    // A sheet full of cards without images: only the geometry matters.
     let base = Deck {
         id: "calibracion".into(),
         name: String::new(),
@@ -197,7 +197,7 @@ pub fn calibration(
     doc.finish().map_err(|e| PdfError::Write(format!("{e:?}")))
 }
 
-/// Los textos de la hoja, en el idioma de la interfaz (los pone la pantalla).
+/// The sheet's texts, in the interface language (set by the screen).
 #[derive(Debug, Clone)]
 pub struct CalibrationTexts {
     pub title: String,
@@ -230,7 +230,7 @@ mod tests {
         let ops = Content::decode(&doc.get_page_content(back))
             .unwrap()
             .operations;
-        // 9 casillas × 2 segmentos, en un solo trazo.
+        // 9 slots × 2 segments, in a single stroke.
         assert_eq!(ops.iter().filter(|o| o.operator == "m").count(), 18);
     }
 

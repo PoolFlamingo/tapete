@@ -1,7 +1,6 @@
-//! **Las listas para jugar de cada deck** (`deck_listas`, migración 0005):
-//! qué copias van a la partida cuando el deck tiene más de las que caben.
-//! Aparte del deck, como las etiquetas: guardar el deck no las toca y no
-//! cambian su fecha. Se borran con el deck.
+//! **The game lists of each deck** (`deck_listas`, migration 0005): which copies go to the game
+//! when the deck has more than fit. Apart from the deck, like the tags: saving the deck does not
+//! touch them and they do not change its date. They are deleted with the deck.
 
 use mesa::list::GameList;
 use rusqlite::params;
@@ -17,7 +16,7 @@ fn from_json(s: &str) -> Vec<String> {
     serde_json::from_str(s).unwrap_or_default()
 }
 
-/// Las listas de un deck, por nombre.
+/// The lists of a deck, by name.
 pub fn of_deck(db: &Db, deck_id: &str) -> AppResult<Vec<GameList>> {
     let c = db.conn()?;
     let mut st = c.prepare(
@@ -37,13 +36,13 @@ pub fn of_deck(db: &Db, deck_id: &str) -> AppResult<Vec<GameList>> {
     Ok(v)
 }
 
-/// Una lista de un deck, si existe.
+/// A list of a deck, if it exists.
 pub fn one(db: &Db, deck_id: &str, id: &str) -> AppResult<Option<GameList>> {
     Ok(of_deck(db, deck_id)?.into_iter().find(|l| l.id == id))
 }
 
-/// Guarda (crea o reemplaza) una lista. Sin id, le pone uno nuevo; el nombre
-/// se limpia (sin espacios de más, hasta 60 caracteres).
+/// Saves (creates or replaces) a list. Without an id, it gives it a new one; the name is cleaned
+/// (no extra spaces, up to 60 characters).
 pub fn save(db: &Db, deck_id: &str, list: &GameList) -> AppResult<GameList> {
     let mut l = list.clone();
     if l.id.trim().is_empty() {

@@ -1,11 +1,11 @@
-//! **La sesión de partida**: la partida viva de la app, con su host local.
+//! **The game session**: the app's live game, with its local host.
 //!
-//! La sesión guarda el registro del motor (`mesa::Registro`), el generador
-//! sembrado con entropía del sistema y el canal por el que la pantalla
-//! recibe la vista y sus parches (`tauri::ipc::Channel`, en orden). Cada
-//! intención se resuelve, se aplica y se apunta en el acto (son
-//! milisegundos); la Fase E pone delante el transporte de la red sin tocar
-//! esto.
+//! The session keeps the engine log (`mesa::log::Log`), the generator
+//! seeded with system entropy and the channel through which the screen
+//! receives the view and its patches (`tauri::ipc::Channel`, in order). Each
+//! intent is resolved, applied and recorded on the spot (they are
+//! milliseconds); Phase E puts the network transport in front without touching
+//! this.
 
 use mesa::action::{Action, Event, Intent};
 use mesa::format::{Format, Options, Variants};
@@ -21,7 +21,7 @@ use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Un jugador de la partida que se empieza.
+/// A player of the game being started.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -29,21 +29,21 @@ pub struct TablePlayer {
     pub deck_id: String,
     #[serde(rename = "nombre")]
     pub name: String,
-    /// Color CSS.
+    /// CSS color.
     pub color: String,
-    /// La lista para jugar del deck (su id), si se juega solo una parte.
+    /// The deck's game list (its id), if only a part is played.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "lista")]
     pub list: Option<String>,
-    /// Su equipo (de los de `ConfigMesa.equipos`), si se juega por equipos.
+    /// Their team (from those in `TableConfig.teams`), if playing in teams.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "equipo")]
     pub team: Option<TeamId>,
 }
 
-/// Lo que elige la pantalla al empezar.
+/// What the screen chooses on starting.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -54,53 +54,53 @@ pub struct TableConfig {
     pub format: Format,
     #[serde(rename = "variantes")]
     pub variants: Variants,
-    /// `None`: las de fábrica del formato.
+    /// `None`: the format's factory ones.
     #[serde(rename = "opciones")]
     pub options: Option<Options>,
     #[serde(rename = "intensidad")]
     pub intensity: Intensity,
-    /// Los equipos de la partida (Fase G); los de 2HG los monta el motor solo.
+    /// The game's teams (Phase G); the 2HG ones are set up by the engine itself.
     #[serde(default)]
     #[serde(rename = "equipos")]
     pub teams: Vec<Team>,
-    /// «Al mejor de» 1, 3 o 5 partidas, con banquillo entre ellas (Fase G);
-    /// `None`, una partida suelta.
+    /// "Best of" 1, 3 or 5 games, with a sideboard between them (Phase G);
+    /// `None`, a single game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "alMejorDe")]
     pub best_of: Option<u8>,
-    /// Quién empieza la primera partida (por asiento); `None`, se sortea.
+    /// Who starts the first game (by seat); `None`, it is drawn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "primero")]
     pub first: Option<PlayerId>,
-    /// Los rivales imaginados de más en solitario, aparte del primero.
+    /// The extra imagined rivals in solo play, apart from the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "fantasmasExtra")]
     pub extra_ghosts: Option<u8>,
 }
 
-/// Lo que llega a la pantalla por el canal de la mesa.
+/// What reaches the screen through the table channel.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum TableMessage {
-    /// La vista entera (al suscribirse, al deshacer, al reiniciar), con el
-    /// registro que sigue contando (los últimos `REGISTRO_EN_VISTA`): así la
-    /// pantalla deja de enseñar lo deshecho y lo de la partida anterior.
+    /// The whole view (on subscribing, on undoing, on restarting), with the
+    /// log that still counts (the last `LOG_IN_VIEW`): that way the
+    /// screen stops showing what was undone and the previous game's things.
     #[serde(rename = "vista")]
     View {
         #[serde(rename = "vista")]
         view: Box<TableView>,
         #[serde(rename = "registro")]
         log: Vec<Event>,
-        /// Viene de empezar otra partida («Otra partida», la siguiente de un
-        /// encuentro) y no de deshacer: la pantalla enseña quién empieza.
+        /// It comes from starting another game ("Another game", the next one of a
+        /// match) and not from undoing: the screen shows who starts.
         #[serde(rename = "nueva")]
         is_new: bool,
     },
-    /// Lo que cambió con un evento, y el evento (para el registro).
+    /// What changed with an event, and the event (for the log).
     #[serde(rename = "parche")]
     Patch {
         #[serde(rename = "parche")]
@@ -108,11 +108,11 @@ pub enum TableMessage {
         #[serde(rename = "evento")]
         event: Box<Event>,
     },
-    /// La partida se ha cerrado.
+    /// The game has been closed.
     #[serde(rename = "cerrada")]
     Closed,
-    /// En red: el anfitrión no hizo una intención de esta pantalla (llega
-    /// después, no como respuesta de `mesa_accion`).
+    /// Over the network: the host did not carry out an intent of this screen (it arrives
+    /// later, not as a response to `table_action`).
     #[serde(rename = "rechazo")]
     Rejection {
         #[serde(rename = "motivo")]
@@ -120,25 +120,25 @@ pub enum TableMessage {
     },
 }
 
-/// El papel de la sesión en una partida en red.
+/// The session's role in a networked game.
 pub enum NetSession {
-    /// Esta app hace de anfitrión: reparte cada evento a los demás.
+    /// This app acts as host: it distributes each event to the others.
     Host(std::sync::Arc<crate::net::host::Host>),
-    /// Esta app es un invitado: manda sus intenciones al anfitrión y aplica
-    /// los eventos que le llegan.
+    /// This app is a guest: it sends its intents to the host and applies
+    /// the events that reach it.
     Guest(crate::net::guest::Guest),
 }
 
-/// Lo que pasó con un evento que llega del anfitrión.
+/// What happened with an event arriving from the host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Received {
     Applied,
-    /// Ya lo tenía (repetido) o es de una época vieja: se tira.
+    /// Already had it (repeated) or it is from an old epoch: dropped.
     Discarded,
-    /// Falta alguno antes: hay que pedirlos desde este `seq`.
+    /// One before is missing: they have to be requested from this `seq`.
     Gap(u64),
-    /// No encaja con la copia (o la huella no coincide): hay que pedir la
-    /// partida entera.
+    /// It does not fit the copy (or the fingerprint does not match): the
+    /// whole game has to be requested.
     OutOfSync,
 }
 
@@ -151,15 +151,15 @@ impl From<Rejection> for AppError {
     }
 }
 
-/// Cuántos eventos del registro van con la vista entera (los que guarda la
-/// pantalla, `MAX_REGISTRO` en `mesa-store.ts`).
+/// How many log events go with the whole view (those the screen
+/// keeps, `MAX_LOG` in `table-store.ts`).
 const LOG_IN_VIEW: usize = 500;
 
-/// Una semilla de la entropía del sistema.
+/// A seed from system entropy.
 pub fn seed() -> u64 {
     let mut b = [0u8; 8];
     if getrandom::fill(&mut b).is_err() {
-        // Sin entropía (no pasa en la práctica): el reloj.
+        // Without entropy (does not happen in practice): the clock.
         return crate::store::now_ms() as u64;
     }
     u64::from_le_bytes(b)
@@ -171,27 +171,27 @@ pub fn now_ms() -> u64 {
 
 pub struct Session {
     pub config: TableConfig,
-    /// Los decks preparados, para reiniciar con la misma lista.
+    /// The prepared decks, to restart with the same list.
     pub decks: Vec<TableDeck>,
     pub log: Log,
     random: Rng,
     channel: Option<Channel<TableMessage>>,
-    /// Quién mira en esta pantalla.
+    /// Who is watching on this screen.
     pub me: PlayerId,
-    /// Eventos desde la última vez que se guardó.
+    /// Events since the last save.
     pub unsaved: u32,
-    /// Cuándo se guardó por última vez (ms de reloj), para no dejar
-    /// jugadas sin guardar mucho rato aunque sean pocas.
+    /// When it was last saved (clock ms), so as not to leave
+    /// plays unsaved for long even if they are few.
     pub saved_ms: u64,
-    /// En red, el papel de esta app; `None`, solitario.
+    /// Over the network, this app's role; `None`, solo.
     pub net: Option<NetSession>,
-    /// El marcador si se juega al mejor de varias (`mesa/encuentro.rs`).
+    /// The score if playing best of several (`table/matches.rs`).
     pub current_match: Option<Match>,
-    /// Si se está viendo la repetición de una partida (`mesa/repeticion.rs`).
+    /// Whether a game's replay is being watched (`table/replay.rs`).
     pub replay: Option<super::replay::Replay>,
 }
 
-/// La partida del motor para esta configuración.
+/// The engine game for this configuration.
 pub(super) fn game(
     config: &TableConfig,
     decks: &[TableDeck],
@@ -240,7 +240,7 @@ impl Session {
         ))
     }
 
-    /// Una sesión con un registro ya hecho (la partida guardada).
+    /// A session with an already made log (the saved game).
     pub fn with_log(config: TableConfig, decks: Vec<TableDeck>, log: Log) -> Session {
         let current_match = config.best_of.and_then(|n| Match::new_card(n).ok());
         Session {
@@ -258,8 +258,8 @@ impl Session {
         }
     }
 
-    /// La partida en red que empieza el anfitrión (esta app es el jugador 0).
-    /// Deshacer, solo la última acción propia y si nadie ha hecho nada después.
+    /// The networked game the host starts (this app is player 0).
+    /// Undo, only one's own last action and if nobody has done anything after.
     pub fn online(
         config: TableConfig,
         decks: Vec<TableDeck>,
@@ -271,12 +271,12 @@ impl Session {
         Ok(s)
     }
 
-    /// La partida que recibe un invitado (o el anfitrión nuevo, tras migrar).
+    /// The game a guest receives (or the new host, after migrating).
     pub fn as_guest(game: Game, me: PlayerId, inv: crate::net::guest::Guest) -> Session {
         let config = TableConfig {
             extra_ghosts: None,
-            // De los demás no se sabe el deck; del propio, el que se eligió
-            // (para guardarla en su historial).
+            // The others' deck is not known; one's own, the chosen one
+            // (to save it in its history).
             players: game
                 .players
                 .iter()
@@ -305,7 +305,7 @@ impl Session {
         s
     }
 
-    /// Si la partida se guarda en disco (la del invitado la tiene el anfitrión).
+    /// Whether the game is saved to disk (the guest's is held by the host).
     pub fn savable(&self) -> bool {
         self.replay.is_none() && !matches!(self.net, Some(NetSession::Guest(_)))
     }
@@ -317,15 +317,15 @@ impl Session {
         }
     }
 
-    /// La partida de verdad, la de ahora, aunque se esté mirando la
-    /// repetición en su sitio. Es la que va a la red, se guarda y decide.
+    /// The real game, the current one, even if the replay is being watched
+    /// in place. It is the one that goes to the network, is saved and decides.
     pub fn game(&self) -> &Game {
         self.log.game()
     }
 
-    /// La partida que se ve: la de ahora o, en una repetición, la del punto
-    /// que se está mirando. 🛑 Solo para la pantalla: nada de la red ni de lo
-    /// que se guarda sale de aquí (un invitado que vuelve recibiría el pasado).
+    /// The game that is seen: the current one or, in a replay, that of the point
+    /// being watched. 🛑 Only for the screen: nothing of the network or of what
+    /// is saved comes out of here (a returning guest would receive the past).
     pub fn on_screen(&self) -> &Game {
         match &self.replay {
             Some(r) => &r.point,
@@ -347,14 +347,14 @@ impl Session {
     pub(super) fn send_message(&self, m: TableMessage) {
         if let Some(c) = &self.channel {
             if let Err(e) = c.send(m) {
-                tracing::warn!(error = %e, "no se pudo mandar a la mesa");
+                tracing::warn!(error = %e, "could not send to the table");
             }
         }
     }
 
-    /// La pantalla se suscribe: recibe la vista entera y, desde ahí, los
-    /// parches.
-    /// La vista entera con el registro vigente.
+    /// The screen subscribes: it receives the whole view and, from then on, the
+    /// patches.
+    /// The whole view with the in-effect log.
     pub(super) fn view_message(&self) -> TableMessage {
         let mut in_effect = self.log.in_effect();
         if let Some(r) = &self.replay {
@@ -368,7 +368,7 @@ impl Session {
         }
     }
 
-    /// La vista entera tras un `Cambio::Restaurar`: sin nada deshecho, es otra partida.
+    /// The whole view after a `Change::Restore`: with nothing undone, it is another game.
     fn message_after_restore(&self, undone: Option<u64>) -> TableMessage {
         match self.view_message() {
             TableMessage::View { view, log, .. } => TableMessage::View {
@@ -380,8 +380,8 @@ impl Session {
         }
     }
 
-    /// Se queda con el canal de la pantalla (para pasarlo a otra sesión de
-    /// la misma partida: el anfitrión de antes que sigue de invitado, Fase K).
+    /// Keeps the screen's channel (to pass it to another session of
+    /// the same game: the former host that carries on as guest, Phase K).
     pub fn take_channel(&mut self) -> Option<Channel<TableMessage>> {
         self.channel.take()
     }
@@ -396,20 +396,20 @@ impl Session {
         self.channel = None;
     }
 
-    /// Una acción de la pantalla. `como`: a nombre de otro jugador de esta
-    /// sesión local (partida local de varios, Fase G).
+    /// An action from the screen. `as_player`: in the name of another player of this
+    /// local session (local game of several, Phase G).
     pub fn action(&mut self, action: Action, as_player: Option<PlayerId>) -> AppResult<()> {
-        // Mirando la repetición en su sitio, la pantalla solo habla (el chat).
+        // Watching the replay in place, the screen only talks (the chat).
         if self.replay.is_some() && !action.is_communication() {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "repeticion"));
         }
-        // El invitado no aplica nada: se lo pide al anfitrión (sin predecir,
-        // decisión D-E2 del plan) y espera el evento.
+        // The guest applies nothing: it asks the host (without predicting,
+        // decision D-E2 of the plan) and waits for the event.
         if let Some(NetSession::Guest(inv)) = &mut self.net {
             return inv.send(action);
         }
-        // Actuar a nombre de otro solo tiene sentido en una partida local
-        // (quien manda el portátil); en red cada uno es quien es.
+        // Acting in another's name only makes sense in a local game
+        // (whoever commands the laptop); over the network each one is who they are.
         if self.net.is_some() && as_player.is_some_and(|c| c != self.me) {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "como"));
         }
@@ -417,9 +417,9 @@ impl Session {
         self.perform(actor, action, None)
     }
 
-    /// Pasa a mirar (y a jugar) como otro jugador de la partida local: la
-    /// vista se vuelve a calcular con lo que ese jugador puede ver, su mano
-    /// incluida, y se manda entera. En red no se puede.
+    /// Switches to watching (and playing) as another player of the local game: the
+    /// view is recomputed with what that player can see, their hand
+    /// included, and sent whole. Over the network it cannot be done.
     pub fn switch_me(&mut self, player: PlayerId) -> AppResult<()> {
         if self.net.is_some() {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "red"));
@@ -434,15 +434,15 @@ impl Session {
         Ok(())
     }
 
-    /// Una intención de un jugador remoto (en el anfitrión). `id` es el suyo,
-    /// para confirmársela con el evento.
+    /// An intent from a remote player (on the host). `id` is theirs,
+    /// to confirm it to them with the event.
     pub fn remote_action(&mut self, player: PlayerId, id: u64, action: Action) -> AppResult<()> {
         self.perform(player, action, Some((player, id)))
     }
 
-    /// El anfitrión hace algo en nombre de otro jugador: darlo por eliminado
-    /// al expulsarlo o quedarse con su mano si se fue durante el mulligan
-    /// (G8). Solo vale en el anfitrión de una partida en red.
+    /// The host does something in another player's name: considering them eliminated
+    /// on kicking them or keeping their hand if they left during the mulligan
+    /// (G8). Only valid on the host of a networked game.
     pub fn act_for(&mut self, actor: PlayerId, action: Action) -> AppResult<()> {
         if !matches!(self.net, Some(NetSession::Host(_))) {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_anfitrion"));
@@ -456,24 +456,24 @@ impl Session {
         action: Action,
         origin: Option<(PlayerId, u64)>,
     ) -> AppResult<()> {
-        // Lo que piden los demás sigue aunque el anfitrión esté mirando la
-        // repetición (un «deshacer» de un `Terminar` por error, el chat…): solo
-        // su pantalla se queda en el pasado (`accion`).
-        // Un anfitrión sin la mayoría de los jugadores no juega (Fase K): los
-        // que faltan podrían estar siguiendo la partida con otro.
+        // What the others ask goes on even if the host is watching the
+        // replay (an "undo" of a `Finish` by mistake, the chat…): only
+        // its screen stays in the past (`action`).
+        // A host without the majority of players does not play (Phase K): those
+        // missing could be carrying on the game with someone else.
         if let Some(NetSession::Host(a)) = &self.net {
             if !a.is_active() {
                 return Err(AppError::new(ErrorCode::Rejected).with("motivo", "sin_mayoria"));
             }
         }
-        // Empezar otra o terminar la de todos lo decide el anfitrión (la barra
-        // solo se lo ofrece a él); lo de un invitado no se hace.
+        // Starting another or ending everyone's is decided by the host (the bar
+        // only offers it to the host); a guest's is not done.
         if origin.is_some() && matches!(action, Action::Restart | Action::Finish { .. }) {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "SinPermiso"));
         }
         let now = now_ms();
-        // El fantasma mira la partida de antes y la de después (solo si está
-        // encendido: la copia no sale gratis).
+        // The ghost looks at the game before and after (only if it is
+        // on: the copy is not free).
         let before =
             (self.game().sparring.intensity != Intensity::Off).then(|| self.game().clone());
         let new_playmat = match &action {
@@ -491,8 +491,8 @@ impl Session {
         let reaction = before.and_then(|a| {
             mesa::sparring::react(&a, self.log.game(), &done.event, &mut self.random)
         });
-        // El tapete nuevo sigue en «Otra partida» y en la siguiente del
-        // encuentro: la partida nueva sale de los mazos.
+        // The new playmat stays in "Another game" and in the next one of the
+        // match: the new game comes from the decks.
         if let Some(playmat) = new_playmat {
             if let Some(i) = self.game().players.iter().position(|j| j.id == actor) {
                 if let Some(m) = self.decks.get_mut(i) {
@@ -501,7 +501,7 @@ impl Session {
             }
         }
         self.publish(done, origin);
-        // La reacción, como un evento más de la mesa justo detrás.
+        // The reaction, as one more table event right behind.
         if let Some(reaction) = reaction {
             let h = self.log.from_table(Change::Sparring { reaction }, now)?;
             self.publish(h, None);
@@ -509,12 +509,12 @@ impl Session {
         Ok(())
     }
 
-    /// El tapete que tiene ahora en la partida quien juega aquí.
+    /// The playmat whoever plays here now has in the game.
     pub fn my_playmat(&self) -> Option<&ImageRef> {
         self.game().player(self.me).and_then(|j| j.playmat.as_ref())
     }
 
-    /// En el invitado: un evento del anfitrión, en orden de `seq`.
+    /// On the guest: an event from the host, in `seq` order.
     pub fn receive(&mut self, ev: Event, fingerprint: Option<&str>) -> Received {
         let last = self.game().seq;
         if ev.seq <= last {
@@ -527,19 +527,19 @@ impl Session {
             return Received::OutOfSync;
         };
         if fingerprint.is_some_and(|h| h != mesa::fingerprint(self.game())) {
-            tracing::warn!(seq = ev.seq, "la partida no coincide con la del anfitrión");
+            tracing::warn!(seq = ev.seq, "the game does not match the host's");
             return Received::OutOfSync;
         }
         self.publish(mesa::log::Done { event: ev, touched }, None);
         Received::Applied
     }
 
-    /// En el invitado: la partida entera (al volver o si se desfasó).
+    /// On the guest: the whole game (on returning or if it got out of sync).
     pub fn receive_game(&mut self, game: Game, me: PlayerId) {
         self.log = Log::new_card(game, UndoMode::OwnLast);
         self.me = me;
-        // Una repetición abierta apuntaba al registro de antes: se rehace sobre
-        // el nuevo, en su último punto.
+        // An open replay pointed at the previous log: it is rebuilt over
+        // the new one, at its last point.
         if let Some(r) = self.replay.take() {
             if self.enter_replay(r.from_history).is_ok() {
                 return;
@@ -548,7 +548,7 @@ impl Session {
         self.send_message(self.view_message());
     }
 
-    /// En el invitado: el anfitrión no hizo la intención `id`.
+    /// On the guest: the host did not carry out intent `id`.
     pub fn refused(&mut self, id: Option<u64>, reason: String) {
         if let (Some(NetSession::Guest(inv)), Some(id)) = (&mut self.net, id) {
             inv.confirmed(id);
@@ -556,21 +556,21 @@ impl Session {
         self.send_message(TableMessage::Rejection { reason });
     }
 
-    /// En el invitado: el evento que confirma la intención `id`.
+    /// On the guest: the event confirming intent `id`.
     pub fn confirmed(&mut self, id: u64) {
         if let Some(NetSession::Guest(inv)) = &mut self.net {
             inv.confirmed(id);
         }
     }
 
-    /// Apunta un evento hecho, se lo manda a la pantalla y, en el anfitrión,
-    /// a los demás (`origen`: de qué intención remota viene).
+    /// Records a done event, sends it to the screen and, on the host,
+    /// to the others (`origin`: which remote intent it comes from).
     pub(super) fn publish(&mut self, done: mesa::log::Done, origin: Option<(PlayerId, u64)>) {
         if let Some(NetSession::Host(a)) = &self.net {
             a.distribute(self.log.game(), &done, origin);
         }
         self.unsaved += 1;
-        // Al terminar la partida, al historial (H2).
+        // When the game ends, into the history (H2).
         if matches!(
             &done.event.change,
             Change::Action {
@@ -582,8 +582,8 @@ impl Session {
                 super::history::notify(n);
             }
         }
-        // Mientras se repite, la pantalla ve otro momento: lo nuevo espera, pero
-        // la línea de tiempo crece con lo que llega.
+        // While replaying, the screen sees another moment: the new stuff waits, but
+        // the timeline grows with what arrives.
         if self.replay.is_some() {
             self.refresh_replay();
             return;
@@ -658,8 +658,8 @@ pub(crate) mod tests {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
         s.action(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
-        // La vista de la pantalla al suscribirse, y los parches que le irían
-        // llegando por el canal.
+        // The screen's view on subscribing, and the patches that would be
+        // arriving through the channel.
         let mut v = s.view();
         let mut random = Rng::new(5);
         let mut done_count = 0;
@@ -685,8 +685,8 @@ pub(crate) mod tests {
         assert_eq!(v, s.view());
     }
 
-    /// Con una partida abierta la app está ocupada: la actualización
-    /// (`update_install`) devuelve `Busy` y no reinicia a media partida.
+    /// With a game open the app is busy: the update
+    /// (`update_install`) returns `Busy` and does not restart mid-game.
     #[test]
     fn app_is_busy_with_a_game() {
         let dir = tempfile::tempdir().unwrap();
@@ -708,8 +708,8 @@ pub(crate) mod tests {
         assert_eq!(e.params["motivo"], "NoSePuede");
     }
 
-    /// Con «Despiadado», jugar criaturas en la ronda 6 acaba trayendo una
-    /// reacción; «Resolverla» quita la carta y deshacer la devuelve.
+    /// With "Ruthless", playing creatures in round 6 ends up bringing a
+    /// reaction; "Resolve it" removes the card and undoing gives it back.
     #[test]
     fn ghost_reacts_and_undo_restores_everything() {
         use mesa::action::{Destination, DestinationZone, Position};
@@ -729,7 +729,7 @@ pub(crate) mod tests {
         let battlefield = ZoneRef::from(me, Zone::Battlefield);
         let library = ZoneRef::from(me, Zone::Library);
         for _ in 0..30 {
-            // Una criatura de la biblioteca, directa al campo.
+            // A creature from the library, straight onto the battlefield.
             let Some(id) = s
                 .game()
                 .zone(&library)
@@ -755,7 +755,7 @@ pub(crate) mod tests {
             let Some(r) = s.game().sparring.reactions.last().cloned() else {
                 continue;
             };
-            // Llegó como evento de la mesa, justo detrás.
+            // It arrived as a table event, right behind.
             let last = s.log.events.last().unwrap();
             assert_eq!(last.actor, mesa::action::Actor::Table);
             assert_eq!(last.seq, r.reaction.id);
@@ -774,16 +774,16 @@ pub(crate) mod tests {
             if r.reaction.kind != ReactionKind::Wipe {
                 assert!(!s.game().zone(&battlefield).contains(&removed));
             }
-            // Deshacer la decisión lo devuelve todo.
+            // Undoing the decision gives everything back.
             s.action(Action::Undo { until: None }, None).unwrap();
             assert_eq!(s.game().cards, before.cards);
             assert_eq!(s.game().zones, before.zones);
             return;
         }
-        panic!("el fantasma no reaccionó");
+        panic!("the ghost did not react");
     }
 
-    /// Dos jugadores en el mismo equipo (partida local de la Fase G).
+    /// Two players on the same team (local game of Phase G).
     fn local_two_players() -> Session {
         let mut c = config();
         c.players.push(TablePlayer {
@@ -814,10 +814,10 @@ pub(crate) mod tests {
         assert_eq!(s.view().me, Some(PlayerId(1)));
         assert!(visible_hand(&s, 1).is_some_and(|m| m.len() == 7));
         assert!(visible_hand(&s, 0).is_none());
-        // Un jugador que no existe no cambia nada.
+        // A player that does not exist changes nothing.
         assert!(s.switch_me(PlayerId(7)).is_err());
         assert_eq!(s.me, PlayerId(1));
-        // Y las acciones salen a nombre del que mira.
+        // And the actions go out in the name of whoever is watching.
         s.action(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         assert!(s
@@ -872,7 +872,7 @@ pub(crate) mod tests {
         s.action(Action::Mulligan, None).unwrap();
         s.action(Action::Undo { until: None }, None).unwrap();
         s.action(Action::Restart, None).unwrap();
-        // Suscribirse, deshacer (aunque vuelva a dejarla sin empezar) y otra partida.
+        // Subscribe, undo (even if it leaves it unstarted again) and another game.
         assert_eq!(*new_flags.lock().unwrap(), vec![false, false, true]);
     }
 
@@ -883,7 +883,7 @@ pub(crate) mod tests {
         s.action(Action::Restart, None).unwrap();
         assert_eq!(s.game().turn.first, PlayerId(1));
         assert_eq!(s.game().turn.active, PlayerId(1));
-        // Una sesión nueva con la elección hecha empieza igual.
+        // A new session with the choice made starts the same.
         let mut c = config();
         c.players.push(s.config.players[1].clone());
         c.first = Some(PlayerId(1));

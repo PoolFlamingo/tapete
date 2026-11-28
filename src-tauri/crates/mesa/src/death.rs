@@ -1,8 +1,8 @@
-//! **Quién está fuera de juego** (G8). Magic no tiene un juez aquí: la mesa
-//! solo *avisa* de que alguien llegó a 0 vidas, al límite de veneno o al de
-//! daño de un mismo comandante, y es la persona (o quien la sustituye) la que
-//! lo confirma con `Accion::Eliminar`. Esto es la cuenta de ese aviso, pura;
-//! la pantalla no recalcula nada.
+//! **Who is out of the game** (G8). There is no Magic judge here: the table only
+//! *warns* that someone reached 0 life, the poison limit or the damage limit of a
+//! single commander, and it is the person (or whoever stands in for them) who confirms
+//! it with `Action::Eliminate`. This is the computation behind that warning, pure; the
+//! screen recalculates nothing.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -10,18 +10,18 @@ use ts_rs::TS;
 use crate::ids::{CardId, PlayerId};
 use crate::model::Game;
 
-/// Por qué se ha quedado fuera.
+/// Why they are out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Cause {
-    /// 0 vidas o menos (la vida compartida del equipo, si la hay).
+    /// 0 life or less (the team's shared life, if there is one).
     #[serde(rename = "vida")]
     Life,
-    /// El límite de contadores de veneno (10, de fábrica).
+    /// The poison counter limit (10, by default).
     #[serde(rename = "veneno")]
     Poison,
-    /// El límite de daño de un mismo comandante (21), que es de `de`.
+    /// The damage limit of a single commander (21), which belongs to `from`.
     #[serde(rename = "comandante")]
     Commander {
         #[serde(rename = "de")]
@@ -31,8 +31,8 @@ pub enum Cause {
     },
 }
 
-/// Si `j` ha llegado a un límite y todavía no está eliminado. Varias
-/// causas a la vez: la vida manda, luego el veneno y luego el comandante.
+/// Whether `j` has reached a limit and is not yet eliminated. Several causes at once:
+/// life rules, then poison and then commander.
 pub fn out_of_game(p: &Game, j: PlayerId) -> Option<Cause> {
     let x = p.player(j)?;
     if x.eliminated.is_some() {

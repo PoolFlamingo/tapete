@@ -1,20 +1,20 @@
-//! **El nodo de iroh**: el `Endpoint` con el que la app se conecta a los
-//! demás. Se levanta solo cuando hace falta (al crear o unirse a una
-//! partida en red) y se cierra al salir de ella o de la app.
+//! **The iroh node**: the `Endpoint` the app connects to the
+//! others with. It is brought up only when needed (on creating or joining a
+//! networked game) and closes on leaving it or the app.
 //!
-//! Los protocolos (ALPN): `proxy-builder/mesa/1` (la partida),
-//! `proxy-builder/img/1` (las imágenes propias de cada jugador) y
-//! `proxy-builder/deck/1` (pasar decks entre equipos, `pasar/`). (Hubo un
-//! `proxy-builder/ping/1` para la malla de las salas del servidor, que se retiró sin
-//! llegar a desplegarse: plan Tapete, D7.) **Un solo nodo por instalación**
-//! para todos: dos nodos con la misma clave se pisarían en el relé. Quien
-//! atiende lo que entra reparte por ALPN: `anfitrion::atender` mientras hay
-//! una partida y `pasar/` el resto del tiempo (`pasar::ceder`).
+//! The protocols (ALPN): `proxy-builder/mesa/1` (the game),
+//! `proxy-builder/img/1` (each player's custom images) and
+//! `proxy-builder/deck/1` (transferring decks between devices, `transfer/`). (There was a
+//! `proxy-builder/ping/1` for the mesh of the server rooms, which was removed without
+//! ever being deployed: Tapete plan, D7.) **A single node per installation**
+//! for all of them: two nodes with the same key would step on each other at the relay. Whoever
+//! serves what comes in routes by ALPN: `host::handle` while there is a
+//! game and `transfer/` the rest of the time (`transfer::yield_node`).
 //!
-//! Relés: con `PB_RELAY` (solo en debug), el que diga (`none` = sin relé,
-//! para LAN y pruebas; una URL = solo ese). Si no, con el relé propio de
-//! producción (`RELE_PROPIO`), el propio **y** los de n0 detrás, de último
-//! recurso (por si el propio cae); mientras no haya dominio, solo los de n0.
+//! Relays: with `PB_RELAY` (debug only), whatever it says (`none` = no relay,
+//! for LAN and tests; a URL = only that one). If not, with our own production
+//! relay (`RELE_PROPIO`), our own **and** n0's behind it, as a last
+//! resort (in case ours goes down); while there is no domain, only n0's.
 
 use std::sync::Arc;
 
@@ -25,28 +25,28 @@ use crate::error::{AppError, AppResult, ErrorCode};
 
 pub const ALPN_TABLE: &[u8] = b"proxy-builder/mesa/1";
 pub const ALPN_IMG: &[u8] = b"proxy-builder/img/1";
-/// Pasar un deck de un equipo a otro (`pasar/`). Su versión va en el ALPN.
+/// Transferring a deck from one device to another (`transfer/`). Its version goes in the ALPN.
 pub const ALPN_DECK: &[u8] = b"proxy-builder/deck/1";
 
-/// Por dónde pasa la conexión cuando no hay camino directo.
+/// Where the connection goes through when there is no direct path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Relay {
-    /// Sin relé: solo direcciones directas (LAN, pruebas).
+    /// No relay: only direct addresses (LAN, tests).
     None,
-    /// Los relés públicos de n0 (y su búsqueda de direcciones por clave).
+    /// n0's public relays (and their address lookup by key).
     N0,
-    /// Solo uno propio (en debug, `PB_RELAY=<url>`, para probar el servidor).
+    /// Only our own (in debug, `PB_RELAY=<url>`, to test the server).
     Own(RelayUrl),
-    /// El de producción: el propio y, detrás, los de n0 (Q-E1).
+    /// The production one: our own and, behind it, n0's (Q-E1).
     OwnAndN0(RelayUrl),
 }
 
-/// El relé propio de producción (`server/docs/despliegue.md`); mientras no
-/// haya dominio, ninguno y se usan los de n0.
+/// Our own production relay (`server/docs/despliegue.md`); while there is
+/// no domain, none, and n0's are used.
 const OWN_RELAY: Option<&str> = None;
 
-/// Los relés del propio y los de n0 en un mapa: iroh se queda con el que
-/// mejor responda, y si el propio cae, los de n0 siguen valiendo.
+/// Our own relays and n0's in one map: iroh keeps whichever
+/// responds best, and if ours goes down, n0's are still valid.
 pub fn map_with_n0(own: &RelayUrl) -> RelayMap {
     let mut relays: Vec<Arc<RelayConfig>> = vec![Arc::new(RelayConfig::from(own.clone()))];
     relays.extend(
@@ -58,7 +58,7 @@ pub fn map_with_n0(own: &RelayUrl) -> RelayMap {
     RelayMap::from_iter(relays)
 }
 
-/// El relé que toca: `PB_RELAY` en debug (`none` o una URL), si no n0.
+/// The relay that applies: `PB_RELAY` in debug (`none` or a URL), otherwise n0.
 pub fn relay_from_env() -> Relay {
     if cfg!(debug_assertions) {
         if let Ok(v) = std::env::var("PB_RELAY") {
@@ -69,13 +69,13 @@ pub fn relay_from_env() -> Relay {
             if let Ok(url) = v.parse::<RelayUrl>() {
                 return Relay::Own(url);
             }
-            tracing::warn!(valor = v, "PB_RELAY no es una URL: se usan los relés de n0");
+            tracing::warn!(valor = v, "PB_RELAY is not a URL: using the n0 relays");
         }
     }
     for_production(OWN_RELAY)
 }
 
-/// Los relés de producción con este relé propio (o sin él).
+/// The production relays with this own relay (or without it).
 fn for_production(own: Option<&str>) -> Relay {
     match own.and_then(|u| u.parse::<RelayUrl>().ok()) {
         Some(url) => Relay::OwnAndN0(url),
@@ -87,7 +87,7 @@ pub(crate) fn net_error(e: impl std::fmt::Display) -> AppError {
     AppError::new(ErrorCode::Network).with("detalle", e.to_string())
 }
 
-/// Levanta un nodo con esta clave y estos relés.
+/// Brings up a node with this key and these relays.
 pub async fn create(key: SecretKey, relay: Relay) -> AppResult<Endpoint> {
     let alpns = vec![ALPN_TABLE.to_vec(), ALPN_IMG.to_vec(), ALPN_DECK.to_vec()];
     let b = match &relay {
@@ -100,8 +100,8 @@ pub async fn create(key: SecretKey, relay: Relay) -> AppResult<Endpoint> {
             Endpoint::builder(presets::N0).relay_mode(RelayMode::Custom(map_with_n0(url)))
         }
     };
-    // Los certificados del relé, los de esta plataforma (`tls.rs`, como
-    // los clientes HTTP).
+    // The relay certificates, those of this platform (`tls.rs`, like
+    // the HTTP clients).
     let ep = b
         .ca_tls_config(crate::tls::iroh())
         .secret_key(key)
@@ -109,7 +109,7 @@ pub async fn create(key: SecretKey, relay: Relay) -> AppResult<Endpoint> {
         .bind()
         .await
         .map_err(net_error)?;
-    tracing::info!(id = %ep.id().fmt_short(), relay = ?relay, "nodo de red levantado");
+    tracing::info!(id = %ep.id().fmt_short(), relay = ?relay, "network node up");
     Ok(ep)
 }
 
@@ -117,7 +117,7 @@ pub async fn create(key: SecretKey, relay: Relay) -> AppResult<Endpoint> {
 pub(crate) mod tests {
     use super::*;
 
-    /// Dos nodos en el mismo proceso, sin relé (direcciones locales).
+    /// Two nodes in the same process, without a relay (local addresses).
     pub async fn two() -> (Endpoint, Endpoint) {
         let a = create(SecretKey::generate(), Relay::None).await.unwrap();
         let b = create(SecretKey::generate(), Relay::None).await.unwrap();
@@ -131,10 +131,10 @@ pub(crate) mod tests {
         let n0 = iroh::defaults::prod::default_relay_map();
         assert!(map.contains(&own));
         for u in n0.urls::<Vec<RelayUrl>>() {
-            assert!(map.contains(&u), "falta {u}");
+            assert!(map.contains(&u), "missing {u}");
         }
         assert_eq!(map.len(), n0.len() + 1);
-        // Si el propio fuera uno de n0, no se repite.
+        // If ours were one of n0's, it is not repeated.
         let one = n0.urls::<Vec<RelayUrl>>().remove(0);
         assert_eq!(map_with_n0(&one).len(), n0.len());
     }
@@ -142,7 +142,7 @@ pub(crate) mod tests {
     #[test]
     fn production_uses_own_then_n0_or_only_n0() {
         assert_eq!(for_production(None), Relay::N0);
-        // Una URL rota tampoco rompe nada.
+        // A broken URL does not break anything either.
         assert_eq!(for_production(Some("no es una url")), Relay::N0);
         let url: RelayUrl = "https://relay.ejemplo.test".parse().unwrap();
         assert_eq!(

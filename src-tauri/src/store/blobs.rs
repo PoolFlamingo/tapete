@@ -1,11 +1,11 @@
-//! **El almacén de imágenes por huella.**
+//! **The image store by hash.**
 //!
-//! Cada imagen (de Scryfall o subida) se guarda UNA vez, con su SHA-256 como
-//! nombre: `blobs/<2 primeros hex>/<sha256>.<ext>`. Los decks la referencian
-//! por la huella, así que dos decks con la misma carta no duplican nada.
+//! Each image (from Scryfall or uploaded) is saved ONCE, with its SHA-256 as name: `blobs/<first 2
+//! hex>/<sha256>.<ext>`. The decks reference it by the hash, so two decks with the same card
+//! duplicate nothing.
 //!
-//! 🛑 Vive en `app_data_dir`, no en la caché: los decks dependen de estas
-//! imágenes y el sistema puede vaciar la caché cuando quiera.
+//! 🛑 It lives in `app_data_dir`, not in the cache: the decks depend on these images and the system
+//! may empty the cache whenever it wants.
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -21,24 +21,24 @@ use ts_rs::TS;
 use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Lado máximo que se acepta (una imagen más grande es casi seguro un error).
+/// Maximum accepted side (a bigger image is almost certainly a mistake).
 const MAX_SIDE: u32 = 12_000;
-/// Las imágenes más recientes que esto no se borran al limpiar: pueden ser de
-/// una descarga cuyo deck todavía no se ha guardado.
+/// Images more recent than this are not deleted on cleanup: they may be from a download whose deck
+/// has not been saved yet.
 const GRACE_MS: i64 = 24 * 60 * 60 * 1000;
-/// Lo que se deja siempre libre en el disco al traer algo de fuera: un móvil sin
-/// nada de espacio deja de funcionar, y el deck no vale tanto.
+/// What is always left free on disk when bringing something from outside: a phone with no space at
+/// all stops working, and the deck is not worth that much.
 const DISK_RESERVE: u64 = 200 * 1024 * 1024;
-/// Clave de `app_settings` con la huella del reverso genérico.
+/// `app_settings` key with the hash of the generic back.
 const BACK_KEY: &str = "generic_back_blob";
-/// El reverso genérico propio de la app (diseño original, `scripts/reverso.py`).
+/// The app's own generic back (original design, `scripts/reverso.py`).
 const GENERIC_BACK: &[u8] = include_bytes!("../../assets/reverso-generico.png");
 
 pub struct BlobStore {
     root: PathBuf,
 }
 
-/// ¿Es una huella válida (64 caracteres hexadecimales en minúscula)?
+/// Is it a valid hash (64 lowercase hexadecimal characters)?
 pub fn is_fingerprint(s: &str) -> bool {
     s.len() == 64
         && s.bytes()
@@ -74,7 +74,7 @@ impl From<ProbeError> for AppError {
     }
 }
 
-/// Lo que ha liberado una limpieza.
+/// What a cleanup has freed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -84,15 +84,15 @@ pub struct GcReport {
     pub freed_bytes: u64,
 }
 
-/// Quién usa una imagen.
+/// Who uses an image.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BlobUses {
     pub decks: BTreeSet<String>,
-    /// La usa algo que no es un deck (una colección, la mesa, el reverso…).
+    /// Something that is not a deck uses it (a collection, the table, the back…).
     pub others: bool,
 }
 
-/// Lo que apunta la base de datos de una imagen.
+/// What the database records about an image.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlobRecord {
     pub ext: String,
@@ -102,7 +102,7 @@ pub struct BlobRecord {
     pub origin: String,
 }
 
-/// Lo que queda libre en el disco de esta ruta (`None` si no se puede saber).
+/// What is left free on the disk of this path (`None` if it cannot be known).
 pub fn free_space(path: &Path) -> Option<u64> {
     let actual = path.canonicalize().ok()?;
     let disks = sysinfo::Disks::new_with_refreshed_list();
@@ -114,8 +114,8 @@ pub fn free_space(path: &Path) -> Option<u64> {
         .map(sysinfo::Disk::available_space)
 }
 
-/// ¿Caben estos bytes en el disco de esta ruta sin dejarlo tiritando? Si no se
-/// puede saber, se intenta: quedarse sin disco a medias es un error más.
+/// Do these bytes fit on the disk of this path without leaving it on its last legs? If it cannot be
+/// known, it is tried: running out of disk halfway is just another error.
 pub fn has_space(path: &Path, bytes: u64) -> bool {
     free_space(path).is_none_or(|free| bytes.saturating_add(DISK_RESERVE) <= free)
 }
@@ -127,9 +127,9 @@ fn what_does_not_fit_on_disk_is_known() {
     assert!(free_space(dir.path()).is_some_and(|l| l > 0));
     assert!(!has_space(dir.path(), u64::MAX));
     assert!(!has_space(dir.path(), u64::MAX / 2));
-    // Una ruta que no existe no bloquea nada: se intenta.
+    // A path that does not exist blocks nothing: it is tried.
     assert!(has_space(&dir.path().join("no-existe"), 1));
-    // Un almacén que todavía no tiene carpeta mira la de arriba.
+    // A store that does not have a folder yet looks at the one above.
     assert!(!BlobStore::new(dir.path().join("blobs")).fits(u64::MAX));
 }
 
@@ -138,9 +138,9 @@ impl BlobStore {
         BlobStore { root }
     }
 
-    /// ¿Caben estos bytes en el disco del almacén?
+    /// Do these bytes fit on the disk of the store?
     pub fn fits(&self, bytes: u64) -> bool {
-        // La carpeta puede no existir aún: se mira la de arriba.
+        // The folder may not exist yet: the one above is looked at.
         let path = if self.root.exists() {
             self.root.as_path()
         } else {
@@ -155,7 +155,7 @@ impl BlobStore {
             .join(format!("{hash}.{ext}"))
     }
 
-    /// Ruta y tipo de un blob conocido.
+    /// Path and type of a known blob.
     pub fn locate(&self, db: &Db, hash: &str) -> AppResult<Option<(PathBuf, Kind)>> {
         if !is_fingerprint(hash) {
             return Ok(None);
@@ -169,7 +169,7 @@ impl BlobStore {
         Ok(ext.and_then(|e| Kind::from_ext(&e).map(|k| (self.path_of(hash, &e), k))))
     }
 
-    /// Lo que se sabe de una imagen sin leerla.
+    /// What is known about an image without reading it.
     pub fn blob_record(&self, db: &Db, hash: &str) -> AppResult<Option<BlobRecord>> {
         Ok(db
             .conn()?
@@ -189,7 +189,8 @@ impl BlobStore {
             .optional()?)
     }
 
-    /// Guarda unos bytes y devuelve su `FaceImage`. Si ya estaban, no escribe.
+    /// Saves some bytes and returns their `FaceImage`. If they were already there, it does not
+    /// write.
     pub fn put_bytes(&self, db: &Db, bytes: &[u8], origin: ImageOrigin) -> AppResult<FaceImage> {
         let info = probe(bytes)?;
         if info.width > MAX_SIDE || info.height > MAX_SIDE {
@@ -214,7 +215,8 @@ impl BlobStore {
                 super::now_ms(),
             ),
         )?;
-        // Si ya existía, se devuelve con el origen con el que entró la primera vez.
+        // If it already existed, it is returned with the origin with which it entered the first
+        // time.
         let origin_value: String =
             db.conn()?
                 .query_row("SELECT origin FROM blobs WHERE hash = ?1", [&hash], |r| {
@@ -228,8 +230,8 @@ impl BlobStore {
         })
     }
 
-    /// Copia ficheros del usuario al almacén (nunca los enlaza: borrar el
-    /// original no puede romper un deck).
+    /// Copies the user's files into the store (it never links them: deleting the original cannot
+    /// break a deck).
     pub fn import_files(&self, db: &Db, file_paths: &[PathBuf]) -> AppResult<Vec<FaceImage>> {
         file_paths
             .iter()
@@ -240,16 +242,15 @@ impl BlobStore {
             .collect()
     }
 
-    /// El reverso genérico de la app, metido en el almacén la primera vez.
+    /// The app's generic back, put into the store the first time.
     pub fn generic_back(&self, db: &Db) -> AppResult<FaceImage> {
         let img = self.put_bytes(db, GENERIC_BACK, ImageOrigin::Generated)?;
         super::settings::set(db, BACK_KEY, &img.blob)?;
         Ok(img)
     }
 
-    /// Borra las imágenes que no usa nadie (ningún deck, ni el reverso
-    /// genérico) y que tienen más de 24 h. `ocupado` = hay un trabajo de
-    /// resolución en marcha: no se toca nada.
+    /// Deletes the images nobody uses (no deck, nor the generic back) and that are more than 24 h
+    /// old. `busy` = there is a resolution job in progress: nothing is touched.
     pub fn gc(&self, db: &Db, busy: bool) -> AppResult<GcReport> {
         if busy {
             return Err(AppError::new(ErrorCode::Busy));
@@ -290,7 +291,7 @@ impl BlobStore {
 }
 
 impl BlobStore {
-    /// Quién usa esta imagen (lo mismo que mira `gc`).
+    /// Who uses this image (the same as `gc` looks at).
     pub fn uses(&self, db: &Db, hash: &str) -> AppResult<BlobUses> {
         let c = db.conn()?;
         let mut u = BlobUses::default();
@@ -311,8 +312,8 @@ impl BlobStore {
         Ok(u)
     }
 
-    /// Borra estas imágenes si ya no las usa nadie, sin la espera de 24 h de
-    /// `gc`: quien llama sabe que acaban de dejar de hacer falta.
+    /// Deletes these images if nobody uses them any more, without the 24 h wait of `gc`: the caller
+    /// knows they have just stopped being needed.
     pub fn delete_unused(&self, db: &Db, hashes: &[&str]) -> AppResult<GcReport> {
         let mut report = GcReport {
             removed: 0,
@@ -349,17 +350,16 @@ fn hex(bytes: &[u8]) -> String {
     s
 }
 
-/// El número de cada escritura de este proceso: nombra su temporal.
+/// The number of each write of this process: it names its temporary file.
 static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Escribe a un temporal en la misma carpeta y lo renombra: un corte a mitad
-/// nunca deja un fichero a medias con el nombre bueno.
+/// Writes to a temporary file in the same folder and renames it: a cut halfway never leaves a half
+/// file with the good name.
 ///
-/// 🛑 El temporal es **propio de cada escritura** (proceso y número): la
-/// preparación de la mesa escribe en paralelo, y dos copias de la misma carta
-/// (las tierras básicas, las fichas repetidas) o dos decks que la comparten
-/// escriben el mismo destino a la vez. Con un temporal fijo, uno lo renombraba
-/// y al otro le faltaba el fichero («no se puede escribir en disco»).
+/// 🛑 The temporary file is **specific to each write** (process and number): the table preparation
+/// writes in parallel, and two copies of the same card (basic lands, repeated tokens) or two decks
+/// that share it write the same destination at once. With a fixed temporary file, one renamed it
+/// and the other one was missing the file ("cannot write to disk").
 pub fn write_atomic(destination: &Path, bytes: &[u8]) -> AppResult<()> {
     let dir = destination
         .parent()
@@ -413,7 +413,7 @@ pub(crate) mod tests {
             std::fs::read(&destination).unwrap(),
             b"contenido de la carta"
         );
-        // No quedan temporales.
+        // No temporary files are left.
         let leftovers = std::fs::read_dir(&dir)
             .unwrap()
             .filter_map(Result::ok)
@@ -423,9 +423,9 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Un PNG de verdad (decodificable) de w×h, para los tests.
+    /// A real (decodable) w×h PNG, for the tests.
     pub fn png(w: u32, h: u32, seed: u8) -> Vec<u8> {
-        // PNG sin comprimir: IHDR + IDAT con zlib «stored» + IEND.
+        // Uncompressed PNG: IHDR + IDAT with zlib "stored" + IEND.
         fn crc(data: &[u8]) -> u32 {
             let mut c = 0xFFFF_FFFFu32;
             for &b in data {

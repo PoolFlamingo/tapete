@@ -1,7 +1,7 @@
-//! **La partida en curso, en un fichero**: `app_data_dir/partidas/actual.json.gz`
-//! (el registro entero comprimido). Se guarda al salir y cada pocos
-//! eventos, y al volver a «Jugar» se puede seguir. No va en la base de
-//! datos: el historial de las terminadas es otra cosa (Fase H).
+//! **The game in progress, in a file**: `app_data_dir/partidas/actual.json.gz`
+//! (the whole log compressed). It is saved on leaving and every few
+//! events, and on returning to "Play" it can be resumed. It does not go in the
+//! database: the history of finished ones is another thing (Phase H).
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -19,10 +19,10 @@ use super::session::{Session, TableConfig};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::blobs::write_atomic;
 
-/// Cada cuántos eventos se guarda sola.
+/// Every how many events it saves itself.
 pub const EVERY: u32 = 50;
-/// O, con algo sin guardar, cada cuánto tiempo (ms): un cierre brusco no
-/// pierde más que esto.
+/// Or, with something unsaved, every how long (ms): an abrupt close does not
+/// lose more than this.
 pub const EVERY_MS: u64 = 20_000;
 
 #[derive(Serialize, Deserialize)]
@@ -39,13 +39,13 @@ pub struct SavedGame {
     pub events: Vec<Event>,
     #[serde(rename = "guardadaMs")]
     pub saved_ms: u64,
-    /// El marcador, si se juega al mejor de varias.
+    /// The score, if playing best of several.
     #[serde(default)]
     #[serde(rename = "encuentro")]
     pub current_match: Option<Match>,
 }
 
-/// Lo que la pantalla enseña de la partida guardada antes de seguirla.
+/// What the screen shows of the saved game before resuming it.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -66,7 +66,7 @@ pub fn path(data: &Path) -> PathBuf {
     data.join("partidas").join("actual.json.gz")
 }
 
-/// Lo que hace falta de la sesión para volver a abrirla (o repetirla).
+/// What is needed of the session to open it again (or replay it).
 pub fn from_session(s: &Session) -> SavedGame {
     SavedGame {
         catalog_version: CATALOG_VERSION,
@@ -79,7 +79,7 @@ pub fn from_session(s: &Session) -> SavedGame {
     }
 }
 
-/// La partida en JSON comprimido (el formato del fichero y del historial).
+/// The game as compressed JSON (the format of the file and of the history).
 pub fn encode(g: &SavedGame) -> AppResult<Vec<u8>> {
     let json =
         serde_json::to_vec(g).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
@@ -88,8 +88,8 @@ pub fn encode(g: &SavedGame) -> AppResult<Vec<u8>> {
     Ok(gz.finish()?)
 }
 
-/// Lo contrario de `codificar`. Una partida de una versión más nueva del
-/// catálogo no se puede leer (`Unsupported`, `motivo: version`).
+/// The opposite of `encode`. A game from a newer version of the
+/// catalogue cannot be read (`Unsupported`, `motivo: version`).
 pub fn decode(bytes: &[u8]) -> AppResult<SavedGame> {
     let mut json = Vec::new();
     GzDecoder::new(bytes).read_to_end(&mut json)?;
@@ -128,7 +128,7 @@ pub fn summary(g: &SavedGame) -> AppResult<SavedGameSummary> {
     })
 }
 
-/// La sesión de una partida guardada.
+/// The session of a saved game.
 pub fn session(g: SavedGame) -> AppResult<Session> {
     let r = Log::rebuild(g.initial, g.events, UndoMode::Unlimited)?;
     let mut s = Session::with_log(g.config, g.decks, r);

@@ -1,8 +1,8 @@
-//! **El resumen de una partida** (H1): en qué puesto acabó cada uno, cuándo
-//! y por quién cayó, cuántas rondas y cuánto duró. Se cuenta a partir del
-//! registro (el orden exacto de las eliminaciones solo está ahí, no en
-//! `Eliminacion`, que apunta la ronda) y lo usan el diálogo de «Terminar», la
-//! pantalla del final y el historial. La pantalla no recalcula nada.
+//! **A game's summary** (H1): what place each one finished in, when and by whom they
+//! fell, how many rounds and how long it lasted. It is counted from the log (the exact
+//! order of eliminations is only there, not in `Elimination`, which records the round)
+//! and is used by the "Finish" dialog, the end screen and the history. The screen
+//! recalculates nothing.
 
 use std::collections::BTreeMap;
 
@@ -15,20 +15,20 @@ use crate::log::Log;
 use crate::model::{Game, WinMethod};
 use crate::Action;
 
-/// Dónde acabó un jugador.
+/// Where a player ended up.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Placing {
     #[serde(rename = "jugador")]
     pub player: PlayerId,
-    /// 1 = ganó (varios pueden compartirlo: empate o un mismo equipo).
+    /// 1 = won (several can share it: a draw or the same team).
     #[serde(rename = "puesto")]
     pub placing: u32,
-    /// La ronda en que cayó, si cayó.
+    /// The round they fell in, if they did.
     #[serde(rename = "ronda")]
     pub round: Option<u32>,
-    /// Quién lo eliminó, si se sabe.
+    /// Who eliminated them, if known.
     #[serde(rename = "por")]
     pub by: Option<PlayerId>,
 }
@@ -37,14 +37,14 @@ pub struct Placing {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct GameSummary {
-    /// Del primero al último; a igualdad, por asiento.
+    /// From first to last; on a tie, by seat.
     #[serde(rename = "puestos")]
     pub placings: Vec<Placing>,
     #[serde(rename = "rondas")]
     pub rounds: u32,
     #[serde(rename = "turnos")]
     pub turns: u32,
-    /// Del primer al último evento que sigue contando.
+    /// From the first to the last event that still counts.
     #[ts(type = "number")]
     #[serde(rename = "duracionMs")]
     pub duration_ms: u64,
@@ -56,15 +56,15 @@ pub struct GameSummary {
     pub finished_ms: u64,
 }
 
-/// Cuenta la partida tal como está en el registro (acabada o no: sin
-/// resultado, los que siguen en pie comparten el primer puesto).
+/// Counts the game as it is in the log (finished or not: without a result, those still
+/// standing share first place).
 pub fn summarize(r: &Log) -> GameSummary {
     let p = r.game();
     let events = r.in_effect();
     let started_ms = events.first().map_or(0, |e| e.t_ms);
     let finished_ms = events.last().map_or(0, |e| e.t_ms);
 
-    // Quién cayó, en el orden en que cayó.
+    // Who fell, in the order they fell.
     let mut order: Vec<PlayerId> = Vec::new();
     for ev in &events {
         let Change::Action { action, .. } = &ev.change else {
@@ -84,7 +84,7 @@ pub fn summarize(r: &Log) -> GameSummary {
             }
         }
     }
-    // Lo que el estado dice eliminado y los eventos no (por si acaso): antes.
+    // What the state says is eliminated and the events do not (just in case): earlier.
     let mut loose: Vec<(u32, PlayerId)> = p
         .players
         .iter()
@@ -102,8 +102,8 @@ pub fn summarize(r: &Log) -> GameSummary {
         .collect();
     let (winners, other_wins) = winners(p, &standing);
 
-    // Los grupos, del mejor al peor: ganadores, el resto de los que siguen
-    // en pie y luego los eliminados, el último en caer primero.
+    // The groups, best to worst: winners, the rest of those still standing and then the
+    // eliminated, the last to fall first.
     let mut groups: Vec<Vec<PlayerId>> = vec![winners.clone()];
     let rest: Vec<PlayerId> = standing
         .iter()
@@ -120,7 +120,7 @@ pub fn summarize(r: &Log) -> GameSummary {
     }
 
     let mut placings: Vec<Placing> = Vec::new();
-    // Si ganó alguien de fuera (el rival del solitario), el primer puesto es suyo.
+    // If someone from outside won (the solo opponent), first place is theirs.
     let mut top = u32::from(other_wins);
     for g in groups.iter().filter(|g| !g.is_empty()) {
         for j in g {
@@ -134,7 +134,7 @@ pub fn summarize(r: &Log) -> GameSummary {
         }
         top += g.len() as u32;
     }
-    // Los compañeros de equipo acaban en el mismo puesto: el mejor de ellos.
+    // Teammates finish in the same place: the best of theirs.
     let team_of = |j: PlayerId| p.player(j).and_then(|x| x.team);
     let mut best: BTreeMap<TeamId, u32> = BTreeMap::new();
     for x in &placings {
@@ -166,9 +166,9 @@ pub fn summarize(r: &Log) -> GameSummary {
     }
 }
 
-/// Los del primer puesto: los que dice el resultado (más sus compañeros de
-/// equipo) o, sin resultado, los que siguen en pie. El segundo valor es
-/// `true` si ganó alguien que no está en la mesa («El rival (perdí)»).
+/// Those in first place: the ones the result says (plus their teammates) or, without a
+/// result, those still standing. The second value is `true` if someone not at the table
+/// won ("The opponent (I lost)").
 fn winners(p: &Game, standing: &[PlayerId]) -> (Vec<PlayerId>, bool) {
     let Some(end) = p.end.as_ref() else {
         return (standing.to_vec(), false);

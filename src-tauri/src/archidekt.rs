@@ -1,6 +1,5 @@
-//! **Importar un deck desde una URL de Archidekt.** Su API pública devuelve
-//! cada carta con el id exacto de Scryfall (`card.uid`), así que la impresión
-//! no se adivina: se conserva la elegida en Archidekt.
+//! **Import a deck from an Archidekt URL.** Its public API returns every card with the exact
+//! Scryfall id (`card.uid`), so the printing is not guessed: the one chosen on Archidekt is kept.
 
 use std::collections::HashMap;
 
@@ -57,7 +56,7 @@ struct OracleCard {
     name: String,
 }
 
-/// El id numérico de una URL de Archidekt (`https://archidekt.com/decks/123/nombre`).
+/// The numeric id of an Archidekt URL (`https://archidekt.com/decks/123/name`).
 pub fn id_from_url(url: &str) -> Option<u64> {
     let u = url.trim();
     let rest = u
@@ -74,18 +73,17 @@ pub fn id_from_url(url: &str) -> Option<u64> {
     }
 }
 
-/// Una lista importada: el texto para el cuadro y las líneas con su id de Scryfall.
+/// An imported list: the text for the box and the lines with their Scryfall id.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImportedDeck {
     pub text: String,
     pub list: ParsedDecklist,
-    /// Para cada línea (índice en `lista.lines`), el id exacto de Scryfall.
+    /// For each line (index in `list.lines`), the exact Scryfall id.
     pub ids: HashMap<u32, String>,
 }
 
-/// Convierte la respuesta de Archidekt en lista. Sin `con_sideboard`, la
-/// sideboard queda fuera; lo que Archidekt marca fuera del deck (maybeboard)
-/// no entra nunca.
+/// Converts the Archidekt response into a list. Without `with_sideboard`, the sideboard is left
+/// out; what Archidekt marks as outside the deck (maybeboard) never gets in.
 pub fn from_json(json: &str, with_sideboard: bool) -> AppResult<ImportedDeck> {
     let m: Deck = serde_json::from_str(json)
         .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detalle", e))?;
@@ -139,7 +137,7 @@ pub fn from_json(json: &str, with_sideboard: bool) -> AppResult<ImportedDeck> {
             error: None,
         });
     }
-    // Se vuelve a leer el texto para que lo que se ve y lo que se resuelve casen.
+    // The text is read again so that what is shown and what is resolved match.
     let mut list = decklist::parse(&text);
     for (l, original) in list.lines.iter_mut().zip(&lines) {
         l.section = original.section;

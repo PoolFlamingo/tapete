@@ -1,4 +1,4 @@
-//! Ajustes sueltos de la app (clave → valor): el último deck abierto, etc.
+//! Loose app settings (key → value): the last opened deck, etc.
 
 use rusqlite::OptionalExtension;
 

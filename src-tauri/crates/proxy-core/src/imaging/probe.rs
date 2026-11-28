@@ -1,6 +1,6 @@
-//! Reconocer una imagen por sus primeros bytes.
+//! Recognizing an image by its first bytes.
 
-/// Formatos que acepta el almacén de imágenes.
+/// Formats the image store accepts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Jpeg,
@@ -42,13 +42,13 @@ pub struct Probe {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum ProbeError {
-    #[error("formato de imagen no admitido")]
+    #[error("unsupported image format")]
     Unsupported,
-    #[error("imagen dañada o incompleta")]
+    #[error("corrupt or incomplete image")]
     Corrupt,
 }
 
-/// Formato y medidas de una imagen a partir de sus bytes.
+/// Format and dimensions of an image from its bytes.
 pub fn probe(bytes: &[u8]) -> Result<Probe, ProbeError> {
     let kind = match imagesize::image_type(bytes) {
         Ok(imagesize::ImageType::Jpeg) => Kind::Jpeg,
@@ -76,7 +76,7 @@ pub fn probe(bytes: &[u8]) -> Result<Probe, ProbeError> {
 mod tests {
     use super::*;
 
-    /// PNG mínimo válido de 2×3 (cabecera + IHDR bastan para medirlo).
+    /// Minimal valid 2×3 PNG (header + IHDR are enough to measure it).
     fn png(w: u32, h: u32) -> Vec<u8> {
         let mut v = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
         v.extend_from_slice(&13u32.to_be_bytes());

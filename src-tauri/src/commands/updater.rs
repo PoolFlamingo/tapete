@@ -1,4 +1,4 @@
-//! Actualizaciones de la app (ver `actualizar.rs`): buscar, bajar e instalar.
+//! App updates (see `updater.rs`): checking, downloading and installing.
 
 use tauri::{AppHandle, Emitter, State};
 
@@ -20,7 +20,7 @@ pub async fn update_check(
     updater::search(&app, &app_state, &state.paths.cache).await
 }
 
-/// Baja la versión encontrada; avisa por `update://progress`.
+/// Downloads the version found; reports through `update://progress`.
 #[tauri::command]
 pub async fn update_download(
     app: AppHandle,
@@ -39,10 +39,10 @@ pub async fn update_download(
     .await
 }
 
-/// Instala la versión bajada y reinicia (en Android, abre el instalador del
-/// sistema: ver `actualizar::instalar`). No con un trabajo largo en marcha
-/// (un PDF a medias se perdería) ni con la mesa abierta: la actualización
-/// espera a que se acabe la partida o se salga de ella (`motivo: partida`).
+/// Installs the downloaded version and restarts (on Android, opens the system
+/// installer: see `updater::install`). Not with a long job running
+/// (a half-written PDF would be lost) or with the table open: the update
+/// waits until the game ends or is left (`motivo: partida`).
 #[tauri::command]
 pub async fn update_install(
     app: AppHandle,
@@ -59,8 +59,8 @@ pub async fn update_install(
     updater::install(&app, &app_state, &version).await
 }
 
-/// La página de la última release en el navegador: «Bajar desde GitHub», por si
-/// la actualización dentro de la app no funciona (sobre todo en Android).
+/// The page of the latest release in the browser: "Download from GitHub", in case
+/// the in-app update does not work (especially on Android).
 #[tauri::command]
 pub fn update_open_release(app: AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;

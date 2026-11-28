@@ -1,11 +1,11 @@
-//! **El encuentro**: varias partidas seguidas con un marcador («al mejor de
-//! 1, 3 o 5») y el cambio de cartas entre el mazo y el banquillo.
+//! **The match**: several games in a row with a score ("best of 1, 3 or 5") and
+//! swapping cards between the deck and the sideboard.
 //!
-//! No es parte de la `Partida`: la partida es una sola, y así `Accion` y
-//! `Cambio` no cambian. Lo guarda quien lleva la sesión (la app) y esto son
-//! solo las cuentas, puras. El marcador se calcula de los resultados ya
-//! cerrados más el de la partida en curso, si ya terminó: así deshacer un
-//! «Terminar partida» no deja puntos de más.
+//! It is not part of the `Game`: the game is a single one, and that way `Action` and
+//! `Change` do not change. Whoever runs the session (the app) keeps it and this is just
+//! the arithmetic, pure. The score is computed from the results already closed plus
+//! that of the current game, if it has already ended: that way undoing a "Finish game"
+//! leaves no extra points.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -13,56 +13,56 @@ use ts_rs::TS;
 use crate::ids::PlayerId;
 use crate::setup::{TableDeck, TableSection};
 
-/// Las duraciones que se ofrecen.
+/// The lengths on offer.
 pub const DURATIONS: [u8; 3] = [1, 3, 5];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Match {
-    /// 1, 3 o 5.
+    /// 1, 3 or 5.
     #[serde(rename = "alMejorDe")]
     pub best_of: u8,
-    /// Quién ganó cada partida ya cerrada, en orden (vacío = tablas).
+    /// Who won each already closed game, in order (empty = draw).
     #[serde(rename = "cerradas")]
     pub closed: Vec<Vec<PlayerId>>,
 }
 
-/// Cómo va un encuentro.
+/// How a match is going.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MatchState {
     #[serde(rename = "alMejorDe")]
     pub best_of: u8,
-    /// Partidas ganadas por cada jugador, por asiento.
+    /// Games won by each player, by seat.
     #[serde(rename = "marcador")]
     pub score: Vec<u8>,
-    /// Partidas terminadas, con la de ahora si ya acabó.
+    /// Games finished, with the current one if it is already over.
     #[serde(rename = "jugadas")]
     pub plays: u8,
-    /// Cuántas hacen falta para ganarlo.
+    /// How many are needed to win it.
     #[serde(rename = "necesarias")]
     pub needed: u8,
-    /// El encuentro está decidido (o no quedan partidas).
+    /// The match is decided (or there are no games left).
     #[serde(rename = "terminado")]
     pub finished: bool,
-    /// Quién lo ha ganado (varios en equipos; vacío = sin ganador).
+    /// Who has won it (several in teams; empty = no winner).
     #[serde(rename = "ganadores")]
     pub winners: Vec<PlayerId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum MatchError {
-    #[error("duración no válida")]
+    #[error("invalid length")]
     Duration,
-    #[error("sale y entra deben tener las mismas cartas")]
+    #[error("leaving and entering cards must be as many")]
     Size,
-    #[error("la carta {0} no está en el mazo")]
+    #[error("card {0} is not in the deck")]
     NotInDeck(String),
-    #[error("la carta {0} no está en el banquillo")]
+    #[error("card {0} is not in the sideboard")]
     NotInSideboard(String),
-    #[error("la carta {0} está repetida")]
+    #[error("card {0} is repeated")]
     Duplicate(String),
 }
 
@@ -77,12 +77,12 @@ impl Match {
         })
     }
 
-    /// Las partidas que hacen falta para ganar: la mitad más una.
+    /// The games needed to win: half plus one.
     pub fn needed(&self) -> u8 {
         self.best_of / 2 + 1
     }
 
-    /// El marcador de `n` jugadores con las cerradas y, si hay, la de ahora.
+    /// The score of `n` players with the closed games and, if any, the current one.
     pub fn score(&self, n: usize, current: Option<&[PlayerId]>) -> Vec<u8> {
         let mut m = vec![0u8; n];
         for g in self.closed.iter().map(Vec::as_slice).chain(current) {
@@ -95,8 +95,8 @@ impl Match {
         m
     }
 
-    /// Cómo va. `actual`: quién ganó la partida en curso, si ya terminó
-    /// (vacío = tablas); `None`, sigue en juego.
+    /// How it is going. `current`: who won the current game, if it has already ended (empty
+    /// = draw); `None`, still in play.
     pub fn state(&self, n: usize, current: Option<&[PlayerId]>) -> MatchState {
         let score = self.score(n, current);
         let plays = (self.closed.len() + usize::from(current.is_some())).min(255) as u8;
@@ -118,13 +118,13 @@ impl Match {
         }
     }
 
-    /// Cierra la partida de ahora con su resultado: empieza a contar.
+    /// Closes the current game with its result: it starts to count.
     pub fn close(&mut self, winners: Vec<PlayerId>) {
         self.closed.push(winners);
     }
 
-    /// Quién empieza la partida siguiente: el primero de los que perdieron la
-    /// anterior (en torneo elige quien perdió). `None`: se decide al azar.
+    /// Who starts the next game: the first of those who lost the previous one (in a
+    /// tournament the loser chooses). `None`: decided at random.
     pub fn next_first(n: usize, latest: &[PlayerId]) -> Option<PlayerId> {
         if latest.is_empty() {
             return None;
@@ -135,9 +135,9 @@ impl Match {
     }
 }
 
-/// Cambia cartas entre el mazo y el banquillo de un deck: salen `sale` (del
-/// mazo) y entran `entra` (del banquillo), por el id de carta del deck. El
-/// tamaño del mazo no cambia. No toca nada si algo no encaja.
+/// Swaps cards between a deck and its sideboard: `leaves` go out (from the deck) and
+/// `enters` come in (from the sideboard), by the deck's card id. The deck's size does
+/// not change. Touches nothing if something does not fit.
 pub fn swap(deck: &mut TableDeck, leaves: &[String], enters: &[String]) -> Result<(), MatchError> {
     if leaves.len() != enters.len() {
         return Err(MatchError::Size);

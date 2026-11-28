@@ -1,12 +1,12 @@
-//! **Avisos en directo** del servidor (`GET /events`, SSE): mientras la app está delante, una
-//! conexión abierta por la que llega `cambio` (una solicitud, una aceptación, un mensaje, un acuse,
-//! un amigo que se conecta…) y `escribiendo`. Con `cambio` (y `hola`, al conectar) se despierta el
-//! bucle de `sincronizar.rs`, que hace el `sync` de siempre: aquí no se lee ni se guarda nada más.
+//! **Live notices** from the server (`GET /events`, SSE): while the app is in front, an open
+//! connection through which `cambio` arrives (a request, an acceptance, a message, a receipt,
+//! a friend who connects…) and `escribiendo`. With `cambio` (and `hola`, on connecting) the loop of
+//! `sync_now.rs` is woken, which does the usual `sync`: nothing else is read or saved here.
 //!
-//! El `sync` cada 60 s sigue debajo como red de seguridad; mientras esto está conectado, abrir un
-//! chat ya no lo acelera a 10 s. Si se corta, se reconecta con espera creciente (2 s… 2 min). Con
-//! un servidor sin `/events` (404), se deja y queda solo el `sync` periódico. En segundo plano (el
-//! móvil) se cierra, y al volver se abre otra vez (`Amigos::segundo_plano`).
+//! The 60 s `sync` stays underneath as a safety net; while this is connected, opening a
+//! chat no longer speeds it up to 10 s. If it drops, it reconnects with a growing wait (2 s… 2 min).
+//! With a server without `/events` (404), it gives up and only the periodic `sync` remains. In the
+//! background (the phone) it closes, and on returning it opens again (`Friends::set_background`).
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -21,7 +21,7 @@ use crate::state::AppState;
 const MIN_WAIT: Duration = Duration::from_secs(2);
 const MAX_WAIT: Duration = Duration::from_secs(120);
 
-/// Arranca la escucha si la persona aceptó usar el servidor y no está ya en marcha.
+/// Starts listening if the person accepted using the server and it is not already running.
 pub fn start(app: AppHandle) {
     let st = app.state::<AppState>();
     if !is_active(&st) || st.amigos.listening.swap(true, Ordering::SeqCst) {
@@ -35,8 +35,9 @@ pub fn start(app: AppHandle) {
                 break;
             }
             if st.amigos.in_background.load(Ordering::SeqCst) {
-                // Hasta que vuelva: `segundo_plano(false)` avisa por `cortar` y, por si el aviso
-                // llega justo antes de esperarlo, se mira otra vez cada pocos segundos.
+                // Until it returns: `set_background(false)` notifies through `cut_off` and,
+                // in case the notice arrives just before waiting for it, it is checked again
+                // every few seconds.
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_secs(5)) => {}
                     _ = st.amigos.cut_off.notified() => {}
@@ -47,13 +48,13 @@ pub fn start(app: AppHandle) {
             match listen(&app).await {
                 Ok(()) => {}
                 Err(e) if e.code == ErrorCode::NotFound => {
-                    tracing::info!("amigos: el servidor no tiene /events; solo el sync periódico");
+                    tracing::info!("friends: the server has no /events; periodic sync only");
                     break;
                 }
-                Err(e) => tracing::info!(codigo = ?e.code, "amigos: /events se cortó"),
+                Err(e) => tracing::info!(codigo = ?e.code, "friends: /events dropped"),
             }
             st.amigos.live_connected.store(false, Ordering::SeqCst);
-            // Una conexión que aguantó un rato no cuenta como fallo.
+            // A connection that lasted a while does not count as a failure.
             if connect_started.elapsed() > Duration::from_secs(60) {
                 wait = MIN_WAIT;
             }
@@ -69,13 +70,13 @@ pub fn start(app: AppHandle) {
     });
 }
 
-/// Una conexión, hasta que se corte o se pida cortarla (segundo plano, salir, otra identidad).
+/// One connection, until it drops or cutting it is asked (background, exit, another identity).
 async fn listen(app: &AppHandle) -> AppResult<()> {
     let st = app.state::<AppState>();
     let key = st.net.key();
     let mut r = st.amigos.client()?.open_live(&key).await?;
-    // Mientras esté abierta, sigue valiendo si la app sigue delante, con amigos y con esta clave
-    // (se mira con cada trozo; el latido llega cada 20 s).
+    // While open, it remains valid if the app is still in front, with friends and with this key
+    // (checked with each chunk; the heartbeat arrives every 20 s).
     let still_on = || {
         is_active(&st)
             && !st.amigos.in_background.load(Ordering::SeqCst)

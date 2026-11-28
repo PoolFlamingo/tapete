@@ -1,11 +1,11 @@
-//! **Lo que va dentro de la caja de reglas** según el cuerpo de la cara
-//! (Fase 5): texto normal, o secciones con su insignia a la izquierda
-//! (lealtad, capítulo, nivel, prototipo), su cabecera (nivel de clase,
-//! «Resolver») y su fuerza/resistencia a la derecha (leveler, estación), o
-//! las dos columnas de una aventura.
+//! **What goes inside the rules box** according to the face's body
+//! (Phase 5): normal text, or sections with their badge on the left
+//! (loyalty, chapter, level, prototype), their header (class level,
+//! "To solve") and their power/toughness on the right (leveler, station), or
+//! the two columns of an adventure.
 //!
-//! Igual que el texto normal, todo se maqueta a un tamaño de letra y se baja
-//! de 0,1 pt en 0,1 pt hasta que cabe (`ajustar`).
+//! Just like normal text, everything is laid out at one font size and shrunk
+//! in 0.1 pt steps until it fits (`fit`).
 
 use tiny_skia::{Paint, Rect, Transform};
 
@@ -21,21 +21,21 @@ use super::text::{
 };
 use super::Color;
 
-/// La marca de la izquierda de una sección.
+/// The mark on the left of a section.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Badge {
     /// `+1`, `−2`, `0`.
     Loyalty(String),
-    /// Los números de un capítulo.
+    /// The numbers of a chapter.
     Chapters(Vec<u32>),
-    /// Un rango de nivel (`NIVEL` / `2-6`) o un umbral de estación (`8+`).
+    /// A level range (`NIVEL` / `2-6`) or a station threshold (`8+`).
     Level { label: String, value: String },
-    /// El recuadro del prototipo: coste y fuerza/resistencia.
+    /// The prototype box: cost and power/toughness.
     Prototype { cost: String, pt: String },
 }
 
 impl Badge {
-    /// Ancho de la columna (mm).
+    /// Column width (mm).
     fn width(&self) -> f32 {
         match self {
             Badge::Loyalty(_) => 6.4,
@@ -44,7 +44,7 @@ impl Badge {
             Badge::Prototype { .. } => 9.6,
         }
     }
-    /// Alto mínimo de la sección (mm).
+    /// Minimum section height (mm).
     fn min_height(&self) -> f32 {
         match self {
             Badge::Loyalty(_) => 4.6,
@@ -55,19 +55,19 @@ impl Badge {
     }
 }
 
-/// Una sección de la caja de reglas.
+/// A section of the rules box.
 #[derive(Debug, Clone, Default)]
 pub struct BoxSection {
     pub left: Option<Badge>,
     pub header: Option<Paragraph>,
     pub paragraphs: Vec<Paragraph>,
-    /// Fuerza/resistencia del tramo (leveler, estación).
+    /// Power/toughness of the tier (leveler, station).
     pub pt: Option<String>,
-    /// Lleva banda de fondo (las secciones alternas).
+    /// Has a background band (alternate sections).
     pub band: bool,
 }
 
-/// El contenido de la caja.
+/// The contents of the box.
 pub enum Content {
     Text {
         rules: Vec<Paragraph>,
@@ -76,26 +76,26 @@ pub enum Content {
     Sections {
         sections: Vec<BoxSection>,
         flavor: Vec<Paragraph>,
-        /// Se reparte el alto que sobra entre las secciones (sagas, clases).
+        /// The leftover height is shared among the sections (sagas, classes).
         distribute: bool,
-        /// Raya entre secciones.
+        /// Divider between sections.
         dividers: bool,
     },
-    /// Aventura (o presagio): el libro a la izquierda y la criatura a la
-    /// derecha. Preparar: al revés, el hechizo a la derecha.
+    /// Adventure (or omen): the book on the left and the creature on the
+    /// right. Prepare: the other way around, the spell on the right.
     Adventure {
         header: Paragraph,
         card_type: Paragraph,
-        /// El texto del libro (la otra cara).
+        /// The text of the book (the other face).
         left: Vec<Paragraph>,
-        /// El texto de la carta.
+        /// The text of the card.
         right: Vec<Paragraph>,
         flavor: Vec<Paragraph>,
         book_on_right: bool,
     },
 }
 
-/// Una sección ya maquetada (px).
+/// A section already laid out (px).
 pub struct LaidSection {
     pub y: f32,
     pub height: f32,
@@ -104,11 +104,11 @@ pub struct LaidSection {
     pub head: Option<TextBlock>,
     pub body: TextBox,
     pub text_height: f32,
-    /// Lleva su caja de fuerza/resistencia a la derecha.
+    /// Has its power/toughness box on the right.
     pub has_pt: bool,
 }
 
-/// El contenido maquetado a un tamaño (px).
+/// The contents laid out at a size (px).
 #[allow(clippy::large_enum_variant)]
 pub enum LaidContent {
     Text(TextBox),
@@ -119,10 +119,10 @@ pub enum LaidContent {
         size: f32,
     },
     Adventure {
-        /// El ancho del libro y dónde empieza.
+        /// The width of the book and where it starts.
         left_width: f32,
         book_x: f32,
-        /// Dónde empieza el texto de la carta y su ancho.
+        /// Where the card text starts and its width.
         right_x: f32,
         right_width: f32,
         book_on_right: bool,
@@ -149,15 +149,15 @@ impl LaidContent {
             LaidContent::Sections { size, .. } | LaidContent::Adventure { size, .. } => *size,
         }
     }
-    /// Hasta dónde llega a lo ancho el último renglón (px desde la izquierda
-    /// de la caja), para no pisar la fuerza/resistencia.
+    /// How far across the last line reaches (px from the left of the box), so
+    /// as not to overlap the power/toughness.
     pub fn last_line_end(&self) -> f32 {
         let last = |c: &TextBox| c.blocks.last().map_or(0.0, |(b, _)| b.last_line_width());
         match self {
             LaidContent::Text(c) => last(c),
             LaidContent::Sections { items, flavor, .. } => match flavor {
                 Some((c, _)) => last(c),
-                // Una franja con su F/R llega siempre a la derecha.
+                // A band with its P/T always reaches the right.
                 None => items.last().map_or(0.0, |s| {
                     if s.has_pt {
                         f32::MAX
@@ -172,8 +172,8 @@ impl LaidContent {
                 book_on_right: false,
                 ..
             } => right_x + last(right),
-            // El libro a la derecha llega hasta el borde: la última línea
-            // que cuenta es la más a la derecha de las dos columnas.
+            // The book on the right reaches the edge: the last line that counts
+            // is the rightmost one of the two columns.
             LaidContent::Adventure {
                 right_x,
                 right,
@@ -192,7 +192,7 @@ fn bold(e: &TextStyle) -> TextStyle {
     }
 }
 
-/// Maqueta el contenido a un tamaño de letra.
+/// Lays out the contents at a font size.
 #[allow(clippy::too_many_arguments)]
 pub fn typeset(
     c: &Content,
@@ -308,8 +308,8 @@ pub fn typeset(
     }
 }
 
-/// Baja la letra hasta que el contenido quepa en `alto_max` (igual que
-/// `ajustar_reglas`, que es lo que hace el texto normal).
+/// Shrinks the font until the contents fit in `max_height` (like
+/// `fit_rules`, which is what normal text does).
 #[allow(clippy::too_many_arguments)]
 pub fn fit(
     c: &Content,
@@ -359,14 +359,14 @@ pub fn fit(
     (h, excess)
 }
 
-// ── Del texto de la carta al contenido ─────────────────────────────────────
+// ── From the card text to the contents ─────────────────────────────────────
 
 fn paragraphs(lines: &[String]) -> Vec<Paragraph> {
     lines.iter().flat_map(|l| text::rules(l)).collect()
 }
 
-/// El contenido de la caja según el cuerpo de la cara. Lo que no sigue el
-/// patrón esperado queda como texto normal.
+/// The contents of the box according to the face's body. Whatever does not follow
+/// the expected pattern stays as normal text.
 pub fn content_for(
     body: Body,
     rules_text: &str,
@@ -520,8 +520,8 @@ pub fn content_for(
     }
 }
 
-/// El contenido de una aventura: la cara 1 en el libro y la 0 a la derecha
-/// (con `libro_derecha`, como las de Preparar: la 0 a la izquierda).
+/// The contents of an adventure: face 1 in the book and face 0 on the right
+/// (with `book_on_right`, like the Prepare ones: face 0 on the left).
 pub fn adventure(
     book_on_right: bool,
     name: &str,
@@ -549,7 +549,7 @@ pub fn adventure(
     }
 }
 
-// ── Pintar ─────────────────────────────────────────────────────────────────
+// ── Painting ───────────────────────────────────────────────────────────────
 
 fn rect(x: f32, y: f32, w: f32, h: f32) -> Option<Rect> {
     Rect::from_xywh(x, y, w.max(0.5), h.max(0.5))
@@ -563,8 +563,8 @@ fn solid_paint(c: Color) -> Paint<'static> {
 }
 
 impl DrawnCard<'_> {
-    /// Pinta el contenido maquetado en su caja (`x, y, w, h` en mm). `h` es
-    /// el alto disponible: las secciones que reparten lo llenan.
+    /// Paints the laid out contents in their box (`x, y, w, h` in mm). `h` is
+    /// the available height: sections that share it fill it.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn paint_content(
         &mut self,
@@ -722,14 +722,14 @@ impl DrawnCard<'_> {
                 },
             ) => {
                 let pad = 0.9 * self.l.kx;
-                // A la izquierda, el libro llena la caja; a la derecha (Preparar)
-                // se queda por encima de la F/R, que va en esa esquina.
+                // On the left, the book fills the box; on the right (Prepare)
+                // it stays above the P/T, which goes in that corner.
                 let book_height = if *book_on_right {
                     left_height.max(ph - 5.2 * self.l.ky)
                 } else {
                     left_height.max(ph)
                 };
-                // El libro: una página clara con borde.
+                // The book: a light page with a border.
                 let svg = format!(
                     r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.6" fill="{fondo}" fill-opacity="0.16" stroke="{borde}" stroke-opacity="0.7" stroke-width="0.22"/>"##,
                     x = x + book_x / self.l.kx,
@@ -778,12 +778,12 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// Una insignia centrada en `(cx, cy)` (mm), en una sección de `alto` mm.
+    /// A badge centered at `(cx, cy)` (mm), in a section `height` mm tall.
     fn badge(&mut self, badge: &Badge, cx: f32, cy: f32, height: f32) {
         let mid = self.vars.get("medio").cloned().unwrap_or_default();
-        // La piel del pack, si la trae; si no, negro con el borde del color.
+        // The pack's skin, if it brings one; if not, black with the color's border.
         let skin = self.rec.pack.def.badges.clone().unwrap_or_default();
-        // Las de nivel pueden llevar la suya encima.
+        // Level badges can have their own on top.
         let own = match badge {
             Badge::Level { .. } => skin.level.clone().unwrap_or_default(),
             _ => super::pack::BadgeSkin::default(),
@@ -879,10 +879,10 @@ impl DrawnCard<'_> {
         }
     }
 
-    /// La caja pequeña de fuerza/resistencia de un tramo, centrada en (cx, cy).
+    /// The small power/toughness box of a tier, centered at (cx, cy).
     fn tier_pt_box(&mut self, pt: &str, cx: f32, cy: f32) {
         let (w, h) = (6.4, 3.2);
-        // La del pack, a lo que da la columna de la F/R del tramo.
+        // The pack's one, at whatever the tier's P/T column allows.
         if self.pack_pt_box(pt, cx, cy, 7.0, 3.6) {
             return;
         }
@@ -899,10 +899,10 @@ impl DrawnCard<'_> {
         self.centered_text(pt, "fr", 1.6, ink, cx, cy, w - 0.6);
     }
 
-    /// La caja de fuerza/resistencia del propio estilo (su capa PNG con su
-    /// hueco de texto), encogida a `w`×`h` mm y centrada en `(cx, cy)`: así
-    /// los tramos llevan la misma caja que la carta. `false` si el estilo no
-    /// la trae de imagen (los marcos de la casa la dibujan en SVG).
+    /// The power/toughness box of the style itself (its PNG layer with its
+    /// text slot), shrunk to `w`×`h` mm and centered at `(cx, cy)`: this way
+    /// the tiers have the same box as the card. `false` if the style does not
+    /// bring it as an image (the house frames draw it in SVG).
     fn pack_pt_box(&mut self, pt: &str, cx: f32, cy: f32, w: f32, h: f32) -> bool {
         use super::pack::{AreaExpr, NumExpr};
         let Some(slot) = self.style.slots.get("fr").cloned() else {
@@ -941,7 +941,7 @@ impl DrawnCard<'_> {
         let Some(Ok(z)) = layer.en.as_ref().map(|z| z.evaluate(&self.nums)) else {
             return false;
         };
-        // La caja de la carta, a escala: su hueco de texto queda en (cx, cy).
+        // The card's box, to scale: its text slot ends up at (cx, cy).
         let k = (w / hw).min(h / hh);
         let (ox, oy) = (hx + hw / 2.0, hy + hh / 2.0);
         layer.en = Some(AreaExpr {
@@ -953,8 +953,8 @@ impl DrawnCard<'_> {
         layer.slices = None;
         self.png_layer(&layer);
         let ink = self.color(&slot);
-        // Las cajas muy apaisadas (pixel art) quedan bajas: la letra no baja
-        // de 1,4 mm de mayúscula mientras quepa en la caja.
+        // Very wide boxes (pixel art) end up short: the font does not go below
+        // a 1.4 mm cap height as long as it fits in the box.
         let cap = (slot.cap_height.unwrap_or(2.3) * k)
             .max(1.4)
             .min(hh * k * 0.6);
@@ -963,25 +963,25 @@ impl DrawnCard<'_> {
     }
 }
 
-/// Grosor de las paredes del plano de una mazmorra (mm).
+/// Thickness of the walls of a dungeon floor plan (mm).
 const WALL_THICKNESS: f32 = 1.05;
-/// Ancho de una puerta (mm).
+/// Width of a door (mm).
 const DOOR_WIDTH: f32 = 3.0;
-/// Margen del texto dentro de una sala, aparte de la pared (mm).
+/// Margin of the text inside a room, apart from the wall (mm).
 const ROOM_MARGIN: f32 = 0.7;
-/// Lado de las losas del suelo (mm).
+/// Side of the floor tiles (mm).
 const TILE: f32 = 2.2;
 
-/// El texto de una sala maquetado a un tamaño.
+/// The text of a room laid out at a size.
 struct RoomText {
     name: TextBlock,
     rules: TextBox,
-    /// Nombre y texto en un solo renglón, uno al lado del otro.
+    /// Name and text on a single line, side by side.
     inline: Option<TextBlock>,
 }
 
 impl RoomText {
-    /// Alto que necesita (px).
+    /// Height it needs (px).
     fn height(&self, slot: f32) -> f32 {
         match &self.inline {
             Some(t) => self.name.height.max(t.height),
@@ -991,14 +991,14 @@ impl RoomText {
 }
 
 impl DrawnCard<'_> {
-    /// El plano de una mazmorra dentro de la caja (mm), como en las cartas
-    /// impresas: salas pegadas unas a otras, paredes del color del marco,
-    /// suelo de losas y una puerta (con su flecha) en cada pared que se
-    /// cruza; la entrada y la salida quedan abiertas en la pared de fuera.
-    /// Todas las salas llevan el mismo tamaño de letra: el mayor con el que
-    /// caben (cada fila mide lo que piden sus salas y se reparte lo que sobra).
-    /// Si no caben, las salas con poco texto van en un renglón («Dungeon
-    /// Level  Scry 1.», como en la carta) antes de bajar la letra.
+    /// The floor plan of a dungeon inside the box (mm), as on printed
+    /// cards: rooms joined to one another, walls in the frame color,
+    /// tiled floor and a door (with its arrow) on each wall that is
+    /// crossed; the entrance and the exit are left open in the outer wall.
+    /// All rooms use the same font size: the largest at which they
+    /// fit (each row measures what its rooms ask for and the leftover is shared).
+    /// If they do not fit, rooms with little text go on one line ("Dungeon
+    /// Level  Scry 1.", as on the card) before shrinking the font.
     pub(super) fn paint_dungeon(
         &mut self,
         note: &[String],
@@ -1016,7 +1016,7 @@ impl DrawnCard<'_> {
             align: text::TextAlign::Center,
             ..st.clone()
         };
-        // La nota (Undercity) va encima del plano, en cursiva.
+        // The note (Undercity) goes above the floor plan, in italics.
         let mut map = text_box;
         if !note.is_empty() {
             let paragraphs: Vec<Paragraph> = note
@@ -1052,8 +1052,8 @@ impl DrawnCard<'_> {
         }
         let n = rooms.len();
         let spots = &floor_plan.spots;
-        // Lo que se come la pared de cada lado: entera la de fuera, la mitad
-        // la que se comparte.
+        // What the wall takes from each side: all of the outer one, half of
+        // the shared one.
         let side = |exterior: bool| if exterior { WALL_THICKNESS } else { WALL_THICKNESS / 2.0 } + ROOM_MARGIN;
         let usable_width: Vec<f32> = spots
             .iter()
@@ -1122,7 +1122,7 @@ impl DrawnCard<'_> {
                 })
                 .collect()
         };
-        // El alto de cada fila (mm) para unos textos.
+        // The height of each row (mm) for some texts.
         let heights = |texts: &[RoomText], size: f32| -> Vec<f32> {
             let mut h = vec![0.0f32; floor_plan.rows];
             let asks = |i: usize| {
@@ -1140,8 +1140,8 @@ impl DrawnCard<'_> {
             for v in &mut h {
                 *v = v.max(minimum);
             }
-            // Las salas de varias filas: si no les basta, se reparte lo que
-            // falta entre sus filas.
+            // Multi-row rooms: if those are not enough for them, what is missing
+            // is shared among their rows.
             for (i, s) in spots.iter().enumerate() {
                 if s.first_row == s.last_row {
                     continue;
@@ -1170,7 +1170,7 @@ impl DrawnCard<'_> {
             }
         }
         if chosen.is_none() {
-            // Búsqueda binaria sobre el tamaño, de 0,1 pt en 0,1 pt.
+            // Binary search over the size, in 0.1 pt steps.
             let step = 0.1 * super::MM_PER_PT * kx;
             let steps = ((initial_size - min_size) / step).floor().max(1.0) as u32;
             let (mut lo, mut hi) = (1u32, steps);
@@ -1202,8 +1202,8 @@ impl DrawnCard<'_> {
                 (t, h, min_size)
             }
         };
-        // Lo que sobra, repartido en proporción: las filas de un renglón
-        // siguen siendo pasillos y las salas grandes, grandes.
+        // The leftover, shared in proportion: single-line rows are still
+        // corridors and the big rooms, big.
         let total: f32 = row_heights.iter().sum();
         if total > 0.0 {
             let k = map.h / total;
@@ -1217,7 +1217,7 @@ impl DrawnCard<'_> {
         }
         let x_at = |f: f32| map.x + f * map.w;
 
-        // ── Suelo, roca, paredes y puertas.
+        // ── Floor, rock, walls and doors.
         let t = super::render::hex(ink);
         let light_floor = super::render::luminance(ink) < 0.5;
         let wall_color = self
@@ -1241,7 +1241,7 @@ impl DrawnCard<'_> {
                 ));
             }
         };
-        // Roca: lo que ninguna sala ocupa.
+        // Rock: what no room occupies.
         for r in 0..floor_plan.rows {
             let occupied: Vec<(f32, f32)> = spots
                 .iter()
@@ -1253,7 +1253,7 @@ impl DrawnCard<'_> {
             }
         }
         let e = WALL_THICKNESS / 2.0;
-        // Paredes entre filas, sin las salas que siguen abajo ni las puertas.
+        // Walls between rows, without the rooms that continue below or the doors.
         for r in 0..floor_plan.rows.saturating_sub(1) {
             let mut open_spans: Vec<(f32, f32)> = spots
                 .iter()
@@ -1269,7 +1269,7 @@ impl DrawnCard<'_> {
                 draw_wall(xa, ys[r + 1] - e, xb, ys[r + 1] + e);
             }
         }
-        // Paredes entre salas de la misma fila.
+        // Walls between rooms of the same row.
         for s in spots {
             for x in [s.x0, s.x1] {
                 if x > 0.001 && x < 0.999 {
@@ -1282,7 +1282,7 @@ impl DrawnCard<'_> {
                 }
             }
         }
-        // La pared de fuera, abierta en la entrada y en la salida.
+        // The outer wall, open at the entrance and at the exit.
         let (x0, y0, x1, y1) = (map.x, map.y, map.x + map.w, map.y + map.h);
         let with_doors = !floor_plan.doors.is_empty();
         let openings = |row: usize, last: bool| -> Vec<(f32, f32)> {
@@ -1314,7 +1314,7 @@ impl DrawnCard<'_> {
         }
         draw_wall(x0, y0, x0 + WALL_THICKNESS, y1);
         draw_wall(x1 - WALL_THICKNESS, y0, x1, y1);
-        // Las puertas: una flecha hacia la sala de abajo.
+        // The doors: an arrow towards the room below.
         for p in &floor_plan.doors {
             let (cx, cy) = (x_at(p.x), ys[p.row + 1]);
             svg.push_str(&format!(
@@ -1327,7 +1327,7 @@ impl DrawnCard<'_> {
         }
         self.draw_shape(&svg);
 
-        // ── Los textos, centrados en cada sala.
+        // ── The texts, centered in each room.
         for (i, s) in spots.iter().enumerate() {
             let ix = x_at(s.x0) + side(s.x0 <= 0.0);
             let iy = ys[s.first_row] + side(s.first_row == 0);
@@ -1340,7 +1340,7 @@ impl DrawnCard<'_> {
                 Some(rules) => {
                     let width = (tx.name.width + size * 0.9 + rules.width) / kx;
                     let x = ix + (iw - width) / 2.0;
-                    // Las dos líneas base a la misma altura.
+                    // Both baselines at the same height.
                     let base = tx.name.base.max(rules.base);
                     let top = y * ky + (height * ky - tx.name.height.max(rules.height)) / 2.0;
                     self.missing.extend(paint_block(
@@ -1389,7 +1389,7 @@ mod tests {
     use super::*;
     use crate::design::render::Engine;
 
-    /// Píxeles por milímetro de las pruebas.
+    /// Pixels per millimeter in the tests.
     const K: f32 = 10.0;
     const WIDTH: f32 = 500.0;
 
@@ -1476,11 +1476,11 @@ mod tests {
     fn items(h: &LaidContent) -> &[LaidSection] {
         match h {
             LaidContent::Sections { items, .. } => items,
-            _ => panic!("se esperaban secciones"),
+            _ => panic!("expected sections"),
         }
     }
 
-    // ── Insignias ──
+    // ── Badges ──
 
     #[test]
     fn badges_have_their_column_and_min_height() {
@@ -1493,14 +1493,14 @@ mod tests {
             .width(),
             9.6
         );
-        // Un capítulo doble necesita sitio para las dos marcas.
+        // A double chapter needs room for the two marks.
         let one = Badge::Chapters(vec![1]).min_height();
         let two = Badge::Chapters(vec![1, 2]).min_height();
         assert!((one - 4.3).abs() < 1e-4);
         assert!((two - 8.2).abs() < 1e-4);
     }
 
-    // ── Maquetar ──
+    // ── Layout ──
 
     #[test]
     fn sections_stack_with_badge_on_the_left() {
@@ -1511,13 +1511,13 @@ mod tests {
         for s in it {
             assert!((s.text_x - left).abs() < 1e-3);
             assert!((s.text_width - (WIDTH - left)).abs() < 1e-3);
-            assert!(s.height >= 4.6 * K, "alto mínimo de la insignia");
+            assert!(s.height >= 4.6 * K, "minimum badge height");
             assert!(s.height >= s.text_height);
             assert!(!s.has_pt);
         }
         assert_eq!(it[0].y, 0.0);
         assert!((it[1].y - it[0].height).abs() < 1e-3);
-        // El texto largo ocupa más que el corto.
+        // Long text takes up more than short text.
         assert!(it[1].text_height > it[0].text_height);
         assert!((h.height() - (it[0].height + it[1].height)).abs() < 1e-3);
         assert_eq!(h.size(), style().size);
@@ -1552,7 +1552,7 @@ mod tests {
         let expected = WIDTH - (6.4 * K + 0.8 * K) - (7.0 * K + 0.8 * K);
         assert!((s.text_width - expected).abs() < 1e-3);
         assert!(s.height >= 5.2 * K);
-        // La última franja lleva F/R: el último renglón «llega» a la derecha.
+        // The last band has P/T: the last line "reaches" the right.
         assert_eq!(h.last_line_end(), f32::MAX);
     }
 
@@ -1567,8 +1567,8 @@ mod tests {
         match &h {
             LaidContent::Sections { flavor, height, .. } => {
                 let (c, y) = flavor.as_ref().unwrap();
-                assert!((y + c.height - height).abs() < 1e-3, "el sabor va al final");
-                assert!(*y > items(&h)[0].height, "con su separación");
+                assert!((y + c.height - height).abs() < 1e-3, "flavor goes last");
+                assert!(*y > items(&h)[0].height, "with its spacing");
             }
             _ => unreachable!(),
         }
@@ -1589,13 +1589,13 @@ mod tests {
             lay_out(&long_text).last_line_end(),
         );
         assert!(a > 0.0 && a < b && b <= WIDTH);
-        // Sin texto, no llega a ningún sitio.
+        // With no text, it reaches nowhere.
         let empty = Content::Text {
             rules: Vec::new(),
             flavor: Vec::new(),
         };
         assert_eq!(lay_out(&empty).last_line_end(), 0.0);
-        // En secciones sin F/R se cuenta desde la columna de la insignia.
+        // In sections without P/T it is counted from the badge column.
         let h = lay_out(&loyalty());
         let last = &items(&h)[1];
         assert!(h.last_line_end() > last.text_x);
@@ -1626,10 +1626,10 @@ mod tests {
                 assert!((left_width - WIDTH * 0.48).abs() < 1e-3);
                 assert!((right_x - (left_width + 1.2 * K)).abs() < 1e-3);
                 assert_eq!(*height, left_height.max(right.height));
-                // El último renglón es el de la columna derecha.
+                // The last line is the one of the right column.
                 assert!(h.last_line_end() > *right_x);
             }
-            _ => panic!("se esperaba aventura"),
+            _ => panic!("expected adventure"),
         }
     }
 
@@ -1654,10 +1654,10 @@ mod tests {
             } => {
                 assert_eq!(right_x, 0.0);
                 assert!((book_x + left_width - WIDTH).abs() < 1e-3);
-                // Las dos columnas no se pisan.
+                // The two columns do not overlap.
                 assert!(right_x + right_width <= book_x + 1e-3);
             }
-            _ => panic!("se esperaba aventura"),
+            _ => panic!("expected adventure"),
         }
     }
 
@@ -1667,7 +1667,7 @@ mod tests {
             header, card_type, ..
         } = adventure(false, "Robo", "{1}{U}", "Conjuro", "", "", Vec::new())
         else {
-            panic!("se esperaba aventura");
+            panic!("expected adventure");
         };
         assert_eq!(
             header,
@@ -1683,7 +1683,7 @@ mod tests {
         assert!(matches!(&card_type[0], Fragment::Text { italic: true, .. }));
     }
 
-    // ── Ajustar ──
+    // ── Fitting ──
 
     #[test]
     fn what_fits_is_untouched() {
@@ -1700,7 +1700,7 @@ mod tests {
         assert_eq!(excess, 0.0);
         assert!(h.height() <= max_height);
         assert!(h.size() < style().size && h.size() >= 8.0);
-        // Medio punto más ya no cabría (se busca el mayor tamaño que cabe).
+        // Half a point more would no longer fit (the largest size that fits is sought).
         let mut m = Engine::factory_default().unwrap();
         let bigger = typeset(
             &loyalty(),
@@ -1738,7 +1738,7 @@ mod tests {
         assert!(excess > 0.0);
     }
 
-    // ── Del texto de la carta al contenido ──
+    // ── From the card text to the contents ──
 
     fn content_kind(c: &Content) -> &'static str {
         match c {
@@ -1763,17 +1763,17 @@ mod tests {
             ..
         } = &c
         else {
-            panic!("se esperaban secciones");
+            panic!("expected sections");
         };
         assert!(*distribute && !*dividers);
         assert_eq!(sections.len(), 3);
-        assert_eq!(sections[0].left, None, "la estática no lleva escudo");
+        assert_eq!(sections[0].left, None, "the static ability has no shield");
         assert_eq!(sections[1].left, Some(Badge::Loyalty("+1".into())));
         assert_eq!(
             sections.iter().map(|s| s.band).collect::<Vec<_>>(),
             [false, true, false]
         );
-        // Sin ninguna habilidad de lealtad, texto normal.
+        // Without any loyalty ability, normal text.
         let c = content_for(Body::Loyalty, "Vuela.", Vec::new(), DesignLang::Es);
         assert_eq!(content_kind(&c), "texto");
     }
@@ -1787,7 +1787,7 @@ mod tests {
             DesignLang::Es,
         );
         let Content::Sections { sections, .. } = &c else {
-            panic!("se esperaban secciones");
+            panic!("expected sections");
         };
         assert_eq!(sections.len(), 3);
         assert_eq!(sections[0].left, None);
@@ -1812,7 +1812,7 @@ mod tests {
                 ..
             } = &c
             else {
-                panic!("se esperaban secciones");
+                panic!("expected sections");
             };
             assert!(!*distribute);
             assert_eq!(
@@ -1824,7 +1824,7 @@ mod tests {
             );
             assert_eq!(sections[1].pt.as_deref(), Some("3/3"));
         }
-        // La estación va sin palabra.
+        // Station goes without a word.
         let c = content_for(
             Body::Station,
             "When this enters…\nStation (Tap another creature…)\n8+ | Flying\n12+ | 5/5",
@@ -1832,13 +1832,13 @@ mod tests {
             DesignLang::En,
         );
         let Content::Sections { sections, .. } = &c else {
-            panic!("se esperaban secciones");
+            panic!("expected sections");
         };
         assert!(matches!(
             &sections[1].left,
             Some(Badge::Level { label: etiqueta, value: valor }) if etiqueta.is_empty() && valor == "8+"
         ));
-        // Los rangos de cualquier idioma se reconocen («等级2-6», «Lv 7+»).
+        // Ranges in any language are recognized ("等级2-6", "Lv 7+").
         for rules in [
             "升级{W}\n等级2-6\n3/3\n先攻\n等级7+\n4/4\n连击",
             "Lvアップ {W}\nLv 2-6\n3/3\n先制攻撃\nLv 7+\n4/4\n二段攻撃",
@@ -1846,7 +1846,7 @@ mod tests {
         ] {
             let c = content_for(Body::Leveler, rules, Vec::new(), DesignLang::Fr);
             let Content::Sections { sections, .. } = &c else {
-                panic!("se esperaban secciones en «{rules}»");
+                panic!("expected sections in «{rules}»");
             };
             assert_eq!(sections.len(), 3, "{rules}");
             assert_eq!(sections[2].pt.as_deref(), Some("4/4"));
@@ -1862,7 +1862,7 @@ mod tests {
             DesignLang::En,
         );
         let Content::Sections { sections, .. } = &c else {
-            panic!("se esperaban secciones");
+            panic!("expected sections");
         };
         assert_eq!(sections.len(), 2);
         assert_eq!(
@@ -1893,7 +1893,7 @@ mod tests {
             DesignLang::Es,
         );
         let Content::Sections { sections, .. } = &c else {
-            panic!("se esperaban secciones");
+            panic!("expected sections");
         };
         assert!(sections[1].header.is_some());
     }
@@ -1908,7 +1908,7 @@ mod tests {
                 DesignLang::Es,
             );
             let Content::Text { rules, flavor } = &c else {
-                panic!("se esperaba texto");
+                panic!("expected text");
             };
             assert_eq!(rules.len(), 2);
             assert_eq!(flavor.len(), 1);

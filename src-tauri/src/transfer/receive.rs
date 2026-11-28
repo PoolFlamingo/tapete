@@ -1,24 +1,24 @@
-//! **Recibir un deck**: el lado de quien espera.
+//! **Receiving a deck**: the side of whoever waits.
 //!
-//! «Recibir» abre un modo de espera de 15 minutos: un código `PBD1-…` con su
-//! QR (el secreto vale una sola vez) y, si hay mDNS, un anuncio en la red
-//! local. El código vale desde cualquier sitio con internet; da tiempo a mandarlo
-//! por mensaje y a que la otra persona lo pegue. Entra **una** conexión a la vez,
-//! y solo si trae el secreto o si trae el pase del anuncio y la persona acepta
-//! el código de 8 cifras. Después:
+//! "Receive" opens a 15-minute waiting mode: a `PBD1-…` code with its
+//! QR (the secret is valid only once) and, if there is mDNS, an announcement on the local
+//! network. The code works from anywhere with internet; there is time to send it
+//! by message and for the other person to paste it. **One** connection gets in at a time,
+//! and only if it brings the secret or if it brings the announcement pass and the person accepts
+//! the 8-digit code. Then:
 //!
-//! 1. llega la **oferta** (los decks, con su peso y si traen proxies), se
-//!    enseña con lo que ya hay aquí del mismo linaje y la persona elige por
-//!    deck: con proxies, solo cartas originales o no, y si ya existe,
-//!    reemplazar o guardar los dos;
-//! 2. se piden solo los aceptados y llegan uno a uno, a un fichero de la
-//!    caché, con su tamaño y su SHA-256 comprobados;
-//! 3. cada uno se importa con `package::import_con` (que no se fía de nada).
+//! 1. the **offer** arrives (the decks, with their weight and whether they bring proxies), it is
+//!    shown with what is already here of the same lineage and the person chooses per
+//!    deck: with proxies, original cards only or not, and if it already exists,
+//!    replace or keep both;
+//! 2. only the accepted ones are requested and they arrive one by one, into a cache
+//!    file, with their size and SHA-256 checked;
+//! 3. each one is imported with `package::import_with` (which trusts nothing).
 //!
-//! 🛑 Nada llega a la biblioteca a medias: un paquete se importa solo si ha
-//! llegado entero y con su huella; si se corta, se borra lo que hubiera en la
-//! caché y el deck que se estaba recibiendo no existe. Los que ya se habían
-//! recibido enteros antes del corte se quedan (cada uno es un deck completo).
+//! 🛑 Nothing reaches the library half-done: a package is imported only if it has
+//! arrived whole and with its fingerprint; if cut, whatever was in the cache is deleted
+//! and the deck being received does not exist. Those already received whole
+//! before the cut stay (each one is a complete deck).
 
 use std::time::Duration;
 
@@ -47,30 +47,30 @@ use crate::net::code::{new_secret, same_secret, Code};
 use crate::package::{self, ImportOptions, ImportTarget};
 use crate::store::{decks, lineage, now_ms};
 
-/// Cuánto dura el código (y el anuncio) si nadie llega.
+/// How long the code (and the announcement) lasts if nobody arrives.
 pub const EXPIRY: Duration = Duration::from_secs(15 * 60);
 const HELLO_TIMEOUT: Duration = Duration::from_secs(10);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const OFFER_TIMEOUT: Duration = Duration::from_secs(60);
 const DECISION_TIMEOUT: Duration = Duration::from_secs(15 * 60);
-/// Quien envía hace cada paquete justo antes de mandarlo, y comprimir un deck
-/// grande puede llevar mucho en un móvil. Si se va, la conexión se cierra y se
-/// nota antes.
+/// The sender makes each package right before sending it, and compressing a large
+/// deck can take a long time on a phone. If they leave, the connection closes and it is
+/// noticed sooner.
 const PACKAGE_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const END_TIMEOUT: Duration = Duration::from_secs(20);
-/// Cada cuánto se avisa de cómo va un paquete.
+/// How often progress of a package is reported.
 const NOTICE_EVERY: Duration = Duration::from_millis(100);
 
-/// El modo «Recibir» abierto (uno por app).
+/// The open "Receive" mode (one per app).
 pub(crate) struct DeckReceiver {
     pub gen: u64,
     pub ep_id: EndpointId,
-    /// El secreto del código, hasta que alguien lo usa.
+    /// The code's secret, until someone uses it.
     pub secret: Option<String>,
-    /// El pase del anuncio de la red local, si se anuncia.
+    /// The pass of the local network announcement, if announcing.
     pub pass: Option<String>,
     pub state: ReceiverState,
-    /// Hay un intercambio en curso (no entra otro).
+    /// An exchange is in progress (no other one gets in).
     pub busy: bool,
     pub request: Option<Reply<bool>>,
     pub decisions: Option<Reply<Vec<Decision>>>,
@@ -98,7 +98,7 @@ fn is_final(f: ReceiverPhase) -> bool {
     )
 }
 
-/// Cambia el estado del modo (si sigue siendo el mismo, `gen`) y avisa.
+/// Changes the mode's state (if it is still the same one, `gen`) and reports.
 fn mutate<E: TransferEnv, R>(e: &E, gen: u64, f: impl FnOnce(&mut DeckReceiver) -> R) -> Option<R> {
     let (r, snap) = {
         let mut g = lock(&e.app_state().pasar.receiver);
@@ -110,7 +110,7 @@ fn mutate<E: TransferEnv, R>(e: &E, gen: u64, f: impl FnOnce(&mut DeckReceiver) 
     Some(r)
 }
 
-/// ¿Está abierto «Recibir» esperando a alguien?
+/// Is "Receive" open waiting for someone?
 pub(crate) fn is_waiting<E: TransferEnv>(e: &E) -> bool {
     lock(&e.app_state().pasar.receiver)
         .as_ref()
@@ -123,8 +123,8 @@ pub fn state<E: TransferEnv>(e: &E) -> Option<ReceiverState> {
         .map(|r| r.state.clone())
 }
 
-/// Abre «Recibir»: el código, su QR y el anuncio en la red local. Cierra el
-/// que hubiera.
+/// Opens "Receive": the code, its QR and the announcement on the local network. Closes
+/// whatever there was.
 pub async fn open<E: TransferEnv>(
     e: &E,
     ep: Endpoint,
@@ -134,16 +134,16 @@ pub async fn open<E: TransferEnv>(
     close(e);
     let st = e.app_state();
     let ticket = st.pasar.new_receive_request();
-    // Con relé, el código lleva el suyo: se espera (un poco) a tenerlo.
+    // With a relay, the code carries its own: wait (a little) until it is there.
     if with_relay {
         let _ = timeout(Duration::from_secs(5), ep.online()).await;
     }
-    // Mientras se esperaba, han cerrado la pantalla (u otro «Recibir» ha
-    // tomado el relevo): nada de dejar uno abierto que no ve nadie.
+    // While waiting, the screen was closed (or another "Receive" has
+    // taken over): no leaving one open that nobody sees.
     if st.pasar.receive_request() != ticket {
         return Err(AppError::new(ErrorCode::Cancelled));
     }
-    // Lo que quedara de un intercambio anterior (si no hay otro en marcha).
+    // Whatever was left of a previous exchange (if there is no other one running).
     if lock(&st.pasar.sender).is_none() {
         let _ = std::fs::remove_dir_all(super::temp_folder(st));
     }
@@ -154,7 +154,7 @@ pub async fn open<E: TransferEnv>(
     let announcement = match Announcement::create(&ep, nickname, &pass) {
         Ok(a) => Some(a),
         Err(err) => {
-            tracing::info!(codigo = ?err.code, "pasar: sin anuncio en la red local");
+            tracing::info!(codigo = ?err.code, "transfer: no announcement on the local network");
             None
         }
     };
@@ -195,9 +195,9 @@ pub async fn open<E: TransferEnv>(
         .abort_handle()
     };
     let mut tasks = vec![expiry];
-    // Aún sin internet (un móvil que acaba de coger cobertura): cuando llegue, el
-    // código se pone al día. El secreto es el mismo, así que el de antes sigue
-    // valiendo para quien ya lo tenga en la misma red.
+    // Still without internet (a phone that has just got coverage): when it arrives, the
+    // code catches up. The secret is the same, so the previous one is still
+    // valid for whoever already has it on the same network.
     if with_relay && !current_state.remote_capable {
         let (e, ep, secret) = (e.clone(), ep.clone(), secret.clone());
         tasks.push(
@@ -213,7 +213,7 @@ pub async fn open<E: TransferEnv>(
                         });
                     }
                     Err(err) => {
-                        tracing::warn!(codigo = ?err.code, "pasar: el código no se pudo renovar");
+                        tracing::warn!(codigo = ?err.code, "transfer: the code could not be renewed");
                     }
                 }
             })
@@ -239,14 +239,14 @@ pub async fn open<E: TransferEnv>(
     Ok(current_state)
 }
 
-/// Los códigos con la dirección de ahora.
+/// The codes with the current address.
 struct CodeSet {
-    /// Con las IP: el del QR, para quien está delante.
+    /// With the IPs: the QR one, for whoever is in front.
     text: String,
     qr: String,
-    /// Solo con el relé: el que se manda por mensaje. Sin relé en este equipo
-    /// (`con_rele` a `false`: una prueba o una red sin internet) lleva las IP, que
-    /// es lo único con lo que se puede llegar.
+    /// With the relay only: the one sent by message. Without a relay on this device
+    /// (`with_relay` at `false`: a test or a network without internet) it carries the IPs, which
+    /// is the only thing it can be reached with.
     message: String,
     remote_capable: bool,
 }
@@ -276,7 +276,7 @@ fn code_and_qr(ep: &Endpoint, secret: &str, with_relay: bool) -> AppResult<CodeS
     })
 }
 
-/// Cierra «Recibir»: corta lo que hubiera en curso y deja de anunciarse.
+/// Closes "Receive": cuts whatever was in progress and stops announcing.
 pub fn close<E: TransferEnv>(e: &E) {
     e.app_state().pasar.new_receive_request();
     let old = lock(&e.app_state().pasar.receiver).take();
@@ -286,14 +286,14 @@ pub fn close<E: TransferEnv>(e: &E) {
         }
         r.stop();
         e.multicast(MulticastUse::Receive, false);
-        // Sin «Recibir», el bucle propio no atiende el nodo: así no corta lo
-        // que llegue para la mesa.
+        // Without "Receive", the own loop does not serve the node: that way it does not cut what
+        // arrives for the table.
         unregister(r.ep_id);
     }
 }
 
-/// Cancela lo que haya: un intercambio en curso queda «cancelado» (se ve el
-/// resultado); sin intercambio, se cierra el modo.
+/// Cancels whatever there is: an exchange in progress ends as "cancelled" (the
+/// result is seen); without an exchange, the mode is closed.
 pub fn cancel<E: TransferEnv>(e: &E) {
     let (gen, conn, has) = {
         let mut g = lock(&e.app_state().pasar.receiver);
@@ -328,7 +328,7 @@ pub fn cancel<E: TransferEnv>(e: &E) {
     }
 }
 
-/// Cambia el nombre con el que «Recibir» se anuncia en la red local.
+/// Changes the name "Receive" announces itself with on the local network.
 pub fn rename<E: TransferEnv>(e: &E, name: &str) {
     if let Some(a) = lock(&e.app_state().pasar.receiver)
         .as_ref()
@@ -338,7 +338,7 @@ pub fn rename<E: TransferEnv>(e: &E, name: &str) {
     }
 }
 
-/// Lo que elige la persona de la oferta.
+/// What the person chooses from the offer.
 pub fn respond<E: TransferEnv>(e: &E, decisions: Vec<Decision>) -> AppResult<()> {
     let tx = lock(&e.app_state().pasar.receiver)
         .as_mut()
@@ -348,12 +348,12 @@ pub fn respond<E: TransferEnv>(e: &E, decisions: Vec<Decision>) -> AppResult<()>
         .map_err(|_| AppError::new(ErrorCode::NotFound).with("motivo", "sin_oferta"))
 }
 
-// ── Un intercambio ──────────────────────────────────────────────────────
+// ── An exchange ─────────────────────────────────────────────────────────
 
-/// Cómo acaba un intercambio.
+/// How an exchange ends.
 enum Exit {
-    /// Se rechazó antes de empezar (código malo, otro equipo, …): se sigue
-    /// esperando a quien toque.
+    /// It was rejected before starting (bad code, another device, …): go on
+    /// waiting for whoever it should be.
     Rejection,
     Cancelled,
     Error(AppError),
@@ -362,9 +362,9 @@ enum Exit {
 
 impl From<crate::net::protocol::FrameError> for Exit {
     fn from(e: crate::net::protocol::FrameError) -> Self {
-        // Un corte es que el otro canceló (o se fue la red).
+        // A cut means the other one cancelled (or the network went).
         match e {
-            // Sin bytes en `plazo_sin_bytes`: el emisor se quedó parado.
+            // No bytes within `idle_timeout`: the sender stalled.
             crate::net::protocol::FrameError::Io(io)
                 if io.kind() == std::io::ErrorKind::TimedOut =>
             {
@@ -389,8 +389,8 @@ fn bad(reason: &str) -> Exit {
     Exit::Error(AppError::new(ErrorCode::InvalidInput).with("motivo", reason))
 }
 
-/// Reserva el modo para este intercambio. `None`: no se espera a nadie o ya
-/// hay otro.
+/// Reserves the mode for this exchange. `None`: nobody is expected or there
+/// is already another one.
 fn reserve<E: TransferEnv>(e: &E, conn: &Connection) -> Option<u64> {
     let (gen, snap) = {
         let mut g = lock(&e.app_state().pasar.receiver);
@@ -414,7 +414,7 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
     e.keep_screen_on(true);
     let output = inner(&e, gen, &conn).await;
     e.keep_screen_on(false);
-    // Un corte de la red no es que nadie haya cancelado.
+    // A network cut does not mean anybody cancelled.
     let output = match (output, cut_reason(&conn)) {
         (Exit::Cancelled, Some(m)) => Exit::Error(crate::error::non_http_network_error(m, None)),
         (s, _) => s,
@@ -422,7 +422,7 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
     let mut free = false;
     match output {
         Exit::Rejection => {
-            // Nadie entró: se sigue esperando (y ya puede llegar otro).
+            // Nobody got in: go on waiting (and another may now arrive).
             mutate(&e, gen, |r| {
                 r.busy = false;
                 r.conn = None;
@@ -431,7 +431,7 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
                 r.state.remote = None;
                 r.state.digits = None;
             });
-            // Que le dé tiempo a leer el rechazo antes de cerrar.
+            // Give them time to read the rejection before closing.
             tokio::time::sleep(Duration::from_millis(200)).await;
             conn.close(CLOSE_UNEXPECTED.into(), b"rechazado");
         }
@@ -459,8 +459,8 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
             });
         }
         Exit::Error(err) => {
-            tracing::warn!(codigo = ?err.code, params = ?err.params, "pasar: se corta lo que se recibía");
-            // El que manda se entera de que no cabe: no es que hayan cancelado.
+            tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: cutting what was being received");
+            // The sender learns that it does not fit: it is not that anyone cancelled.
             let closing = if err.params.get("motivo").is_some_and(|m| m == "sin_espacio") {
                 CLOSE_NO_SPACE
             } else {
@@ -503,7 +503,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
     let Ok(Ok((mut tx, mut rx))) = timeout(HELLO_TIMEOUT, conn.accept_bi()).await else {
         return Exit::Rejection;
     };
-    // Lo primero, el Hola (con tope y plazo): sin él no se lee nada más.
+    // First of all, the Hello (with a size limit and deadline): without it nothing else is read.
     let hello: ToReceiver = match timeout(HELLO_TIMEOUT, read(&mut rx)).await {
         Ok(Ok(h)) => h,
         _ => return Exit::Rejection,
@@ -526,7 +526,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         fingerprint: discover::fingerprint(&me),
     };
 
-    // ¿Puede entrar?
+    // Can they get in?
     match secret {
         Some(s) => {
             let reason = {
@@ -536,7 +536,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
                     Some(r) if now_ms() >= r.state.expires => Some("caducado"),
                     Some(r) => match r.secret.as_deref() {
                         Some(good) if same_secret(good, &s) => {
-                            // Un solo uso.
+                            // A single use.
                             r.secret = None;
                             None
                         }
@@ -550,8 +550,8 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
             }
         }
         None => {
-            // Sin secreto solo vale con el pase del anuncio (quien lo trae ha
-            // visto este equipo en la red local) y si la persona lo acepta.
+            // Without a secret it is only valid with the announcement pass (whoever brings it has
+            // seen this device on the local network) and if the person accepts it.
             let admitted = lock(&e.app_state().pasar.receiver)
                 .as_ref()
                 .filter(|r| r.gen == gen)
@@ -580,7 +580,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         }
     }
 
-    // Dentro. Desde aquí, lo que pase es un intercambio entero.
+    // Inside. From here on, whatever happens is a whole exchange.
     let my_nickname = super::device_name(e);
     mutate(e, gen, |r| {
         r.state.phase = ReceiverPhase::Connected;
@@ -598,7 +598,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         return err.into();
     }
 
-    // La oferta.
+    // The offer.
     let offered_decks = match timeout(OFFER_TIMEOUT, read::<_, ToReceiver>(&mut rx)).await {
         Ok(Ok(ToReceiver::Offer { decks })) => decks,
         Ok(Ok(_)) => return bad("oferta"),
@@ -619,7 +619,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         })
         .collect();
 
-    // Qué quiere la persona.
+    // What the person wants.
     let (choose, waiting) = oneshot::channel::<Vec<Decision>>();
     mutate(e, gen, |r| {
         r.decisions = Some(choose);
@@ -637,7 +637,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         Ok(p) => p,
         Err(m) => return bad(m),
     };
-    // Si lo aceptado (lo que dice la oferta) no cabe, se dice ya, no al final.
+    // If what was accepted (what the offer says) does not fit, say so now, not at the end.
     let ticket: u64 = plan
         .iter()
         .zip(&reviewed)
@@ -655,7 +655,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         return err.into();
     }
 
-    // Los paquetes, uno a uno.
+    // The packages, one by one.
     let accepted = plan.iter().filter(|p| p.choice != Choice::No).count() as u32;
     let mut results: Vec<OpResult> = Vec::new();
     for (i, p) in plan.iter().enumerate() {
@@ -698,7 +698,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
                 mutate(e, gen, |r| r.state.results = results.clone());
             }
             Err(s) => {
-                // Lo que ya llegó entero se queda; se enseña lo hecho.
+                // What already arrived whole stays; what was done is shown.
                 mutate(e, gen, |r| r.state.results = results.clone());
                 return s;
             }
@@ -706,7 +706,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
     }
     mutate(e, gen, |r| r.state.progress = None);
 
-    // El final: el emisor dice `Fin` y se despide.
+    // The end: the sender says `Finished` and says goodbye.
     match timeout(END_TIMEOUT, read::<_, ToReceiver>(&mut rx)).await {
         Ok(Ok(ToReceiver::Finished)) | Ok(Err(_)) | Err(_) => {}
         Ok(Ok(_)) => return bad("fin"),
@@ -717,16 +717,16 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
     Exit::Finished
 }
 
-/// Una decisión ya comprobada: qué hacer con cada deck de la oferta.
+/// An already checked decision: what to do with each deck of the offer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ImportPlan {
     pub choice: Choice,
-    /// El deck de aquí que se reemplaza, o `None` si se guarda uno nuevo.
+    /// The local deck being replaced, or `None` if a new one is saved.
     pub destination: ImportTarget,
 }
 
-/// Comprueba las decisiones de la persona contra la oferta (una por deck, sin
-/// repetir, y la resolución de los que ya existen) y las pone en orden.
+/// Checks the person's decisions against the offer (one per deck, without
+/// repeats, and the resolution of those that already exist) and puts them in order.
 pub(crate) fn plan_for(
     offer: &[ReviewedDeck],
     decisions: &[Decision],
@@ -741,7 +741,7 @@ pub(crate) fn plan_for(
         if plan[i].is_some() {
             return Err("decisiones");
         }
-        // «Solo originales» de un deck sin proxies es lo mismo que el deck.
+        // "Originals only" of a deck without proxies is the same as the deck.
         let choice = match d.choice {
             Choice::OriginalsOnly if !deck.deck.proxies => Choice::WithProxies,
             another => another,
@@ -794,8 +794,8 @@ async fn receive_one<E: TransferEnv>(
     {
         return Err(bad("paquete"));
     }
-    // Sin tope fijo: lo que manda es el disco. Se mira lo que de verdad va a
-    // llegar, que puede no ser lo que decía la oferta.
+    // No fixed limit: the disk rules. What is really going to arrive is
+    // looked at, which may not be what the offer said.
     if !fits_when_receiving(e.app_state(), size) {
         return Err(bad("sin_espacio"));
     }
@@ -804,7 +804,7 @@ async fn receive_one<E: TransferEnv>(
     let mut file = tokio::fs::File::create(&path)
         .await
         .map_err(|er| Exit::Error(er.into()))?;
-    // El avance, sin avisar más de 10 veces por segundo.
+    // The progress, without reporting more than 10 times a second.
     let mut last = std::time::Instant::now() - NOTICE_EVERY;
     let name_copy = name.to_string();
     let arrival = receive_bytes(rx, &mut file, size, |done| {
@@ -841,7 +841,7 @@ async fn receive_one<E: TransferEnv>(
         return Err(bad("huella"));
     }
 
-    // Importarlo. Si algo falla, el deck no existe y se sigue con el resto.
+    // Import it. If something fails, the deck does not exist and the rest goes on.
     let options = ImportOptions {
         only_originals: plan.choice == Choice::OriginalsOnly,
         destination: plan.destination.clone(),
@@ -873,7 +873,7 @@ async fn receive_one<E: TransferEnv>(
             }
         }
         Err(err) => {
-            tracing::warn!(codigo = ?err.code, params = ?err.params, "pasar: no se pudo importar lo recibido");
+            tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: could not import what was received");
             let _ = write(
                 tx,
                 &ToSender::Done {
@@ -896,7 +896,7 @@ async fn receive_one<E: TransferEnv>(
     Ok(res)
 }
 
-/// El deck de aquí que ya es el mismo que el que llega (mismo linaje).
+/// The local deck that is already the same as the incoming one (same lineage).
 pub(crate) fn conflict_of<E: TransferEnv>(e: &E, d: &OfferedDeck) -> Option<Conflict> {
     conflict_in(&e.app_state().db, d)
 }
@@ -923,15 +923,15 @@ pub(crate) fn conflict_in(db: &crate::store::db::Db, d: &OfferedDeck) -> Option<
     })
 }
 
-/// La portada de fuera, vuelta a hacer aquí: lo que ve la pantalla es siempre
-/// un JPEG pequeño que ha generado esta app, nunca los bytes de otro equipo.
+/// The outside cover, made again here: what the screen sees is always
+/// a small JPEG generated by this app, never the bytes of another device.
 pub(crate) fn sanitize_cover(b64: &str) -> Option<String> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).ok()?;
     if bytes.len() > super::protocol::MAX_COVER {
         return None;
     }
-    // Medidas de cabecera antes de decodificar: nada de imágenes enormes.
+    // Header dimensions before decoding: no huge images.
     let t = imagesize::blob_size(&bytes).ok()?;
     if t.width == 0 || t.height == 0 || t.width > 512 || t.height > 512 {
         return None;
@@ -992,18 +992,18 @@ mod tests {
         .unwrap();
         assert_eq!(p[0].choice, Choice::OriginalsOnly);
         assert_eq!(p[1].destination, ImportTarget::Replace("local".into()));
-        // Sin proxies no hay «solo originales»: es el deck tal cual.
+        // Without proxies there is no "originals only": it is the deck as is.
         assert_eq!(p[2].choice, Choice::WithProxies);
-        // Guardar los dos.
+        // Keep both.
         let p = plan_for(
             &offers[1..2],
             &[decision(0, Choice::WithProxies, Some(Resolution::KeepBoth))],
         )
         .unwrap();
         assert_eq!(p[0].destination, ImportTarget::KeepBoth);
-        // «No» no necesita resolución.
+        // "No" needs no resolution.
         assert!(plan_for(&offers[1..2], &[decision(0, Choice::No, None)]).is_ok());
-        // Faltan, sobran, se repiten o no existen.
+        // Some missing, extra, repeated or non-existent.
         assert!(plan_for(&offers, &[decision(0, Choice::No, None)]).is_err());
         assert!(plan_for(
             &offers[..1],
@@ -1011,7 +1011,7 @@ mod tests {
         )
         .is_err());
         assert!(plan_for(&offers[..1], &[decision(1, Choice::No, None)]).is_err());
-        // Uno que existe y se acepta, sin decir qué hacer, no vale.
+        // One that exists and is accepted, without saying what to do, is not valid.
         assert_eq!(
             plan_for(&offers[1..2], &[decision(0, Choice::WithProxies, None)]).unwrap_err(),
             "falta_resolucion"
@@ -1024,11 +1024,11 @@ mod tests {
         let b = base64::engine::general_purpose::STANDARD;
         assert!(sanitize_cover("esto no es base64 !!").is_none());
         assert!(sanitize_cover(&b.encode(b"no es una imagen")).is_none());
-        // Una imagen de verdad pequeña se acepta y sale JPEG.
+        // A really small image is accepted and comes out as JPEG.
         let png = crate::store::blobs::tests::png(30, 42, 3);
         let s = sanitize_cover(&b.encode(&png)).unwrap();
         assert!(b.decode(s).unwrap().starts_with(&[0xff, 0xd8]));
-        // Una grande, no.
+        // A large one, no.
         let large = crate::store::blobs::tests::png(600, 700, 3);
         assert!(!large.is_empty());
         assert!(sanitize_cover(&b.encode(&large)).is_none());

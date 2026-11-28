@@ -1,17 +1,17 @@
-//! **Qué maquetación lleva cada carta** (Fase 5 del plan de la 2.0).
+//! **Which layout each card takes** (Phase 5 of the 2.0 plan).
 //!
-//! Scryfall da un `layout` por carta, pero no basta: Secuela, Fusionar y
-//! Habitación vienen como `split`, las batallas como `transform`, y los
-//! planeswalkers, mazmorras y cartas con Estación como `normal`. Aquí se pasa
-//! de `(layout, keywords, tipo, texto)` a una [`Maquetacion`] de la carta y a
-//! un [`Cuerpo`] por cara (lo que va en su caja de reglas).
+//! Scryfall gives a `layout` per card, but it is not enough: Aftermath, Fuse and
+//! Room come as `split`, battles as `transform`, and planeswalkers,
+//! dungeons and cards with Station as `normal`. Here we go
+//! from `(layout, keywords, type, text)` to a [`CardLayout`] of the card and
+//! a [`Body`] per face (what goes in its rules box).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::model::{CardData, FaceData};
 
-/// Cómo se compone la carta entera.
+/// How the whole card is composed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -35,7 +35,7 @@ pub enum CardLayout {
     Room,
     #[serde(rename = "aventura")]
     Adventure,
-    /// Preparar: como la aventura, con el hechizo a la derecha.
+    /// Prepare: like adventure, with the spell on the right.
     #[serde(rename = "preparar")]
     Prepare,
     Flip,
@@ -66,30 +66,30 @@ pub enum CardLayout {
     Vanguard,
 }
 
-/// Lo que va en la caja de reglas de una cara.
+/// What goes in the rules box of a face.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Body {
-    /// Reglas y sabor, sin más.
+    /// Rules and flavor, nothing else.
     Text,
-    /// Habilidades de lealtad con su escudo.
+    /// Loyalty abilities with their shield.
     Loyalty,
-    /// Capítulos en vertical, con el arte a la derecha.
+    /// Vertical chapters, with the art on the right.
     Chapters,
-    /// Niveles de una Clase.
+    /// Levels of a Class.
     Levels,
-    /// Resolver / Resuelto de un Caso.
+    /// To solve / Solved of a Case.
     Case,
-    /// Franjas de nivel con su fuerza/resistencia.
+    /// Level bands with their power/toughness.
     Leveler,
-    /// Umbrales de Estación.
+    /// Station thresholds.
     Station,
-    /// El recuadro del Prototipo.
+    /// The Prototype box.
     Prototype,
-    /// Salas de una mazmorra.
+    /// Rooms of a dungeon.
     Dungeon,
 }
 
-/// Cuántas caras impresas tiene (las de doble cara van con dorso propio).
+/// How many printed faces it has (double-faced ones have their own back).
 impl CardLayout {
     pub fn printed_faces(self) -> usize {
         match self {
@@ -103,7 +103,7 @@ impl CardLayout {
         }
     }
 
-    /// Carta de tamaño grande (planos, planes y Vanguard impresos grandes).
+    /// Large-size card (planes, schemes and Vanguard printed large).
     pub fn is_large(self) -> bool {
         matches!(
             self,
@@ -111,7 +111,7 @@ impl CardLayout {
         )
     }
 
-    /// Se compone de dos mitades en una sola cara.
+    /// Composed of two halves on a single face.
     pub fn is_split(self) -> bool {
         matches!(
             self,
@@ -140,24 +140,24 @@ fn has_station(c: &CardData) -> bool {
         })
 }
 
-/// Las caras impresas de una carta concreta: las de su maquetación, pero no
-/// más de las que tiene (la carta fundida de un meld, diseñada sola, es una).
+/// The printed faces of a particular card: those of its layout, but no
+/// more than it has (the melded card of a meld, designed alone, is one).
 pub fn printed_faces(c: &CardData) -> usize {
     card_layout(c).0.printed_faces().min(c.faces.len()).max(1)
 }
 
-/// ¿La cara (o parte) `cara` del diseño se pinta con su propia
-/// ilustración? Cada cara impresa, sí; además, las dos mitades de las
-/// partidas, Fusionar, Habitaciones y Secuelas. La segunda parte de una
-/// aventura, Preparar o flip enseña la de la primera, como las impresas.
+/// Is face (or part) `face` of the design painted with its own
+/// art? Each printed face, yes; also both halves of split,
+/// Fuse, Room and Aftermath cards. The second part of an
+/// adventure, Prepare or flip shows that of the first, as printed ones do.
 pub fn has_own_art(c: &CardData, face: usize) -> bool {
     let (m, _) = card_layout(c);
     face < c.faces.len().max(1)
         && (face < printed_faces(c) || ((m.is_split() || m == CardLayout::Aftermath) && face < 2))
 }
 
-/// La maquetación de una carta. El `bool` dice si el layout no se conoce
-/// (cae a `Normal` y se avisa).
+/// The layout of a card. The `bool` says whether the layout is unknown
+/// (it falls back to `Normal` and a warning is given).
 pub fn card_layout(c: &CardData) -> (CardLayout, bool) {
     let first = c.faces.first();
     let card_type = type_line_in(first);
@@ -213,8 +213,8 @@ pub fn card_layout(c: &CardData) -> (CardLayout, bool) {
     (m, false)
 }
 
-/// El cuerpo de una cara: sale del tipo de esa cara (una transformable puede
-/// tener una saga delante y un planeswalker detrás) y, si no, de la carta.
+/// The body of a face: it comes from the type of that face (a transform card may
+/// have a saga in front and a planeswalker behind) and, if not, from the card.
 pub fn body_of(c: &CardData, face: usize) -> Body {
     let f = c.faces.get(face);
     let card_type = type_line_in(f);
@@ -241,17 +241,17 @@ pub fn body_of(c: &CardData, face: usize) -> Body {
     }
 }
 
-/// Una parte del texto estructurado, para enseñarla en el editor.
+/// A part of the structured text, to show it in the editor.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LayoutPart {
-    /// La marca de la izquierda (`+1`, `I, II`, `2-6`, `8+`…).
+    /// The mark on the left (`+1`, `I, II`, `2-6`, `8+`…).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "marca")]
     pub mark: Option<String>,
-    /// La cabecera (`{1}{U}: Nivel 2`, `Resolver`…).
+    /// The header (`{1}{U}: Nivel 2`, `Resolver`…).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(rename = "cabecera")]
@@ -264,7 +264,7 @@ pub struct LayoutPart {
     pub pt: Option<String>,
 }
 
-/// Cómo se va a maquetar una cara, para el editor.
+/// How a face is going to be laid out, for the editor.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -273,17 +273,17 @@ pub struct LayoutSummary {
     pub card_layout: CardLayout,
     #[serde(rename = "carasImpresas")]
     pub printed_faces: u32,
-    /// El texto partido en habilidades, capítulos, niveles… (vacío si es
-    /// texto normal o no sigue el patrón).
+    /// The text split into abilities, chapters, levels… (empty if it is
+    /// normal text or does not follow the pattern).
     #[serde(rename = "partes")]
     pub parts: Vec<LayoutPart>,
-    /// Si esta cara (o parte) lleva su propia ilustración; si no, enseña la
-    /// de la primera (la segunda parte de una aventura o una flip).
+    /// Whether this face (or part) has its own art; if not, it shows that of
+    /// the first one (the second part of an adventure or a flip).
     #[serde(rename = "artePropio")]
     pub own_art: bool,
 }
 
-/// El resumen de una cara de un diseño.
+/// The summary of a face of a design.
 pub fn layout_summary(
     d: &super::model::CardDesign,
     face: usize,
@@ -384,9 +384,9 @@ pub fn layout_summary(
     }
 }
 
-/// Las medidas de la carta impresa en mm (ancho × alto, en vertical).
+/// The size of the printed card in mm (width × height, in portrait).
 pub fn large_size_mm() -> (f64, f64) {
-    // Planos, planes y Vanguard: 3,5 × 5 pulgadas (88,9 × 127 mm).
+    // Planes, schemes and Vanguard: 3.5 × 5 inches (88.9 × 127 mm).
     (88.9, 127.0)
 }
 
@@ -421,7 +421,7 @@ mod tests {
         }
     }
 
-    /// La tabla de §2 del sub-plan de la Fase 5, fila a fila.
+    /// The table of §2 of the Phase 5 sub-plan, row by row.
     #[test]
     fn the_layout_table() {
         use CardLayout as M;

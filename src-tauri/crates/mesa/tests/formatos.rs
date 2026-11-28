@@ -1,5 +1,4 @@
-//! Formatos multijugador (G5): los valores de fábrica, Archenemy, Planechase
-//! y el daño de comandante.
+//! Multiplayer formats (G5): default values, Archenemy, Planechase and commander damage.
 
 mod common;
 
@@ -72,7 +71,7 @@ fn factory_values_per_format() {
         ..Variants::default()
     };
     assert_eq!(o(Format::Constructed, &two, 4).starting_life, 30);
-    // Con 3 o más se roba el primero; en duelo, no.
+    // With 3 or more the first player draws; in a duel, not.
     assert!(!o(Format::Commander, &none, 4).first_player_skips_draw);
     assert!(o(Format::Constructed, &none, 2).first_player_skips_draw);
     assert_eq!(ARCHENEMY_LIFE, 40);
@@ -146,7 +145,7 @@ fn schemes_go_to_archenemy_deck_and_get_set_in_motion() {
     let schemes = ZoneRef::from(PlayerId(0), Zone::Schemes);
     let in_motion = ZoneRef::from(PlayerId(0), Zone::OngoingSchemes);
     assert_eq!(r.game().zone(&schemes).len(), 3);
-    // Sin planes, nada que poner en marcha.
+    // Without schemes, nothing to set in motion.
     assert_eq!(
         do_it(&mut r, &mut random, 1, Action::SetInMotion),
         Err(Rejection::EmptyZone)
@@ -154,7 +153,7 @@ fn schemes_go_to_archenemy_deck_and_get_set_in_motion() {
     do_it(&mut r, &mut random, 0, Action::SetInMotion).unwrap();
     assert_eq!(r.game().zone(&schemes).len(), 2);
     let plan = r.game().zone(&in_motion)[0];
-    // Abandonar: vuelve al fondo del mazo de planes.
+    // Abandoning: it goes back to the bottom of the scheme deck.
     do_it(&mut r, &mut random, 0, Action::AbandonScheme { card: plan }).unwrap();
     assert!(r.game().zone(&in_motion).is_empty());
     assert_eq!(r.game().zone(&schemes).last(), Some(&plan));
@@ -184,7 +183,7 @@ fn planechase_starts_with_a_plane_and_planeswalk_rotates() {
         assert_eq!(active(&r).len(), 1);
         seen.push(name(&r, active(&r)[0]));
     }
-    // Pasan los tres, y al cuarto salto vuelve el primero.
+    // All three pass, and on the fourth skip the first one comes back.
     seen.sort();
     seen.dedup();
     assert_eq!(seen.len(), 3);
@@ -275,8 +274,8 @@ fn commander_damage_lowers_life_and_counts_per_commander() {
     assert_eq!(j1.commander_damage[&c0], 21);
     assert_eq!(j1.commander_damage[&c2], 4);
     assert_eq!(j1.life, 40 - 21 - 4);
-    // Quitar exactamente lo que había devuelve la vida y borra la entrada. (Pedir
-    // más de lo que hay devolvería vida de más; la pantalla nunca lo pide.)
+    // Removing exactly what there was gives back the life and deletes the entry. (Asking
+    // for more than there is would give back too much life; the screen never asks for it.)
     do_it(
         &mut r,
         &mut random,

@@ -1,13 +1,12 @@
-//! **El PDF**, con krilla (la misma librería que judlex).
+//! **The PDF**, with krilla (the same library as judlex).
 //!
-//! Cómo dibuja krilla (comprobado en su código, 0.8.2): el origen de la
-//! `Surface` está ARRIBA a la izquierda, en puntos; `draw_image(img, size)`
-//! pinta la imagen con su esquina superior izquierda en el origen actual; el
-//! giro de 180° alrededor de un punto es `Transform::from_rotate_at(180, cx, cy)`
-//! (grados). Un JPEG se incrusta tal cual con `DCTDecode` y las imágenes con
-//! el mismo contenido se escriben una sola vez.
+//! How krilla draws (checked in its code, 0.8.2): the `Surface` origin is at the TOP
+//! left, in points; `draw_image(img, size)` paints the image with its top left corner at
+//! the current origin; the 180° rotation around a point is
+//! `Transform::from_rotate_at(180, cx, cy)` (degrees). A JPEG is embedded as is with
+//! `DCTDecode` and images with the same content are written only once.
 //!
-//! 🛑 Este módulo no calcula posiciones: dibuja el `PagePlan`.
+//! 🛑 This module computes no positions: it draws the `PagePlan`.
 
 pub mod calibration;
 pub mod compose;
@@ -19,20 +18,20 @@ pub use seal::SlotSeal;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PdfError {
-    #[error("medidas imposibles en el PDF")]
+    #[error("impossible dimensions in the PDF")]
     Geometry,
-    #[error("imagen no válida para el PDF: {0}")]
+    #[error("invalid image for the PDF: {0}")]
     Image(String),
-    #[error("no se pudo escribir el PDF: {0}")]
+    #[error("could not write the PDF: {0}")]
     Write(String),
     #[error("cancelado")]
     Cancelled,
 }
 
-/// La letra de las etiquetas (Caladea, licencia en `assets/fuentes`).
+/// The font of the labels (Caladea, license in `assets/fuentes`).
 pub(crate) const FONT: &[u8] = include_bytes!("../../assets/fuentes/Caladea-Regular.ttf");
 
-/// `#rrggbb` → (r, g, b). Lo que no se entienda, negro.
+/// `#rrggbb` → (r, g, b). Anything not understood, black.
 pub(crate) fn color_hex(s: &str) -> (u8, u8, u8) {
     let h = s.trim().trim_start_matches('#');
     if h.len() != 6 {

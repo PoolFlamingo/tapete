@@ -1,11 +1,9 @@
-//! **Letras de japonés, coreano y chino** para las cartas diseñadas en esos
-//! idiomas: Noto Sans JP, KR, SC y TC (OFL) de Google Fonts, de una versión
-//! fija de su repositorio y con la huella SHA-256 de cada fichero
-//! (`assets/letras-cjk.json`). Pesan de 10 a 18 MB cada una: no van en el
-//! instalador; se bajan la primera vez que un deck elige uno de esos idiomas
-//! de diseño (o desde el aviso «faltan letras») y se guardan en
-//! `<datos de la app>/letras-cjk/<código>.ttf`. Solo la Sans: con la Serif
-//! serían el doble.
+//! **Japanese, Korean and Chinese fonts** for the cards designed in those languages: Noto Sans JP,
+//! KR, SC and TC (OFL) from Google Fonts, from a fixed version of their repository and with the
+//! SHA-256 of each file (`assets/letras-cjk.json`). They weigh 10 to 18 MB each: they do not go in
+//! the installer; they are downloaded the first time a deck picks one of those design languages (or
+//! from the "fonts missing" notice) and are saved in `<app data>/letras-cjk/<code>.ttf`. Only the
+//! Sans: with the Serif it would be twice as much.
 
 use proxy_core::design::model::DesignLang;
 use serde::Deserialize;
@@ -17,14 +15,14 @@ use crate::store::blobs::write_atomic;
 
 const CATALOG: &str = include_str!("../../assets/letras-cjk.json");
 const REPO: &str = "https://raw.githubusercontent.com/google/fonts";
-/// Tope de lo que se lee de una respuesta (la mayor pesa 17,8 MB).
+/// Cap on what is read from a response (the largest weighs 17.8 MB).
 const CAP: usize = 32 << 20;
 
 #[derive(Debug, Clone, Deserialize)]
 struct CjkFont {
     lang: DesignLang,
-    // `familia` y `bytes` del catálogo son para quien lo lee: la familia la
-    // da la letra y el tamaño se comprueba con el tope al bajarla.
+    // `familia` and `bytes` in the catalog are for whoever reads it: the family is given by the
+    // font and the size is checked against the cap when downloading it.
     #[serde(rename = "ruta")]
     path: String,
     sha256: String,
@@ -58,7 +56,7 @@ fn fingerprint(b: &[u8]) -> String {
         .collect()
 }
 
-/// Si `lang` necesita una letra que se baja aparte.
+/// Whether `lang` needs a font that is downloaded separately.
 pub fn needs(lang: DesignLang) -> bool {
     catalog().is_ok_and(|c| c.fonts.iter().any(|l| l.lang == lang))
 }
@@ -84,15 +82,15 @@ async fn fetch(http: &reqwest::Client, url: &str, sha: &str) -> AppResult<Vec<u8
             return Err(AppError::new(ErrorCode::Network).with("motivo", "tamano"));
         }
     }
-    // Lo que llega tiene que ser justo lo esperado.
+    // What arrives has to be exactly what is expected.
     if fingerprint(&b) != sha {
         return Err(AppError::new(ErrorCode::Network).with("motivo", "huella"));
     }
     Ok(b)
 }
 
-/// Baja (si falta) la letra de `lang` y la carga en los motores. Un idioma
-/// que no la necesita no hace nada.
+/// Downloads (if missing) the font for `lang` and loads it into the engines. A language that does
+/// not need it does nothing.
 pub async fn download(state: &AppState, lang: DesignLang) -> AppResult<()> {
     let c = catalog()?;
     let Some(l) = c.fonts.iter().find(|l| l.lang == lang) else {
@@ -106,7 +104,7 @@ pub async fn download(state: &AppState, lang: DesignLang) -> AppResult<()> {
         .build()
         .map_err(crate::error::network_error)?;
     let url = |path: &str| {
-        // Los corchetes de `[wght]` van escapados en la URL.
+        // The brackets of `[wght]` go escaped in the URL.
         let path = path.replace('[', "%5B").replace(']', "%5D");
         format!("{REPO}/{}/{}{path}", c.commit, c.base)
     };
@@ -148,8 +146,8 @@ mod tests {
         assert!(needs(DesignLang::Ja) && !needs(DesignLang::Ru));
     }
 
-    /// Baja de verdad la letra japonesa: `cargar_cjk` la acepta y tiene los
-    /// kana. `cargo test --lib letras_cjk -- --ignored`.
+    /// Really downloads the Japanese font: `load_cjk` accepts it and it has the kana. `cargo test
+    /// --lib cjk_fonts -- --ignored`.
     #[tokio::test]
     #[ignore]
     async fn downloads_japanese_font() {

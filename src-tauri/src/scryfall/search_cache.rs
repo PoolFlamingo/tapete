@@ -1,11 +1,9 @@
-//! Las búsquedas recientes, en memoria: repetir una (volver a abrir un
-//! diálogo con el mismo nombre, la misma carta en varias listas…) no la pide
-//! otra vez a Scryfall.
+//! Recent searches, in memory: repeating one (opening a dialog again with the same name, the same
+//! card in several lists…) does not request it from Scryfall again.
 //!
-//! Vida corta: lo que trae una búsqueda puede acabar guardado en la caché de
-//! cartas con la fecha de ahora (la resolución de listas lo hace), y así sus
-//! precios no parecen más nuevos de lo que son. Con tope de cartas según la
-//! memoria del equipo, las más antiguas fuera primero.
+//! Short life: what a search brings may end up saved in the card cache with the current date (list
+//! resolution does that), and this way its prices do not look newer than they are. With a cap of
+//! cards according to the memory of the device, the oldest ones out first.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -15,17 +13,16 @@ use tokio::time::Instant;
 
 use super::models::ScryCard;
 
-/// Lo que ocupa en memoria una carta de Scryfall, más o menos (medido: unos
-/// 2,3 KB de texto más la estructura y lo que cuesta cada reserva).
+/// What a Scryfall card takes up in memory, more or less (measured: about 2.3 KB of text plus the
+/// structure and what each allocation costs).
 const BYTES_PER_CARD: u64 = 4 * 1024;
-/// La parte de la memoria del equipo que pueden ocupar: un 0,25 % (8 GB →
-/// ~20 MB, 64 GB → ~160 MB).
+/// The part of the device memory they may take up: 0.25 % (8 GB → ~20 MB, 64 GB → ~160 MB).
 const MEMORY_SHARE: u64 = 400;
-/// Entre cuántas cartas (también si no se sabe la memoria: lo mínimo).
+/// Between how many cards (also if the memory is unknown: the minimum).
 const MIN_CARDS: usize = 5_000;
 const MAX_CARDS: usize = 50_000;
 
-/// Cuántas cartas se recuerdan en este equipo.
+/// How many cards are remembered on this device.
 pub fn cards_for_memory() -> usize {
     let mut system = sysinfo::System::new();
     system.refresh_memory();
@@ -61,11 +58,11 @@ impl SearchCache {
     }
 
     fn entries(&self) -> std::sync::MutexGuard<'_, VecDeque<CacheEntry>> {
-        // Si otro hilo se cayó con el candado, lo guardado sigue valiendo.
+        // If another thread died with the lock held, what is saved is still valid.
         self.entries.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Lo guardado para esta búsqueda, si no ha caducado.
+    /// What was saved for this search, if it has not expired.
     pub fn read(&self, key: &str) -> Option<Vec<ScryCard>> {
         let mut entries = self.entries();
         let now = Instant::now();
@@ -139,7 +136,7 @@ mod tests {
         assert!(b.read("a").is_none());
         assert!(b.read("b").is_some());
         assert!(b.read("c").is_some());
-        // Una que no cabe ni sola no se guarda (ni echa a las demás).
+        // One that does not fit even alone is not saved (nor does it evict the others).
         b.save("d".into(), cards(11));
         assert!(b.read("d").is_none());
         assert!(b.read("c").is_some());

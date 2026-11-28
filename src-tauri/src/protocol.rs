@@ -1,18 +1,16 @@
-//! **El protocolo de imágenes `pbimg://`.** La vista previa pide aquí lo que
-//! enseña y Rust lo procesa en ese momento (y lo guarda en la caché). Como la
-//! pantalla desmonta las imágenes de las páginas que no se ven, solo se
-//! procesa lo visible.
+//! **The `pbimg://` image protocol.** The preview requests here what it shows and Rust processes it
+//! at that moment (and saves it in the cache). Since the frontend unmounts the images of the pages
+//! that are not visible, only what is visible gets processed.
 //!
-//! Rutas (y ninguna más):
-//! - `/r/<sha256>/<params base64url>/<ancho>` → miniatura procesada de un blob.
-//! - `/t/<sha256 de URL>` → miniatura de un resultado de búsqueda de Scryfall.
-//! - `/d/<huella>/<ancho>` → vista previa de un diseño registrado
-//!   (`design_register`).
-//! - `/c/<huella>/<ancho>` → esa carta sin la ilustración (`design_overlay`),
-//!   para mover la ilustración por debajo mientras se arrastra.
-//! - `/b/<sha256>/<lado>` → una ilustración del almacén reducida.
-//! - `/m/<sha256>/<ancho>` y `/m/s/<id de Scryfall>/<cara>/<ancho>` → una
-//!   imagen de la mesa de juego (`mesa/imagenes.rs`).
+//! Routes (and no others):
+//! - `/r/<sha256>/<params base64url>/<width>` → processed thumbnail of a blob.
+//! - `/t/<sha256 of URL>` → thumbnail of a Scryfall search result.
+//! - `/d/<fingerprint>/<width>` → preview of a registered design (`design_register`).
+//! - `/c/<fingerprint>/<width>` → that card without the art (`design_overlay`), for moving the art
+//!   underneath while dragging.
+//! - `/b/<sha256>/<side>` → a reduced piece of art from the store.
+//! - `/m/<sha256>/<width>` and `/m/s/<Scryfall id>/<face>/<width>` → an image of the game table
+//!   (`table/images.rs`).
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -25,10 +23,10 @@ use crate::state::AppState;
 use crate::store::blobs::is_fingerprint;
 
 pub const SCHEME: &str = "pbimg";
-/// Anchos de miniatura que se aceptan (el del trim, sin sangrado).
+/// Accepted thumbnail widths (that of the trim, without bleed).
 pub const WIDTHS: [u32; 6] = [146, 244, 488, 672, 745, 1000];
 const MAX_PARAMS: usize = 2048;
-/// Anchos de las imágenes de la mesa: los de siempre y el del tapete.
+/// Widths of the table images: the usual ones and that of the playmat.
 pub const TABLE_WIDTHS: [u32; 7] = [146, 244, 488, 672, 745, 1000, 1920];
 
 #[derive(Debug, PartialEq)]
@@ -53,16 +51,16 @@ pub enum Route {
         blob: String,
         side: u32,
     },
-    /// Una imagen extra de un pack descargable (`/x/<pack>/<n>`).
+    /// An extra image of a downloadable pack (`/x/<pack>/<n>`).
     Extra {
         pack: String,
         index: usize,
     },
-    /// Una letra de un tema de tweakcn instalado (`/f/<huella>.woff2`).
+    /// A font of an installed tweakcn theme (`/f/<fingerprint>.woff2`).
     Font {
         fingerprint: String,
     },
-    /// Una imagen de la mesa de juego.
+    /// An image of the game table.
     Table {
         image: crate::table::images::TableImage,
         width: u32,
@@ -180,7 +178,7 @@ fn response(st: StatusCode, kind: &str, body: Vec<u8>) -> Response<Vec<u8>> {
         .header("X-Content-Type-Options", "nosniff")
         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*");
     if st == StatusCode::OK {
-        // La URL lleva todo lo que cambia la imagen: puede quedarse en caché siempre.
+        // The URL carries everything that changes the image: it can stay cached forever.
         r = r.header(header::CACHE_CONTROL, "max-age=31536000, immutable");
     }
     r.body(body).unwrap_or_else(|_| Response::new(Vec::new()))
@@ -258,7 +256,7 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
                 })
             };
             let mut r = serve(image.clone()).await;
-            // En red, la de otro jugador se trae ahora (primero lo que se ve).
+            // Online, another player's one is fetched now (what is visible first).
             if matches!(&r, Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound)
                 && crate::net::images::ensure(&app, &image).await.is_ok()
             {
@@ -314,8 +312,8 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
             let Some(url) = url else {
                 return empty_response(StatusCode::NOT_FOUND);
             };
-            // Las de Scryfall, por su cliente; las de otras fuentes, solo por
-            // el de la lista cerrada, y vueltas a codificar.
+            // The Scryfall ones, through its client; those from other sources, only through the
+            // closed-list one, and re-encoded.
             let fetched = if url.starts_with("https://cards.scryfall.io/") {
                 st.scryfall.download(&url).await
             } else {
@@ -340,7 +338,7 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
     }
 }
 
-/// Lo que se registra en el `Builder`.
+/// What is registered in the `Builder`.
 pub fn handler<R: tauri::Runtime>(
     ctx: tauri::UriSchemeContext<'_, R>,
     request: Request<Vec<u8>>,

@@ -1,12 +1,12 @@
-//! **El aspecto de los dados y la moneda** de quien juega: color propio (o el
-//! del jugador), color de los números, acabado, una imagen propia y el metal
-//! de la moneda. Es solo pintura: el resultado de cada tirada lo sigue
-//! decidiendo el motor. Va en `app_settings` (`mesa.dados`); la imagen se
-//! prepara al importarla (un cuadrado de `LADO_IMAGEN` px, recortado del
-//! centro) y se guarda en el almacén de blobs, protegida del borrado en
-//! `blob_refs` (`owner_kind = 'mesa'`, `owner_id = 'dados'`, como el tapete).
-//! A la pantalla llega como `data:` URL: así el lienzo de WebGL puede usarla
-//! de textura sin que el esquema `pbimg:` lo «manche» (otro origen).
+//! **The look of the player's dice and coin**: own color (or the
+//! player's), number color, finish, an own image and the metal
+//! of the coin. It is only paint: the result of each roll is still
+//! decided by the engine. It goes in `app_settings` (`mesa.dados`); the image is
+//! prepared on importing it (a square of `IMAGE_SIDE` px, cropped from the
+//! center) and saved in the blob store, protected from deletion in
+//! `blob_refs` (`owner_kind = 'mesa'`, `owner_id = 'dados'`, like the playmat).
+//! It reaches the screen as a `data:` URL: that way the WebGL canvas can use it
+//! as a texture without the `pbimg:` scheme "tainting" it (another origin).
 
 use base64::Engine;
 use proxy_core::model::ImageOrigin;
@@ -20,12 +20,12 @@ use crate::store::settings;
 const KEY: &str = "mesa.dados";
 const OWNER: &str = "dados";
 
-/// El lado de la imagen preparada: sobra para una cara de dado.
+/// The side of the prepared image: plenty for a die face.
 pub const IMAGE_SIDE: u32 = 256;
-/// Como el almacén de blobs: una imagen más grande ni se abre.
+/// Like the blob store: a larger image is not even opened.
 const MAX_SIDE: u32 = 12_000;
 
-/// El acabado del dado (se pinta en pantalla; el translúcido solo en 3D).
+/// The die finish (painted on screen; translucent only in 3D).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -43,7 +43,7 @@ pub enum DiceFinish {
     Translucent,
 }
 
-/// El metal de la moneda.
+/// The coin metal.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -61,14 +61,14 @@ pub enum Metal {
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
 pub struct DiceLook {
-    /// `#rrggbb`; sin él, el color del jugador.
+    /// `#rrggbb`; without it, the player's color.
     pub color: Option<String>,
-    /// `#rrggbb` de los números y símbolos.
+    /// `#rrggbb` of the numbers and symbols.
     #[serde(rename = "numeros")]
     pub numbers: String,
     #[serde(rename = "acabado")]
     pub finish: DiceFinish,
-    /// La huella de la imagen propia ya preparada; tapa el color y el acabado.
+    /// The fingerprint of the already prepared own image; it covers the color and the finish.
     #[serde(rename = "imagen")]
     pub image: Option<String>,
     #[serde(rename = "moneda")]
@@ -87,14 +87,14 @@ impl Default for DiceLook {
     }
 }
 
-/// El aspecto y su imagen lista para pintar.
+/// The look and its image ready to paint.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct DiceLookView {
     #[serde(rename = "aspecto")]
     pub look: DiceLook,
-    /// `data:image/jpeg;base64,…`, si hay imagen propia y sigue en el almacén.
+    /// `data:image/jpeg;base64,…`, if there is an own image and it is still in the store.
     #[serde(rename = "imagen")]
     pub image: Option<String>,
 }
@@ -107,15 +107,15 @@ fn bad_color() -> AppError {
     AppError::new(ErrorCode::InvalidInput).with("motivo", "color")
 }
 
-/// El aspecto guardado (o el de fábrica).
+/// The saved look (or the factory one).
 pub fn read(state: &AppState) -> AppResult<DiceLook> {
     Ok(settings::get(&state.db, KEY)?
         .and_then(|j| serde_json::from_str(&j).ok())
         .unwrap_or_default())
 }
 
-/// El aspecto con su imagen para la pantalla. Si la imagen ya no está en el
-/// almacén, sale sin ella (el aspecto guardado no cambia).
+/// The look with its image for the screen. If the image is no longer in the
+/// store, it comes out without it (the saved look does not change).
 pub fn view(state: &AppState) -> AppResult<DiceLookView> {
     let look = read(state)?;
     let image = look
@@ -131,8 +131,8 @@ pub fn view(state: &AppState) -> AppResult<DiceLookView> {
     Ok(DiceLookView { look, image })
 }
 
-/// Guarda el aspecto (comprobando los colores y que la imagen exista) y
-/// protege su imagen del borrado.
+/// Saves the look (checking the colors and that the image exists) and
+/// protects its image from deletion.
 pub fn save(state: &AppState, a: &DiceLook) -> AppResult<()> {
     let a = DiceLook {
         color: a.color.as_ref().map(|c| c.to_ascii_lowercase()),
@@ -146,7 +146,7 @@ pub fn save(state: &AppState, a: &DiceLook) -> AppResult<()> {
         state.read_blob(h)?;
     }
     {
-        // La conexión se suelta antes de `settings::set`, que la vuelve a pedir.
+        // The connection is released before `settings::set`, which requests it again.
         let c = state.db.conn()?;
         c.execute(
             "DELETE FROM blob_refs WHERE owner_kind = 'mesa' AND owner_id = ?1",
@@ -164,17 +164,17 @@ pub fn save(state: &AppState, a: &DiceLook) -> AppResult<()> {
     settings::set(&state.db, KEY, &j)
 }
 
-/// Prepara una imagen del equipo para los dados (el cuadrado del centro a
-/// `LADO_IMAGEN` px, en JPEG) y la mete en el almacén. Devuelve su huella.
+/// Prepares an image from the device for the dice (the center square at
+/// `IMAGE_SIDE` px, in JPEG) and puts it in the store. Returns its fingerprint.
 pub fn import_image(state: &AppState, path: &std::path::Path) -> AppResult<String> {
     import_image_bytes(state, &std::fs::read(path)?)
 }
 
-/// Lo más que se lee de la imagen de los dados (el selector de Android da una
-/// URI, no una ruta que medir antes).
+/// The most that is read from the dice image (the Android picker gives a
+/// URI, not a path to measure beforehand).
 pub const IMAGE_CAP: u64 = 128 * 1024 * 1024;
 
-/// Como [`importar_imagen`], con la imagen ya leída (de una ruta o de un
+/// Like [`import_image`], with the image already read (from a path or from a
 /// `content://`).
 pub fn import_image_bytes(state: &AppState, bytes: &[u8]) -> AppResult<String> {
     let info = proxy_core::imaging::probe::probe(bytes)?;
@@ -281,7 +281,7 @@ mod tests {
         let v = view(&s).unwrap();
         assert!(v.image.unwrap().starts_with("data:image/jpeg;base64,"));
 
-        // Sin imagen, deja de protegerla.
+        // Without an image, it stops being protected.
         save(&s, &DiceLook::default()).unwrap();
         assert!(refs(&s).is_empty());
     }

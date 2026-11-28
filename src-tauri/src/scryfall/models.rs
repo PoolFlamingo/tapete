@@ -1,5 +1,5 @@
-//! Lo que se lee de Scryfall. Solo los campos que usa la app; el resto se
-//! ignora (y se guarda entero en la caché como JSON).
+//! What is read from Scryfall. Only the fields the app uses; the rest is ignored (and saved whole
+//! in the cache as JSON).
 
 use std::collections::BTreeMap;
 
@@ -12,7 +12,7 @@ pub struct ImageUris {
     pub large: Option<String>,
     pub normal: Option<String>,
     pub small: Option<String>,
-    /// Solo la ilustración, recortada (para el editor de cartas).
+    /// Only the art, cropped (for the card editor).
     #[serde(default)]
     pub art_crop: Option<String>,
 }
@@ -29,7 +29,7 @@ pub struct CardFace {
     pub oracle_text: Option<String>,
     pub power: Option<String>,
     pub toughness: Option<String>,
-    // Para el editor de cartas (todos opcionales: la caché vieja no los tiene).
+    // For the card editor (all optional: the old cache does not have them).
     #[serde(default)]
     pub printed_name: Option<String>,
     #[serde(default)]
@@ -98,15 +98,14 @@ pub struct ScryCard {
     pub legalities: BTreeMap<String, String>,
     pub printed_name: Option<String>,
     pub released_at: Option<String>,
-    /// La ilustración (la misma en todos los idiomas y reimpresiones con el
-    /// mismo arte): «Identificar por foto» compara una vez cada una.
+    /// The illustration (the same in all languages and reprints with the same art): "Identify by
+    /// photo" compares each one once.
     pub illustration_id: Option<String>,
-    // Para las estadísticas.
+    // For the statistics.
     pub mana_cost: Option<String>,
     pub oracle_text: Option<String>,
-    /// `None` = guardada en la caché antes de que la app leyera estos campos
-    /// (Scryfall siempre manda la lista, aunque sea vacía): hay que pedirla
-    /// otra vez.
+    /// `None` = saved in the cache before the app read these fields (Scryfall always sends the
+    /// list, even if empty): it has to be requested again.
     pub keywords: Option<Vec<String>>,
     #[serde(default)]
     pub produced_mana: Vec<String>,
@@ -114,7 +113,7 @@ pub struct ScryCard {
     pub toughness: Option<String>,
     #[serde(default)]
     pub game_changer: bool,
-    // Para el editor de cartas.
+    // For the card editor.
     #[serde(default)]
     pub printed_type_line: Option<String>,
     #[serde(default)]
@@ -127,20 +126,20 @@ pub struct ScryCard {
     pub loyalty: Option<String>,
     #[serde(default)]
     pub defense: Option<String>,
-    /// `legendary`, `showcase`, `extendedart`… (Scryfall lo omite si está vacío).
+    /// `legendary`, `showcase`, `extendedart`… (Scryfall omits it if empty).
     #[serde(default)]
     pub frame_effects: Vec<String>,
     #[serde(default)]
     pub border_color: Option<String>,
-    /// `None` = guardada en la caché antes de que la app leyera los campos del
-    /// editor (Scryfall siempre manda `full_art`): hay que pedirla otra vez.
+    /// `None` = saved in the cache before the app read the editor fields (Scryfall always sends
+    /// `full_art`): it has to be requested again.
     #[serde(default)]
     pub full_art: Option<bool>,
-    /// Impresa en tamaño grande (planos, planes, Vanguard). `None` = de la
-    /// caché de antes de las cartas grandes: hay que pedirla otra vez.
+    /// Printed oversized (planes, schemes, Vanguard). `None` = from the cache from before oversized
+    /// cards: it has to be requested again.
     #[serde(default)]
     pub oversized: Option<bool>,
-    /// Vanguard: modificadores de mano y vida.
+    /// Vanguard: hand and life modifiers.
     #[serde(default)]
     pub hand_modifier: Option<String>,
     #[serde(default)]
@@ -148,14 +147,14 @@ pub struct ScryCard {
 }
 
 impl ScryCard {
-    /// ¿Trae los campos que necesita el editor de cartas? Las guardadas en la
-    /// caché antes de la 2.0 no, y se vuelven a pedir.
+    /// Does it bring the fields the card editor needs? Those saved in the cache before 2.0 do not,
+    /// and they are requested again.
     pub fn complete_for_design(&self) -> bool {
         self.full_art.is_some() && self.oversized.is_some()
     }
 
-    /// Imagen de la cara `i` (0 = frente). Las cartas de una cara tienen los
-    /// `image_uris` arriba; las DFC, en cada `card_faces[i]`.
+    /// Image of face `i` (0 = front). Single-faced cards have the `image_uris` on top; DFCs, in
+    /// each `card_faces[i]`.
     pub fn face_uris(&self, i: usize) -> Option<&ImageUris> {
         if i == 0 {
             if let Some(u) = &self.image_uris {
@@ -165,7 +164,7 @@ impl ScryCard {
         self.card_faces.get(i).and_then(|f| f.image_uris.as_ref())
     }
 
-    /// ¿Tiene dos caras con imagen propia? (transform, modal_dfc, reversible…)
+    /// Does it have two faces with their own image? (transform, modal_dfc, reversible…)
     pub fn is_dfc(&self) -> bool {
         self.image_uris.is_none()
             && self.card_faces.len() >= 2
@@ -176,7 +175,7 @@ impl ScryCard {
                 .all(|f| f.image_uris.is_some())
     }
 
-    /// La mejor imagen para imprimir: el PNG (745×1040); si no, `large`.
+    /// The best image for printing: the PNG (745×1040); otherwise, `large`.
     pub fn print_url(&self, face: usize) -> Option<(String, bool)> {
         let u = self.face_uris(face)?;
         u.png
@@ -192,7 +191,7 @@ impl ScryCard {
         ) && self.face_uris(0).is_some()
     }
 
-    /// El texto de reglas de todas las caras.
+    /// The rules text of all the faces.
     pub fn full_text(&self) -> String {
         match &self.oracle_text {
             Some(t) => t.clone(),
@@ -205,8 +204,7 @@ impl ScryCard {
         }
     }
 
-    /// El coste de la cara de delante (las DFC lo llevan en cada cara; las
-    /// partidas, los dos juntos arriba).
+    /// The cost of the front face (DFCs carry it on each face; split cards, both together on top).
     pub fn cost(&self) -> Option<String> {
         self.mana_cost
             .clone()
@@ -214,8 +212,7 @@ impl ScryCard {
             .or_else(|| self.card_faces.first().and_then(|f| f.mana_cost.clone()))
     }
 
-    /// ¿Responde a este nombre? (el completo, o el de alguna de sus caras,
-    /// sin distinguir mayúsculas).
+    /// Does it answer to this name? (the full one, or that of any of its faces, case-insensitive).
     pub fn answers_to(&self, name: &str) -> bool {
         let n = name.trim().to_lowercase();
         self.name.to_lowercase() == n
@@ -244,12 +241,12 @@ pub struct SearchPage {
     #[serde(default)]
     pub has_more: bool,
     pub next_page: Option<String>,
-    /// Cuántas hay en total, no solo en esta página.
+    /// How many there are in total, not just on this page.
     #[serde(default)]
     pub total_cards: u32,
 }
 
-/// Una aclaración de reglas de `/cards/{id}/rulings`.
+/// A ruling from `/cards/{id}/rulings`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct Ruling {
     #[serde(default)]
@@ -270,7 +267,7 @@ pub struct Catalog {
     pub data: Vec<String>,
 }
 
-/// Un set, para el explorador de sets.
+/// A set, for the set browser.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -282,7 +279,7 @@ pub struct SetInfo {
     pub card_count: u32,
 }
 
-/// Un set tal como lo manda Scryfall (en snake_case).
+/// A set as Scryfall sends it (in snake_case).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetRaw {
     pub code: String,
@@ -312,7 +309,7 @@ pub struct SetList {
     pub data: Vec<SetRaw>,
 }
 
-/// Una forma de pedir una carta a `/cards/collection`.
+/// A way of asking `/cards/collection` for a card.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
 #[serde(untagged)]
 pub enum Identifier {
@@ -352,7 +349,7 @@ mod tests {
             .starts_with("Secuela."));
         assert_eq!(dawn.artist.as_deref(), Some("Noah Bradley"));
         assert!(c.image_uris.unwrap().art_crop.is_some());
-        // La caché vieja (sin `full_art`) se vuelve a pedir.
+        // The old cache (without `full_art`) is requested again.
         let old_one: ScryCard = serde_json::from_str(r#"{"id":"x","name":"Sol Ring"}"#).unwrap();
         assert!(!old_one.complete_for_design());
         assert!(old_one.frame_effects.is_empty());

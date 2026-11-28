@@ -1,21 +1,20 @@
-//! **Abrir un `.pbdeck` desde otra app** (Android, `ACTION_VIEW`): el plugin
-//! propio (`plugins/android-extra`) recoge la `content://` del intent y llega
-//! aquí. Rust la guarda y avisa a la pantalla con `pbdeck://abierto` (la carga
-//! es la URI). Si la pantalla aún no escucha (la app arrancó con ese fichero),
-//! la pide con `pbdeck_pendiente`, que la devuelve **una sola vez**.
+//! **Opening a `.pbdeck` from another app** (Android, `ACTION_VIEW`): our own plugin
+//! (`plugins/android-extra`) picks up the `content://` of the intent and it arrives here. Rust
+//! keeps it and notifies the frontend with `pbdeck://abierto` (the payload is the URI). If the
+//! frontend is not listening yet (the app started with that file), it asks for it with
+//! `pbdeck_pending`, which returns it **only once**.
 //!
-//! Nada se importa aquí: la pantalla lo ofrece (con las opciones del
-//! importador) y la persona confirma. Rust solo comprueba, al leerlo, que sea
-//! un paquete de verdad (`package::import`).
+//! Nothing is imported here: the frontend offers it (with the importer options) and the person
+//! confirms. Rust only checks, on reading it, that it is a real package (`package::import`).
 
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Una URI más larga que esto no es de un proveedor de ficheros.
+/// A URI longer than this is not from a file provider.
 const MAX_URI: usize = 2048;
 
-/// El último fichero abierto que nadie ha recogido.
+/// The last opened file that nobody has picked up.
 static PENDING: Mutex<Option<String>> = Mutex::new(None);
 
 fn pending() -> std::sync::MutexGuard<'static, Option<String>> {
@@ -25,13 +24,13 @@ fn pending() -> std::sync::MutexGuard<'static, Option<String>> {
     }
 }
 
-/// ¿Vale esta URI como fichero abierto desde fuera?
+/// Is this URI valid as a file opened from outside?
 fn is_valid(uri: &str) -> bool {
     crate::file_access::is_uri(uri) && uri.len() <= MAX_URI
 }
 
-/// Llega un fichero abierto desde otra app: se guarda, se avisa y la ventana
-/// pasa al frente.
+/// A file opened from another app arrives: it is kept, a notification goes out and the window comes
+/// to the front.
 pub fn receive(app: &AppHandle, uri: &str) {
     if !is_valid(uri) {
         return;
@@ -44,16 +43,15 @@ pub fn receive(app: &AppHandle, uri: &str) {
     }
 }
 
-/// Empieza a escuchar a la otra app (en Android; en escritorio no hay nada).
+/// Starts listening to the other app (on Android; on desktop there is nothing).
 pub fn listen(app: &AppHandle) {
     let h = app.clone();
     if let Err(e) = crate::android::on_open(app, move |uri| receive(&h, &uri)) {
-        tracing::warn!(codigo = ?e.code, "no se pudo escuchar los ficheros abiertos desde fuera");
+        tracing::warn!(codigo = ?e.code, "could not listen for files opened from outside");
     }
 }
 
-/// El fichero que abrió la app (o el último), una sola vez: la pantalla lo
-/// pide al arrancar.
+/// The file that opened the app (or the last one), only once: the frontend asks for it at startup.
 #[tauri::command]
 pub fn pbdeck_pending() -> Option<String> {
     pending().take()

@@ -1,5 +1,5 @@
-//! Los comandos de la mesa de juego: empezar o seguir una partida, mandarle
-//! acciones, suscribirse a su vista y el tapete.
+//! The commands of the game table: starting or resuming a game, sending it
+//! actions, subscribing to its view and the playmat.
 
 use mesa::action::Action;
 use mesa::format::Format;
@@ -36,12 +36,12 @@ use crate::table::setup::{list_cards, table_deck};
 #[ts(export)]
 pub struct TableProgressEvent {
     pub job_id: u32,
-    /// Qué deck se prepara (de `mazos`).
+    /// Which deck is being prepared (of `decks`).
     #[serde(rename = "mazo")]
     pub deck: u32,
     #[serde(rename = "mazos")]
     pub decks: u32,
-    /// Cartas preparadas de ese deck.
+    /// Cards prepared from that deck.
     #[serde(rename = "hechas")]
     pub done_count: u32,
     pub total: u32,
@@ -55,20 +55,20 @@ pub struct TableDoneEvent {
     pub error: Option<AppError>,
 }
 
-/// Si hay una partida abierta y, si no, si hay una guardada para seguir.
+/// Whether there is an open game and, if not, whether there is a saved one to resume.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableState {
     #[serde(rename = "abierta")]
     pub open: bool,
-    /// Los decks de la partida abierta (para «Editar este deck»).
+    /// The decks of the open game (for "Edit this deck").
     pub deck_ids: Vec<String>,
     #[serde(rename = "guardada")]
     pub saved_game: Option<SavedGameSummary>,
 }
 
-/// El texto de reglas de una carta de la mesa («Inspeccionar»).
+/// The rules text of a card on the table ("Inspect").
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -112,13 +112,13 @@ fn with_session<T>(state: &AppState, f: impl FnOnce(&mut Session) -> AppResult<T
     f(s)
 }
 
-/// Guarda la partida en su fichero (sin bloquear por un fallo de disco).
+/// Saves the game to its file (without blocking on a disk failure).
 pub(crate) fn save_if_due(state: &AppState, force: bool) {
     let Ok(mut m) = state.table.lock() else {
         return;
     };
     let Some(s) = m.as_mut() else { return };
-    // La partida de un invitado la guarda su anfitrión.
+    // A guest's game is saved by its host.
     if !s.savable() {
         return;
     }
@@ -130,15 +130,15 @@ pub(crate) fn save_if_due(state: &AppState, force: bool) {
                 s.unsaved = 0;
                 s.saved_ms = now;
             }
-            Err(e) => tracing::warn!(codigo = ?e.code, "no se pudo guardar la partida"),
+            Err(e) => tracing::warn!(codigo = ?e.code, "could not save the game"),
         }
     }
 }
 
-/// La lista para jugar de un jugador, comprobada. Sin lista, el deck entero,
-/// salvo que tenga más cartas de las que caben en el formato: entonces hay que
-/// elegir una (`motivo: falta_lista`). Una lista que no vale para el formato
-/// no deja empezar (`motivo: lista`).
+/// A player's game list, checked. Without a list, the whole deck,
+/// unless it has more cards than fit in the format: then one has to be
+/// chosen (`motivo: falta_lista`). A list that is not valid for the format
+/// does not allow starting (`motivo: lista`).
 async fn playable_list(
     state: &AppState,
     deck: &Deck,
@@ -172,7 +172,7 @@ async fn playable_list(
     Ok(Some(list))
 }
 
-/// De qué trabajo y de qué deck es el progreso que se emite.
+/// Which job and which deck the emitted progress belongs to.
 #[derive(Debug, Clone, Copy)]
 pub struct Progress {
     pub job_id: u32,
@@ -180,7 +180,7 @@ pub struct Progress {
     pub decks: u32,
 }
 
-/// Prepara un deck para la mesa (con su lista y su tapete), emitiendo
+/// Prepares a deck for the table (with its list and its playmat), emitting
 /// `mesa://progress`.
 pub async fn prepare_deck(
     app: &AppHandle,
@@ -219,8 +219,8 @@ pub async fn prepare_deck(
     Ok(m)
 }
 
-/// Prepara los decks y abre la partida (un trabajo largo con progreso:
-/// pintar las cartas diseñadas puede tardar la primera vez).
+/// Prepares the decks and opens the game (a long job with progress:
+/// painting the designed cards can take a while the first time).
 async fn open(
     app: &AppHandle,
     state: &AppState,
@@ -257,11 +257,11 @@ async fn open(
     Ok(())
 }
 
-/// Lanza un trabajo largo de la mesa (preparar decks, unirse, empezar).
+/// Launches a long table job (preparing decks, joining, starting).
 ///
-/// 🛑 Si la tarea entra en pánico, el aviso de que terminó (`mesa://done`) no
-/// llegaría nunca y la pantalla se quedaría en «Preparando la mesa…» para
-/// siempre. Una segunda tarea la espera y, si acabó mal, avisa ella.
+/// 🛑 If the task panics, the finished notice (`mesa://done`) would
+/// never arrive and the screen would stay on "Setting up the table…" for
+/// ever. A second task waits for it and, if it ended badly, sends the notice itself.
 pub(crate) fn spawn_job<F>(app: AppHandle, job_id: u32, job: F)
 where
     F: std::future::Future<Output = ()> + Send + 'static,
@@ -269,7 +269,7 @@ where
     let inner = tauri::async_runtime::spawn(job);
     tauri::async_runtime::spawn(async move {
         if let Err(e) = inner.await {
-            tracing::error!(job_id, error = %e, "el trabajo de la mesa terminó sin avisar");
+            tracing::error!(job_id, error = %e, "the table job ended without notice");
             app.state::<AppState>().jobs.unregister(job_id);
             let _ = app.emit(
                 "mesa://done",
@@ -282,7 +282,7 @@ where
     });
 }
 
-/// Empieza una partida. Devuelve el id del trabajo (`mesa://progress`,
+/// Starts a game. Returns the job id (`mesa://progress`,
 /// `mesa://done`).
 #[tauri::command]
 pub fn table_start(app: AppHandle, state: State<'_, AppState>, config: TableConfig) -> u32 {
@@ -305,7 +305,7 @@ pub fn table_start(app: AppHandle, state: State<'_, AppState>, config: TableConf
     job_id
 }
 
-/// Las imágenes de una partida guardada que ya no están en la caché.
+/// The images of a saved game that are no longer in the cache.
 fn missing_images(state: &AppState, g: &saved_game::SavedGame) -> bool {
     let is_missing = |r: &ImageRef| match r {
         ImageRef::Custom { sha256, .. } => !images::custom_path(state, sha256).exists(),
@@ -322,7 +322,7 @@ fn missing_images(state: &AppState, g: &saved_game::SavedGame) -> bool {
 
 async fn resume(app: &AppHandle, state: &AppState, job_id: u32) -> AppResult<()> {
     let g = saved_game::read(&state.paths.data)?.ok_or_else(no_game)?;
-    // Si se borró la caché, se vuelven a preparar (salen las mismas).
+    // If the cache was deleted, they are prepared again (the same ones come out).
     if missing_images(state, &g) {
         let n = g.config.players.len() as u32;
         for (i, j) in g.config.players.iter().enumerate() {
@@ -342,7 +342,7 @@ async fn resume(app: &AppHandle, state: &AppState, job_id: u32) -> AppResult<()>
                     },
                 );
             };
-            // La lista pudo borrarse después: solo cambia qué imágenes se preparan.
+            // The list may have been deleted later: it only changes which images are prepared.
             let list = match &j.list {
                 Some(id) => game_lists::one(&state.db, &j.deck_id, id)?,
                 None => None,
@@ -366,8 +366,8 @@ async fn resume(app: &AppHandle, state: &AppState, job_id: u32) -> AppResult<()>
     Ok(())
 }
 
-/// Sigue la partida guardada (un trabajo, por si hay que volver a preparar
-/// las imágenes).
+/// Resumes the saved game (a job, in case the images have to be prepared
+/// again).
 #[tauri::command]
 pub fn table_resume(app: AppHandle, state: State<'_, AppState>) -> u32 {
     let (job_id, _) = state.jobs.register();
@@ -407,9 +407,9 @@ pub fn table_state(state: State<'_, AppState>) -> AppResult<TableState> {
         match saved_game::read(&state.paths.data) {
             Ok(Some(g)) => saved_game::summary(&g).ok(),
             Ok(None) => None,
-            // Una guardada que no se entiende no impide empezar otra.
+            // A saved one that cannot be understood does not prevent starting another.
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "partida guardada ilegible");
+                tracing::warn!(codigo = ?e.code, "unreadable saved game");
                 None
             }
         }
@@ -421,18 +421,18 @@ pub fn table_state(state: State<'_, AppState>) -> AppResult<TableState> {
     })
 }
 
-/// La pantalla se suscribe a la mesa: recibe la vista y luego los parches.
-/// Con lo que ve un espectador, si lo es (`None`: no hay mirada).
+/// The screen subscribes to the table: it receives the view and then the patches.
+/// With what a spectator sees, if it is one (`None`: there is no spectator view).
 fn with_spectator_view<T>(state: &AppState, f: impl FnOnce(&mut SpectatorView) -> T) -> Option<T> {
     let mut m = state.spectator.lock().ok()?;
     m.as_mut().map(f)
 }
 
-/// Que la pantalla del móvil no se apague mientras haya una mesa abierta (y
-/// que vuelva a hacerlo al salir). Un fallo solo se apunta: no impide jugar.
+/// So that the phone screen does not turn off while a table is open (and
+/// does so again on leaving). A failure is only logged: it does not prevent playing.
 fn keep_screen_on(app: &AppHandle, on: bool) {
     if let Err(e) = crate::android::keep_screen_on(app, crate::android::ScreenUse::Table, on) {
-        tracing::warn!("pantalla encendida ({on}): {e:?}");
+        tracing::warn!("keep screen on ({on}): {e:?}");
     }
 }
 
@@ -442,7 +442,7 @@ pub fn table_subscribe(
     state: State<'_, AppState>,
     channel: Channel<TableMessage>,
 ) -> AppResult<()> {
-    // Cualquier mesa que se mira (local, en red, de espectador o repetición).
+    // Any table being watched (local, networked, as spectator or replay).
     keep_screen_on(&app, true);
     if !state.has_game() {
         if let Some(()) = with_spectator_view(&state, |v| v.subscribe(channel.clone())) {
@@ -465,7 +465,7 @@ pub fn table_view(state: State<'_, AppState>) -> AppResult<TableView> {
     with_session(&state, |s| Ok(s.view()))
 }
 
-/// Pasa a mirar (y a jugar) como otro jugador de la partida local. En red,
+/// Switches to watching (and playing) as another player of the local game. Over the network,
 /// `Rejected { motivo: "red" }`.
 #[tauri::command]
 pub fn table_view_as(state: State<'_, AppState>, player: PlayerId) -> AppResult<()> {
@@ -486,33 +486,33 @@ pub fn table_action(
     Ok(())
 }
 
-/// Cómo va el encuentro (al mejor de varias) y quién empieza la partida.
+/// How the match (best of several) is going and who starts the game.
 #[tauri::command]
 pub fn table_match(state: State<'_, AppState>) -> AppResult<MatchView> {
     with_session(&state, |s| Ok(s.match_view()))
 }
 
-/// En qué puesto acabó cada uno, cuándo y por quién cayó (H1).
+/// Which place each one finished in, when and by whom they fell (H1).
 #[tauri::command]
 pub fn table_summary(state: State<'_, AppState>) -> AppResult<GameSummary> {
     with_session(&state, |s| Ok(mesa::summarize(&s.log)))
 }
 
-/// Las partidas terminadas de un deck y cómo le ha ido (H2). Aparte de los
-/// detalles de la biblioteca: jugar no cambia la fecha del deck.
+/// A deck's finished games and how it has done (H2). Apart from the
+/// library details: playing does not change the deck's date.
 #[tauri::command]
 pub fn deck_games(state: State<'_, AppState>, deck: String) -> AppResult<DeckHistory> {
     games::of_deck(&state.db, &deck)
 }
 
-/// Todas las partidas terminadas, de todos los decks: una página, de la más
-/// reciente a la más antigua (J1).
+/// All finished games, of all decks: one page, from the most
+/// recent to the oldest (J1).
 #[tauri::command]
 pub fn all_games(state: State<'_, AppState>, limit: u32, from: u32) -> AppResult<GeneralHistory> {
     games::all(&state.db, limit, from)
 }
 
-/// Borra una partida del historial.
+/// Deletes a game from the history.
 #[tauri::command]
 pub fn game_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
     for sha in games::remove(&state.db, &id)? {
@@ -521,9 +521,9 @@ pub fn game_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
     Ok(())
 }
 
-/// Si esta app es un invitado, le pide al anfitrión lo del banquillo (el
-/// anfitrión es quien tiene los mazos) y devuelve por dónde llega la
-/// respuesta; si no, `None`.
+/// If this app is a guest, it asks the host for the sideboard thing (the
+/// host is the one holding the decks) and returns where the
+/// answer arrives; otherwise, `None`.
 fn ask_host(
     state: &AppState,
     question: ToHost,
@@ -538,7 +538,7 @@ fn ask_host(
     }
 }
 
-/// Lo que contesta el anfitrión, con un tope de espera.
+/// What the host answers, with a wait limit.
 async fn host_reply(
     rx: tokio::sync::oneshot::Receiver<Result<SideboardView, String>>,
 ) -> AppResult<SideboardView> {
@@ -549,8 +549,8 @@ async fn host_reply(
     }
 }
 
-/// El mazo y el banquillo de un jugador, entre una partida y la siguiente.
-/// Un invitado en red pide el suyo al anfitrión.
+/// A player's deck and sideboard, between one game and the next.
+/// A networked guest asks the host for its own.
 #[tauri::command]
 pub async fn table_sideboard(
     state: State<'_, AppState>,
@@ -562,8 +562,8 @@ pub async fn table_sideboard(
     }
 }
 
-/// Cambia cartas entre el mazo y el banquillo de un jugador. En red cada uno
-/// cambia el suyo: el invitado se lo manda al anfitrión.
+/// Swaps cards between a player's deck and sideboard. Over the network each one
+/// changes their own: the guest sends it to the host.
 #[tauri::command]
 pub async fn table_sideboard_swap(
     state: State<'_, AppState>,
@@ -583,7 +583,7 @@ pub async fn table_sideboard_swap(
     }
 }
 
-/// Cierra la partida terminada y abre la siguiente del encuentro.
+/// Closes the finished game and opens the next one of the match.
 #[tauri::command]
 pub fn table_next_game(state: State<'_, AppState>) -> AppResult<()> {
     with_session(&state, |s| s.next_game())?;
@@ -591,15 +591,15 @@ pub fn table_next_game(state: State<'_, AppState>) -> AppResult<()> {
     Ok(())
 }
 
-/// Guarda la partida ahora (al cerrar la app o salir de la pestaña).
+/// Saves the game now (on closing the app or leaving the tab).
 #[tauri::command]
 pub fn table_save(state: State<'_, AppState>) -> AppResult<()> {
     save_if_due(&state, true);
     Ok(())
 }
 
-/// Sale de la mesa. Con `guardar`, la partida se queda guardada para
-/// seguirla luego; sin él, se termina y se olvida.
+/// Leaves the table. With `save`, the game stays saved to
+/// resume it later; without it, it is ended and forgotten.
 #[tauri::command]
 pub fn table_leave(app: AppHandle, state: State<'_, AppState>, save: bool) -> AppResult<()> {
     keep_screen_on(&app, false);
@@ -610,8 +610,8 @@ pub fn table_leave(app: AppHandle, state: State<'_, AppState>, save: bool) -> Ap
         .table
         .lock()
         .map_err(|_| AppError::new(ErrorCode::Internal))?;
-    // Una repetición del historial no es la partida guardada: salir de ella
-    // no toca el fichero de la partida a medias.
+    // A replay from the history is not the saved game: leaving it
+    // does not touch the file of the half-finished game.
     let was_replay = m
         .as_ref()
         .and_then(|s| s.replay.as_ref())
@@ -627,9 +627,9 @@ pub fn table_leave(app: AppHandle, state: State<'_, AppState>, save: bool) -> Ap
         }
         *v = None;
     }
-    // En red, salir de la mesa es salir de la partida.
-    // Un invitado que se va estando conectado ya no quiere volver; con la
-    // conexión perdida, sí puede (`red/vuelta.rs`).
+    // Over the network, leaving the table is leaving the game.
+    // A guest that leaves while connected no longer wants to return; with the
+    // connection lost, it can (`net/rejoin.rs`).
     let connected = state.net.with_room(|s| match s {
         Some(crate::net::Room::Guest { connection, .. }) => connection
             .current
@@ -650,9 +650,9 @@ pub fn table_leave(app: AppHandle, state: State<'_, AppState>, save: bool) -> Ap
     Ok(())
 }
 
-/// Abre una partida del historial para verla (H3). Hace falta que no haya
-/// otra partida abierta; la pantalla se suscribe después, como a cualquier
-/// mesa.
+/// Opens a game from the history to watch it (H3). There must be no
+/// other open game; the screen subscribes afterwards, as to any
+/// table.
 #[tauri::command]
 pub fn replay_open(state: State<'_, AppState>, id: String) -> AppResult<ReplayView> {
     let rejection = |m: &str| AppError::new(ErrorCode::Rejected).with("motivo", m);
@@ -673,10 +673,10 @@ pub fn replay_open(state: State<'_, AppState>, id: String) -> AppResult<ReplayVi
     Ok(v)
 }
 
-/// Las impresiones de Scryfall de las cartas de la repetición sin imagen
-/// propia (no llegó a esta app antes de guardarse la partida): la pantalla
-/// las pinta con su original (`mesa_originales`). Con una sala abierta no hace
-/// falta: lo que falte se pide por la red.
+/// The Scryfall printings of the replay cards without a custom image
+/// (it never reached this app before the game was saved): the screen
+/// paints them with their original (`table_originals`). With a room open it is not
+/// needed: whatever is missing is requested over the network.
 #[tauri::command]
 pub fn replay_missing_images(state: State<'_, AppState>) -> AppResult<Vec<String>> {
     if state.net.with_room(|s| s.is_some()) {
@@ -690,7 +690,7 @@ pub fn replay_missing_images(state: State<'_, AppState>) -> AppResult<Vec<String
     })
 }
 
-/// Repite la partida que acaba de terminar, en su sitio.
+/// Replays the game that just ended, in place.
 #[tauri::command]
 pub fn replay_current(state: State<'_, AppState>) -> AppResult<ReplayView> {
     with_session(&state, |s| {
@@ -701,8 +701,8 @@ pub fn replay_current(state: State<'_, AppState>) -> AppResult<ReplayView> {
     })
 }
 
-/// Va a un punto de la repetición (eventos aplicados) viendo la partida como
-/// `como` (`None`: todo a la vista).
+/// Goes to a point of the replay (events applied) watching the game as
+/// `as_player` (`None`: everything visible).
 #[tauri::command]
 pub fn replay_seek(
     state: State<'_, AppState>,
@@ -712,8 +712,8 @@ pub fn replay_seek(
     with_session(&state, |s| s.replay_seek(pos, as_player))
 }
 
-/// Deja la repetición: vuelve a la partida terminada o, si se abrió del
-/// historial, cierra la mesa.
+/// Leaves the replay: returns to the finished game or, if it was opened from the
+/// history, closes the table.
 #[tauri::command]
 pub fn replay_leave(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
     let from_history = with_session(&state, |s| {
@@ -782,8 +782,8 @@ pub async fn table_card_info(state: State<'_, AppState>, card: CardId) -> AppRes
     })
 }
 
-/// Una carta o ficha de Scryfall lista para crearla en la mesa (fichas que
-/// no están en el deck, copiar cartas reales).
+/// A Scryfall card or token ready to be created on the table (tokens
+/// not in the deck, copying real cards).
 #[tauri::command]
 pub async fn table_scryfall_origin(
     state: State<'_, AppState>,
@@ -792,14 +792,14 @@ pub async fn table_scryfall_origin(
     scryfall_origin(&state, scryfall_id).await
 }
 
-/// Cuántas cartas se aceptan en una petición de originales.
+/// How many cards are accepted in one request for originals.
 const MAX_ORIGINALS: usize = 1000;
 
-/// **Originales en mi idioma** (E9): resuelve, por orden y a su ritmo, la
-/// impresión en `idioma` (o la inglesa) de cada carta de Scryfall de `ids`
-/// y avisa de cada una por `mesa://originales` (`OriginalMesa`). Vuelve en
-/// seguida; lo ya resuelto se reenvía sin repetir peticiones. Es solo de
-/// esta pantalla: no se manda a nadie.
+/// **Originals in my language** (E9): resolves, in order and at its own pace, the
+/// printing in `language` (or the English one) of each Scryfall card in `ids`
+/// and reports each one through `mesa://originales` (`OriginalMesa`). It returns
+/// right away; what is already resolved is sent again without repeating requests. It is only for
+/// this screen: nothing is sent to anyone.
 #[tauri::command]
 pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> AppResult<()> {
     use crate::table::originals::{card_language_for, claim, finish, localize, Claim};
@@ -846,8 +846,8 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
             }
             .await;
             match done {
-                // Sin otra impresión: se queda como está (y se anota, para no
-                // preguntar otra vez).
+                // No other printing: it stays as it is (and is recorded, so as not to
+                // ask again).
                 Ok(faces) => {
                     let faces = faces.unwrap_or_default();
                     finish(&id, &language, Some(faces.clone()));
@@ -861,7 +861,7 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
                     );
                 }
                 Err(e) => {
-                    tracing::warn!("originales de {id}: {e:?}");
+                    tracing::warn!("originals of {id}: {e:?}");
                     finish(&id, &language, None);
                 }
             }
@@ -870,9 +870,9 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
     Ok(())
 }
 
-/// La carta con la que reacciona el fantasma del sparring. Las cartas del
-/// fantasma van por nombre (`mesa/assets/sparring/cartas.json`): la primera
-/// vez se busca en Scryfall y su id se recuerda en `app_settings`
+/// The card the sparring ghost reacts with. The ghost's cards
+/// go by name (`mesa/assets/sparring/cartas.json`): the first
+/// time it is searched in Scryfall and its id is remembered in `app_settings`
 /// (`mesa.sparring.<nombre>`).
 #[tauri::command]
 pub async fn table_sparring_card(
@@ -903,7 +903,7 @@ pub async fn table_sparring_card(
     scryfall_origin(&state, id).await
 }
 
-/// Una carta de Scryfall como origen de la mesa, con sus imágenes preparadas.
+/// A Scryfall card as a table origin, with its images prepared.
 async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<CardOrigin> {
     if !images::is_scryfall_id(&scryfall_id) {
         return Err(AppError::new(ErrorCode::InvalidInput));
@@ -965,7 +965,7 @@ async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<Car
     })
 }
 
-/// El tapete propio de un deck (`deck: null`: el general).
+/// A deck's own playmat (`deck: null`: the general one).
 #[tauri::command]
 pub fn table_playmat_get(
     state: State<'_, AppState>,
@@ -974,7 +974,7 @@ pub fn table_playmat_get(
     playmat::own(&state, deck.as_deref())
 }
 
-/// Pone (o quita, con `origen: null`) el tapete de un deck o el general.
+/// Sets (or removes, with `origen: null`) the playmat of a deck or the general one.
 #[tauri::command]
 pub async fn table_playmat_set(
     app: tauri::AppHandle,
@@ -984,8 +984,8 @@ pub async fn table_playmat_set(
     veil: u8,
     blur: u8,
 ) -> AppResult<Option<Playmat>> {
-    // Una imagen de Android llega como `content://`: se lee por el sistema y
-    // entra al almacén como cualquier otra.
+    // An Android image arrives as `content://`: it is read through the system and
+    // enters the store like any other.
     let origin = match origin {
         Some(PlaymatSource::File { path }) if crate::file_access::is_uri(&path) => {
             let bytes = crate::file_access::read_bytes(&app, &path, dice::IMAGE_CAP)?;
@@ -1009,7 +1009,7 @@ pub async fn table_playmat_set(
     Ok(t)
 }
 
-/// Cambia solo el velo y el desenfoque del tapete que ya hay.
+/// Changes only the veil and the blur of the existing playmat.
 #[tauri::command]
 pub fn table_playmat_settings(
     state: State<'_, AppState>,
@@ -1025,10 +1025,10 @@ pub fn table_playmat_settings(
     Ok(())
 }
 
-/// Lleva a la partida abierta el tapete que tiene ahora este deck (el suyo o,
-/// sin él, el general) para que los demás lo vean: un `CambiarTapete` más.
-/// Sin partida o si no ha cambiado, no hace nada. El velo y el desenfoque son
-/// de cada pantalla y no viajan.
+/// Brings to the open game the playmat this deck has now (its own or,
+/// without it, the general one) so that the others see it: one more `CambiarTapete`.
+/// Without a game or if it has not changed, it does nothing. The veil and the blur belong
+/// to each screen and do not travel.
 #[tauri::command]
 pub async fn table_playmat_in_game(state: State<'_, AppState>, deck: String) -> AppResult<()> {
     if !state.has_game() {
@@ -1049,20 +1049,20 @@ pub async fn table_playmat_in_game(state: State<'_, AppState>, deck: String) -> 
     Ok(())
 }
 
-/// El aspecto de los dados y la moneda de quien juega.
+/// The look of the player's dice and coin.
 #[tauri::command]
 pub fn table_dice_get(state: State<'_, AppState>) -> AppResult<DiceLookView> {
     dice::view(&state)
 }
 
-/// Guarda el aspecto de los dados (la imagen, la que ya tenía o ninguna).
+/// Saves the look of the dice (the image, the one it already had or none).
 #[tauri::command]
 pub fn table_dice_set(state: State<'_, AppState>, look: DiceLook) -> AppResult<DiceLookView> {
     dice::save(&state, &look)?;
     dice::view(&state)
 }
 
-/// Pone una imagen del equipo en los dados (o la quita, con `ruta: null`).
+/// Puts an image from the device on the dice (or removes it, with `ruta: null`).
 #[tauri::command]
 pub fn table_dice_image(
     app: tauri::AppHandle,
@@ -1084,8 +1084,8 @@ pub fn table_dice_image(
     dice::view(&state)
 }
 
-/// Las listas para jugar de un deck y cuántas cartas suyas cuentan (para
-/// saber si hace falta elegir una: más de las que caben en el formato).
+/// A deck's game lists and how many of its cards count (to
+/// know whether one has to be chosen: more than fit in the format).
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -1114,8 +1114,8 @@ pub fn table_lists(state: State<'_, AppState>, deck: String) -> AppResult<DeckGa
     })
 }
 
-/// Las copias elegibles de un deck con sus datos (de Scryfall o del diseño),
-/// para el editor de listas.
+/// The eligible copies of a deck with their data (from Scryfall or the design),
+/// for the list editor.
 #[tauri::command]
 pub async fn table_list_cards(
     state: State<'_, AppState>,
@@ -1125,7 +1125,7 @@ pub async fn table_list_cards(
     list_cards(&state, state.scryfall.as_ref(), &d).await
 }
 
-/// Lo que está mal (o solo avisa) de una lista para un formato.
+/// What is wrong (or only warns) in a list for a format.
 #[tauri::command]
 pub async fn table_list_check(
     state: State<'_, AppState>,
@@ -1138,7 +1138,7 @@ pub async fn table_list_check(
     Ok(check(&cards, &list, format))
 }
 
-/// Guarda (crea o reemplaza) una lista; devuelve la guardada, con su id.
+/// Saves (creates or replaces) a list; returns the saved one, with its id.
 #[tauri::command]
 pub fn table_list_save(
     state: State<'_, AppState>,

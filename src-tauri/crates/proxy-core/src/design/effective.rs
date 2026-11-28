@@ -1,9 +1,9 @@
-//! **El diseño efectivo**: el de la carta con la colección aplicada y los
-//! valores de fábrica donde ninguno de los dos dice nada. Es lo que pinta el
-//! motor y lo que entra en la huella de un render (así, cambiar la colección
-//! cambia la huella y nunca se sirve un render viejo).
+//! **The effective design**: the card's one with the collection applied and the
+//! factory values where neither says anything. It is what the engine paints
+//! and what goes into a render's fingerprint (so changing the collection
+//! changes the fingerprint and an old render is never served).
 //!
-//! Orden: la carta pisa a la colección y la colección pisa a la fábrica.
+//! Order: the card overrides the collection and the collection overrides the factory.
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -11,14 +11,14 @@ use sha2::{Digest, Sha256};
 use super::model::*;
 use crate::model::FaceImage;
 
-/// Plantilla del pie de fábrica (dos líneas): la de las cartas de Pablo.
+/// Factory footer template (two lines): that of Pablo's cards.
 pub const DEFAULT_FOOTER: &str = "{num}\t{rarity}\t{original}\n{set} • {lang}\t{brush} {artist}";
 
-/// El pie ya resuelto.
+/// The footer, already resolved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectiveFooter {
     pub number: String,
-    /// La letra de rareza («S», «C», «M»…).
+    /// The rarity letter ("S", "C", "M"…).
     pub rarity: String,
     pub set_code: String,
     pub artist: String,
@@ -28,7 +28,7 @@ pub struct EffectiveFooter {
     pub template: ByLang<String>,
 }
 
-/// Grosores pedidos por la colección (`None` = el del pack).
+/// Weights asked for by the collection (`None` = the pack's).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Weights {
     #[serde(rename = "titulo")]
@@ -39,46 +39,47 @@ pub struct Weights {
     pub rules: Option<f64>,
 }
 
-/// Lo que pinta el motor.
+/// What the engine paints.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectiveDesign {
     pub design: CardDesign,
     pub frame: FrameOptions,
     pub emblem: Option<FaceImage>,
-    /// Nunca `Auto`.
+    /// Never `Auto`.
     pub original_name: OriginalName,
     #[serde(rename = "pie")]
     pub footer: EffectiveFooter,
     pub font_title: Option<String>,
     pub font_rules: Option<String>,
     pub squeeze_min: f64,
-    /// Estrechado que llevan siempre el título y el tipo (1 = ninguno).
+    /// Squeeze that the title and the type always have (1 = none).
     pub squeeze_base: f64,
     #[serde(rename = "pesos")]
     pub weights: Weights,
     #[serde(rename = "retoques")]
     pub fine_tuning: FineTuning,
-    /// La colección pedida no existe (se borró): se usa la fábrica y se avisa.
+    /// The requested collection does not exist (it was deleted): the factory is used and a
+    /// warning given.
     #[serde(rename = "coleccion_perdida")]
     pub collection_lost: bool,
-    /// La carta lleva un pack de marcos distinto del de su colección: las
-    /// letras y grosores de la colección se eligieron para el otro, y un pack
-    /// con letras propias (Balatro) pinta con las suyas. Sin escribirse si no,
-    /// por la huella de los diseños de antes.
+    /// The card has a different frame pack from its collection's: the
+    /// collection's fonts and weights were chosen for the other one, and a pack
+    /// with its own fonts (Balatro) paints with its own. Not written if false,
+    /// because of the fingerprint of earlier designs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[serde(rename = "otro_pack")]
     pub other_pack: bool,
-    /// El diseño efectivo de las caras con ajustes propios (una entrada por
-    /// cara; vacío si ninguna los tiene). Sin escribirse si está vacío, por la
-    /// huella de los diseños de antes.
+    /// The effective design of the faces with their own settings (one entry per
+    /// face; empty if none has them). Not written if empty, because of the
+    /// fingerprint of earlier designs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "caras")]
     pub faces: Vec<Option<Box<EffectiveDesign>>>,
 }
 
 impl EffectiveDesign {
-    /// Lo que pinta la cara `cara`: lo suyo si tiene ajustes propios y, si no,
-    /// lo de la carta.
+    /// What face `face` paints: its own if it has its own settings and, if not,
+    /// the card's.
     pub fn for_face(&self, face: usize) -> &EffectiveDesign {
         self.faces
             .get(face)
@@ -87,7 +88,7 @@ impl EffectiveDesign {
     }
 }
 
-/// La letra de rareza de Scryfall.
+/// Scryfall's rarity letter.
 pub fn rarity_letter(rarity: &str) -> &'static str {
     match rarity {
         "common" => "C",
@@ -105,8 +106,8 @@ fn o(a: &Option<String>, b: Option<&Option<String>>, fallback: &str) -> String {
         .unwrap_or_else(|| fallback.to_string())
 }
 
-/// Aplica la colección (si la hay y existe) y la fábrica. En las cartas de dos
-/// caras impresas, también lo de cada cara que tenga ajustes propios.
+/// Applies the collection (if there is one and it exists) and the factory. On cards with two
+/// printed faces, also what each face with its own settings has.
 pub fn effective(d: &CardDesign, collection: Option<&Collection>) -> EffectiveDesign {
     let mut e = card_effective(d, collection);
     if super::layout_engine::printed_faces(&d.card) > 1
@@ -167,7 +168,7 @@ fn card_effective(d: &CardDesign, collection: Option<&Collection>) -> EffectiveD
         credit: o(&f.credit, c.map(|c| &c.credit), ""),
         universe: o(&f.universe, c.map(|c| &c.universe), ""),
         year: o(&f.year, c.map(|c| &c.year), ""),
-        // Cada idioma por su lado: el que se deja vacío usa el de fábrica.
+        // Each language on its own: the one left empty uses the factory one.
         template: {
             let template = |t: Option<&String>| match t {
                 Some(t) if !t.trim().is_empty() => t.clone(),
@@ -194,19 +195,19 @@ fn card_effective(d: &CardDesign, collection: Option<&Collection>) -> EffectiveD
         .or_else(|| c.map(|c| c.title_squeeze_min))
         .unwrap_or(DEFAULT_SQUEEZE_MIN)
         .clamp(SQUEEZE_MIN_FLOOR, SQUEEZE_MIN_CEILING);
-    // El mínimo nunca pasa del límite (nunca más estrecho que él).
+    // The minimum never exceeds the limit (never narrower than it).
     let squeeze_base = d
         .options
         .title_squeeze_base
         .or_else(|| c.map(|c| c.title_squeeze_base))
         .unwrap_or(DEFAULT_SQUEEZE_BASE)
         .clamp(squeeze_min, 1.0);
-    // Lo que no cambia los píxeles no entra en la huella.
+    // What does not change the pixels does not go into the fingerprint.
     let mut design = d.clone();
     design.thumb_key = None;
     design.status = DesignStatus::Draft;
-    // Los ajustes de cada cara van aparte (`caras`): cambiar los de una no
-    // repinta las demás.
+    // Each face's settings go separately (`faces`): changing one face's does not
+    // repaint the others.
     for f in &mut design.faces {
         f.settings = None;
     }
@@ -244,14 +245,14 @@ fn card_effective(d: &CardDesign, collection: Option<&Collection>) -> EffectiveD
     }
 }
 
-/// El diseño sin los textos de los idiomas que no se pintan: así, editar el
-/// inglés no cambia la huella (ni repinta) la vista en español, y al revés.
-/// De las reglas a mano solo cuenta si las hay (las compuestas lo miran en
-/// los dos idiomas). La línea de tipo inglesa se queda: decide cosas
-/// (criatura, sala…) en todos.
+/// The design without the texts of the languages that are not painted: this way, editing
+/// the English does not change the fingerprint (or repaint) the Spanish view, and vice versa.
+/// Of the manual rules only whether there are any counts (composites look at it in
+/// both languages). The English type line stays: it decides things
+/// (creature, room…) in all of them.
 ///
-/// 🛑 En español e inglés el resultado es el de antes de haber más idiomas
-/// (los demás no se guardan en la huella): sus cartas no se vuelven a pintar.
+/// 🛑 In Spanish and English the result is the same as before there were more languages
+/// (the others are not stored in the fingerprint): their cards are not repainted.
 fn own_language_only(e: &EffectiveDesign, lang: DesignLang) -> EffectiveDesign {
     let mut e = e.clone();
     match lang {
@@ -280,8 +281,8 @@ fn own_language_only(e: &EffectiveDesign, lang: DesignLang) -> EffectiveDesign {
             e.footer.template.others.clear();
         }
         _ => {
-            // Lo del idioma pintado (o lo inglés de respaldo, si aún no lo
-            // tiene) se queda en su sitio; lo demás, fuera.
+            // What belongs to the painted language (or the English fallback, if it does not
+            // have it yet) stays in place; the rest, out.
             for f in &mut e.design.faces {
                 let own = f.texts.others.remove(&lang);
                 let manual_rules = f.has_manual_rules();
@@ -324,15 +325,15 @@ fn own_language_only(e: &EffectiveDesign, lang: DesignLang) -> EffectiveDesign {
     e
 }
 
-/// La huella de un render: el diseño efectivo, el idioma y las huellas de
-/// los recursos (letras, pack, símbolos) y la versión del motor.
+/// The fingerprint of a render: the effective design, the language and the fingerprints of
+/// the resources (fonts, pack, symbols) and the engine version.
 ///
-/// Si algún texto lleva emoji, además la letra de emoji: así, al cambiar de
-/// Twemoji a Noto solo se vuelven a pintar las cartas con emoji, y no todas
-/// (como pasaría subiendo `VERSION_MOTOR`).
+/// If any text has emoji, also the emoji font: this way, when switching from
+/// Twemoji to Noto only the cards with emoji are repainted, not all of them
+/// (as would happen by raising `ENGINE_VERSION`).
 pub fn fingerprint(e: &EffectiveDesign, lang: DesignLang, face: usize, resources: &str) -> String {
     let mut h = Sha256::new();
-    // Solo cuenta lo de esta cara: sin los ajustes propios de las demás.
+    // Only what belongs to this face counts: without the others' own settings.
     let mut e = e.for_face(face).clone();
     e.faces = Vec::new();
     let e = &e;
@@ -345,28 +346,28 @@ pub fn fingerprint(e: &EffectiveDesign, lang: DesignLang, face: usize, resources
     if json.chars().any(super::emoji::is_emoji) {
         h.update("|emoji-noto");
     }
-    // Las fichas de un pack sin marco de ficha salen con el estilo del pack
-    // (antes, con el de la casa): solo ellas se vuelven a pintar.
+    // The tokens of a pack without a token frame come out with the pack's style
+    // (before, with the house one): only they are repainted.
     if e.design.card.is_token() {
         h.update("|ficha-estilo-del-pack");
     }
-    // En los marcos de imagen, una carta de dos colores en automático lleva
-    // también en oro las piezas dibujadas (la cinta del nombre original):
-    // solo ellas se vuelven a pintar (sin esto, la caché daba la vieja).
+    // On image frames, a two-color card in automatic also gets the drawn
+    // pieces in gold (the original name ribbon):
+    // only they are repainted (without this, the cache served the old one).
     if super::render::is_auto_two_color(e, face) {
         h.update("|piezas-en-oro");
     }
-    // Una MDFC de dos Tierras ya no lleva la pestaña «▶ Tierra»: solo ellas se
-    // vuelven a pintar.
+    // An MDFC of two Lands no longer has the "▶ Tierra" tab: only they are
+    // repainted.
     let card = &e.design.card;
     if super::layout_engine::card_layout(card).0 == super::layout_engine::CardLayout::Mdfc
         && super::compose::redundant_tab(card, lang, face)
     {
         h.update("|mdfc-sin-pestana");
     }
-    // Los tramos con F/R (leveler, estación, prototipo) llevan la caja del
-    // pack y el leveler su F/R de base en la primera franja: solo ellas se
-    // vuelven a pintar.
+    // Tiers with P/T (leveler, station, prototype) have the pack's box
+    // and the leveler its base P/T in the first band: only they are
+    // repainted.
     use super::layout_engine::Body;
     if matches!(
         super::layout_engine::body_of(card, face),
@@ -427,17 +428,17 @@ mod tests {
         assert_eq!(e.footer.artist, "S.J.");
         assert_eq!(e.squeeze_min, 0.6);
         assert_eq!(e.footer.template.es, DEFAULT_FOOTER);
-        // La carta pisa.
+        // The card overrides.
         d.footer.artist = Some("Pablo".into());
-        d.options.title_squeeze_min = Some(0.9); // se recorta al rango
+        d.options.title_squeeze_min = Some(0.9); // clamped to the range
         d.emblem = EmblemChoice::None;
         let e = effective(&d, Some(&c));
         assert_eq!(e.footer.artist, "Pablo");
         assert_eq!(e.squeeze_min, SQUEEZE_MIN_CEILING);
         assert!(e.emblem.is_none());
-        // Sin colección, la fábrica.
+        // Without a collection, the factory.
         let e = effective(&d, None);
-        assert!(e.collection_lost); // pedía «c1» y no está
+        assert!(e.collection_lost); // it asked for "c1" and it is not there
         assert_eq!(e.frame, FrameOptions::default());
         assert_eq!(e.footer.set_code, "AKH");
         assert_eq!(e.footer.rarity, "R");
@@ -450,12 +451,12 @@ mod tests {
         let c = collection();
         let e = effective(&d, Some(&c));
         assert!(!e.other_pack);
-        // Sin escribirse: la huella de los diseños de antes no cambia.
+        // Not written: the fingerprint of earlier designs does not change.
         assert!(!serde_json::to_string(&e).unwrap().contains("otro_pack"));
-        // Marco propio con el mismo pack: tampoco.
+        // Own frame with the same pack: not either.
         d.frame = Some(c.frame.clone());
         assert!(!effective(&d, Some(&c)).other_pack);
-        // Con otro pack, sí (las letras de la colección eran para el suyo).
+        // With another pack, yes (the collection's fonts were for its own).
         d.frame = Some(FrameOptions {
             pack: format!("{}-otro", c.frame.pack),
             ..c.frame.clone()
@@ -463,8 +464,8 @@ mod tests {
         assert!(effective(&d, Some(&c)).other_pack);
     }
 
-    /// 🛑 Las huellas de la 2.5.9 (calculadas antes de los idiomas nuevos):
-    /// una carta en español o inglés de antes no se vuelve a pintar ni cambia.
+    /// 🛑 The 2.5.9 fingerprints (computed before the new languages):
+    /// an earlier card in Spanish or English is not repainted and does not change.
     #[test]
     fn spanish_and_english_fingerprints_are_unchanged() {
         let d = test_design();
@@ -530,7 +531,7 @@ mod tests {
         en.faces[0].texts.en.flavor = "Flavor".into();
         assert_eq!(h(&d, DesignLang::Es), h(&en, DesignLang::Es));
         assert_ne!(h(&d, DesignLang::En), h(&en, DesignLang::En));
-        // Reglas a mano en el otro idioma: cuenta que las haya, no qué dicen.
+        // Manual rules in the other language: what counts is that there are some, not what they say.
         en.faces[0].texts.en.rules_override = Some("A".into());
         let a = h(&en, DesignLang::Es);
         assert_ne!(h(&d, DesignLang::Es), a);

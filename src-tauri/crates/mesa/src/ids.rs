@@ -1,7 +1,7 @@
-//! Ids pequeños y estables de la mesa.
+//! Small, stable table ids.
 //!
-//! Son números y no uuid: viajan en cada evento y en cada vista, y la huella
-//! de la partida (`huella.rs`) depende de que se ordenen siempre igual.
+//! They are numbers and not uuids: they travel in every event and every view, and the
+//! game fingerprint (`fingerprint.rs`) depends on them always sorting the same way.
 
 use std::fmt;
 
@@ -9,26 +9,25 @@ use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
-/// Un asiento de la mesa (0–9).
+/// A seat at the table (0–9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 pub struct PlayerId(pub u8);
 
-/// Una carta de la partida. Las fichas y las copias reciben uno nuevo al
-/// crearse (`Partida::siguiente_id`); nunca se reutiliza.
+/// A card in the game. Tokens and copies get a new one when created
+/// (`Game::next_id`); it is never reused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 pub struct CardId(pub u32);
 
-/// Un equipo (Fase G).
+/// A team (Phase G).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 pub struct TeamId(pub u8);
 
-/// Se escriben como número, pero se leen también de un texto con el número:
-/// de clave de un mapa (`Partida::cartas`) dentro de un enum etiquetado
-/// (`Cambio::Restaurar`, los mensajes de la red), serde guarda el JSON en un
-/// búfer y la clave llega como texto.
+/// They are written as a number, but also read from a text containing the number: as a
+/// map key (`Game::cards`) inside a tagged enum (`Change::Restore`, network messages),
+/// serde keeps the JSON in a buffer and the key arrives as text.
 macro_rules! numeric_id {
     ($tipo:ident, $n:ty) => {
         impl<'de> Deserialize<'de> for $tipo {
@@ -37,7 +36,7 @@ macro_rules! numeric_id {
                 impl Visitor<'_> for V {
                     type Value = $tipo;
                     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                        f.write_str("un número")
+                        f.write_str("a number")
                     }
                     fn visit_u64<E: de::Error>(self, v: u64) -> Result<$tipo, E> {
                         <$n>::try_from(v).map($tipo).map_err(E::custom)

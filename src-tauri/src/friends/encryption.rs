@@ -1,18 +1,18 @@
-//! **Mensajes cifrados de extremo a extremo** entre amigos (plan Tapete, Fase D2). El servidor
-//! guarda y reparte bytes que no puede leer.
+//! **End-to-end encrypted messages** between friends (Tapete plan, Phase D2). The server
+//! stores and delivers bytes it cannot read.
 //!
-//! - **La clave de cifrado** es una X25519 que se **deriva** de la semilla ed25519 de la
-//!   identidad (HKDF-SHA256, sal vacía, `info = "tapete/cifrado/v1"`): va siempre con la
-//!   identidad (exportar e importar la identidad la lleva) y en Android queda bajo el mismo
-//!   sellado del Keystore. Se publica firmada con la ed25519 (`TAPETE-v1-cifrado\n<hex>`) y la
-//!   del amigo se comprueba (`verify_strict`) antes de usarla.
-//! - **Cada mensaje**: `crypto_box` (X25519 + XSalsa20-Poly1305, el de libsodium) entre las dos
-//!   claves, con un nonce aleatorio. En el cable: `[versión 1][nonce de 24][caja]`. Dentro, un
-//!   JSON pequeño ([`Carta`]): texto o invitación a una partida, y la hora.
+//! - **The encryption key** is an X25519 one **derived** from the identity's ed25519
+//!   seed (HKDF-SHA256, empty salt, `info = "tapete/cifrado/v1"`): it always goes with the
+//!   identity (exporting and importing the identity carries it) and on Android it stays under the
+//!   same Keystore sealing. It is published signed with the ed25519 one
+//!   (`TAPETE-v1-cifrado\n<hex>`) and the friend's is checked (`verify_strict`) before using it.
+//! - **Each message**: `crypto_box` (X25519 + XSalsa20-Poly1305, libsodium's) between the two
+//!   keys, with a random nonce. On the wire: `[version 1][24-byte nonce][box]`. Inside, a
+//!   small JSON ([`Letter`]): text or invitation to a game, and the time.
 //!
-//! Límites, dichos tal cual en la documentación: no hay secreto hacia delante (quien robe la
-//! identidad de un equipo puede leer los mensajes viejos que haya guardado), y el servidor sabe
-//! quién habla con quién y cuándo, aunque no qué se dicen.
+//! Limits, stated as such in the documentation: there is no forward secrecy (whoever steals a
+//! device's identity can read the old messages they have saved), and the server knows
+//! who talks to whom and when, though not what they say.
 
 use crypto_box::aead::Aead;
 use crypto_box::{Nonce, PublicKey as Pub, SalsaBox, SecretKey as Sec};
@@ -27,21 +27,21 @@ use crate::error::{AppError, AppResult, ErrorCode};
 pub const KEY_PREFIX: &str = "TAPETE-v1-cifrado";
 const INFO: &[u8] = b"tapete/cifrado/v1";
 const VERSION: u8 = 1;
-/// Lo más que admite el servidor por mensaje (`maxMessageBytes`), ya cifrado.
+/// The most the server accepts per message (`maxMessageBytes`), already encrypted.
 pub const MAX_CIPHERTEXT: usize = 4096;
-/// Lo más largo de un mensaje de texto (plan D4).
+/// The longest a text message can be (plan D4).
 pub const MAX_TEXT_LENGTH: usize = 2000;
 
-/// La parte secreta de la clave de cifrado, derivada de la identidad.
+/// The secret part of the encryption key, derived from the identity.
 pub fn secret(identity: &SecretKey) -> Sec {
     let hk = Hkdf::<Sha256>::new(Some(&[]), &identity.to_bytes());
     let mut okm = [0u8; 32];
-    // 32 bytes caben siempre en HKDF-SHA256 (hasta 255 × 32).
+    // 32 bytes always fit in HKDF-SHA256 (up to 255 × 32).
     let _ = hk.expand(INFO, &mut okm);
     Sec::from(okm)
 }
 
-/// La clave pública de cifrado (lo que se publica en `hello`).
+/// The public encryption key (what is published in `hello`).
 pub fn public_key(identity: &SecretKey) -> [u8; 32] {
     *secret(identity).public_key().as_bytes()
 }
@@ -50,7 +50,7 @@ fn key_message(encryption_key_hex: &str) -> String {
     format!("{KEY_PREFIX}\n{encryption_key_hex}")
 }
 
-/// La clave de cifrado en hex y su firma con la ed25519 de la identidad.
+/// The encryption key in hex and its signature with the identity's ed25519.
 pub fn signed_key(identity: &SecretKey) -> (String, String) {
     let key = hex(&public_key(identity));
     let signature = hex(&identity.sign(key_message(&key).as_bytes()).to_bytes());
@@ -68,12 +68,12 @@ fn from_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
     Some(out)
 }
 
-/// La clave ed25519 (identidad) de un amigo, de su hex.
+/// A friend's ed25519 key (identity), from its hex.
 pub fn identity_of(key_hex: &str) -> Option<PublicKey> {
     PublicKey::from_bytes(&from_hex::<32>(key_hex)?).ok()
 }
 
-/// La clave de cifrado de un amigo, solo si la firmó su identidad (`verify_strict`).
+/// A friend's encryption key, only if their identity signed it (`verify_strict`).
 pub fn friend_key(identity_hex: &str, key_hex: &str, signature_hex: &str) -> Option<Pub> {
     let identity = identity_of(identity_hex)?;
     let signature = Signature::from_bytes(&from_hex::<64>(signature_hex)?);
@@ -83,7 +83,7 @@ pub fn friend_key(identity_hex: &str, key_hex: &str, signature_hex: &str) -> Opt
     Some(Pub::from(from_hex::<32>(key_hex)?))
 }
 
-/// Lo que va dentro de un mensaje.
+/// What goes inside a message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 pub enum Content {
@@ -92,8 +92,8 @@ pub enum Content {
         #[serde(rename = "texto")]
         text: String,
     },
-    /// Una invitación a una partida: el código directo que lleva solo el relé (`codigoMensaje`),
-    /// nunca el del QR con las IP.
+    /// An invitation to a game: the direct code that carries only the relay (`message_code`),
+    /// never the QR one with the IPs.
     #[serde(rename = "invitacion")]
     Invitation {
         #[serde(rename = "codigo")]
@@ -105,7 +105,7 @@ pub enum Content {
 pub struct Letter {
     #[serde(flatten)]
     pub content: Content,
-    /// Cuándo se escribió (ms desde 1970, el reloj de quien lo manda).
+    /// When it was written (ms since 1970, the sender's clock).
     #[serde(rename = "enviado")]
     pub sent_at: i64,
 }
@@ -114,7 +114,7 @@ fn invalid(reason: &str) -> AppError {
     AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
 }
 
-/// Cifra una carta para un amigo.
+/// Encrypts a letter for a friend.
 pub fn close(me: &SecretKey, to: &Pub, card: &Letter) -> AppResult<Vec<u8>> {
     if let Content::Text { text } = &card.content {
         if text.chars().count() > MAX_TEXT_LENGTH {
@@ -138,7 +138,7 @@ pub fn close(me: &SecretKey, to: &Pub, card: &Letter) -> AppResult<Vec<u8>> {
     Ok(out)
 }
 
-/// Abre una carta de un amigo. `None` si no es para mí, se alteró o no la escribió él.
+/// Opens a letter from a friend. `None` if it is not for me, was altered or they did not write it.
 pub fn open(me: &SecretKey, from: &Pub, data: &[u8]) -> Option<Letter> {
     let (&version, rest) = data.split_first()?;
     if version != VERSION || rest.len() < 24 {
@@ -151,9 +151,9 @@ pub fn open(me: &SecretKey, from: &Pub, data: &[u8]) -> Option<Letter> {
     serde_json::from_slice(&plain).ok()
 }
 
-/// El «número de seguridad» de una amistad: 12 cifras sacadas de las dos identidades y sus
-/// claves de cifrado, iguales en los dos equipos. Si alguien (un servidor malicioso) cambiara
-/// una clave de cifrado, el número cambiaría: compararlo en persona o con el QR lo descubre.
+/// The "safety number" of a friendship: 12 digits taken from the two identities and their
+/// encryption keys, the same on both devices. If someone (a malicious server) changed
+/// an encryption key, the number would change: comparing it in person or with the QR reveals it.
 pub fn safety_number_of(a: (&str, &str), b: (&str, &str)) -> String {
     let (first, second) = if a.0 <= b.0 { (a, b) } else { (b, a) };
     let h = Sha256::digest(
@@ -185,7 +185,7 @@ mod tests {
         }
     }
 
-    /// Los vectores compartidos con el servidor: la clave derivada y su firma.
+    /// The vectors shared with the server: the derived key and its signature.
     #[test]
     fn encryption_key_vectors_match() {
         let v: Value =
@@ -237,16 +237,16 @@ mod tests {
         let ciphertext = close(&ana, &public_of(&bea), &c).unwrap();
         assert_eq!(ciphertext[0], VERSION);
         assert_eq!(open(&bea, &public_of(&ana), &ciphertext), Some(c.clone()));
-        // Dos veces el mismo texto, dos cifrados distintos (nonce nuevo).
+        // The same text twice, two different ciphertexts (new nonce).
         assert_ne!(ciphertext, close(&ana, &public_of(&bea), &c).unwrap());
-        // Alterado.
+        // Altered.
         let mut bad = ciphertext.clone();
         *bad.last_mut().unwrap() ^= 1;
         assert_eq!(open(&bea, &public_of(&ana), &bad), None);
-        // Para otra, o dicho que viene de otra.
+        // For another, or said to come from another.
         assert_eq!(open(&eva, &public_of(&ana), &ciphertext), None);
         assert_eq!(open(&bea, &public_of(&eva), &ciphertext), None);
-        // Versión desconocida.
+        // Unknown version.
         let mut v2 = ciphertext;
         v2[0] = 2;
         assert_eq!(open(&bea, &public_of(&ana), &v2), None);
@@ -272,7 +272,7 @@ mod tests {
         let to = Pub::from(public_key(&SecretKey::from_bytes(&[2; 32])));
         assert!(close(&ana, &to, &card(&"a".repeat(MAX_TEXT_LENGTH))).is_ok());
         assert!(close(&ana, &to, &card(&"a".repeat(MAX_TEXT_LENGTH + 1))).is_err());
-        // 2.000 caracteres de 4 bytes no caben en los 4 KiB del servidor: se dice, no se corta.
+        // 2,000 characters of 4 bytes do not fit in the server's 4 KiB: it is said, not cut.
         assert!(close(&ana, &to, &card(&"😀".repeat(MAX_TEXT_LENGTH))).is_err());
     }
 

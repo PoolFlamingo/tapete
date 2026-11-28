@@ -1,10 +1,9 @@
-//! **Colecciones** del editor de cartas: lo compartido por un grupo de
-//! diseños (marco, emblema, pie…). Viven en `presets` con
-//! `kind = 'collection'` y se guardan **por id**: renombrar una colección no
-//! crea otra (el `presets::save` de siempre va por nombre).
+//! Card editor **collections**: what a group of designs shares (frame, emblem, footer…). They live
+//! in `presets` with `kind = 'collection'` and are saved **by id**: renaming a collection does not
+//! create another one (the usual `presets::save` goes by name).
 //!
-//! El emblema es una imagen del almacén; se apunta en `blob_refs` para que la
-//! limpieza no lo borre.
+//! The emblem is an image of the store; it is recorded in `blob_refs` so that the cleanup does not
+//! delete it.
 
 use proxy_core::design::model::Collection;
 
@@ -20,7 +19,7 @@ pub fn list(db: &Db) -> AppResult<Vec<Collection>> {
     let mut v = Vec::new();
     for f in rows {
         let json = f?;
-        // Una colección que no se entiende (de una versión futura) se salta.
+        // A collection that cannot be understood (from a future version) is skipped.
         if let Ok(col) = serde_json::from_str::<Collection>(&json) {
             v.push(col);
         }
@@ -40,7 +39,7 @@ pub fn get(db: &Db, id: &str) -> AppResult<Option<Collection>> {
     .transpose()
 }
 
-/// Guarda por id (uno nuevo si viene vacío) y devuelve la colección guardada.
+/// Saves by id (a new one if it comes empty) and returns the saved collection.
 pub fn save(db: &Db, col: &Collection) -> AppResult<Collection> {
     let mut col = col.clone();
     col.name = col.name.trim().to_string();

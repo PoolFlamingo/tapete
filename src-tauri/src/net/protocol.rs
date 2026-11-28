@@ -1,25 +1,25 @@
-//! **El protocolo de la partida en red** (`proxy-builder/mesa/1`).
+//! **The networked game protocol** (`proxy-builder/mesa/1`).
 //!
-//! Un stream bidireccional fiable por jugador con el host, con tramas de
-//! `u32` (big endian) de longitud + JSON. JSON y no binario: los mensajes
-//! son pequeños y pocos, se depuran a simple vista y son las mismas formas
-//! que los ejemplos de `fixtures/` (decisión D-E5 del plan).
+//! One reliable bidirectional stream per player with the host, with frames of
+//! `u32` (big endian) length + JSON. JSON and not binary: the messages
+//! are small and few, are debugged at a glance and are the same shapes
+//! as the examples in `fixtures/` (decision D-E5 of the plan).
 //!
-//! Topes (lo que pasa se corta y la conexión se cierra):
-//! - 64 KiB por trama, en general;
-//! - `Preparacion` (el deck con el que entra un jugador): 2 MiB y como mucho
-//!   500 cartas;
-//! - `Bienvenida` (con la partida entera) y `Evento` (un `Restaurar` lleva la
-//!   partida entera): 4 MiB.
+//! Limits (whatever exceeds them is cut and the connection closes):
+//! - 64 KiB per frame, in general;
+//! - `Preparation` (the deck a player enters with): 2 MiB and at most
+//!   500 cards;
+//! - `Welcome` (with the whole game) and `Event` (a `Restore` carries the
+//!   whole game): 4 MiB.
 //!
-//! Aparte, datagramas (no fiables, ≤ 1.200 bytes) para lo que no importa si
-//! se pierde: latidos, el arrastre en vivo y las señales.
+//! Separately, datagrams (unreliable, ≤ 1,200 bytes) for what does not matter if
+//! lost: heartbeats, live dragging and pings.
 //!
-//! 🛑 Todo lo que llega de otro equipo es entrada no confiable: tramas con
-//! tope antes de leerlas, JSON tipado, decks validados (`validar_deck`) y
-//! las intenciones, por `mesa::resolver` en el host (permisos y que existan
-//! las cartas). El actor de una intención nunca viaja: lo pone el host según
-//! la conexión.
+//! 🛑 Everything arriving from another device is untrusted input: frames with
+//! a limit before reading them, typed JSON, validated decks (`validate_deck`) and
+//! intents, through `mesa::resolve` on the host (permissions and that the
+//! cards exist). The actor of an intent never travels: the host sets it according to
+//! the connection.
 
 use mesa::action::{Action, Event};
 use mesa::matches::Match;
@@ -34,19 +34,19 @@ use ts_rs::TS;
 
 use crate::table::matches::SideboardView;
 
-/// La versión del protocolo (sube con cualquier cambio incompatible).
-/// 5: catálogo v4 (veneno y flechas al fantasma, notas atadas a cartas).
-/// 6: catálogo v5 (frases amigables del chat).
-/// 7: catálogo v6 (más rivales imaginados en solitario).
-/// 8: catálogo v7 (quitar una sola flecha).
-/// 9: catálogo v8 (cambiar el tapete a media partida).
+/// The protocol version (it goes up with any incompatible change).
+/// 5: catalogue v4 (poison and arrows to the ghost, notes attached to cards).
+/// 6: catalogue v5 (friendly chat phrases).
+/// 7: catalogue v6 (more imagined rivals in solo play).
+/// 8: catalogue v7 (removing a single arrow).
+/// 9: catalogue v8 (changing the playmat mid-game).
 pub const PROTOCOL: u32 = 9;
 pub const GENERAL_CAP: usize = 64 * 1024;
 pub const PREPARATION_CAP: usize = 2 * 1024 * 1024;
 pub const GAME_CAP: usize = 4 * 1024 * 1024;
 pub const DATAGRAM_CAP: usize = 1_200;
 pub const MAX_DECK_CARDS: usize = 500;
-/// Lo más que puede leer el host de un `Hola` antes de admitir a alguien.
+/// The most the host can read of a `Hello` before admitting someone.
 pub const HELLO_CAP: usize = 4 * 1024;
 
 pub fn app_version() -> String {
@@ -63,7 +63,7 @@ pub enum RoomRole {
     Spectator,
 }
 
-/// Lo que manda un jugador (o un espectador) al host.
+/// What a player (or a spectator) sends to the host.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "tipo",
@@ -72,9 +72,9 @@ pub enum RoomRole {
 )]
 #[allow(clippy::large_enum_variant)]
 pub enum ToHost {
-    /// Lo primero, siempre. Si la versión de la app o del catálogo de
-    /// acciones no es la del host, se rechaza: una acción nueva rompería a
-    /// quien no la conoce.
+    /// First of all, always. If the app version or the action catalogue
+    /// version is not the host's, it is rejected: a new action would break
+    /// whoever does not know it.
     #[serde(rename = "hola")]
     Hello {
         #[serde(rename = "protocolo")]
@@ -87,54 +87,54 @@ pub enum ToHost {
         role: RoomRole,
         #[serde(rename = "apodo")]
         nickname: String,
-        /// El secreto del código directo (en hexadecimal), si se entra con uno.
+        /// The direct code secret (in hexadecimal), if entering with one.
         #[serde(rename = "secreto")]
         secret: Option<String>,
-        /// Al volver: el último evento que tiene y la época.
+        /// On returning: the last event held and the epoch.
         #[serde(rename = "ultimoSeq")]
         last_seq: Option<u64>,
         epoch: u32,
-        /// Su `EndpointAddr` en JSON, para que los demás puedan llegar a él
-        /// si pasa a ser anfitrión (Fase K). El host lo comprueba con el
-        /// nodo de la conexión.
+        /// Its `EndpointAddr` in JSON, so that the others can reach it
+        /// if it becomes host (Phase K). The host checks it against the
+        /// connection's node.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[serde(rename = "direccion")]
         address: Option<String>,
-        /// Entra solo si este anfitrión ya tiene la mayoría (quien era
-        /// anfitrión y se une al nuevo, Fase K): si no, `no_activo`.
+        /// Enters only if this host already has the majority (whoever was
+        /// host and joins the new one, Phase K): if not, `no_activo`.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         #[serde(rename = "soloSiActivo")]
         only_if_active: bool,
     },
-    /// El deck con el que entra (en la sala de espera). Mandarlo otra vez
-    /// lo cambia por el nuevo.
+    /// The deck it enters with (in the waiting room). Sending it again
+    /// replaces it with the new one.
     #[serde(rename = "preparacion")]
     Preparation { deck: TableDeck },
-    /// Cómo se llama en la sala de espera: lo cambió a mano. El host lo
-    /// limpia (`limpiar_apodo`) y se lo cuenta a todos.
+    /// What it is called in the waiting room: changed by hand. The host
+    /// cleans it (`clean_player_nickname`) and tells everyone.
     #[serde(rename = "apodo")]
     Nickname {
         #[serde(rename = "apodo")]
         nickname: String,
     },
-    /// Una intención: el host pone el actor según la conexión.
+    /// An intent: the host sets the actor according to the connection.
     #[serde(rename = "intencion")]
     Intent {
         id: u64,
         #[serde(rename = "accion")]
         action: Action,
     },
-    /// Le faltan eventos (un hueco): que se los mande desde `seq`.
+    /// Events are missing (a gap): send them from `seq`.
     #[serde(rename = "pide")]
     Ask {
         #[serde(rename = "desdeSeq")]
         from_seq: u64,
     },
-    /// Entre dos partidas de un encuentro: su mazo y su banquillo.
+    /// Between two games of a match: their deck and sideboard.
     #[serde(rename = "pideBanquillo")]
     AskSideboard,
-    /// Entre dos partidas de un encuentro: cambia cartas de su mazo por
-    /// cartas de su banquillo (salen tantas como entran). Solo toca el suyo.
+    /// Between two games of a match: swaps cards of their deck for
+    /// cards of their sideboard (as many go out as come in). Only touches their own.
     #[serde(rename = "cambiaBanquillo")]
     SwapSideboard {
         #[serde(rename = "sale")]
@@ -146,13 +146,13 @@ pub enum ToHost {
     Goodbye,
 }
 
-/// Quien está en la sala de espera.
+/// Whoever is in the waiting room.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RoomMember {
-    /// Para señalarlo al elegir asientos y equipos: el de su conexión (el
-    /// anfitrión, 0). Solo vale mientras dure la sala.
+    /// To point at them when choosing seats and teams: that of their connection (the
+    /// host, 0). Only valid while the room lasts.
     #[serde(default)]
     #[ts(type = "number")]
     pub id: u64,
@@ -160,12 +160,12 @@ pub struct RoomMember {
     pub nickname: String,
     #[serde(rename = "rol")]
     pub role: RoomRole,
-    /// El deck que trae (su nombre), si ya lo mandó.
+    /// The deck they bring (its name), if already sent.
     pub deck: Option<String>,
 }
 
-/// El nodo (clave pública) de cada jugador: cualquiera puede seguir de
-/// anfitrión si el de ahora se va.
+/// Each player's node (public key): anyone can carry on as
+/// host if the current one leaves.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerNode {
@@ -173,14 +173,14 @@ pub struct PlayerNode {
     pub player: PlayerId,
     #[serde(rename = "nodo")]
     pub node: String,
-    /// Su `EndpointAddr` en JSON, si se sabe (Fase K: para buscarlo sin
-    /// servidor si el anfitrión se va).
+    /// Its `EndpointAddr` in JSON, if known (Phase K: to look for it without a
+    /// server if the host leaves).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "direccion")]
     pub address: Option<String>,
 }
 
-/// Lo que manda el host.
+/// What the host sends.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "tipo",
@@ -189,13 +189,13 @@ pub struct PlayerNode {
 )]
 #[allow(clippy::large_enum_variant)]
 pub enum FromHost {
-    /// Quién hay en la sala de espera (antes de empezar).
+    /// Who is in the waiting room (before starting).
     #[serde(rename = "sala")]
     Room {
         #[serde(rename = "jugadores")]
         players: Vec<RoomMember>,
     },
-    /// A un jugador: la partida entera (empieza o vuelve) y quién es en ella.
+    /// To a player: the whole game (starting or returning) and who they are in it.
     #[serde(rename = "bienvenida")]
     Welcome {
         epoch: u32,
@@ -206,9 +206,9 @@ pub enum FromHost {
         #[serde(rename = "nodos")]
         nodes: Vec<PlayerNode>,
     },
-    /// Un evento, en orden de `seq`. `confirma` es el `id` de la intención de
-    /// quien lo recibe que lo trajo; `huella`, cada 50 eventos, la de la
-    /// partida del host tras aplicarlo.
+    /// An event, in `seq` order. `confirms` is the `id` of the intent of
+    /// whoever receives it that brought it about; `fingerprint`, every 50 events, that of the
+    /// host's game after applying it.
     #[serde(rename = "evento")]
     Event {
         epoch: u32,
@@ -219,25 +219,25 @@ pub enum FromHost {
         #[serde(rename = "huella")]
         fingerprint: Option<String>,
     },
-    /// La intención `id` no se pudo hacer (o el `Hola`, sin `id`).
+    /// Intent `id` could not be done (or the `Hello`, without `id`).
     #[serde(rename = "rechazo")]
     Rejection {
         id: Option<u64>,
         #[serde(rename = "motivo")]
         reason: String,
     },
-    /// A un espectador: su vista (nunca la partida: lo oculto no viaja).
+    /// To a spectator: their view (never the game: hidden things do not travel).
     #[serde(rename = "vistaEspectador")]
     SpectatorView {
         epoch: u32,
         #[serde(rename = "vista")]
         view: Box<TableView>,
-        /// Los jugadores, para seguir mirando si el anfitrión se va (Fase K).
+        /// The players, to go on watching if the host leaves (Phase K).
         #[serde(default)]
         #[serde(rename = "nodos")]
         nodes: Vec<PlayerNode>,
     },
-    /// A un espectador: lo que cambió y, si se puede contar, el evento.
+    /// To a spectator: what changed and, if it can be told, the event.
     #[serde(rename = "parcheEspectador")]
     SpectatorPatch {
         epoch: u32,
@@ -246,34 +246,34 @@ pub enum FromHost {
         #[serde(rename = "evento")]
         event: Option<Box<Event>>,
     },
-    /// El host cierra la partida.
+    /// The host closes the game.
     #[serde(rename = "cerrada")]
     Closed,
-    /// A un jugador: su mazo y su banquillo (lo pidió, o lo acaba de cambiar).
+    /// To a player: their deck and sideboard (they asked for it, or just changed it).
     #[serde(rename = "banquillo")]
     Sideboard {
         #[serde(rename = "vista")]
         view: SideboardView,
     },
-    /// A un jugador: no se pudo hacer lo del banquillo (`motivo`, el del motor).
+    /// To a player: the sideboard thing could not be done (`motivo`, the engine's).
     #[serde(rename = "banquilloNo")]
     SideboardRefused {
         #[serde(rename = "motivo")]
         reason: String,
     },
-    /// A un jugador: cómo va el encuentro (al mejor de varias). Cada uno lleva
-    /// el marcador por su cuenta con esto y el resultado de su partida.
+    /// To a player: how the match (best of several) is going. Each one keeps
+    /// the score on their own with this and the result of their game.
     #[serde(rename = "encuentro")]
     Match {
         #[serde(rename = "encuentro")]
         current_match: Option<Match>,
-        /// Quién se eligió para empezar la primera partida, si se eligió.
+        /// Who was chosen to start the first game, if someone was chosen.
         #[serde(rename = "primero")]
         first: Option<PlayerId>,
     },
-    /// El host se va a propósito y la partida sigue: `jugador` es su asiento
-    /// y `sucesor` quien sigue de anfitrión (el primero de los conectados,
-    /// por asiento). No hace falta esperar a que se note que falta.
+    /// The host leaves on purpose and the game goes on: `player` is its seat
+    /// and `successor` who carries on as host (the first of those connected,
+    /// by seat). No need to wait for the absence to be noticed.
     #[serde(rename = "traspaso")]
     Handover {
         #[serde(rename = "jugador")]
@@ -284,7 +284,7 @@ pub enum FromHost {
 }
 
 impl FromHost {
-    /// El tope de esta trama al escribirla (y lo que se le consiente al leer).
+    /// The limit of this frame when writing it (and what it is allowed when reading it).
     fn cap(&self) -> usize {
         match self {
             FromHost::Welcome { .. } | FromHost::Event { .. } | FromHost::SpectatorView { .. } => {
@@ -305,40 +305,40 @@ impl ToHost {
     }
 }
 
-/// Cómo va el enlace de un jugador con el anfitrión.
+/// How a player's link with the host is going.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PlayerLink {
     #[serde(rename = "jugador")]
     pub player: PlayerId,
-    /// Ida y vuelta, en milisegundos (0 en el propio anfitrión).
+    /// Round trip, in milliseconds (0 on the host itself).
     pub rtt_ms: u32,
-    /// Camino directo (`true`) o por el relé (`false`).
+    /// Direct path (`true`) or through the relay (`false`).
     #[serde(rename = "directo")]
     pub direct: bool,
 }
 
-/// Un jugador de la partida que no está conectado con el anfitrión (G8).
+/// A player of the game who is not connected with the host (G8).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct AbsentPlayer {
     #[serde(rename = "jugador")]
     pub player: PlayerId,
-    /// Desde hace cuánto, en milisegundos (en el reloj del anfitrión).
+    /// For how long, in milliseconds (on the host's clock).
     #[serde(rename = "haceMs")]
     pub ago_ms: u32,
 }
 
-/// Cuántas cartas más de la primera se cuentan de un arrastre de varias.
+/// How many cards beyond the first are counted in a drag of several.
 pub const MAX_MORE: usize = 8;
 
-/// Las coordenadas de un `Fantasma` van de 0 a este valor (como `Pos`).
+/// The coordinates of a `Ghost` go from 0 to this value (like `Pos`).
 pub const COORD_MAX: u16 = 10_000;
 
-/// Los datagramas: se tiran si llegan viejos (`t`, el reloj de quien los
-/// manda: se compara solo con los anteriores del mismo jugador).
+/// Datagrams: they are dropped if they arrive old (`t`, the sender's
+/// clock: compared only with the previous ones from the same player).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "tipo",
@@ -346,16 +346,16 @@ pub const COORD_MAX: u16 = 10_000;
     rename_all_fields = "camelCase"
 )]
 pub enum Datagram {
-    /// Jugador → host, cada 2 s.
+    /// Player → host, every 2 s.
     #[serde(rename = "latido")]
     Heartbeat { t: u64 },
-    /// Host → jugador: el latido de vuelta, con la hora del host.
+    /// Host → player: the heartbeat back, with the host's time.
     #[serde(rename = "eco")]
     Echo { t: u64, t_host: u64 },
-    /// Por dónde va una carta que se arrastra (o el cursor, sin carta), en
-    /// coordenadas del `tablero` sobre el que está (0–10.000). `jugador` es
-    /// quien arrastra: lo pone el anfitrión según la conexión, nunca se fía
-    /// de lo que dice quien lo manda.
+    /// Where a dragged card (or the cursor, without a card) is going, in
+    /// coordinates of the `board` it is over (0–10,000). `player` is
+    /// who drags: the host sets it according to the connection, it never trusts
+    /// what the sender says.
     #[serde(rename = "fantasma")]
     Ghost {
         #[serde(rename = "jugador")]
@@ -364,8 +364,8 @@ pub enum Datagram {
         board: PlayerId,
         #[serde(rename = "carta")]
         card: Option<CardId>,
-        /// Las demás cartas que arrastra con `carta` (hasta `MAX_MAS`): salen
-        /// en pila junto a ella.
+        /// The other cards dragged with `card` (up to `MAX_MORE`): they come out
+        /// stacked next to it.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[serde(rename = "mas")]
         more: Vec<CardId>,
@@ -373,7 +373,7 @@ pub enum Datagram {
         y: u16,
         t: u64,
     },
-    /// Un aro sobre una carta o un jugador.
+    /// A ring over a card or a player.
     #[serde(rename = "senal")]
     Signal {
         #[serde(rename = "jugador")]
@@ -384,8 +384,8 @@ pub enum Datagram {
         to: Option<PlayerId>,
         t: u64,
     },
-    /// Anfitrión → jugador, cada 2 s: cómo va el enlace de cada uno con él y
-    /// quién falta (`ausentes`, para saltar su turno si hace falta).
+    /// Host → player, every 2 s: how each one's link with it is going and
+    /// who is missing (`absent_players`, to skip their turn if needed).
     #[serde(rename = "enlaces")]
     Links {
         #[serde(rename = "filas")]
@@ -424,7 +424,7 @@ pub(crate) async fn write_frame<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
-/// Lee una trama de como mucho `tope` bytes: si dice ser mayor, ni se lee.
+/// Reads a frame of at most `cap` bytes: if it claims to be larger, it is not even read.
 pub(crate) async fn read_frame<R: AsyncRead + Unpin>(
     r: &mut R,
     cap: usize,
@@ -459,8 +459,8 @@ pub async fn write_from_host<W: AsyncWrite + Unpin>(
     write_frame(w, &serde_json::to_vec(m)?, m.cap()).await
 }
 
-/// Lo que lee el host de un jugador: cada mensaje con su tope (una trama
-/// de más de 64 KiB solo vale si es una `Preparacion`), y el deck validado.
+/// What the host reads from a player: each message with its limit (a frame
+/// of more than 64 KiB is only valid if it is a `Preparation`), and the validated deck.
 pub async fn read_to_host<R: AsyncRead + Unpin>(r: &mut R) -> Result<ToHost, FrameError> {
     let (m, n): (ToHost, usize) = read_json(r, PREPARATION_CAP).await?;
     if n > m.cap() {
@@ -472,8 +472,8 @@ pub async fn read_to_host<R: AsyncRead + Unpin>(r: &mut R) -> Result<ToHost, Fra
     Ok(m)
 }
 
-/// El primer mensaje, antes de admitir a nadie: como mucho `TOPE_HOLA`
-/// bytes, y tiene que ser un `Hola`.
+/// The first message, before admitting anyone: at most `HELLO_CAP`
+/// bytes, and it has to be a `Hello`.
 pub async fn read_hello<R: AsyncRead + Unpin>(r: &mut R) -> Result<ToHost, FrameError> {
     let (m, _): (ToHost, usize) = read_json(r, HELLO_CAP).await?;
     match m {
@@ -482,7 +482,7 @@ pub async fn read_hello<R: AsyncRead + Unpin>(r: &mut R) -> Result<ToHost, Frame
     }
 }
 
-/// Lo que lee un jugador del host (con el tope de cada mensaje).
+/// What a player reads from the host (with each message's limit).
 pub async fn read_from_host<R: AsyncRead + Unpin>(r: &mut R) -> Result<FromHost, FrameError> {
     let (m, n): (FromHost, usize) = read_json(r, GAME_CAP).await?;
     if n > m.cap() {
@@ -523,7 +523,7 @@ fn valid_image(r: &ImageRef) -> bool {
                 && *width <= 4096
                 && *height <= 4096
         }
-        // Las de Scryfall las baja cada uno, y solo de cards.scryfall.io (E9).
+        // Each one downloads the Scryfall ones, and only from cards.scryfall.io (E9).
         ImageRef::Scryfall { id, url, face } => {
             short_text(id, 64)
                 && *face <= 1
@@ -533,7 +533,7 @@ fn valid_image(r: &ImageRef) -> bool {
     }
 }
 
-/// Lo que se le consiente al deck que trae un jugador.
+/// What the deck a player brings is allowed.
 pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
     if d.cards.len() > MAX_DECK_CARDS {
         return Err("demasiadas cartas");
@@ -613,7 +613,7 @@ mod tests {
         }
     }
 
-    /// Cada mensaje de ejemplo (`fixtures/`) se lee y se vuelve a escribir igual.
+    /// Each example message (`fixtures/`) is read and written back the same.
     #[tokio::test]
     async fn every_message_round_trips() {
         let to_host = vec![
@@ -662,8 +662,8 @@ mod tests {
                 id: Some(8),
                 reason: "ritmo".into(),
             },
-            // Con cartas: sus ids son claves de un mapa dentro de un enum
-            // etiquetado (llegan como texto).
+            // With cards: their ids are keys of a map inside a tagged
+            // enum (they arrive as text).
             FromHost::Welcome {
                 epoch: 1,
                 me: PlayerId(1),
@@ -764,13 +764,13 @@ mod tests {
         }
     }
 
-    /// Escribe los ejemplos de `fixtures/` (`PB_FIXTURES=1 cargo test --lib escribir_fixtures`).
+    /// Writes the examples of `fixtures/` (`PB_FIXTURES=1 cargo test --lib write_fixtures`).
     #[tokio::test]
     async fn write_fixtures() {
         if std::env::var("PB_FIXTURES").is_err() {
             return;
         }
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/red/fixtures");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/net/fixtures");
         let to_host = vec![
             hello(),
             ToHost::Preparation { deck: deck(1) },
@@ -875,36 +875,33 @@ mod tests {
         ];
         let write_file = |n: &str, j: String| std::fs::write(dir.join(n), j + "\n").unwrap();
         write_file(
-            "al-host.json",
+            "to-host.json",
             serde_json::to_string_pretty(&to_host).unwrap(),
         );
         write_file(
-            "del-host.json",
+            "from-host.json",
             serde_json::to_string_pretty(&from_host).unwrap(),
         );
-        write_file(
-            "datagramas.json",
-            serde_json::to_string_pretty(&dg).unwrap(),
-        );
+        write_file("datagrams.json", serde_json::to_string_pretty(&dg).unwrap());
     }
 
     #[test]
     fn fixture_examples_are_read() {
         let to_host: Vec<ToHost> =
-            serde_json::from_str(include_str!("fixtures/al-host.json")).unwrap();
+            serde_json::from_str(include_str!("fixtures/to-host.json")).unwrap();
         assert!(matches!(to_host[0], ToHost::Hello { .. }));
         let from_host: Vec<FromHost> =
-            serde_json::from_str(include_str!("fixtures/del-host.json")).unwrap();
+            serde_json::from_str(include_str!("fixtures/from-host.json")).unwrap();
         assert!(!from_host.is_empty());
         let dg: Vec<Datagram> =
-            serde_json::from_str(include_str!("fixtures/datagramas.json")).unwrap();
+            serde_json::from_str(include_str!("fixtures/datagrams.json")).unwrap();
         assert_eq!(dg.len(), 5);
     }
 
     #[tokio::test]
     async fn a_huge_frame_is_not_even_read() {
         let (mut a, mut b) = tokio::io::duplex(1024);
-        // Dice medir 5 MiB.
+        // Claims to be 5 MiB.
         a.write_all(&(5u32 * 1024 * 1024).to_be_bytes())
             .await
             .unwrap();
@@ -925,7 +922,7 @@ mod tests {
     #[tokio::test]
     async fn over_64_kib_only_for_preparation() {
         let (mut a, mut b) = tokio::io::duplex(8 * 1024 * 1024);
-        // Una intención inflada con un texto enorme.
+        // An intent inflated with a huge text.
         let big_message = ToHost::Intent {
             id: 1,
             action: Action::Chat {
@@ -941,7 +938,7 @@ mod tests {
             read_to_host(&mut b).await,
             Err(FrameError::TooLarge(_))
         ));
-        // Un deck de 300 cartas sí (y escribirlo la gorda, no).
+        // A 300-card deck, yes (and writing it, the fat one, no).
         assert!(write_to_host(&mut a, &big_message).await.is_err());
         let prep = ToHost::Preparation { deck: deck(300) };
         write_to_host(&mut a, &prep).await.unwrap();
@@ -957,9 +954,9 @@ mod tests {
             read_to_host(&mut b).await,
             Err(FrameError::Json(_))
         ));
-        // 501 cartas.
+        // 501 cards.
         assert_eq!(validate_deck(&deck(501)), Err("demasiadas cartas"));
-        // Una imagen de Scryfall de otro sitio.
+        // A Scryfall image from somewhere else.
         let mut d = deck(1);
         d.cards[0].origin.faces = vec![ImageRef::Scryfall {
             id: "x".into(),
@@ -967,7 +964,7 @@ mod tests {
             url: "https://malo.example/x.jpg".into(),
         }];
         assert_eq!(validate_deck(&d), Err("carta"));
-        // Una huella que no lo es.
+        // A fingerprint that is not one.
         let mut d = deck(1);
         d.cards[0].origin.faces = vec![ImageRef::Custom {
             sha256: "../../etc".into(),
@@ -983,10 +980,10 @@ mod tests {
         let (mut a, mut b) = tokio::io::duplex(64 * 1024);
         write_to_host(&mut a, &hello()).await.unwrap();
         assert!(matches!(read_hello(&mut b).await, Ok(ToHost::Hello { .. })));
-        // Algo que no es un Hola.
+        // Something that is not a Hello.
         write_to_host(&mut a, &ToHost::Goodbye).await.unwrap();
         assert!(read_hello(&mut b).await.is_err());
-        // Un Hola de más de 4 KiB.
+        // A Hello of more than 4 KiB.
         let big_hello = ToHost::Hello {
             protocol: 1,
             app_version: "x".repeat(5_000),

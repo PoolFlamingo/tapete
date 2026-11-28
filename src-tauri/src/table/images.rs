@@ -1,14 +1,14 @@
-//! **Las imágenes de la mesa**: la imagen final de cada cara (la misma que
-//! iría al PDF), preparada una vez a `ANCHO_MESA` y guardada en
-//! `app_cache_dir/mesa/` (caché: si se borra, se vuelve a preparar).
+//! **The table images**: the final image of each face (the same one that
+//! would go into the PDF), prepared once at `TABLE_WIDTH` and saved in
+//! `app_cache_dir/mesa/` (cache: if deleted, it is prepared again).
 //!
-//! - `Propia { sha256 }` → `mesa/<2 hex>/<sha256>.jpg`, por la huella de los
-//!   bytes del JPEG (lo que viaja a los demás en la Fase E).
-//! - `Scryfall { id, cara }` → `mesa/s/<id>-<cara>.jpg`: sin retoques; los
-//!   demás la bajan de `cards.scryfall.io` (la `url`).
+//! - `Custom { sha256 }` → `mesa/<2 hex>/<sha256>.jpg`, by the fingerprint of the
+//!   JPEG bytes (what travels to the others in Phase E).
+//! - `Scryfall { id, face }` → `mesa/s/<id>-<cara>.jpg`: without touch-ups; the
+//!   others download it from `cards.scryfall.io` (the `url`).
 //!
-//! La pantalla las pide por `pbimg://…/m/<sha256>/<ancho>` y
-//! `/m/s/<id>/<cara>/<ancho>`, reducidas a los `ANCHOS` de siempre.
+//! The screen requests them through `pbimg://…/m/<sha256>/<ancho>` and
+//! `/m/s/<id>/<cara>/<ancho>`, shrunk to the usual `PREPARED_WIDTHS`.
 
 use std::path::{Path, PathBuf};
 
@@ -20,7 +20,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::{is_fingerprint, write_atomic};
 
-/// El ancho al que se prepara cada cara (como el PNG de Scryfall).
+/// The width each face is prepared at (like Scryfall's PNG).
 pub const TABLE_WIDTH: u32 = 745;
 const QUALITY: u8 = 85;
 
@@ -32,14 +32,14 @@ pub fn custom_path(state: &AppState, sha: &str) -> PathBuf {
     custom_path_in(&folder(state), sha)
 }
 
-/// Donde se guarda la copia de una imagen de una partida del historial (no es
-/// caché: la repetición la necesita y las de los demás no se pueden rehacer).
+/// Where the copy of an image of a history game is saved (it is not
+/// cache: the replay needs it and the others' cannot be remade).
 fn history_path(state: &AppState, sha: &str) -> PathBuf {
     custom_path_in(&state.paths.data.join("partidas").join("imagenes"), sha)
 }
 
-/// Copia (si no están ya) las imágenes de una partida que pasa al historial.
-/// Lo que no esté en la caché se salta: no se puede hacer nada mejor.
+/// Copies (if not already there) the images of a game that goes into the history.
+/// Whatever is not in the cache is skipped: nothing better can be done.
 pub fn save_for_history(state: &AppState, shas: &[String]) {
     for sha in shas.iter().filter(|s| is_fingerprint(s)) {
         let destination = history_path(state, sha);
@@ -48,27 +48,27 @@ pub fn save_for_history(state: &AppState, shas: &[String]) {
         }
         if let Ok(b) = std::fs::read(custom_path(state, sha)) {
             if let Err(e) = write_atomic(&destination, &b) {
-                tracing::warn!(codigo = ?e.code, "no se pudo guardar una imagen de la partida");
+                tracing::warn!(codigo = ?e.code, "could not save a game image");
             }
         }
     }
 }
 
-/// Si una imagen propia se puede enseñar sin red: está en la caché o en la
-/// copia del historial.
+/// Whether a custom image can be shown without a network: it is in the cache or in the
+/// history copy.
 pub fn available(state: &AppState, sha: &str) -> bool {
     is_fingerprint(sha) && (custom_path(state, sha).exists() || history_path(state, sha).exists())
 }
 
-/// Las impresiones de Scryfall (`OrigenCarta.scryfall_id`) de las cartas de
-/// estas partidas que tienen alguna cara propia que no se puede enseñar: la
-/// repetición las pinta con su original en vez de con un reverso. Las cartas
-/// sin vínculo no tienen nada mejor que enseñar.
+/// The Scryfall printings (`CardOrigin.scryfall_id`) of the cards of
+/// these games that have some custom face that cannot be shown: the
+/// replay paints them with their original instead of with a card back. Cards
+/// without a link have nothing better to show.
 pub fn missing_images_of(state: &AppState, games: &[&mesa::model::Game]) -> Vec<String> {
     missing_images_with(games, |sha| available(state, sha))
 }
 
-/// `sin_imagen` con la pregunta de si una imagen está (para probarla sin disco).
+/// `missing_images_of` with the question of whether an image is there (to test it without disk).
 fn missing_images_with(
     games: &[&mesa::model::Game],
     is_present: impl Fn(&str) -> bool,
@@ -90,7 +90,7 @@ fn missing_images_with(
     ids
 }
 
-/// Borra la copia de una imagen que ya no usa ninguna partida del historial.
+/// Deletes the copy of an image no history game uses any more.
 pub fn forget_from_history(state: &AppState, sha: &str) {
     if is_fingerprint(sha) {
         let _ = std::fs::remove_file(history_path(state, sha));
@@ -101,7 +101,7 @@ pub fn scryfall_path(state: &AppState, id: &str, face: u8) -> PathBuf {
     scryfall_path_in(&folder(state), id, face)
 }
 
-/// `ruta_propia` dentro de la carpeta de la mesa `carpeta`.
+/// `custom_path` inside the table folder `folder`.
 pub fn custom_path_in(folder: &Path, sha: &str) -> PathBuf {
     let two = sha.get(..2).unwrap_or("00");
     folder.join(two).join(format!("{sha}.jpg"))
@@ -111,12 +111,12 @@ pub fn scryfall_path_in(folder: &Path, id: &str, face: u8) -> PathBuf {
     folder.join("s").join(format!("{id}-{face}.jpg"))
 }
 
-/// Un id de Scryfall (un uuid): solo hexadecimal y guiones.
+/// A Scryfall id (a uuid): only hexadecimal and hyphens.
 pub fn is_scryfall_id(s: &str) -> bool {
     s.len() == 36 && s.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
 }
 
-/// Guarda una imagen ya pintada y devuelve su referencia.
+/// Saves an already painted image and returns its reference.
 pub fn save_custom(state: &AppState, img: &RgbaImage) -> AppResult<ImageRef> {
     let jpg = proxy_core::imaging::encode::jpeg(img, QUALITY)?;
     let sha: String = Sha256::digest(&jpg)
@@ -134,19 +134,19 @@ pub fn save_custom(state: &AppState, img: &RgbaImage) -> AppResult<ImageRef> {
     })
 }
 
-/// Guarda la imagen de una carta de Scryfall sin retoques.
+/// Saves the image of a Scryfall card without touch-ups.
 pub fn save_scryfall(state: &AppState, id: &str, face: u8, img: &RgbaImage) -> AppResult<()> {
     save_scryfall_in(&folder(state), id, face, img)
 }
 
-/// Lo mismo, dentro de la carpeta de la mesa `carpeta`.
+/// The same, inside the table folder `folder`.
 pub fn save_scryfall_in(folder: &Path, id: &str, face: u8, img: &RgbaImage) -> AppResult<()> {
     let jpg = proxy_core::imaging::encode::jpeg(img, QUALITY)?;
     write_atomic(&scryfall_path_in(folder, id, face), &jpg)
 }
 
-/// Lo ya preparado de una cara, por su clave (lo que la hace única: la
-/// huella del diseño o la del render).
+/// What is already prepared for a face, by its key (what makes it unique: the
+/// design fingerprint or the render one).
 fn index_path(state: &AppState, key: &str) -> PathBuf {
     folder(state).join("i").join(format!("{key}.json"))
 }
@@ -168,12 +168,12 @@ pub fn add_to_index(state: &AppState, key: &str, r: &ImageRef) {
     }
 }
 
-/// Los anchos que pide el tablero (miniaturas, mano y zonas, la vista grande):
-/// se hacen al preparar el deck para que nada aparezca carta a carta.
+/// The widths the board asks for (thumbnails, hand and zones, the large view):
+/// they are made when preparing the deck so that nothing appears card by card.
 pub const PREPARED_WIDTHS: [u32; 3] = [146, 244, 488];
 
-/// Deja hechas las reducidas de una cara (si ya estaban, no hace nada). Un
-/// fallo no para nada: la pantalla la pedirá y se hará entonces.
+/// Leaves the shrunk versions of a face made (if already there, does nothing). A
+/// failure stops nothing: the screen will ask for it and it will be made then.
 pub fn shrink_in_advance(state: &AppState, r: &ImageRef) {
     let img = match r {
         ImageRef::Custom { sha256, .. } => TableImage::Custom(sha256.clone()),
@@ -185,19 +185,19 @@ pub fn shrink_in_advance(state: &AppState, r: &ImageRef) {
     }
 }
 
-/// Qué imagen pide la pantalla.
+/// Which image the screen asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TableImage {
     Custom(String),
     Scryfall(String, u8),
 }
 
-/// La imagen pedida a ese ancho (de la caché de renders si ya se hizo).
+/// The requested image at that width (from the render cache if already made).
 pub fn serve(state: &AppState, img: &TableImage, width: u32) -> AppResult<Vec<u8>> {
     let (origin, name) = match img {
         TableImage::Custom(sha) if is_fingerprint(sha) => {
             let path = custom_path(state, sha);
-            // Borrada la caché, la de una partida del historial vuelve de su copia.
+            // With the cache deleted, that of a history game comes back from its copy.
             if !path.exists() {
                 if let Ok(b) = std::fs::read(history_path(state, sha)) {
                     let _ = write_atomic(&path, &b);
@@ -255,13 +255,13 @@ mod tests {
         };
         let a = "a".repeat(64);
         let b = "b".repeat(64);
-        // Vinculada y sin su imagen: sale.
+        // Linked and without its image: it comes out.
         m.cards[0].origin.faces = vec![own(&a)];
         m.cards[0].origin.scryfall_id = Some(SCRY.into());
-        // Vinculada con su imagen: no.
+        // Linked with its image: no.
         m.cards[1].origin.faces = vec![own(&b)];
         m.cards[1].origin.scryfall_id = Some("1111579f-7b35-4ed3-b44c-db2a538066fe".into());
-        // Sin vínculo: nada mejor que enseñar.
+        // Without a link: nothing better to show.
         m.cards[2].origin.faces = vec![own(&a)];
         let s = Session::create(config(), vec![m]).unwrap();
         let ids = missing_images_with(&[s.game(), s.game()], |sha| sha == b);

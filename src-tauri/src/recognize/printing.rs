@@ -1,11 +1,10 @@
-//! **Qué impresión es la de la foto.**
+//! **Which printing the one in the photo is.**
 //!
-//! Primero el pie: las cartas desde 2014 llevan la colección y el número (y
-//! desde 2023 el idioma) y eso da la impresión exacta. Si el pie no se lee,
-//! se comparan las ilustraciones: se bajan las miniaturas `small` de las
-//! impresiones del nombre (una por ilustración, hasta `MAX_ILUSTRACIONES`) a
-//! `app_cache_dir/reconocer/` (un derivado: borrarlo no pierde nada) y se
-//! ordenan por lo que se parecen a la foto (`proxy_core::foto::Firma`).
+//! First the footer: cards since 2014 carry the set and number (and since 2023 the language) and
+//! that gives the exact printing. If the footer cannot be read, the art is compared: the `small`
+//! thumbnails of the printings of the name are downloaded (one per piece of art, up to
+//! `MAX_ARTWORKS`) to `app_cache_dir/reconocer/` (a derivative: deleting it loses nothing) and they
+//! are sorted by how much they resemble the photo (`proxy_core::photo::Signature`).
 
 use std::path::Path;
 
@@ -22,31 +21,30 @@ use crate::scryfall::models::ScryCard;
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
 
-/// Cuántas ilustraciones distintas se comparan como mucho (las básicas y
-/// Sol Ring tienen cientos de impresiones).
+/// How many different pieces of art are compared at most (basic lands and Sol Ring have hundreds of
+/// printings).
 pub const MAX_ARTWORKS: usize = 40;
 
-/// Por encima de esta distancia ninguna ilustración es la de la foto (una
-/// proxy, un arte que Scryfall no tiene). Con cartas reales la buena queda
-/// hacia 0,11 y las demás hacia 0,5.
+/// Above this distance no art is that of the photo (a proxy, art Scryfall does not have). With real
+/// cards the right one is around 0.11 and the others around 0.5.
 pub const IMAGE_THRESHOLD: f32 = 0.30;
 
-/// Cuántas impresiones de la ilustración ganadora se comparan enteras, para
-/// elegir el marco (una por colección y número).
+/// How many printings of the winning art are compared whole, to pick the frame (one per set and
+/// number).
 pub const MAX_FRAMES: usize = 12;
 
-/// Cuántas miniaturas se bajan a la vez.
+/// How many thumbnails are downloaded at once.
 const AT_ONCE: usize = 4;
 
-/// Cuántas impresiones se piden a Scryfall.
+/// How many printings are requested from Scryfall.
 const MAX_PRINTINGS: usize = 175;
 
-/// La carpeta de las miniaturas para comparar.
+/// The folder of the thumbnails for comparing.
 pub fn folder(cache: &Path) -> std::path::PathBuf {
     cache.join("reconocer")
 }
 
-/// La impresión propuesta, las impresiones ordenadas y cómo se supo.
+/// The proposed printing, the sorted printings and how it was found out.
 pub async fn choose(
     state: &AppState,
     card: &RgbaImage,
@@ -59,7 +57,7 @@ pub async fn choose(
     else {
         return (None, Vec::new(), MatchedBy::Nothing);
     };
-    // Una carta de otra fuente (una ficha de Cockatrice): no tiene impresiones.
+    // A card from another source (a Cockatrice token): it has no printings.
     if chosen.source.is_some() {
         let single = ScoredPrinting {
             card: chosen.clone(),
@@ -69,8 +67,8 @@ pub async fn choose(
     }
 
     let api = &*state.scryfall;
-    // El pie: la impresión exacta, si es de la carta leída (un pie mal leído
-    // puede dar otra).
+    // The footer: the exact printing, if it belongs to the card read (a misread footer may give
+    // another one).
     let mut from_footer: Option<ScryCard> = None;
     if let Some(p) = &ident.footer {
         let language = p.language.as_deref().unwrap_or("en");
@@ -97,8 +95,8 @@ pub async fn choose(
     let signatures = CardSignatures::of(card);
     let dir = folder(&state.paths.cache);
     let sorted = sort_by_image(api, &dir, &signatures, printings, &language).await;
-    // Solo cuenta si la ilustración se parece de verdad: si no, la foto es de
-    // un arte que Scryfall no tiene (una proxy) y se elige a mano.
+    // It only counts if the art really resembles: otherwise, the photo is of art Scryfall does not
+    // have (a proxy) and it is picked by hand.
     let (best, matched_by) = match sorted.first() {
         Some((c, Some(d))) if *d <= IMAGE_THRESHOLD => (Some(c.id.clone()), MatchedBy::Artwork),
         _ => (Some(chosen.id.clone()), MatchedBy::Name),
@@ -110,7 +108,7 @@ fn same_name(c: &ScryCard, chosen: &CardSummary) -> bool {
     normalize(&c.name) == normalize(&chosen.name)
 }
 
-/// Las impresiones de un nombre en ese idioma (o en inglés si en ese no hay).
+/// The printings of a name in that language (or in English if there are none in it).
 async fn printings_of(api: &impl CardApi, name: &str, language: &str) -> Vec<ScryCard> {
     let lang = (language != "en" && !language.is_empty()).then(|| language.to_string());
     let q = printings_query(name, &lang, false);
@@ -136,14 +134,14 @@ fn scored(state: &AppState, v: Vec<(ScryCard, Option<f32>)>) -> Vec<ScoredPrinti
         .collect()
 }
 
-/// La URL de la miniatura con la que se compara (la cara de delante).
+/// The URL of the thumbnail used for comparing (the front face).
 fn small_url(c: &ScryCard) -> Option<String> {
     let u = c.face_uris(0)?;
     u.small.clone().or_else(|| u.normal.clone())
 }
 
-/// El fichero de la miniatura: el id de Scryfall, sin nada que no sea letra,
-/// cifra o guion (va en una ruta).
+/// The thumbnail file: the Scryfall id, with nothing that is not a letter, digit or dash (it goes
+/// in a path).
 fn file_name_for(id: &str) -> Option<String> {
     let clean: String = id
         .chars()
@@ -152,8 +150,8 @@ fn file_name_for(id: &str) -> Option<String> {
     (!clean.is_empty()).then(|| format!("{clean}.jpg"))
 }
 
-/// Las dos huellas de una carta: la de su ilustración (para saber qué arte
-/// es) y la de la carta entera (para el marco, entre las del mismo arte).
+/// The two signatures of a card: that of its art (to know which art it is) and that of the whole
+/// card (for the frame, among those with the same art).
 pub struct CardSignatures {
     pub art: Signature,
     pub whole: Signature,
@@ -168,7 +166,7 @@ impl CardSignatures {
     }
 }
 
-/// Las huellas de la miniatura de una impresión, de la caché o bajándola.
+/// The signatures of the thumbnail of a printing, from the cache or downloading it.
 async fn signatures_of(api: &impl CardApi, dir: &Path, c: &ScryCard) -> Option<CardSignatures> {
     let url = small_url(c)?;
     let path = dir.join(file_name_for(&c.id)?);
@@ -177,7 +175,7 @@ async fn signatures_of(api: &impl CardApi, dir: &Path, c: &ScryCard) -> Option<C
         Err(_) => {
             let b = api.download(&url).await.ok()?;
             if let Err(e) = write_atomic(&path, &b) {
-                tracing::warn!(codigo = ?e.code, "reconocer: no se guardó la miniatura");
+                tracing::warn!(codigo = ?e.code, "recognize: the thumbnail was not saved");
             }
             b
         }
@@ -186,8 +184,7 @@ async fn signatures_of(api: &impl CardApi, dir: &Path, c: &ScryCard) -> Option<C
     Some(CardSignatures::of(&img))
 }
 
-/// La ilustración de una impresión (la suya, o la propia impresión si
-/// Scryfall no la da).
+/// The illustration of a printing (its own, or the printing itself if Scryfall does not give one).
 fn illustration(c: &ScryCard) -> String {
     c.illustration_id.clone().unwrap_or_else(|| c.id.clone())
 }
@@ -201,11 +198,10 @@ fn by_distance(a: Option<f32>, b: Option<f32>) -> std::cmp::Ordering {
     }
 }
 
-/// Ordena las impresiones por lo que se parece su ilustración a la de la
-/// foto. Las de la misma ilustración se comparan una vez; las que pasan de
-/// `MAX_ILUSTRACIONES` o no se pudieron bajar van al final sin distancia.
-/// Dentro de la ilustración ganadora (si de verdad se parece), primero las
-/// del `idioma` de la carta y, entre ellas, la de marco más parecido.
+/// Sorts the printings by how much their art resembles that of the photo. Those with the same art
+/// are compared once; those past `MAX_ARTWORKS` or that could not be downloaded go at the end
+/// without a distance. Within the winning art (if it really resembles), first those in the card's
+/// `language` and, among them, the one with the most similar frame.
 pub async fn sort_by_image(
     api: &impl CardApi,
     dir: &Path,
@@ -213,7 +209,7 @@ pub async fn sort_by_image(
     printings: Vec<ScryCard>,
     language: &str,
 ) -> Vec<(ScryCard, Option<f32>)> {
-    // Grupos por ilustración, en el orden en que llegan.
+    // Groups by art, in the order they arrive.
     let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
     for (i, c) in printings.iter().enumerate() {
         let key = illustration(c);
@@ -222,7 +218,7 @@ pub async fn sort_by_image(
             None => groups.push((key, vec![i])),
         }
     }
-    // De cada grupo, la primera impresión con imagen.
+    // From each group, the first printing with an image.
     let representatives: Vec<Option<usize>> = groups
         .iter()
         .take(MAX_ARTWORKS)
@@ -249,17 +245,16 @@ pub async fn sort_by_image(
         }
     }
     let mut v: Vec<(ScryCard, Option<f32>)> = printings.into_iter().zip(by_printing).collect();
-    // Las comparadas primero, de la más parecida a la menos; el resto, como
-    // venían (orden estable).
+    // The compared ones first, from the most similar to the least; the rest, as they came (stable
+    // order).
     v.sort_by(|a, b| by_distance(a.1, b.1));
     refine_frame(api, dir, photo, &mut v, language).await;
     v
 }
 
-/// Entre las impresiones de la ilustración ganadora (las primeras de `v`),
-/// las del idioma de la carta primero y, entre ellas, la de marco más
-/// parecido a la foto: una por colección y número (los idiomas de una misma
-/// impresión comparten marco).
+/// Among the printings of the winning art (the first ones of `v`), those in the card language first
+/// and, among them, the one with the frame most similar to the photo: one per set and number (the
+/// languages of a printing share the frame).
 async fn refine_frame(
     api: &impl CardApi,
     dir: &Path,
@@ -283,7 +278,7 @@ async fn refine_frame(
     }
     let block = &mut v[..n];
     let key = |c: &ScryCard| (c.set.clone(), c.collector_number.clone());
-    // Una impresión por colección y número, la del idioma si la hay.
+    // One printing per set and number, that of the language if there is one.
     let mut chosen: Vec<((String, String), usize)> = Vec::new();
     for (i, (c, _)) in block.iter().enumerate() {
         if small_url(c).is_none() {
@@ -325,8 +320,7 @@ mod tests {
     use crate::error::AppResult;
     use crate::scryfall::models::{Collection, Identifier, ImageUris};
 
-    /// Una carta inventada con su ilustración (`semilla`) en la ventana de
-    /// arte, de la medida que se pida.
+    /// A made-up card with its art (`seed`) in the art window, at whatever size is asked.
     fn sample_card(seed: u32, w: u32, h: u32) -> RgbaImage {
         let s = seed as f32;
         RgbaImage::from_fn(w, h, |x, y| {
@@ -342,8 +336,7 @@ mod tests {
         })
     }
 
-    /// La ilustración 1 con un marco de color `n` alrededor (otra impresión
-    /// del mismo arte).
+    /// Art 1 with a frame of color `n` around it (another printing of the same art).
     fn with_frame(n: u32, w: u32, h: u32) -> RgbaImage {
         let mut c = sample_card(1, w, h);
         let art = proxy_core::photo::signature::ART;
@@ -374,8 +367,7 @@ mod tests {
         }
     }
 
-    /// Scryfall de mentira: cada URL «img/<n>» es la ilustración `n`; cada
-    /// «marco/<n>», la ilustración 1 con el marco `n`.
+    /// Fake Scryfall: every URL "img/<n>" is art `n`; every "marco/<n>", art 1 with frame `n`.
     struct Api {
         downloads: Mutex<Vec<String>>,
     }
@@ -394,10 +386,7 @@ mod tests {
             Ok(Vec::new())
         }
         async fn download(&self, url: &str) -> AppResult<Vec<u8>> {
-            self.downloads
-                .lock()
-                .expect("cerrojo")
-                .push(url.to_string());
+            self.downloads.lock().expect("lock").push(url.to_string());
             if let Some(n) = url.strip_prefix("marco/") {
                 return Ok(jpeg(&with_frame(n.parse().unwrap_or(0), 146, 204)));
             }
@@ -422,7 +411,7 @@ mod tests {
             printing("b2", Some("ilu-2"), Some("img/2")),
             printing("c1", Some("ilu-3"), Some("img/3")),
         ];
-        // La foto: la ilustración 2, grande y algo más oscura.
+        // The photo: art 2, large and somewhat darker.
         let mut photo = sample_card(2, 630, 880);
         for p in photo.pixels_mut() {
             for k in 0..3 {
@@ -440,9 +429,9 @@ mod tests {
         let ids: Vec<&str> = v.iter().map(|(c, _)| c.id.as_str()).collect();
         assert_eq!(&ids[..2], &["b1", "b2"], "{ids:?}");
         assert!(v.iter().all(|(_, d)| d.is_some()));
-        assert_eq!(api.downloads.lock().expect("cerrojo").len(), 3);
+        assert_eq!(api.downloads.lock().expect("lock").len(), 3);
 
-        // La segunda vez, de la caché: ninguna descarga más.
+        // The second time, from the cache: no further downloads.
         let another = fake();
         let printings = vec![printing("a1", Some("ilu-1"), Some("img/1"))];
         sort_by_image(
@@ -453,7 +442,7 @@ mod tests {
             "en",
         )
         .await;
-        assert!(another.downloads.lock().expect("cerrojo").is_empty());
+        assert!(another.downloads.lock().expect("lock").is_empty());
     }
 
     #[tokio::test]
@@ -486,7 +475,7 @@ mod tests {
         let photo = CardSignatures::of(&sample_card(1, 630, 880));
         let v = sort_by_image(&api, dir.path(), &photo, printings, "en").await;
         assert_eq!(v.iter().filter(|(_, d)| d.is_some()).count(), MAX_ARTWORKS);
-        assert_eq!(api.downloads.lock().expect("cerrojo").len(), MAX_ARTWORKS);
+        assert_eq!(api.downloads.lock().expect("lock").len(), MAX_ARTWORKS);
     }
 
     fn printed_as(mut c: ScryCard, set: &str, number: &str, lang: &str) -> ScryCard {
@@ -561,12 +550,12 @@ mod tests {
             printed_as(printing("x1", Some("ilu"), Some("img/5")), "aaa", "1", "en"),
             printed_as(printing("x2", Some("ilu"), Some("img/5")), "bbb", "2", "en"),
         ];
-        // La foto es otra ilustración: nada se parece.
+        // The photo is another art: nothing resembles it.
         let photo = CardSignatures::of(&sample_card(1, 630, 880));
         let v = sort_by_image(&api, dir.path(), &photo, printings, "en").await;
         assert!(v[0].1.is_some_and(|d| d > IMAGE_THRESHOLD), "{:?}", v[0].1);
-        // Solo la del arte: el marco no se compara.
-        assert_eq!(api.downloads.lock().expect("cerrojo").len(), 1);
+        // Only the one with the art: the frame is not compared.
+        assert_eq!(api.downloads.lock().expect("lock").len(), 1);
     }
 
     #[test]

@@ -1,9 +1,8 @@
-//! **Letras libres para descargar**: un catálogo de letras OFL de Google
-//! Fonts (de una versión fija de su repositorio, con la huella SHA-256 de
-//! cada fichero) que se bajan desde la app con un botón. No van en el
-//! repositorio ni en los instaladores. Al bajarlas se importan como cualquier
-//! letra propia (`fuentes/<huella>.ttf`) y su licencia se guarda al lado,
-//! en `fuentes/licencias/`.
+//! **Free fonts to download**: a catalog of OFL fonts from Google Fonts (from a fixed version of
+//! their repository, with the SHA-256 of each file) that are downloaded from the app with a button.
+//! They do not go in the repository or the installers. When downloaded, they are imported like any
+//! custom font (`fuentes/<hash>.ttf`) and their license is saved alongside, in
+//! `fuentes/licencias/`.
 
 use std::collections::HashSet;
 
@@ -18,7 +17,7 @@ use crate::store::blobs::write_atomic;
 const CATALOG: &str = include_str!("../../assets/letras-libres.json");
 const REPO: &str = "https://raw.githubusercontent.com/google/fonts";
 
-/// Para qué va mejor una letra.
+/// What a font is best suited for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -73,18 +72,18 @@ fn catalog() -> AppResult<Catalog> {
     serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
-/// Una letra del catálogo y si ya está.
+/// A font of the catalog and whether it is already there.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FreeFont {
     pub id: String,
-    /// El nombre de familia con el que se elige en colecciones y packs.
+    /// The family name it is picked by in collections and packs.
     #[serde(rename = "familia")]
     pub family: String,
     #[serde(rename = "uso")]
     pub usage: FontUse,
-    /// Trae cursiva (para el texto de recordatorio y el de ambientación).
+    /// It brings an italic (for reminder text and flavor text).
     #[serde(rename = "cursiva")]
     pub italic: bool,
     #[serde(rename = "descargada")]
@@ -116,7 +115,7 @@ pub fn list(state: &AppState) -> AppResult<Vec<FreeFont>> {
         .collect())
 }
 
-/// Baja (si falta) e importa cada fichero de la familia `id`.
+/// Downloads (if missing) and imports every file of family `id`.
 pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
     let c = catalog()?;
     let f = c
@@ -148,7 +147,7 @@ pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
                 return Err(crate::error::http_status_error(r.status()));
             }
             let b = r.bytes().await.map_err(crate::error::network_error)?;
-            // Lo que llega tiene que ser justo lo esperado.
+            // What arrives has to be exactly what is expected.
             if fingerprint(&b) != sha {
                 return Err(AppError::new(ErrorCode::Network).with("fichero", path));
             }
@@ -190,7 +189,7 @@ mod tests {
         assert!(c.families.len() >= 10);
         let mut ids = HashSet::new();
         for f in &c.families {
-            assert!(ids.insert(f.id.clone()), "{} repetida", f.id);
+            assert!(ids.insert(f.id.clone()), "{} repeated", f.id);
             assert!(!f.files.is_empty());
             for x in &f.files {
                 assert!(x.path.starts_with(&format!("{}/", f.id)), "{}", x.path);
@@ -214,9 +213,8 @@ mod tests {
         assert!(l.iter().all(|x| !x.downloaded && x.bytes > 0));
     }
 
-    /// Que cada fichero (de una copia local del repositorio de Google Fonts,
-    /// `PB_GF=<…/ofl>`) tenga la huella apuntada y se llame como dice el
-    /// catálogo: `cargo test --lib letras_libres -- --ignored`.
+    /// That every file (from a local copy of the Google Fonts repository, `PB_GF=<…/ofl>`) has the
+    /// recorded hash and is named as the catalog says: `cargo test --lib free_fonts -- --ignored`.
     #[test]
     #[ignore]
     fn files_match_the_catalog() {
@@ -231,7 +229,7 @@ mod tests {
         }
     }
 
-    /// Descarga de verdad una familia y la deja importada.
+    /// Really downloads a family and leaves it imported.
     #[tokio::test]
     #[ignore]
     async fn downloads_live() {

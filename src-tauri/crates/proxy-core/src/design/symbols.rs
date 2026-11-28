@@ -1,6 +1,6 @@
-//! **Símbolos de maná** y demás (`{T}`, `{2/U}`, `{W/P}`…): los SVG de
-//! Scryfall (`/symbology`), que la app descarga y guarda. Aquí solo se
-//! interpretan y se pintan.
+//! **Mana symbols** and others (`{T}`, `{2/U}`, `{W/P}`…): the Scryfall
+//! SVGs (`/symbology`), which the app downloads and stores. Here they are only
+//! interpreted and painted.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -11,21 +11,21 @@ use resvg::usvg;
 
 use super::DesignError;
 
-/// Los símbolos cargados, por su código sin llaves («T», «2/U», «W/P»). Los
-/// de un pack de marcos (`propios`) tapan a los de Scryfall.
+/// The loaded symbols, by their code without braces ("T", "2/U", "W/P"). Those
+/// of a frame pack (`custom`) override Scryfall's.
 #[derive(Default, Clone)]
 pub struct Symbols {
     trees: Arc<HashMap<String, usvg::Tree>>,
     custom: Option<Arc<CustomSymbols>>,
 }
 
-/// Los símbolos propios de un pack de marcos (las fichas de póker del pack
-/// Balatro): SVG o PNG por código. Los que no trae, los de Scryfall.
+/// The own symbols of a frame pack (the poker chips of the Balatro
+/// pack): SVG or PNG per code. Those it does not bring, Scryfall's.
 #[derive(Default)]
 pub struct CustomSymbols {
     trees: HashMap<String, usvg::Tree>,
     images: HashMap<String, RgbaImage>,
-    /// Pixel art: al reescalar, sin suavizar.
+    /// Pixel art: when rescaling, without smoothing.
     pixel: bool,
 }
 
@@ -82,7 +82,7 @@ impl CustomSymbols {
         let Some(img) = self.images.get(c) else {
             return false;
         };
-        // Sin deformar, centrado en el cuadrado.
+        // Without distortion, centered in the square.
         let scale = side / img.width().max(img.height()).max(1) as f32;
         let (w, h) = (
             (img.width() as f32 * scale).round().max(1.0) as u32,
@@ -124,14 +124,14 @@ fn paint_tree(tree: &usvg::Tree, canvas: &mut PixmapMut, x: f32, y: f32, side: f
     );
 }
 
-/// El código de un símbolo tal como se guarda: sin llaves y en mayúsculas.
+/// The code of a symbol as it is stored: without braces and uppercase.
 pub fn code(text: &str) -> String {
     text.trim_matches(|c| c == '{' || c == '}').to_uppercase()
 }
 
 impl Symbols {
-    /// Sin símbolos de Scryfall, solo los iconos propios del pie (`{PINCEL}`
-    /// y `{ESTRELLA}`), que van dentro de la app.
+    /// Without Scryfall symbols, only the footer's own icons (`{PINCEL}`
+    /// and `{ESTRELLA}`), which go inside the app.
     pub fn empty() -> Symbols {
         let mut s = Symbols::default();
         for (c, svg) in [
@@ -151,12 +151,12 @@ impl Symbols {
         s
     }
 
-    /// Los símbolos de Scryfall cargados (sin contar los iconos propios).
+    /// The loaded Scryfall symbols (not counting the own icons).
     pub fn scryfall_count(&self) -> usize {
         self.trees.len().saturating_sub(2)
     }
 
-    /// Carga un símbolo. `simbolo` puede venir con llaves («{T}») o sin ellas.
+    /// Loads a symbol. `symbol` can come with braces ("{T}") or without them.
     pub fn load(&mut self, symbol: &str, svg: &[u8]) -> Result<(), DesignError> {
         let tree = usvg::Tree::from_data(svg, &usvg::Options::default())
             .map_err(|e| DesignError::InvalidSymbol(format!("{symbol}: {e}")))?;
@@ -164,8 +164,8 @@ impl Symbols {
         Ok(())
     }
 
-    /// Los mismos con los propios de un pack por encima (sin copiar nada:
-    /// todo va compartido).
+    /// The same ones with a pack's own on top (without copying anything:
+    /// everything is shared).
     pub fn with_custom(&self, own_ones: Arc<CustomSymbols>) -> Symbols {
         Symbols {
             trees: self.trees.clone(),
@@ -186,8 +186,8 @@ impl Symbols {
         self.custom.as_ref().is_some_and(|p| p.has(&c)) || self.trees.contains_key(&c)
     }
 
-    /// Pinta el símbolo dentro del cuadrado `(x, y, lado)`. Si no está
-    /// cargado, pinta un círculo gris y devuelve `false` (la app avisa).
+    /// Paints the symbol inside the square `(x, y, side)`. If it is not
+    /// loaded, paints a gray circle and returns `false` (the app warns).
     pub fn paint(&self, symbol: &str, canvas: &mut PixmapMut, x: f32, y: f32, side: f32) -> bool {
         let c = code(symbol);
         if let Some(p) = &self.custom {
@@ -210,7 +210,7 @@ impl Symbols {
     }
 }
 
-/// Los símbolos de un coste, en orden: `{2}{W}{U/B}` → `["2", "W", "U/B"]`.
+/// The symbols of a cost, in order: `{2}{W}{U/B}` → `["2", "W", "U/B"]`.
 pub fn sequence(cost: &str) -> Vec<String> {
     let mut v = Vec::new();
     let mut rest = cost;
@@ -224,7 +224,7 @@ pub fn sequence(cost: &str) -> Vec<String> {
     v
 }
 
-/// Un círculo relleno (también lo usa el pintado de cajas).
+/// A filled circle (box painting uses it too).
 pub fn circle(canvas: &mut PixmapMut, cx: f32, cy: f32, r: f32, color: super::Color) {
     let Some(path) = PathBuilder::from_circle(cx, cy, r) else {
         return;
@@ -252,7 +252,7 @@ mod tests {
         let mut base = Symbols::empty();
         base.load("{W}", SVG).unwrap();
         base.load("{U}", SVG).unwrap();
-        // Una ficha verde de 2×2 para la W, en pixel art.
+        // A 2×2 green chip for W, in pixel art.
         let green = image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 200, 0, 255]));
         let mut png = Vec::new();
         image::DynamicImage::ImageRgba8(green)
@@ -268,10 +268,10 @@ mod tests {
             (c.red(), c.green())
         };
         assert_eq!(color("W"), (0, 200));
-        // La U no la trae el pack: la de Scryfall (roja).
+        // The pack does not bring U: Scryfall's (red).
         assert_eq!(color("U"), (255, 0));
         assert!(s.has("W") && s.has("U"));
-        // La base no cambia.
+        // The base does not change.
         assert!(base.custom.is_none());
     }
 
@@ -286,7 +286,7 @@ mod tests {
         let mut p = tiny_skia::Pixmap::new(20, 20).unwrap();
         assert!(s.paint("T", &mut p.as_mut(), 0.0, 0.0, 20.0));
         assert_eq!(p.pixel(10, 10).unwrap().red(), 255);
-        // El que falta sale gris y lo dice.
+        // The missing one comes out gray and is reported.
         assert!(!s.paint("Q", &mut p.as_mut(), 0.0, 0.0, 20.0));
         assert!(s.load("X", b"<nada").is_err());
         assert_eq!(sequence("{2}{W}{u/b}{G/P}"), ["2", "W", "U/B", "G/P"]);

@@ -1,60 +1,60 @@
-//! **El catálogo de acciones**: cada cosa que se puede hacer en la mesa,
-//! como un dato.
+//! **The action catalogue**: each thing that can be done at the table, as a piece of
+//! data.
 //!
-//! - `Intencion` = lo que pide un jugador (`Accion`).
-//! - `Evento` = lo ya resuelto por el host (`Cambio`): con el orden del
-//!   barajado, el resultado del dado, las cartas que salieron… Es lo que se
-//!   guarda en el registro, se manda a los demás y se repite.
+//! - `Intent` = what a player asks for (`Action`).
+//! - `Event` = what the host has already resolved (`Change`): with the shuffle order,
+//!   the die result, the cards that came out… It is what is stored in the log, sent to
+//!   the others and replayed.
 //!
-//! 🛑 Las variantes nunca se cambian ni se quitan: una variante nueva sube
-//! `VERSION_CATALOGO` (un enum de serde no acepta una etiqueta que no
-//! conoce; la red y las repeticiones guardadas comparan la versión).
+//! 🛑 Variants are never changed or removed: a new variant bumps `CATALOG_VERSION` (a
+//! serde enum does not accept a tag it does not know; the network and saved replays
+//! compare the version).
 //!
-//! | Acción | De dónde sale (Playgroup) |
+//! | Action | Where it comes from (Playgroup) |
 //! |---|---|
-//! | `Mover` (con `Destino` y `ComoMover`) | jugar, «Move to…», exiliar (`capturas/pablo/12–13`), lanzar o poner el comandante (§4) |
-//! | `Girar`, `BocaAbajo`, `CambiarCara` | «Tap», «Turn face down», transformar |
-//! | `Contador`, `FijarContador`, `MultiplicarContadores` | «Add counter», «Set counter», «+X/+X counters» |
-//! | `ContadorClave` | «Keyword counters» |
-//! | `Pt`, `MasXMasY` | «Power / Toughness» (§2.2) |
-//! | `Etiqueta` | «Add label» |
-//! | `PonerBolita`, `MoverBolita`, `QuitarBolita` | «Place marker» (§2.2) |
-//! | `Adjuntar` | «Attach to» |
-//! | `FaseFuera`, `NoEndereza`, `Resaltar` | «Phase out», «Doesn't untap», «Highlight» |
-//! | `PorJugador`, `MirarMano` | hacer algo por otro jugador (que robe, muela, descarte…) y mirar su mano (v2) |
-//! | `CopiaFicha`, `DarControl`, `TomarControl` | «Create token copy», «Give to player», quitar el control (Control Magic, Threaten…; v2) |
-//! | `HabilidadEnPila` | «Put ability on stack» |
-//! | `Flecha`, `QuitarFlechas` | «Attack / Target» (`capturas/pablo/12`, `18`); `QuitarFlecha`, una sola (v7) |
-//! | `Robar`, `Moler`, `Manifestar`, `ExiliarDeArriba` | menú de la biblioteca (`capturas/pablo/10–11`) |
-//! | `Mirar` + `Ordenar` | «Look at top/bottom», «Scry», «Surveil» |
-//! | `RevelarArriba`, `Excavar` + `ResolverExcavacion` | «Reveal», «Cascade», «Discover», «Reveal until» (§3) |
-//! | `Buscar`, `DejarDeMirar` | «Tutor», «Fetch land», «View library» (`capturas/pablo/14–15`) |
-//! | `DeArribaRevelada`, `Barajar`, `Rueda` | «Play with top revealed», «Shuffle», «Wheel» |
-//! | `EnderezarTodo`, `Organizar`, `CrearFicha` | menú del campo (`capturas/pablo/18`) |
-//! | `Mulligan`, `QuedarseCon` | `capturas/pablo/02` |
-//! | `Vida`, `VidaATodos`, `Drenar`, `Extorsion`, `Veneno`, `DanoComandante` | vida (`capturas/pablo/05`) |
-//! | `ContadorJugador`, `Designar`, `DiaNoche` | «Trackers» (`capturas/pablo/06–07`) |
-//! | `Lanzamientos`, `SinCosteExtra` | «Cast count» del comandante (§4) |
-//! | `RevelarMano`, `RevelarA`, `JugarBocaAbajo`, `Descartar` | mano (§2.3) |
-//! | `Eliminar`, `Conceder` | muerte (§6) |
-//! | `VidaFantasma`, `DanoComandanteFantasma`, `VerFantasma`, `VenenoFantasma` | «Phantom life» (§6); el veneno, v4 |
-//! | `AnadirFantasma`, `QuitarFantasma`, `VidaOtroFantasma`, `DanoComandanteOtroFantasma`, `VenenoOtroFantasma` | más rivales imaginados en solitario (v6) |
-//! | `Senal` | señales de prioridad (§7) |
-//! | `PasarTurno`, `TurnoExtra`, `Pausar`, `SaltarTurno` | turno (`capturas/pablo/00`, `03`) |
-//! | `Reiniciar`, `Deshacer`, `Rehacer` | los hace la sesión (`registro.rs`) |
-//! | `TirarDados`, `Moneda`, `DadoPlanar` | azar (`capturas/pablo/01`) |
-//! | `Planeswalk`, `PonerEnMarcha`, `AbandonarPlan` | Planechase y Archenemy |
-//! | `Resolver`, `ApilarDespues` | panel de la pila, «Stack it» (§8) |
-//! | `Amontonar`, `SacarDelMonton`, `CambiarMonton`, `Separar` | montones, «Pile these» (§2.5) |
-//! | `Agrupar` | exilio agrupado (§2.6) |
-//! | `AlAzarDe`, `TodoAlFondoAlAzar`, `BarajarTodoDentro`, `ExiliarTodo` | cementerio y exilio (§4) |
-//! | `IntensidadSparring`, `DecidirSparring` | sparring (Fase D) |
-//! | `Chat`, `Aviso` | Fase H; los avisos amigables («¡Buena partida!», «¡Gracias!»…), v5 |
-//! | `PonerNota`, `EditarNota`, `QuitarNota` | notas de cada jugador, públicas o privadas, fijas o temporales (v3) |
-//! | `Colocar` | soltar varias cartas del campo a la vez, cada una en su sitio: un solo evento y un solo «deshacer» (v4) |
-//! | `NotaEnCarta`, `AtarNota` | una nota atada a una carta del campo, y atarla o soltarla (v4) |
-//! | `CambiarTapete` | cambiar el tapete propio a media partida: no es del juego y no se deshace (v8) |
-//! | `Terminar` | «¿Quién ganó?» (`capturas/pablo/21`) |
+//! | `Move` (with `Destination` and `MoveStyle`) | play, "Move to…", exile (`capturas/pablo/12–13`), cast or place the commander (§4) |
+//! | `Tap`, `FaceDown`, `SwitchFace` | "Tap", "Turn face down", transform |
+//! | `Counter`, `SetCounter`, `MultiplyCounters` | "Add counter", "Set counter", "+X/+X counters" |
+//! | `KeywordCounter` | "Keyword counters" |
+//! | `Pt`, `PlusXPlusY` | "Power / Toughness" (§2.2) |
+//! | `Label` | "Add label" |
+//! | `PutMarker`, `MoveMarker`, `RemoveMarker` | "Place marker" (§2.2) |
+//! | `Attach` | "Attach to" |
+//! | `PhaseOut`, `DoesNotUntap`, `Highlight` | "Phase out", "Doesn't untap", "Highlight" |
+//! | `PerPlayer`, `LookAtHand` | doing something for another player (make them draw, mill, discard…) and looking at their hand (v2) |
+//! | `TokenCopy`, `GiveControl`, `TakeControl` | "Create token copy", "Give to player", taking away control (Control Magic, Threaten…; v2) |
+//! | `AbilityOnStack` | "Put ability on stack" |
+//! | `Arrow`, `RemoveArrows` | "Attack / Target" (`capturas/pablo/12`, `18`); `RemoveArrow`, just one (v7) |
+//! | `Draw`, `Mill`, `Manifest`, `ExileFromTop` | library menu (`capturas/pablo/10–11`) |
+//! | `Look` + `Reorder` | "Look at top/bottom", "Scry", "Surveil" |
+//! | `RevealTop`, `Dig` + `ResolveDig` | "Reveal", "Cascade", "Discover", "Reveal until" (§3) |
+//! | `Search`, `StopLooking` | "Tutor", "Fetch land", "View library" (`capturas/pablo/14–15`) |
+//! | `PlayWithTopRevealed`, `Shuffle`, `Wheel` | "Play with top revealed", "Shuffle", "Wheel" |
+//! | `UntapAll`, `Arrange`, `CreateToken` | battlefield menu (`capturas/pablo/18`) |
+//! | `Mulligan`, `KeepHand` | `capturas/pablo/02` |
+//! | `Life`, `LifeToAll`, `Drain`, `Extort`, `Poison`, `CommanderDamage` | life (`capturas/pablo/05`) |
+//! | `PlayerCounter`, `Designate`, `DayNight` | "Trackers" (`capturas/pablo/06–07`) |
+//! | `CastCount`, `NoExtraCost` | the commander's "Cast count" (§4) |
+//! | `RevealHand`, `RevealTo`, `PlayFaceDown`, `Discard` | hand (§2.3) |
+//! | `Eliminate`, `Concede` | death (§6) |
+//! | `GhostLife`, `GhostCommanderDamage`, `ShowGhost`, `GhostPoison` | "Phantom life" (§6); poison, v4 |
+//! | `AddGhost`, `RemoveGhost`, `OtherGhostLife`, `OtherGhostCommanderDamage`, `OtherGhostPoison` | more imagined opponents in solo play (v6) |
+//! | `Signal` | priority signals (§7) |
+//! | `PassTurn`, `ExtraTurn`, `Pause`, `SkipTurn` | turn (`capturas/pablo/00`, `03`) |
+//! | `Restart`, `Undo`, `Redo` | done by the session (`log.rs`) |
+//! | `RollDice`, `Coin`, `PlanarDie` | randomness (`capturas/pablo/01`) |
+//! | `Planeswalk`, `SetInMotion`, `AbandonScheme` | Planechase and Archenemy |
+//! | `Resolve`, `StackAfter` | stack panel, "Stack it" (§8) |
+//! | `Pile`, `TakeFromPile`, `SwapPile`, `Detach` | piles, "Pile these" (§2.5) |
+//! | `Group` | grouped exile (§2.6) |
+//! | `RandomFrom`, `AllToBottomRandom`, `ShuffleAllIn`, `ExileAll` | graveyard and exile (§4) |
+//! | `SparringIntensity`, `DecideSparring` | sparring (Phase D) |
+//! | `Chat`, `QuickNotice` | Phase H; the friendly notices ("Good game!", "Thanks!"…), v5 |
+//! | `AddNote`, `EditNote`, `RemoveNote` | each player's notes, public or private, permanent or temporary (v3) |
+//! | `Place` | dropping several battlefield cards at once, each in its spot: a single event and a single "undo" (v4) |
+//! | `NoteOnCard`, `AttachNote` | a note attached to a battlefield card, and attaching or detaching it (v4) |
+//! | `ChangePlaymat` | changing your own playmat mid-game: it is not part of the game and is not undone (v8) |
+//! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -66,13 +66,13 @@ use crate::model::{
 };
 use crate::sparring::{Decision, Intensity, SparringReaction};
 
-/// Sube con cada variante nueva o cambiada de `Accion` o `Cambio`.
+/// Bumped with each new or changed variant of `Action` or `Change`.
 pub const CATALOG_VERSION: u32 = 8;
 
 impl Action {
-    /// Lo que se puede hacer por otro jugador (`PorJugador`): lo que afecta a
-    /// sus zonas como si lo hiciera él. Lo de cartas concretas no hace falta
-    /// (se tocan directamente) y lo del turno no se hace por nadie.
+    /// What can be done for another player (`PerPlayer`): what affects their zones as if
+    /// they did it themselves. Things about specific cards are not needed (they are touched
+    /// directly) and turn matters are not done for anyone.
     pub fn done_on_behalf(&self) -> bool {
         matches!(
             self,
@@ -98,7 +98,7 @@ impl Action {
     }
 }
 
-/// Lo que pide un jugador.
+/// What a player asks for.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Intent {
@@ -107,8 +107,8 @@ pub struct Intent {
     pub action: Action,
 }
 
-/// Quién genera un evento: un jugador o la propia mesa (la reacción del
-/// sparring, las ayudas del turno).
+/// Who generates an event: a player or the table itself (the sparring reaction, the
+/// turn helpers).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "tipo", content = "id", rename_all = "camelCase")]
 #[ts(export)]
@@ -128,7 +128,7 @@ impl Actor {
     }
 }
 
-/// Un cambio ya resuelto, con su número de orden.
+/// An already resolved change, with its sequence number.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -136,14 +136,14 @@ pub struct Event {
     #[ts(type = "number")]
     pub seq: u64,
     pub actor: Actor,
-    /// La hora del host.
+    /// The host's time.
     #[ts(type = "number")]
     pub t_ms: u64,
     #[serde(rename = "cambio")]
     pub change: Change,
 }
 
-/// Una tirada de un dado.
+/// One roll of a die.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Roll {
@@ -153,7 +153,7 @@ pub struct Roll {
     pub value: u8,
 }
 
-/// La cara del dado planar.
+/// The face of the planar die.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -165,8 +165,8 @@ pub enum PlanarFace {
     Blank,
 }
 
-// Son mensajes que se crean, se mandan y se aplican una vez: no vale la
-// pena meter en una caja las variantes grandes.
+// These are messages that are created, sent and applied once: it is not worth boxing
+// the large variants.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(
@@ -176,11 +176,11 @@ pub enum PlanarFace {
 )]
 #[ts(export)]
 pub enum Change {
-    /// Una acción del catálogo con lo que haya decidido el host.
+    /// A catalogue action with whatever the host has decided.
     ///
-    /// Si la acción necesita azar (barajar, al azar…), el host pone una
-    /// semilla nueva en `azar` y `aplicar` saca de ella todo lo que haga
-    /// falta, en orden: el mismo evento da lo mismo en cualquier equipo.
+    /// If the action needs randomness (shuffling, at random…), the host puts a new seed in
+    /// `random` and `apply` draws from it everything it needs, in order: the same event gives
+    /// the same result on any machine.
     #[serde(rename = "accion")]
     Action {
         #[serde(rename = "accion")]
@@ -197,8 +197,8 @@ pub enum Change {
         #[serde(rename = "semillaAnimacion")]
         animation_seed: u32,
     },
-    /// Cada lanzamiento son las monedas lanzadas a la vez (con pulgares de
-    /// Krark, varias y se elige); `true` = cara.
+    /// Each flip is the coins flipped at once (with Krark's Thumbs, several and one is
+    /// chosen); `true` = heads.
     #[serde(rename = "monedas")]
     Coins {
         #[serde(rename = "lanzamientos")]
@@ -212,13 +212,13 @@ pub enum Change {
     PlanarDie {
         #[serde(rename = "cara")]
         face: PlanarFace,
-        /// Lo que costó esta tirada (las anteriores del turno).
+        /// What this roll cost (the previous ones this turn).
         #[serde(rename = "coste")]
         cost: u32,
         #[serde(rename = "semillaAnimacion")]
         animation_seed: u32,
     },
-    /// Deshacer: la partida entera tal como estaba antes de `deshecho`.
+    /// Undo: the whole game as it was before `undone`.
     #[serde(rename = "restaurar")]
     Restore {
         #[ts(type = "number | null")]
@@ -228,22 +228,22 @@ pub enum Change {
         #[serde(rename = "partida")]
         game: Box<Game>,
     },
-    /// La reacción del fantasma (Fase D).
+    /// The ghost's reaction (Phase D).
     Sparring {
         #[serde(rename = "reaccion")]
         reaction: SparringReaction,
     },
 }
 
-/// A dónde va una carta al moverla.
+/// Where a card goes when moved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Destination {
     #[serde(rename = "zona")]
     pub zone: DestinationZone,
-    /// De quién es la zona. Solo cuenta en el campo (el nuevo
-    /// controlador); el resto de zonas son siempre las del dueño.
+    /// Whose zone it is. It only matters on the battlefield (the new controller); the other
+    /// zones are always the owner's.
     #[serde(rename = "jugador")]
     pub player: Option<PlayerId>,
     #[serde(rename = "sitio")]
@@ -270,7 +270,7 @@ pub enum Position {
     Bottom,
     #[serde(rename = "indice")]
     Index(u32),
-    /// La N-ésima desde arriba (1 = arriba).
+    /// The Nth from the top (1 = top).
     #[serde(rename = "xDesdeArriba")]
     XFromTop(u32),
     #[serde(rename = "enCampo")]
@@ -281,15 +281,15 @@ pub enum Position {
     ShuffleIn,
 }
 
-/// Cómo sale el comandante del mando.
+/// How the commander leaves the command zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum MoveStyle {
-    /// Cuenta para el impuesto.
+    /// Counts towards the tax.
     #[serde(rename = "lanzar")]
     Cast,
-    /// No cuenta.
+    /// Does not count.
     #[serde(rename = "poner")]
     Put,
 }
@@ -301,7 +301,7 @@ pub enum ExileMode {
     Normal,
     #[serde(rename = "bocaAbajo")]
     FaceDown,
-    /// Boca abajo y sin que la mire ni el que la exilia.
+    /// Face down and without even the one exiling it looking at it.
     #[serde(rename = "oculta")]
     Hidden,
 }
@@ -356,7 +356,7 @@ impl Comparison {
     }
 }
 
-/// Un filtro de cartas (buscar, excavar, al azar del cementerio).
+/// A card filter (search, dig, at random from the graveyard).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -366,14 +366,14 @@ pub struct Filter {
     /// `Legendary`, `Basic`, `Snow`…
     #[serde(rename = "supertipo")]
     pub supertype: Option<String>,
-    /// Tipo o subtipo (`Creature`, `Forest`, `Equipment`…).
+    /// Type or subtype (`Creature`, `Forest`, `Equipment`…).
     #[serde(rename = "tipo")]
     pub kind: Option<String>,
     pub cmc: Option<(Comparison, u8)>,
-    /// Alguno de estos colores (`W`, `U`, `B`, `R`, `G`; `C` = incoloro).
+    /// Any of these colors (`W`, `U`, `B`, `R`, `G`; `C` = colorless).
     #[serde(rename = "colores")]
     pub colors: Vec<char>,
-    /// Que el nombre contenga esto.
+    /// That the name contains this.
     #[serde(rename = "nombre")]
     pub name: Option<String>,
 }
@@ -439,7 +439,7 @@ pub enum DigRest {
     Graveyard,
     #[serde(rename = "exilio")]
     Exile,
-    /// Se quedan arriba (revelar N sin más).
+    /// They stay on top (just reveal N).
     #[serde(rename = "arriba")]
     Top,
 }
@@ -448,17 +448,17 @@ pub enum DigRest {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ResolveMode {
-    /// Permanentes al campo; instantáneos y conjuros al cementerio;
-    /// habilidades, fuera.
+    /// Permanents to the battlefield; instants and sorceries to the graveyard; abilities,
+    /// gone.
     Auto,
     #[serde(rename = "permanente")]
     Permanent,
     #[serde(rename = "hechizo")]
     Spell,
-    /// La mitad aventura: al exilio.
+    /// The adventure half: to exile.
     #[serde(rename = "mitadAventura")]
     AdventureHalf,
-    /// La mitad omen: se baraja en la biblioteca.
+    /// The omen half: shuffled into the library.
     #[serde(rename = "mitadOmen")]
     OmenHalf,
 }
@@ -475,9 +475,9 @@ pub enum DiscardMode {
     Chosen(Vec<CardId>),
 }
 
-/// De dónde sale una ficha nueva.
-// Son mensajes que se crean, se mandan y se aplican una vez: no vale la
-// pena meter en una caja las variantes grandes.
+/// Where a new token comes from.
+// These are messages that are created, sent and applied once: it is not worth boxing
+// the large variants.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(
@@ -487,13 +487,13 @@ pub enum DiscardMode {
 )]
 #[ts(export)]
 pub enum TokenSource {
-    /// Una de las fichas del deck del actor (por su sitio en la lista).
+    /// One of the tokens of the actor's deck (by its position in the list).
     #[serde(rename = "delDeck")]
     FromDeck {
         #[serde(rename = "indice")]
         index: u32,
     },
-    /// Una carta o ficha de Scryfall que la app ya ha preparado.
+    /// A Scryfall card or token that the app has already prepared.
     #[serde(rename = "carta")]
     Card {
         #[serde(rename = "origen")]
@@ -539,7 +539,7 @@ pub enum QuickMessage {
     YourTurn,
     #[serde(rename = "pienso")]
     LetMeThink,
-    // ── Frases amigables (v5): cada pantalla las escribe en su idioma. ──
+    // ── Friendly phrases (v5): each screen writes them in its own language. ──
     #[serde(rename = "holaATodos")]
     HelloEveryone,
     #[serde(rename = "buenaPartida")]
@@ -570,14 +570,14 @@ pub enum QuickMessage {
     OneMore,
 }
 
-// Son mensajes que se crean, se mandan y se aplican una vez: no vale la
-// pena meter en una caja las variantes grandes.
+// These are messages that are created, sent and applied once: it is not worth boxing
+// the large variants.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "que", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export)]
 pub enum Action {
-    // ── Mover ──
+    // ── Move ──
     #[serde(rename = "mover")]
     Move {
         #[serde(rename = "cartas")]
@@ -587,7 +587,7 @@ pub enum Action {
         #[serde(rename = "como")]
         how: Option<MoveStyle>,
     },
-    // ── Carta ──
+    // ── Card ──
     #[serde(rename = "girar")]
     Tap {
         #[serde(rename = "cartas")]
@@ -723,10 +723,10 @@ pub enum Action {
         #[serde(rename = "a")]
         to: PlayerId,
     },
-    /// Toma el control de permanentes que controla otro (Control Magic,
-    /// Threaten, Treachery…), con lo suyo que lleven encima. Con
-    /// `hasta_fin_de_turno` vuelven a quien las controlaba al pasar el turno.
-    /// Catálogo v2.
+    /// Takes control of permanents another player controls (Control Magic, Threaten,
+    /// Treachery…), along with whatever of theirs they carry. With `until_end_of_turn`
+    /// they go back to whoever controlled them when the turn passes.
+    /// Catalogue v2.
     #[serde(rename = "tomarControl")]
     TakeControl {
         #[serde(rename = "cartas")]
@@ -734,10 +734,10 @@ pub enum Action {
         #[serde(rename = "hastaFinDeTurno")]
         until_end_of_turn: bool,
     },
-    /// Hace algo **por otro jugador**, como si lo hiciera él: que robe, muela,
-    /// descarte (al azar o las que se le han visto), baraje, exilie su
-    /// cementerio, enseñe su mano, crear una ficha para él… Solo las acciones
-    /// de `se_hace_por_otro`. Catálogo v2.
+    /// Does something **for another player**, as if they did it: make them draw, mill,
+    /// discard (at random or the ones that have been seen), shuffle, exile their graveyard,
+    /// show their hand, create a token for them… Only the actions accepted by `done_on_behalf`.
+    /// Catalogue v2.
     #[serde(rename = "porJugador")]
     PerPlayer {
         #[serde(rename = "jugador")]
@@ -745,9 +745,9 @@ pub enum Action {
         #[serde(rename = "accion")]
         action: Box<Action>,
     },
-    /// Mira (o deja de mirar) la mano de otro jugador (Peek, Thoughtseize,
-    /// Telepathy): sus cartas las conoce quien mira, y como las ve, las puede
-    /// mover (descartar la elegida). Catálogo v2.
+    /// Looks (or stops looking) at another player's hand (Peek, Thoughtseize, Telepathy):
+    /// whoever looks knows their cards, and since they see them, they can move them
+    /// (discard the chosen one). Catalogue v2.
     #[serde(rename = "mirarMano")]
     LookAtHand {
         #[serde(rename = "de")]
@@ -771,13 +771,13 @@ pub enum Action {
         #[serde(rename = "tipo")]
         kind: ArrowKind,
     },
-    /// Quita mis flechas (o solo las que salen de `de`).
+    /// Removes my arrows (or only the ones starting at `from`).
     #[serde(rename = "quitarFlechas")]
     RemoveArrows {
         #[serde(rename = "de")]
         from: Option<Endpoint>,
     },
-    /// Quita una flecha mía concreta (v7): la primera que va de `de` a `a` con ese `tipo`.
+    /// Removes one specific arrow of mine (v7): the first one going from `from` to `to` with that `kind`.
     #[serde(rename = "quitarFlecha")]
     RemoveArrow {
         #[serde(rename = "de")]
@@ -787,7 +787,7 @@ pub enum Action {
         #[serde(rename = "tipo")]
         kind: ArrowKind,
     },
-    // ── Biblioteca ──
+    // ── Library ──
     #[serde(rename = "robar")]
     Draw {
         n: u32,
@@ -814,8 +814,8 @@ pub enum Action {
         #[serde(rename = "desde")]
         from_side: Side,
     },
-    /// Después de `Mirar`: lo mirado, a su sitio (arriba en este orden,
-    /// abajo, cementerio o exilio).
+    /// After `Look`: what was looked at, to its place (top in this order, bottom,
+    /// graveyard or exile).
     #[serde(rename = "ordenar")]
     Reorder {
         #[serde(rename = "de")]
@@ -833,9 +833,9 @@ pub enum Action {
     RevealTop {
         n: u32,
     },
-    /// Deja de estar revelado lo de arriba de la biblioteca (lo contrario de
-    /// `RevelarArriba`): solo lo que estaba visto por todos; lo que alguien
-    /// mira por su cuenta no cambia. Catálogo v2.
+    /// What is on top of the library stops being revealed (the opposite of `RevealTop`):
+    /// only what had been seen by everyone; what someone looks at on their own does not
+    /// change. Catalogue v2.
     #[serde(rename = "ocultarArriba")]
     HideTop {
         n: u32,
@@ -849,7 +849,7 @@ pub enum Action {
         #[serde(rename = "pararTras")]
         stop_after: u8,
     },
-    /// Después de `Excavar`: las elegidas a su sitio y el resto, todas juntas.
+    /// After `Dig`: the chosen ones to their place and the rest, all together.
     #[serde(rename = "resolverExcavacion")]
     ResolveDig {
         #[serde(rename = "elegidas")]
@@ -859,13 +859,13 @@ pub enum Action {
         #[serde(rename = "a")]
         to: DigRest,
     },
-    /// Enseña al actor la biblioteca (`de`) entera.
+    /// Shows the actor the whole library (`from`).
     #[serde(rename = "buscar")]
     Search {
         #[serde(rename = "de")]
         from: PlayerId,
     },
-    /// Olvida lo mirado de una biblioteca sin barajarla.
+    /// Forgets what was looked at in a library without shuffling it.
     #[serde(rename = "dejarDeMirar")]
     StopLooking {
         #[serde(rename = "de")]
@@ -878,13 +878,13 @@ pub enum Action {
     },
     #[serde(rename = "barajar")]
     Shuffle,
-    /// La mano al fondo, barajar y robar las mismas (o `robar`).
+    /// The hand to the bottom, shuffle and draw as many (or `draw`).
     #[serde(rename = "rueda")]
     Wheel {
         #[serde(rename = "robar")]
         draw: Option<u32>,
     },
-    // ── Campo entero ──
+    // ── Whole battlefield ──
     #[serde(rename = "enderezarTodo")]
     UntapAll,
     #[serde(rename = "organizar")]
@@ -895,7 +895,7 @@ pub enum Action {
         from: TokenSource,
         #[serde(rename = "cantidad")]
         amount: u32,
-        /// Como un montón (una sola carta con `cantidad`).
+        /// As a pile (a single card with `amount`).
         #[serde(rename = "monton")]
         pile: bool,
         pos: Option<Pos>,
@@ -907,7 +907,7 @@ pub enum Action {
         #[serde(rename = "alFondo")]
         to_bottom: Vec<CardId>,
     },
-    // ── Jugadores ──
+    // ── Players ──
     #[serde(rename = "vida")]
     Life {
         #[serde(rename = "jugador")]
@@ -980,15 +980,15 @@ pub enum Action {
         #[serde(rename = "si")]
         value: bool,
     },
-    /// Enseña estas cartas a todos, también a quien solo mira (una carta de la
-    /// mano: Duress, Reveal; o que se pide ver). Catálogo v2.
+    /// Shows these cards to everyone, including those only watching (a card from the hand:
+    /// Duress, Reveal; or because someone asks to see it). Catalogue v2.
     #[serde(rename = "mostrarATodos")]
     ShowEveryone {
         #[serde(rename = "cartas")]
         cards: Vec<CardId>,
     },
-    /// Vuelve a taparlas: ya no las ve nadie más que quien las ve por su zona.
-    /// Catálogo v2.
+    /// Covers them again: no one sees them anymore other than those who see them because of
+    /// their zone. Catalogue v2.
     #[serde(rename = "dejarDeMostrar")]
     StopShowing {
         #[serde(rename = "cartas")]
@@ -1036,28 +1036,28 @@ pub enum Action {
         #[serde(rename = "si")]
         value: bool,
     },
-    /// Catálogo v4.
+    /// Catalogue v4.
     #[serde(rename = "venenoFantasma")]
     GhostPoison {
         delta: i32,
     },
-    /// Catálogo v6: otro rival imaginado, con la vida inicial de la partida.
+    /// Catalogue v6: another imagined opponent, with the game's starting life.
     #[serde(rename = "anadirFantasma")]
     AddGhost,
-    /// Catálogo v6. `fantasma` es su sitio en `fantasmas_extra`; el primero no se quita.
+    /// Catalogue v6. `ghost` is its position in `extra_ghosts`; the first one is not removed.
     #[serde(rename = "quitarFantasma")]
     RemoveGhost {
         #[serde(rename = "fantasma")]
         ghost: u8,
     },
-    /// Catálogo v6.
+    /// Catalogue v6.
     #[serde(rename = "vidaOtroFantasma")]
     OtherGhostLife {
         #[serde(rename = "fantasma")]
         ghost: u8,
         delta: i32,
     },
-    /// Catálogo v6.
+    /// Catalogue v6.
     #[serde(rename = "danoComandanteOtroFantasma")]
     OtherGhostCommanderDamage {
         #[serde(rename = "fantasma")]
@@ -1066,7 +1066,7 @@ pub enum Action {
         commander: CardId,
         delta: i32,
     },
-    /// Catálogo v6.
+    /// Catalogue v6.
     #[serde(rename = "venenoOtroFantasma")]
     OtherGhostPoison {
         #[serde(rename = "fantasma")]
@@ -1078,7 +1078,7 @@ pub enum Action {
         #[serde(rename = "senal")]
         signal: Option<Signal>,
     },
-    // ── Turno ──
+    // ── Turn ──
     #[serde(rename = "pasarTurno")]
     PassTurn,
     #[serde(rename = "turnoExtra")]
@@ -1098,10 +1098,10 @@ pub enum Action {
     },
     #[serde(rename = "reiniciar")]
     Restart,
-    // ── Azar ──
+    // ── Randomness ──
     #[serde(rename = "tirarDados")]
     RollDice {
-        /// (caras, cantidad)
+        /// (faces, count)
         #[serde(rename = "dados")]
         dice: Vec<(u8, u8)>,
     },
@@ -1125,7 +1125,7 @@ pub enum Action {
         #[serde(rename = "carta")]
         card: CardId,
     },
-    // ── Pila ──
+    // ── Stack ──
     #[serde(rename = "resolver")]
     Resolve {
         #[serde(rename = "carta")]
@@ -1138,7 +1138,7 @@ pub enum Action {
         #[serde(rename = "carta")]
         card: CardId,
     },
-    // ── Montones ──
+    // ── Piles ──
     #[serde(rename = "amontonar")]
     Pile {
         #[serde(rename = "cartas")]
@@ -1161,7 +1161,7 @@ pub enum Action {
         #[serde(rename = "monton")]
         pile: CardId,
     },
-    // ── Exilio, cementerio ──
+    // ── Exile, graveyard ──
     #[serde(rename = "agrupar")]
     Group {
         #[serde(rename = "cartas")]
@@ -1205,11 +1205,11 @@ pub enum Action {
         #[serde(rename = "reaccion")]
         reaction: u64,
         decision: Decision,
-        /// En un sacrificio, la que elige el jugador.
+        /// In a sacrifice, the one the player chooses.
         #[serde(rename = "eleccion")]
         choice: Option<CardId>,
     },
-    // ── Comunicación ──
+    // ── Communication ──
     Chat {
         #[serde(rename = "texto")]
         text: String,
@@ -1219,8 +1219,8 @@ pub enum Action {
         #[serde(rename = "tipo")]
         kind: QuickMessage,
     },
-    // ── Notas (v3) ──
-    /// Apunta una nota del que la pide.
+    // ── Notes (v3) ──
+    /// Writes down a note by whoever asks.
     #[serde(rename = "ponerNota")]
     AddNote {
         #[serde(rename = "texto")]
@@ -1230,7 +1230,7 @@ pub enum Action {
         #[serde(rename = "privada")]
         private: bool,
     },
-    /// Cambia una nota propia (el texto, si es temporal o si es privada).
+    /// Changes one of your own notes (the text, whether it is temporary or private).
     #[serde(rename = "editarNota")]
     EditNote {
         id: u32,
@@ -1245,9 +1245,9 @@ pub enum Action {
     RemoveNote {
         id: u32,
     },
-    /// Varias cartas al campo de `jugador` (el del actor si no), cada una en
-    /// su punto: lo que se suelta tras arrastrar varias. Como un `Mover` por
-    /// carta, pero en un solo evento (llegan juntas y se deshacen juntas). v4.
+    /// Several cards to the battlefield of `player` (the actor's otherwise), each at its
+    /// point: what is dropped after dragging several. Like one `Move` per card, but in a
+    /// single event (they arrive together and are undone together). v4.
     #[serde(rename = "colocar")]
     Place {
         #[serde(rename = "cartas")]
@@ -1255,7 +1255,7 @@ pub enum Action {
         #[serde(rename = "jugador")]
         player: Option<PlayerId>,
     },
-    /// Como `PonerNota`, ya atada a una carta del campo (catálogo v4).
+    /// Like `AddNote`, already attached to a battlefield card (catalogue v4).
     #[serde(rename = "notaEnCarta")]
     NoteOnCard {
         #[serde(rename = "texto")]
@@ -1267,27 +1267,27 @@ pub enum Action {
         #[serde(rename = "carta")]
         card: Option<CardId>,
     },
-    /// Ata una nota propia a una carta del campo, o la suelta (`None`). v4.
+    /// Attaches one of your own notes to a battlefield card, or detaches it (`None`). v4.
     #[serde(rename = "atarNota")]
     AttachNote {
         id: u32,
         #[serde(rename = "carta")]
         card: Option<CardId>,
     },
-    /// Cambia el tapete de quien lo pide (o lo quita con `None`) a media
-    /// partida: así lo ven los demás. Solo una imagen propia (catálogo v8).
+    /// Changes the playmat of whoever asks (or removes it with `None`) mid-game: that way
+    /// the others see it. Only an own image (catalogue v8).
     #[serde(rename = "cambiarTapete")]
     ChangePlaymat {
         #[serde(rename = "tapete")]
         playmat: Option<ImageRef>,
     },
-    // ── Fin ──
+    // ── End ──
     #[serde(rename = "terminar")]
     Finish {
         #[serde(rename = "resultado")]
         outcome: Outcome,
     },
-    // ── Deshacer ──
+    // ── Undo ──
     #[serde(rename = "deshacer")]
     Undo {
         #[ts(type = "number | null")]
@@ -1299,13 +1299,13 @@ pub enum Action {
 }
 
 impl Action {
-    /// Lo que no cambia la partida ni se deshace (va al registro igual).
+    /// What does not change the game and is not undone (it goes into the log all the same).
     pub fn is_communication(&self) -> bool {
         matches!(self, Action::Chat { .. } | Action::QuickNotice { .. })
     }
 
-    /// Las notas: cambian la partida pero no son parte del juego, así que no
-    /// se deshacen ni cuentan como «la última acción» (`registro.rs`).
+    /// Notes: they change the game but are not part of play, so they are not undone and do
+    /// not count as "the last action" (`log.rs`).
     pub fn is_note(&self) -> bool {
         matches!(
             self,
@@ -1317,13 +1317,13 @@ impl Action {
         )
     }
 
-    /// Lo que cambia el aspecto de la mesa y no el juego (el tapete): como las
-    /// notas, no se deshace ni cuenta como «la última acción».
+    /// What changes the look of the table and not the game (the playmat): like notes, it is
+    /// not undone and does not count as "the last action".
     pub fn is_cosmetic(&self) -> bool {
         matches!(self, Action::ChangePlaymat { .. })
     }
 
-    /// Lo que deshacer se salta: la comunicación, las notas y el aspecto.
+    /// What undo skips over: communication, notes and looks.
     pub fn outside_game_rules(&self) -> bool {
         self.is_communication() || self.is_note() || self.is_cosmetic()
     }

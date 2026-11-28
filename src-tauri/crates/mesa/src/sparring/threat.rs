@@ -1,16 +1,15 @@
-//! **Cuánto amenaza una carta**: el peso con el que el fantasma la quiere
-//! quitar. Playgroup lo mide en partidas reales (cuántas veces se elimina
-//! cada carta al llegar); aquí no hay esos datos y se estima con lo que la
-//! app sabe de ella (`InfoCarta`): el coste, si es el comandante y sus
-//! funciones (`proxy_core::stats::funciones`). Las rocas de maná y las
-//! criaturas que dan maná pesan algo menos que las demás (Playgroup no las
-//! quita; en las mesas de Pablo, sí). De las tierras, solo las muy fuertes:
-//! las legendarias (Gaea's Cradle, Serra's Sanctum…) y unas pocas más
-//! (`TIERRAS_FUERTES`); las básicas y las normales, nunca.
+//! **How much a card threatens**: the weight with which the ghost wants to remove it.
+//! Playgroup measures it in real games (how many times each card is removed on
+//! arrival); here there is no such data and it is estimated from what the app knows
+//! about it (`CardInfo`): the cost, whether it is the commander and its roles
+//! (`proxy_core::stats::roles`). Mana rocks and creatures that give mana weigh somewhat
+//! less than the others (Playgroup does not remove them; at Pablo's tables, they do).
+//! Among lands, only the very strong ones: the legendary ones (Gaea's Cradle, Serra's
+//! Sanctum…) and a few more (`STRONG_LANDS`); basic and ordinary ones, never.
 
 use crate::model::{Card, CardInfo};
 
-/// Los tipos de la cara de delante de una carta.
+/// The types of a card's front face.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Types {
     pub creature: bool,
@@ -48,7 +47,7 @@ fn has_keyword(info: &CardInfo, card: Option<&Card>, keyword: &str) -> bool {
         || card.is_some_and(|c| c.keywords.iter().any(|k| k.eq_ignore_ascii_case(keyword)))
 }
 
-/// Antimaleficio o velo: no se le puede apuntar.
+/// Hexproof or shroud: it cannot be targeted.
 pub fn protected(info: &CardInfo, card: Option<&Card>) -> bool {
     has_keyword(info, card, "Hexproof") || has_keyword(info, card, "Shroud")
 }
@@ -57,8 +56,8 @@ pub fn indestructible(info: &CardInfo, card: Option<&Card>) -> bool {
     has_keyword(info, card, "Indestructible")
 }
 
-/// Tierras que no son legendarias pero se quitan igual (las que más pesan en
-/// Commander), por su nombre en inglés.
+/// Lands that are not legendary but get removed anyway (the ones that weigh most in
+/// Commander), by their English name.
 const STRONG_LANDS: [&str; 14] = [
     "Cabal Coffers",
     "Cabal Stronghold",
@@ -76,7 +75,7 @@ const STRONG_LANDS: [&str; 14] = [
     "Dark Depths",
 ];
 
-/// Si una tierra es de las que el fantasma quita.
+/// Whether a land is one of those the ghost removes.
 pub fn strong_land(info: &CardInfo, name: &str) -> bool {
     let n = name.split(" // ").next().unwrap_or(name).trim();
     info.is_legendary
@@ -87,12 +86,12 @@ pub fn strong_land(info: &CardInfo, name: &str) -> bool {
         || STRONG_LANDS.iter().any(|t| t.eq_ignore_ascii_case(n))
 }
 
-/// Una roca de maná o una criatura pequeña que da maná: pesa menos.
+/// A mana rock or a small creature that gives mana: weighs less.
 fn only_makes_mana(info: &CardInfo, t: &Types) -> bool {
     info.roles.iter().any(|f| f == "ramp") && (!t.creature || info.cmc() <= 2)
 }
 
-/// Cuánto multiplica cada función el peso de una carta.
+/// How much each role multiplies a card's weight.
 const BY_ROLE: [(&str, f64); 9] = [
     ("extraTurn", 1.4),
     ("tutor", 1.3),
@@ -105,14 +104,13 @@ const BY_ROLE: [(&str, f64); 9] = [
     ("recursion", 1.1),
 ];
 
-/// Lo que pesa una tierra fuerte.
+/// What a strong land weighs.
 const LAND_WEIGHT: f64 = 1.5;
-/// Cuánto pesa lo que solo da maná respecto a otra carta igual.
+/// How much what only gives mana weighs compared with another equal card.
 const BY_MANA: f64 = 0.7;
 
-/// El peso de una carta como amenaza: ~0,4 (una roca barata) a 2,5 (el
-/// comandante caro que roba y busca). 0 = no se quita nunca (las tierras
-/// que no son fuertes).
+/// A card's weight as a threat: ~0.4 (a cheap rock) to 2.5 (the expensive commander
+/// that draws and searches). 0 = never removed (lands that are not strong).
 pub fn weight(info: &CardInfo, name: &str, is_token: bool) -> f64 {
     let t = types(info);
     if t.land && !t.creature && !t.artifact {
@@ -144,9 +142,9 @@ pub fn weight(info: &CardInfo, name: &str, is_token: bool) -> f64 {
     p.min(2.5)
 }
 
-/// La resistencia de una carta del campo ahora: la impresa (un número; `*`
-/// o `1+*` no se saben), con los contadores `+X/+Y`/`-X/-Y` y los cambios
-/// de F/R; la fija lo tapa todo. Boca abajo, 2/2. `None` si no se sabe.
+/// A battlefield card's toughness now: the printed one (a number; `*` or `1+*` are not
+/// known), with the `+X/+Y`/`-X/-Y` counters and the P/T changes; the fixed one
+/// overrides everything. Face down, 2/2. `None` if not known.
 pub fn toughness(c: &Card) -> Option<i32> {
     if let Some((_, r)) = c.pt.fixed {
         return Some(r);
@@ -207,7 +205,7 @@ mod tests {
         };
         assert!(weight(&cradle, "Gaea's Cradle", false) > 1.0);
         assert!(weight(&info("Land", 0), "Cabal Coffers", false) > 1.0);
-        // Una legendaria básica (Snow-Covered…) no: solo las fuertes.
+        // A basic legendary one (Snow-Covered…) no: only the strong ones.
         let basic = CardInfo {
             is_legendary: true,
             ..info("Legendary Basic Land — Forest", 0)

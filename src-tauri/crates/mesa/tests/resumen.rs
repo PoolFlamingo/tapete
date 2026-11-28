@@ -1,5 +1,5 @@
-//! El resumen de la partida (H1): puestos por orden de eliminación, con
-//! empates, concesiones y equipos.
+//! The game summary (H1): places by elimination order, with draws, concessions and
+//! teams.
 
 mod common;
 
@@ -73,7 +73,7 @@ fn last_to_fall_places_better_in_the_same_round() {
     out(&mut r, &mut random, 2, 0, 2_000);
     out(&mut r, &mut random, 1, 0, 3_000);
     out(&mut r, &mut random, 3, 0, 4_000);
-    // Gana el 0; cayeron 2, 1 y 3 por ese orden (los tres en la ronda 1).
+    // 0 wins; 2, 1 and 3 fell in that order (all three in round 1).
     assert_eq!(placings(&r), vec![(0, 1), (3, 2), (1, 3), (2, 4)]);
     let s = summarize(&r);
     assert!(s
@@ -152,8 +152,8 @@ fn teammates_share_placing() {
     );
     out(&mut r, &mut random, 2, 0, 2_000);
     out(&mut r, &mut random, 3, 0, 3_000);
-    // El equipo 0 (0 y 1) sigue en pie; el 3 cayó más tarde que el 2, pero
-    // son compañeros y comparten el puesto del mejor.
+    // Team 0 (0 and 1) is still standing; 3 fell later than 2, but they are teammates and
+    // share the place of the best one.
     assert_eq!(placings(&r), vec![(0, 1), (1, 1), (2, 3), (3, 3)]);
 }
 

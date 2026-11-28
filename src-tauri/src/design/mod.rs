@@ -1,8 +1,8 @@
-//! **Editor de cartas en la app** (la 2.0): lo que necesita red, disco o
-//! base de datos alrededor del motor puro de `proxy_core::diseno`.
+//! **Card editor in the app** (2.0): what needs network, disk or database around the pure engine of
+//! `proxy_core::design`.
 //!
-//! - `borrador`: de la carta de Scryfall (inglés + impresión española) a un
-//!   `CardDesign` con su instantánea mecánica.
+//! - `draft`: from the Scryfall card (English + Spanish printing) to a `CardDesign` with its
+//!   mechanical snapshot.
 
 pub mod art;
 pub mod batch;

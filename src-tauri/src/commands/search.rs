@@ -1,6 +1,6 @@
-//! La pantalla **Buscar**: consultar cartas sin deck de por medio, como en una
-//! app de colección. Monta la consulta de Scryfall con los filtros de la
-//! pantalla, pide los resultados por páginas y da la ficha de una carta.
+//! The **Search** screen: looking up cards with no deck involved, as in a
+//! collection app. Builds the Scryfall query with the screen's filters,
+//! asks for the results page by page and gives a card's details.
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -12,18 +12,18 @@ use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{CardFace, Prices, ScryCard};
 use crate::state::AppState;
 
-/// Qué significan los colores elegidos.
+/// What the chosen colors mean.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ColorMode {
-    /// Lleva al menos estos colores.
+    /// Has at least these colors.
     #[serde(rename = "incluye")]
     Includes,
-    /// Lleva exactamente estos colores.
+    /// Has exactly these colors.
     #[serde(rename = "exactos")]
     Exactly,
-    /// Su identidad de color cabe en estos (para un comandante).
+    /// Its color identity fits within these (for a commander).
     #[serde(rename = "identidad")]
     Identity,
 }
@@ -82,7 +82,7 @@ impl CardSort {
     }
 }
 
-/// Cuántas veces sale cada carta en los resultados.
+/// How many times each card appears in the results.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -105,18 +105,18 @@ impl CardUniqueness {
     }
 }
 
-/// Lo que se ha pedido en la pantalla.
+/// What has been asked for on the screen.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardFilters {
-    /// Un nombre o la sintaxis de Scryfall.
+    /// A name or Scryfall syntax.
     #[serde(rename = "texto")]
     pub text: String,
-    /// `texto` es el nombre exacto de una carta (elegido en las sugerencias).
+    /// `text` is the exact name of a card (chosen in the suggestions).
     #[serde(rename = "exacto")]
     pub exact: bool,
-    /// De `w`, `u`, `b`, `r`, `g` y `c` (incolora).
+    /// Out of `w`, `u`, `b`, `r`, `g` and `c` (colorless).
     #[serde(rename = "colores")]
     pub colors: Vec<String>,
     #[serde(rename = "modoColores")]
@@ -140,7 +140,7 @@ pub struct CardFilters {
     pub uniqueness: CardUniqueness,
 }
 
-/// Solo lo que puede ir en un filtro: que un valor no cuele otra consulta.
+/// Only what can go in a filter: a value must not slip in another query.
 fn only_alphanumeric(s: &str) -> String {
     s.chars().filter(char::is_ascii_alphanumeric).collect()
 }
@@ -152,7 +152,7 @@ fn color_filter(colors: &[String], mode: ColorMode) -> Option<String> {
             letters.push_str(letter);
         }
     }
-    // Incolora con colores no existe: mandan los colores.
+    // Colorless with colors does not exist: the colors win.
     if letters.is_empty() {
         if !colors.iter().any(|c| c == "c") {
             return None;
@@ -167,7 +167,7 @@ fn color_filter(colors: &[String], mode: ColorMode) -> Option<String> {
     })
 }
 
-/// La consulta de Scryfall. Vacía si no se ha pedido nada.
+/// The Scryfall query. Empty if nothing has been asked.
 fn build_query(f: &CardFilters) -> String {
     let mut parts: Vec<String> = Vec::new();
     let text = f.text.trim();
@@ -222,11 +222,11 @@ fn build_query(f: &CardFilters) -> String {
     parts.join(" ")
 }
 
-/// Los parámetros de `/cards/search` que no son la consulta.
+/// The `/cards/search` parameters that are not the query.
 ///
-/// `include_multilingual` es lo que hace que «rayo» encuentre el nombre impreso
-/// en español; sin idioma, las cartas siguen saliendo en inglés. Con todas las
-/// impresiones y sin idioma se quita: serían todas en todos los idiomas.
+/// `include_multilingual` is what makes «rayo» find the name printed
+/// in Spanish; without a language, the cards still come out in English. With all
+/// printings and no language it is dropped: it would be all of them in all languages.
 fn query_params(f: &CardFilters) -> Vec<(&'static str, &'static str)> {
     let mut extra = vec![
         ("order", f.order.for_scryfall()),
@@ -239,21 +239,21 @@ fn query_params(f: &CardFilters) -> Vec<(&'static str, &'static str)> {
     extra
 }
 
-/// Una página de resultados.
+/// A page of results.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardPage {
     #[serde(rename = "cartas")]
     pub cards: Vec<CardSummary>,
-    /// Cuántas hay en total, no solo en esta página.
+    /// How many there are in total, not just on this page.
     pub total: u32,
     #[serde(rename = "hayMas")]
     pub has_more: bool,
 }
 
-/// Busca cartas; `pagina` empieza en 1 (Scryfall da hasta 175 por página). Sin
-/// resultados no es un error.
+/// Searches cards; `page` starts at 1 (Scryfall gives up to 175 per page). No
+/// results is not an error.
 #[tauri::command]
 pub async fn search_cards_page(
     state: State<'_, AppState>,
@@ -279,7 +279,7 @@ pub async fn search_cards_page(
     })
 }
 
-/// Una cara de la ficha. `imagen` es la huella del protocolo (`/t/<huella>`).
+/// A face of the details. `image` is the protocol fingerprint (`/t/<huella>`).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -314,7 +314,7 @@ pub struct CardDetailsFace {
     pub image: Option<String>,
 }
 
-/// Si una carta es legal en un formato (`legal`, `not_legal`, `restricted`, `banned`).
+/// Whether a card is legal in a format (`legal`, `not_legal`, `restricted`, `banned`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -335,7 +335,7 @@ pub struct CardDetailsPrices {
     pub usd_foil: Option<String>,
 }
 
-/// Todo lo que se enseña de una carta.
+/// Everything shown about a card.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -356,7 +356,7 @@ pub struct CardDetails {
     pub rarity: Option<String>,
     #[serde(rename = "fecha")]
     pub date: Option<String>,
-    /// Hay una imagen por cara y se le puede dar la vuelta.
+    /// There is one image per face and it can be flipped.
     #[serde(rename = "dobleCara")]
     pub double_faced: bool,
     #[serde(rename = "caras")]
@@ -367,7 +367,7 @@ pub struct CardDetails {
     pub prices: CardDetailsPrices,
 }
 
-/// Los formatos de la ficha, en este orden (Scryfall da muchos más).
+/// The formats in the details, in this order (Scryfall gives many more).
 const DETAILS_FORMATS: [&str; 10] = [
     "standard",
     "pioneer",
@@ -412,8 +412,8 @@ fn face_of(
     }
 }
 
-/// La ficha de una carta. Las partidas y las de aventura llevan sus caras
-/// (cada una con su texto) y una sola imagen; las de doble cara, una por cara.
+/// A card's details. Split and adventure cards carry their faces
+/// (each with its text) and a single image; double-faced ones, one per face.
 fn details_of(c: ScryCard, register: &mut impl FnMut(&str) -> String) -> CardDetails {
     let shared_image = c
         .image_uris
@@ -441,7 +441,7 @@ fn details_of(c: ScryCard, register: &mut impl FnMut(&str) -> String) -> CardDet
             .iter()
             .map(|f| {
                 let mut face = face_of(f, shared_image, register);
-                // En una carta partida Scryfall suele dar el artista solo arriba.
+                // On a split card Scryfall usually gives the artist only at the top.
                 face.artist = face.artist.or_else(|| non_empty(c.artist.as_ref()));
                 face
             })
@@ -484,8 +484,8 @@ fn without_prices(p: &Prices) -> bool {
     p.eur.is_none() && p.eur_foil.is_none() && p.usd.is_none() && p.usd_foil.is_none()
 }
 
-/// La ficha de una impresión. Scryfall no da precio a las que no están en
-/// inglés: llevan el de la misma impresión en inglés, como en las estadísticas.
+/// The details of a printing. Scryfall gives no price to those not in
+/// English: they carry that of the same printing in English, as in the statistics.
 #[tauri::command]
 pub async fn search_card_details(state: State<'_, AppState>, id: String) -> AppResult<CardDetails> {
     let mut c = state
@@ -494,7 +494,7 @@ pub async fn search_card_details(state: State<'_, AppState>, id: String) -> AppR
         .await?
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("carta", &id))?;
     if c.lang != "en" && without_prices(&c.prices) {
-        // Sin precio se puede ver igual la ficha: un fallo aquí no la tira.
+        // Without a price the details can still be seen: a failure here does not drop them.
         if let Ok(Some(english_card)) = state
             .scryfall
             .card_lang(&c.set, &c.collector_number, "en")
@@ -506,7 +506,7 @@ pub async fn search_card_details(state: State<'_, AppState>, id: String) -> AppR
     Ok(details_of(c, &mut |url| register_thumbnail(&state, url)))
 }
 
-/// Una aclaración de reglas (Scryfall solo las tiene en inglés).
+/// A rules ruling (Scryfall only has them in English).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -517,7 +517,7 @@ pub struct CardRuling {
     pub text: String,
 }
 
-/// Las aclaraciones de reglas de una carta.
+/// A card's rulings.
 #[tauri::command]
 pub async fn search_card_rulings(
     state: State<'_, AppState>,
@@ -599,7 +599,7 @@ mod tests {
             color_filter(&colorless, ColorMode::Identity).as_deref(),
             Some("id<=c")
         );
-        // Incolora con colores: mandan los colores.
+        // Colorless with colors: the colors win.
         let blend = vec!["c".to_string(), "g".to_string()];
         assert_eq!(
             color_filter(&blend, ColorMode::Exactly).as_deref(),
@@ -683,7 +683,7 @@ mod tests {
         assert_eq!(f.faces[0].image.as_deref(), Some("h:https://i/n.jpg"));
         assert_eq!(f.prices.eur.as_deref(), Some("1.50"));
         assert_eq!(f.prices.usd, None);
-        // En el orden fijo y sin los formatos que la ficha no enseña.
+        // In the fixed order and without the formats the details do not show.
         let names: Vec<&str> = f.legalities.iter().map(|l| l.format.as_str()).collect();
         assert_eq!(names, ["modern", "vintage", "commander"]);
     }

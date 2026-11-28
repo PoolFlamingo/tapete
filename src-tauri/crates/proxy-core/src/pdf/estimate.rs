@@ -1,9 +1,9 @@
-//! Cuánto pesará el PDF, aproximadamente (para avisar antes de exportar).
+//! Roughly how much the PDF will weigh (to warn before exporting).
 
 use crate::imaging::frame::{trim_px, Target};
 use crate::model::{CardSize, ImageFormat};
 
-/// Bytes estimados de una imagen de carta con su sangrado.
+/// Estimated bytes of a card image with its bleed.
 pub fn bytes_per_image(
     card: CardSize,
     dpi: f64,

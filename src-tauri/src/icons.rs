@@ -1,16 +1,15 @@
-//! **Iconos de Iconify que elige la persona** (el selector de iconos). Los que
-//! la app escribe tal cual van dentro de la pantalla (`scripts/iconos.mjs`);
-//! estos se piden a la API de Iconify (`api.iconify.design`, por `Externo`:
-//! la vista web no sale a internet).
+//! **Iconify icons picked by the person** (the icon picker). Those the app writes literally are
+//! bundled in the frontend (`scripts/iconos.mjs`); these are requested from the Iconify API
+//! (`api.iconify.design`, through `ExternalFetcher`: the web view does not go out to the internet).
 //!
-//! - El catálogo (colecciones y nombres de cada una) se guarda en
-//!   `app_cache_dir/iconos/` y se renueva cada semana: se puede borrar.
-//! - Los datos de los iconos vistos en el selector, en memoria.
-//! - Los **elegidos** (los que se guardan en algo: una etiqueta…), en
-//!   `app_data_dir/iconos/elegidos.json`, para que se vean sin red.
+//! - The catalog (collections and the names in each one) is saved in `app_cache_dir/iconos/` and
+//!   refreshed every week: it can be deleted.
+//! - The data of the icons seen in the picker, in memory.
+//! - The **chosen** ones (those saved in something: a tag…), in
+//!   `app_data_dir/iconos/elegidos.json`, so that they show without network.
 //!
-//! El cuerpo de un icono es SVG que la pantalla mete tal cual: se rechaza el
-//! que traiga scripts, manejadores, `foreignObject` o enlaces de fuera.
+//! The body of an icon is SVG that the frontend inserts as is: one that brings scripts, handlers,
+//! `foreignObject` or outside links is rejected.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -26,15 +25,14 @@ use crate::store::blobs::write_atomic;
 
 const API: &str = "https://api.iconify.design";
 const MAX_JSON: usize = 8 * 1024 * 1024;
-/// Iconos por petición (la URL lleva todos los nombres).
+/// Icons per request (the URL carries all the names).
 const PER_REQUEST: usize = 120;
-/// Lo que dura el catálogo guardado.
+/// How long the saved catalog lasts.
 const REFRESH_AFTER: Duration = Duration::from_secs(7 * 24 * 3600);
-/// Resultados de una búsqueda (el tope de la API).
+/// Results of a search (the API cap).
 const MAX_SEARCH_RESULTS: usize = 999;
 
-/// Lo que hace falta para pintar un icono: lo de dentro del `<svg>` y su
-/// `viewBox`.
+/// What is needed to paint an icon: the inside of the `<svg>` and its `viewBox`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct IconData {
@@ -42,7 +40,7 @@ pub struct IconData {
     pub vb: String,
 }
 
-/// Una colección de Iconify.
+/// An Iconify collection.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -64,8 +62,8 @@ fn invalid(reason: &str) -> AppError {
     AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
 }
 
-/// Un id `prefijo:nombre` con lo que admite Iconify (minúsculas, cifras y
-/// guiones): nunca llega a la URL nada más.
+/// A `prefix:name` id with what Iconify allows (lowercase, digits and dashes): nothing else ever
+/// reaches the URL.
 fn split_id(id: &str) -> Option<(&str, &str)> {
     let (p, n) = id.split_once(':')?;
     let ok = |s: &str| {
@@ -77,7 +75,7 @@ fn split_id(id: &str) -> Option<(&str, &str)> {
     (ok(p) && ok(n)).then_some((p, n))
 }
 
-/// ¿Es un id de Iconify que se puede guardar?
+/// Is it an Iconify id that can be saved?
 pub fn valid_id(id: &str) -> bool {
     split_id(id).is_some()
 }
@@ -107,7 +105,7 @@ fn read_chosen(data: &Path) -> BTreeMap<String, IconData> {
         .unwrap_or_default()
 }
 
-/// Un JSON guardado en la caché, si no ha caducado.
+/// A JSON saved in the cache, if it has not expired.
 fn from_cache<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
     let m = std::fs::metadata(path).ok()?;
     let age = SystemTime::now()
@@ -124,7 +122,7 @@ fn to_cache<T: Serialize>(path: &Path, v: &T) {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
-        // Es caché: si no se puede escribir, se vuelve a pedir otro día.
+        // It is cache: if it cannot be written, it is requested again another day.
         let _ = write_atomic(path, &b);
     }
 }
@@ -134,7 +132,7 @@ async fn json(external: &ExternalFetcher, url: &str) -> AppResult<serde_json::Va
     serde_json::from_slice(&b).map_err(network_error)
 }
 
-/// Todas las colecciones, por categoría y nombre.
+/// All the collections, by category and name.
 pub async fn collections(
     external: &ExternalFetcher,
     cache: &Path,
@@ -176,7 +174,7 @@ pub async fn collections(
     Ok(out)
 }
 
-/// Los nombres de una colección (sin los ocultos), en orden.
+/// The names of a collection (without the hidden ones), in order.
 pub async fn names(
     external: &ExternalFetcher,
     cache: &Path,
@@ -211,7 +209,7 @@ pub async fn names(
     Ok(out)
 }
 
-/// Busca por nombre en todas las colecciones.
+/// Searches by name in all collections.
 pub async fn search(external: &ExternalFetcher, text: &str) -> AppResult<Vec<String>> {
     let q: String = text
         .trim()
@@ -248,8 +246,8 @@ pub async fn search(external: &ExternalFetcher, text: &str) -> AppResult<Vec<Str
     Ok(out)
 }
 
-/// Lo que se ve de un icono: el suyo o el de su padre (un alias), con los
-/// giros y volteos del alias.
+/// What is seen of an icon: its own or that of its parent (an alias), with the rotations and flips
+/// of the alias.
 #[derive(Default, Clone)]
 struct RawIcon {
     body: String,
@@ -273,7 +271,7 @@ fn resolve(collection_data: &serde_json::Value, name: &str) -> Option<RawIcon> {
     let alias = collection_data.get("aliases");
     let mut chain = Vec::new();
     let mut current = name.to_string();
-    // Un alias apunta a otro (o a otro alias): como mucho unos saltos.
+    // An alias points to another one (or to another alias): at most a few hops.
     for _ in 0..6 {
         if let Some(i) = icons.get(&current) {
             let mut c = RawIcon {
@@ -310,7 +308,7 @@ fn n(x: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-/// Como `iconToSVG` de `@iconify/utils`: los volteos y giros van en un `<g>`.
+/// Like `iconToSVG` of `@iconify/utils`: flips and rotations go in a `<g>`.
 fn to_svg(c: &RawIcon) -> IconData {
     let (mut l, mut t, mut w, mut h) = (c.left, c.top, c.width, c.height);
     let mut transforms = Vec::new();
@@ -356,8 +354,8 @@ fn to_svg(c: &RawIcon) -> IconData {
     }
 }
 
-/// Los elementos que usan de verdad los iconos de Iconify (`seguro`). Sacados de
-/// la colección entera: ninguno ejecuta nada ni carga nada de fuera.
+/// The elements that Iconify icons really use (`is_safe`). Taken from the whole collection: none of
+/// them executes anything or loads anything from outside.
 const ELEMENTS: &[&str] = &[
     "animate",
     "animateMotion",
@@ -396,7 +394,7 @@ const ELEMENTS: &[&str] = &[
     "use",
 ];
 
-/// Los atributos que usan esos iconos (los `xlink:` se miran por su nombre local).
+/// The attributes those icons use (the `xlink:` ones are looked at by their local name).
 const ATTRIBUTES: &[&str] = &[
     "accumulate",
     "additive",
@@ -492,7 +490,7 @@ const ATTRIBUTES: &[&str] = &[
     "y2",
 ];
 
-/// ¿Es seguro el valor de este atributo? Solo referencias dentro del propio SVG.
+/// Is the value of this attribute safe? Only references inside the SVG itself.
 fn is_safe_value(name: &str, value: &str) -> bool {
     let v = value.to_ascii_lowercase();
     if [
@@ -507,7 +505,7 @@ fn is_safe_value(name: &str, value: &str) -> bool {
     {
         return false;
     }
-    // Una animación no puede cambiar un enlace ni un manejador.
+    // An animation cannot change a link or a handler.
     if name == "attributeName" && (v.contains("href") || v.starts_with("on")) {
         return false;
     }
@@ -521,9 +519,8 @@ fn is_safe_value(name: &str, value: &str) -> bool {
     })
 }
 
-/// ¿Se puede meter este SVG en la pantalla? 🛑 Por lista de permitidos, no de
-/// prohibidos: lo que no se conoce no entra. Si no es XML bien formado (o trae una
-/// DTD, que `roxmltree` rechaza), tampoco.
+/// Can this SVG be put in the frontend? 🛑 By allow list, not deny list: what is not known does not
+/// get in. If it is not well-formed XML (or brings a DTD, which `roxmltree` rejects), neither.
 fn is_safe(body: &str) -> bool {
     let wrapped = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">{body}</svg>"
@@ -542,7 +539,7 @@ fn is_safe(body: &str) -> bool {
     })
 }
 
-/// Los datos de estos iconos: de memoria, de los elegidos o de la API.
+/// The data of these icons: from memory, from the chosen ones or from the API.
 pub async fn data_of(
     external: &ExternalFetcher,
     data: &Path,
@@ -588,7 +585,7 @@ pub async fn data_of(
     Ok(out)
 }
 
-/// Guarda un icono elegido para que se vea sin red.
+/// Saves a chosen icon so that it shows without network.
 pub async fn choose(external: &ExternalFetcher, data: &Path, id: &str) -> AppResult<IconData> {
     let d = data_of(external, data, &[id.to_string()])
         .await?
@@ -627,15 +624,15 @@ mod tests {
         assert!(!is_safe("<script>x()</script>"));
         assert!(!is_safe("<use href=\"https://x/y.svg#a\"/>"));
         assert!(!is_safe("<path style=\"fill:url(https://x)\"/>"));
-        // «on» dentro de un nombre no es un manejador.
+        // "on" inside a name is not a handler.
         assert!(is_safe("<polygon points=\"0 0 1 1\"/>"));
-        // Lo que no está en la lista no entra, aunque nadie lo haya pensado.
+        // What is not on the list does not get in, even if nobody has thought of it.
         assert!(!is_safe("<style>*{display:none}</style>"));
         assert!(!is_safe("<a href=\"#x\"><path d=\"M0 0\"/></a>"));
         assert!(!is_safe("<text>hola</text>"));
         assert!(!is_safe("<path data-x=\"1\" d=\"M0 0\"/>"));
         assert!(!is_safe("<?xml-stylesheet href=\"x\"?><path d=\"M0 0\"/>"));
-        // Las maneras conocidas de colar un enlace o un script.
+        // The known ways of sneaking in a link or a script.
         assert!(!is_safe("<set attributeName=\"href\" to=\"#a\"/>"));
         assert!(!is_safe(
             "<animate attributeName=\"onclick\" values=\"x\"/>"
@@ -643,12 +640,12 @@ mod tests {
         assert!(!is_safe("<use xlink:href=\"https://x/y.svg#a\"/>"));
         assert!(!is_safe("<path style=\"fill:url( 'https://x' )\"/>"));
         assert!(!is_safe("<path fill=\"url(data:image/png;base64,xx)\"/>"));
-        // XML roto o con entidades, fuera.
+        // Broken XML or XML with entities, out.
         assert!(!is_safe("<path"));
         assert!(!is_safe(
             "<!DOCTYPE x [<!ENTITY a \"b\">]><path d=\"M0 0\"/>"
         ));
-        // Lo normal de los iconos pasa.
+        // The normal content of icons passes.
         assert!(is_safe("<use href=\"#a\"/><use xlink:href=\"#b\"/>"));
         assert!(is_safe("<path fill=\"url(&quot;#a&quot;)\" d=\"M0 0\"/>"));
         assert!(is_safe(
@@ -656,8 +653,8 @@ mod tests {
         ));
     }
 
-    /// Toda la colección de Iconify pasa la lista de permitidos. A mano, con
-    /// `pnpm install` hecho: `cargo test --lib -- --ignored --nocapture toda_la_coleccion`.
+    /// The whole Iconify collection passes the allow list. By hand, with `pnpm install` done:
+    /// `cargo test --lib -- --ignored --nocapture whole_iconify_collection_passes`.
     #[test]
     #[ignore]
     fn whole_iconify_collection_passes() {
@@ -681,12 +678,12 @@ mod tests {
             }
         }
         eprintln!(
-            "{total} iconos, {} rechazados: {:?}",
+            "{total} icons, {} rejected: {:?}",
             bad_ones.len(),
             &bad_ones[..bad_ones.len().min(20)]
         );
         assert!(total > 100_000);
-        assert!(bad_ones.len() * 1000 < total, "se rechazan demasiados");
+        assert!(bad_ones.len() * 1000 < total, "too many are rejected");
     }
 
     #[test]

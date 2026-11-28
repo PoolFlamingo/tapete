@@ -1,14 +1,12 @@
-//! **El escáner en vivo** (Android): reconocer cartas sin pulsar nada, como
-//! ManaBox, sin calentar el móvil y sin contar dos veces la misma carta.
+//! **The live scanner** (Android): recognizing cards without pressing anything, like ManaBox,
+//! without heating the phone and without counting the same card twice.
 //!
-//! Kotlin (`EscanerCartas.kt`) pone la cámara detrás de la vista web y manda
-//! fotogramas por JNI (`Nativo.fotograma`), pero solo si Rust los quiere
-//! (`Nativo.quiere`): hay **un hueco de un fotograma** y un hilo que lo vacía.
-//! Por cada uno se busca la carta (`foto::detectar`, unos milisegundos) y se
-//! le manda a la pantalla dónde está; cuando la carta se queda quieta
-//! (`Seguimiento`) se endereza y se lee entera (OCR, nombre, impresión). Lo
-//! reconocido va por el canal de la pantalla. La misma carta no se vuelve a
-//! mandar hasta que sale del encuadre.
+//! Kotlin (`EscanerCartas.kt`) puts the camera behind the web view and sends frames through JNI
+//! (`Nativo.fotograma`), but only if Rust wants them (`Nativo.quiere`): there is **a slot for one
+//! frame** and a thread that empties it. For each one the card is looked for (`photo::detect`, a
+//! few milliseconds) and the frontend is told where it is; when the card stays still (`Tracking`)
+//! it is rectified and read whole (OCR, name, printing). What is recognized goes through the
+//! frontend channel. The same card is not sent again until it leaves the frame.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -25,30 +23,26 @@ use super::RecognizedCard;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 
-/// Fotogramas seguidos con la carta quieta antes de leerla.
+/// Consecutive frames with the card still before reading it.
 const STABLE_FRAMES: u32 = 2;
-/// Cuánto se puede mover la carta (en proporción a la diagonal del
-/// fotograma) y seguir «quieta».
+/// How much the card may move (in proportion to the frame diagonal) and still be "still".
 const STILL_TOLERANCE: f32 = 0.02;
-/// Un salto mayor que este es otra carta (o se movió mucho): se puede leer
-/// otra vez.
+/// A jump bigger than this is another card (or it moved a lot): it can be read again.
 const JUMP_THRESHOLD: f32 = 0.15;
-/// Fotogramas seguidos sin carta para darla por ida (y poder contarla otra vez).
+/// Consecutive frames without a card to consider it gone (and be able to count it again).
 const EXIT_FRAMES: u32 = 6;
-/// Fotogramas que se espera tras una lectura sin resultado.
+/// Frames waited after a reading without a result.
 const RETRY_FRAMES: u32 = 3;
-/// Por debajo de esta nitidez (`foto::nitidez`) la carta está movida o
-/// desenfocada y no se lee.
+/// Below this sharpness (`photo::sharpness`) the card is shaky or out of focus and is not read.
 const MIN_SHARPNESS: f32 = 20.0;
 
-/// Lo que el escáner le cuenta a la pantalla.
+/// What the scanner tells the frontend.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ScannerState {
-    /// Un fotograma: dónde está la carta (en fracciones del fotograma, ya
-    /// derecho), su medida (para encajarlo en la vista previa) y si se está
-    /// leyendo.
+    /// A frame: where the card is (in fractions of the frame, already upright), its size (to fit it
+    /// in the preview) and whether it is being read.
     #[serde(rename = "viendo")]
     Watching {
         #[serde(rename = "esquinas")]
@@ -60,46 +54,47 @@ pub enum ScannerState {
         #[serde(rename = "leyendo")]
         is_reading: bool,
     },
-    /// Una carta nueva.
+    /// A new card.
     #[serde(rename = "reconocida")]
     Recognized {
         #[serde(rename = "reconocida")]
         recognized: Box<RecognizedCard>,
     },
-    /// No se pudo leer (sin red para Scryfall, por ejemplo); se sigue.
+    /// It could not be read (no network for Scryfall, for example); it goes on.
     #[serde(rename = "fallo")]
     Failure { error: AppError },
 }
 
-/// Qué hacer con un fotograma.
+/// What to do with a frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScanStep {
     Nothing,
     Read,
 }
 
-/// Cuándo leer y cuándo una carta es nueva. Sin cámara ni OCR: se prueba con
-/// secuencias de esquinas.
+/// When to read and when a card is new. Without camera or OCR: it is tested with sequences of
+/// corners.
 #[derive(Debug, Default)]
 pub struct Tracking {
     previous: Option<Corners>,
     stable_count: u32,
     empty_count: u32,
-    /// La última carta reconocida mientras no salga del encuadre.
+    /// The last recognized card while it does not leave the frame.
     in_view: Option<String>,
-    /// La carta que hay ahora ya se leyó: no se relee hasta que salga o cambie.
+    /// The card there is now has already been read: it is not read again until it leaves or
+    /// changes.
     was_read: bool,
     wait: u32,
 }
 
-/// Lo que se ha movido la carta: la media de lo que se movió cada esquina.
+/// How much the card has moved: the average of how much each corner moved.
 fn displacement(a: &Corners, b: &Corners) -> f32 {
     a.iter().zip(b).map(|(p, q)| p.distance(*q)).sum::<f32>() / 4.0
 }
 
 impl Tracking {
-    /// Un fotograma nuevo con la carta en `esquinas` (o sin carta).
-    /// `diagonal`: la del fotograma, en las mismas unidades.
+    /// A new frame with the card at `corners` (or without a card). `diagonal`: that of the frame,
+    /// in the same units.
     pub fn step(&mut self, corners: Option<&Corners>, diagonal: f32) -> ScanStep {
         let Some(e) = corners else {
             self.empty_count += 1;
@@ -134,7 +129,7 @@ impl Tracking {
         ScanStep::Read
     }
 
-    /// El resultado de leer: `true` si es una carta nueva que hay que mandar.
+    /// The result of reading: `true` if it is a new card that has to be sent.
     pub fn report_read(&mut self, best: Option<String>) -> bool {
         let Some(id) = best else {
             self.wait = RETRY_FRAMES;
@@ -148,14 +143,14 @@ impl Tracking {
         true
     }
 
-    /// La carta estaba movida: se espera un fotograma.
+    /// The card was shaky: wait one frame.
     pub fn report_blurry(&mut self) {
         self.wait = 1;
     }
 }
 
-/// Un fotograma de la cámara: RGBA seguido, sin relleno entre filas, y lo
-/// que hay que girarlo (en el sentido del reloj) para que quede derecho.
+/// A camera frame: contiguous RGBA, without padding between rows, and how much it has to be rotated
+/// (clockwise) to be upright.
 pub struct Frame {
     pub rgba: Vec<u8>,
     pub width: u32,
@@ -163,7 +158,7 @@ pub struct Frame {
     pub rotation: u32,
 }
 
-/// Lo que comparten el hilo de trabajo y la entrada de JNI.
+/// What the worker thread and the JNI entry point share.
 struct ScannerShared {
     frame_slot: Mutex<Option<Frame>>,
     available: Condvar,
@@ -180,15 +175,15 @@ fn active_scanner() -> Option<Arc<ScannerShared>> {
     }
 }
 
-/// ¿Quiere Rust un fotograma ahora? (Así Kotlin no copia los que se tirarían.)
+/// Does Rust want a frame now? (So Kotlin does not copy the ones that would be thrown away.)
 pub fn wants_frame() -> bool {
     active_scanner().is_some_and(|c| {
         !c.busy.load(Ordering::SeqCst) && c.frame_slot.lock().map(|h| h.is_none()).unwrap_or(false)
     })
 }
 
-/// Deja un fotograma en el hueco (pisa al que no se haya cogido). `false` si
-/// el escáner no está abierto.
+/// Leaves a frame in the slot (overwrites one that has not been taken). `false` if the scanner is
+/// not open.
 pub fn deliver(f: Frame) -> bool {
     let Some(c) = active_scanner() else {
         return false;
@@ -201,7 +196,7 @@ pub fn deliver(f: Frame) -> bool {
     true
 }
 
-/// El fotograma como imagen, ya derecho.
+/// The frame as an image, already upright.
 fn to_image(f: Frame) -> Option<RgbaImage> {
     let img = RgbaImage::from_raw(f.width, f.height, f.rgba)?;
     Some(match f.rotation % 360 {
@@ -212,7 +207,7 @@ fn to_image(f: Frame) -> Option<RgbaImage> {
     })
 }
 
-/// Espera el siguiente fotograma (o `None` si hay que parar).
+/// Waits for the next frame (or `None` if it has to stop).
 fn next_frame(c: &ScannerShared) -> Option<Frame> {
     let mut h = c.frame_slot.lock().ok()?;
     loop {
@@ -289,8 +284,7 @@ fn process(
     }
 }
 
-/// Empieza a atender fotogramas (antes de abrir la cámara). Si ya había un
-/// escáner abierto, lo para.
+/// Starts handling frames (before opening the camera). If a scanner was already open, it stops it.
 pub fn start(app: &AppHandle, channel: Channel<ScannerState>) -> AppResult<()> {
     stop();
     let c = Arc::new(ScannerShared {
@@ -311,7 +305,7 @@ pub fn start(app: &AppHandle, channel: Channel<ScannerState>) -> AppResult<()> {
     Ok(())
 }
 
-/// Deja de atender fotogramas (el hilo acaba al terminar el que tenga entre manos).
+/// Stops handling frames (the thread ends when it finishes the one it has in hand).
 pub fn stop() {
     let old = match ACTIVE.lock() {
         Ok(mut g) => g.take(),
@@ -323,7 +317,7 @@ pub fn stop() {
     }
 }
 
-/// `Nativo.quiere()`: ¿mando un fotograma?
+/// `Nativo.quiere()`: do I send a frame?
 #[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_quiere<'l>(
@@ -334,8 +328,7 @@ pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_quiere<'l>(
     u8::from(r)
 }
 
-/// `Nativo.fotograma(rgba, ancho, alto, giro)`: un fotograma de la cámara.
-/// `true` si se cogió.
+/// `Nativo.fotograma(rgba, ancho, alto, giro)`: a camera frame. `true` if it was taken.
 #[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_fotograma<'l>(
@@ -381,7 +374,7 @@ mod tests {
             .map(|(a, b)| Point { x: a + x, y: b })
     }
 
-    /// Lo que pasa con una secuencia: `Some(x)` = la carta desplazada `x` px.
+    /// What happens with a sequence: `Some(x)` = the card offset by `x` px.
     fn steps(s: &mut Tracking, sequence: &[Option<f32>]) -> Vec<ScanStep> {
         sequence
             .iter()
@@ -392,7 +385,7 @@ mod tests {
     #[test]
     fn reads_when_card_is_still() {
         let mut s = Tracking::default();
-        // Entra moviéndose, luego se queda quieta.
+        // It comes in moving, then stays still.
         let v = steps(&mut s, &[Some(0.0), Some(60.0), Some(61.0), Some(62.0)]);
         assert_eq!(
             v,
@@ -412,7 +405,7 @@ mod tests {
         assert!(s.report_read(Some("bolt".into())));
         let v = steps(&mut s, &[Some(0.0); 20]);
         assert!(v.iter().all(|p| *p == ScanStep::Nothing));
-        // Un hueco corto (un parpadeo de la detección) no la da por ida.
+        // A short gap (a flicker of the detection) does not consider it gone.
         steps(&mut s, &[None, None, Some(0.0), Some(0.0)]);
         assert_eq!(s.in_view.as_deref(), Some("bolt"));
     }
@@ -433,11 +426,11 @@ mod tests {
         let mut s = Tracking::default();
         steps(&mut s, &[Some(0.0), Some(0.0)]);
         assert!(s.report_read(Some("bolt".into())));
-        // Un salto grande: otra carta (sin salir del todo del encuadre).
+        // A big jump: another card (without fully leaving the frame).
         let v = steps(&mut s, &[Some(400.0), Some(400.0)]);
         assert_eq!(v[1], ScanStep::Read);
         assert!(s.report_read(Some("shock".into())));
-        // Y si la de antes vuelve igual de rápido, también cuenta.
+        // And if the previous one comes back just as fast, it counts too.
         steps(&mut s, &[Some(0.0), Some(0.0)]);
         assert!(s.report_read(Some("bolt".into())));
     }
@@ -481,7 +474,7 @@ mod tests {
             height: 2,
             rotation: 90,
         };
-        let img = to_image(f).expect("imagen");
+        let img = to_image(f).expect("image");
         assert_eq!((img.width(), img.height()), (2, 3));
     }
 }

@@ -1,4 +1,4 @@
-//! **Los decks guardados**, con todas sus cartas.
+//! **The saved decks**, with all their cards.
 
 use proxy_core::model::{BackSpec, Deck, DeckCard, FaceImage, PrintSettings, DECK_SCHEMA_VERSION};
 use proxy_core::stats::DeckKind;
@@ -9,8 +9,8 @@ use ts_rs::TS;
 use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// Lo que se enseña de un deck en la Biblioteca (lo barato: sale de la base
-/// sin leer las cartas; lo que hay que contar va en `DeckDetails`).
+/// What is shown of a deck in the Library (the cheap part: it comes from the database without
+/// reading the cards; what has to be counted goes in `DeckDetails`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -22,23 +22,23 @@ pub struct DeckSummary {
     pub created_at: i64,
     #[ts(type = "number")]
     pub updated_at: i64,
-    /// Cuándo se abrió por última vez (`None`: nunca desde la 2.2).
+    /// When it was last opened (`None`: never since 2.2).
     #[ts(type = "number | null")]
     pub opened_at: Option<i64>,
-    /// Huella de la imagen de la portada (la elegida o la primera carta).
+    /// Hash of the cover image (the chosen one or the first card).
     pub thumbnail: Option<String>,
-    /// El nombre de la carta de la portada.
+    /// The name of the cover card.
     pub cover_name: Option<String>,
-    /// La carta elegida como portada, si se eligió.
+    /// The card chosen as cover, if one was chosen.
     pub cover_card_id: Option<String>,
     pub pinned: bool,
     pub notes: String,
-    /// El idioma elegido a mano (código de Scryfall); manda sobre el que se
-    /// calcula de las cartas.
+    /// The language chosen by hand (Scryfall code); it takes precedence over the one computed from
+    /// the cards.
     pub lang_override: Option<String>,
-    /// El formato elegido a mano; manda sobre el que se deduce de las cartas.
+    /// The format chosen by hand; it takes precedence over the one deduced from the cards.
     pub kind_override: Option<DeckKind>,
-    /// Las etiquetas del deck (ids de `tags`).
+    /// The deck tags (ids of `tags`).
     pub tags: Vec<String>,
 }
 
@@ -57,7 +57,7 @@ fn back_blob(b: &BackSpec) -> Option<&str> {
     }
 }
 
-/// Crea un deck vacío con los ajustes de fábrica y el reverso genérico.
+/// Creates an empty deck with the factory settings and the generic back.
 pub fn create(db: &Db, name: &str, default_back: Option<FaceImage>) -> AppResult<Deck> {
     let deck = Deck {
         id: uuid::Uuid::new_v4().to_string(),
@@ -103,8 +103,8 @@ pub fn open(db: &Db, id: &str) -> AppResult<Deck> {
     })
 }
 
-/// Guarda el deck entero en una transacción: datos del deck y todas sus
-/// cartas en orden. Devuelve la hora de guardado (ms).
+/// Saves the whole deck in a transaction: deck data and all its cards in order. Returns the save
+/// time (ms).
 pub fn save(db: &Db, deck: &Deck) -> AppResult<i64> {
     let now = super::now_ms();
     let mut c = db.conn()?;
@@ -114,9 +114,8 @@ pub fn save(db: &Db, deck: &Deck) -> AppResult<i64> {
     Ok(now)
 }
 
-/// Guarda un deck cuyas imágenes han cambiado de fichero pero que sigue siendo
-/// el mismo: ni su fecha ni la de su versión cambian (si no, en otro equipo
-/// parecería una versión más nueva).
+/// Saves a deck whose images have changed file but which is still the same: neither its date nor
+/// that of its version changes (otherwise, on another device it would look like a newer version).
 pub fn save_images(db: &Db, deck: &Deck) -> AppResult<()> {
     let mut c = db.conn()?;
     let tx = c.transaction()?;
@@ -144,7 +143,7 @@ pub fn save_images(db: &Db, deck: &Deck) -> AppResult<()> {
 }
 
 fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<()> {
-    // Toda imagen referenciada tiene que estar en el almacén.
+    // Every referenced image has to be in the store.
     {
         let mut exists = tx.prepare_cached("SELECT EXISTS(SELECT 1 FROM blobs WHERE hash = ?1)")?;
         let mut signatures: Vec<&str> = Vec::new();
@@ -159,7 +158,7 @@ fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<(
         if let Some(b) = &deck.default_back {
             signatures.push(&b.blob);
         }
-        // Las del editor de cartas: arte, emblemas, «antes».
+        // The card editor ones: art, emblems, "before".
         let refs = deck_refs(deck);
         signatures.extend(refs.iter().copied());
         for h in signatures {
@@ -190,8 +189,8 @@ fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<(
             now,
         ],
     )?;
-    // El linaje: un deck nuevo es el suyo; uno que ya lo tiene conserva el
-    // suyo y apunta la hora de este contenido.
+    // The lineage: a new deck is its own; one that already has one keeps it and records the time of
+    // this content.
     tx.execute(
         "INSERT INTO deck_linaje (deck_id, linaje, actualizado) VALUES (?1, ?1, ?2)
          ON CONFLICT(deck_id) DO UPDATE SET actualizado = excluded.actualizado",
@@ -229,8 +228,8 @@ fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<(
 
 pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
     let c = db.conn()?;
-    // La portada: la carta elegida si sigue en el deck y tiene imagen; si
-    // no, la primera con imagen.
+    // The cover: the chosen card if it is still in the deck and has an image; otherwise, the first
+    // one with an image.
     let mut st = c.prepare(
         "SELECT d.id, d.name, d.created_at, d.updated_at, d.opened_at, d.pinned, d.notes, d.cover_card_id,
                 (SELECT COUNT(*) FROM deck_cards WHERE deck_id = d.id),
@@ -274,7 +273,7 @@ pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
     Ok(v)
 }
 
-/// Las notas del deck.
+/// The deck notes.
 pub fn notes_of(db: &Db, id: &str) -> AppResult<String> {
     Ok(db
         .conn()?
@@ -283,7 +282,7 @@ pub fn notes_of(db: &Db, id: &str) -> AppResult<String> {
         .unwrap_or_default())
 }
 
-/// El idioma elegido a mano.
+/// The language chosen by hand.
 pub fn language_of(db: &Db, id: &str) -> AppResult<Option<String>> {
     Ok(db
         .conn()?
@@ -294,12 +293,12 @@ pub fn language_of(db: &Db, id: &str) -> AppResult<Option<String>> {
         .flatten())
 }
 
-/// El formato guardado en la columna (`commander`…); uno que no se entiende, ninguno.
+/// The format saved in the column (`commander`…); one that cannot be understood, none.
 pub fn kind_from_text(s: Option<&str>) -> Option<DeckKind> {
     s.and_then(|s| serde_json::from_value(serde_json::Value::String(s.to_string())).ok())
 }
 
-/// Lo que se guarda en la columna para un formato.
+/// What is saved in the column for a format.
 pub fn kind_to_text(k: DeckKind) -> String {
     match serde_json::to_value(k) {
         Ok(serde_json::Value::String(s)) => s,
@@ -307,7 +306,7 @@ pub fn kind_to_text(k: DeckKind) -> String {
     }
 }
 
-/// El formato elegido a mano.
+/// The format chosen by hand.
 pub fn kind_of(db: &Db, id: &str) -> AppResult<Option<DeckKind>> {
     let s: Option<String> = db
         .conn()?
@@ -319,7 +318,7 @@ pub fn kind_of(db: &Db, id: &str) -> AppResult<Option<DeckKind>> {
     Ok(kind_from_text(s.as_deref()))
 }
 
-/// La carta elegida como portada (`None`: la primera con imagen).
+/// The card chosen as cover (`None`: the first one with an image).
 pub fn cover_of(db: &Db, id: &str) -> AppResult<Option<String>> {
     Ok(db
         .conn()?
@@ -330,7 +329,7 @@ pub fn cover_of(db: &Db, id: &str) -> AppResult<Option<String>> {
         .flatten())
 }
 
-/// Apunta que el deck se acaba de abrir.
+/// Records that the deck has just been opened.
 pub fn mark_opened(db: &Db, id: &str) -> AppResult<()> {
     db.conn()?.execute(
         "UPDATE decks SET opened_at = ?2 WHERE id = ?1",
@@ -356,9 +355,8 @@ pub fn rename(db: &Db, id: &str, name: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Copia un deck con ids nuevos (las imágenes se comparten, no se copian).
-/// La copia se lleva también las etiquetas, las notas y la portada (no el
-/// favorito).
+/// Copies a deck with new ids (the images are shared, not copied). The copy also takes the tags,
+/// the notes and the cover (not the favorite).
 pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
     let mut d = open(db, id)?;
     d.id = uuid::Uuid::new_v4().to_string();
@@ -394,8 +392,8 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
         "INSERT INTO deck_tags (deck_id, tag_id) SELECT ?2, tag_id FROM deck_tags WHERE deck_id = ?1",
         (id, &d.id),
     )?;
-    // Las listas para jugar, con los ids nuevos de las copias (sin el
-    // candado: `listas` pide la conexión otra vez).
+    // The game lists, with the new ids of the copies (without the lock: `game_lists` asks for the
+    // connection again).
     drop(c);
     let remap =
         |v: &[String]| -> Vec<String> { v.iter().filter_map(|i| ids.get(i).cloned()).collect() };
@@ -421,7 +419,7 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
         "DELETE FROM blob_refs WHERE owner_kind = 'deck' AND owner_id = ?1",
         [id],
     )?;
-    // El tapete del deck en la mesa de juego (`mesa/tapete.rs`).
+    // The playmat of the deck on the game table (`table/playmat.rs`).
     tx.execute(
         "DELETE FROM blob_refs WHERE owner_kind = 'mesa' AND owner_id = ?1",
         [id],
@@ -434,8 +432,7 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// Las imágenes del deck que no son ni frente ni dorso (las del editor de
-/// cartas), sin repetir.
+/// The deck images that are neither front nor back (the card editor ones), without repeats.
 fn deck_refs(deck: &Deck) -> Vec<&str> {
     let mut v: Vec<&str> = deck
         .cards
@@ -462,12 +459,11 @@ fn write_refs(tx: &rusqlite::Transaction<'_>, deck: &str, blobs: &[&str]) -> App
     Ok(())
 }
 
-/// Clave en `app_settings` que marca que `blob_refs` ya se rellenó desde
-/// los decks que había (una sola vez; «si está vacía» no vale, porque un
-/// deck sin diseños deja la tabla vacía).
+/// `app_settings` key that marks that `blob_refs` has already been filled from the existing decks
+/// (only once; "if it is empty" is no good, because a deck without designs leaves the table empty).
 const REFS_MARKER: &str = "blob_refs_v1";
 
-/// Rellena `blob_refs` desde todos los decks guardados, una vez.
+/// Fills `blob_refs` from all the saved decks, once.
 pub fn backfill_refs(db: &Db) -> AppResult<()> {
     let already_done: bool = db.conn()?.query_row(
         "SELECT EXISTS(SELECT 1 FROM app_settings WHERE key = ?1)",
@@ -612,7 +608,7 @@ mod tests {
         deck.cards = (0..3).map(|i| sample_card(i, &imgs[i])).collect();
         save(&db, &deck).unwrap();
         let summary = |id: &str| list(&db).unwrap().into_iter().find(|d| d.id == id).unwrap();
-        // Sin elegir: la primera.
+        // Without choosing: the first one.
         assert_eq!(
             summary(&deck.id).thumbnail.as_deref(),
             Some(imgs[0].blob.as_str())
@@ -625,7 +621,7 @@ mod tests {
         );
         assert_eq!(summary(&deck.id).cover_name.as_deref(), Some("Carta 2"));
 
-        // La copia: etiquetas, notas y portada (con el id nuevo de la carta).
+        // The copy: tags, notes and cover (with the new card id).
         let t = tags::create(&db, "Modern", "red").unwrap();
         tags::tag_decks(
             &db,
@@ -644,14 +640,14 @@ mod tests {
         assert_eq!(r.cover_card_id.as_deref(), Some(copy.cards[2].id.as_str()));
         assert_eq!(r.thumbnail.as_deref(), Some(imgs[2].blob.as_str()));
 
-        // Si la carta de la portada se va del deck, vuelve la primera.
+        // If the cover card leaves the deck, the first one comes back.
         deck.cards.pop();
         save(&db, &deck).unwrap();
         assert_eq!(
             summary(&deck.id).thumbnail.as_deref(),
             Some(imgs[0].blob.as_str())
         );
-        // Abrir apunta la fecha.
+        // Opening records the date.
         assert_eq!(summary(&deck.id).opened_at, None);
         mark_opened(&db, &deck.id).unwrap();
         assert!(summary(&deck.id).opened_at.is_some());
@@ -723,16 +719,16 @@ mod tests {
         with_design(&mut deck.cards[0], &art);
         save(&db, &deck).unwrap();
         age_cache(&db);
-        // El arte no es ni frente ni dorso, pero el diseño lo usa.
+        // The art is neither front nor back, but the design uses it.
         assert_eq!(s.gc(&db, false).unwrap().removed, 0);
 
-        // Duplicar copia las referencias; borrar el original no las suelta.
+        // Duplicating copies the references; deleting the original does not release them.
         let copy = duplicate(&db, &deck.id, "Dos").unwrap();
         delete(&db, &deck.id).unwrap();
         age_cache(&db);
         assert_eq!(s.gc(&db, false).unwrap().removed, 0);
 
-        // Sin diseño, el arte queda huérfano y se limpia.
+        // Without a design, the art is orphaned and gets cleaned up.
         let mut copy = open(&db, &copy.id).unwrap();
         copy.cards[0].design = None;
         save(&db, &copy).unwrap();
@@ -768,7 +764,7 @@ mod tests {
         assert_eq!(l.len(), 1);
         assert_eq!(l[0].commanders, vec![copy.cards[0].id.clone()]);
         assert_eq!(l[0].cards, vec![copy.cards[1].id.clone()]);
-        // La del original sigue con los suyos.
+        // That of the original keeps its own.
         assert_eq!(
             crate::store::game_lists::of_deck(&db, &deck.id).unwrap()[0].cards,
             vec![deck.cards[1].id.clone()]
@@ -805,7 +801,7 @@ mod tests {
         deck.cards = vec![sample_card(0, &img)];
         with_design(&mut deck.cards[0], &art);
         save(&db, &deck).unwrap();
-        // Como si el deck viniera de antes de la tabla.
+        // As if the deck came from before the table.
         db.conn()
             .unwrap()
             .execute("DELETE FROM blob_refs", [])
@@ -816,12 +812,12 @@ mod tests {
             .unwrap()
             .query_row("SELECT COUNT(*) FROM blob_refs", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(n, 2); // el arte y la imagen de «antes»
+        assert_eq!(n, 2); // the art and the "before" image
         db.conn()
             .unwrap()
             .execute("DELETE FROM blob_refs", [])
             .unwrap();
-        backfill_refs(&db).unwrap(); // ya hecho: no vuelve a rellenar
+        backfill_refs(&db).unwrap(); // already done: it does not fill again
         let n: i64 = db
             .conn()
             .unwrap()

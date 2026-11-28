@@ -1,5 +1,5 @@
-//! **La biblioteca local**: SQLite (`library.db`) y el almacén de imágenes por
-//! huella (`blobs/`), los dos en `app_data_dir`.
+//! **The local library**: SQLite (`library.db`) and the image store by hash (`blobs/`), both in
+//! `app_data_dir`.
 
 pub mod blobs;
 pub mod collections;
@@ -13,7 +13,7 @@ pub mod presets;
 pub mod settings;
 pub mod tags;
 
-/// Milisegundos desde 1970: así se guardan todas las fechas.
+/// Milliseconds since 1970: this is how all dates are saved.
 pub fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

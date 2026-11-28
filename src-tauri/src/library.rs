@@ -1,7 +1,6 @@
-//! **Los detalles de cada deck para la biblioteca**: colores, clase de mazo,
-//! precio, idiomas, cartas diseñadas… Salen de las cartas y de la caché de
-//! Scryfall, sin red, y se guardan en memoria mientras el deck no cambie
-//! (por su fecha de modificación).
+//! **The details of each deck for the library**: colors, deck kind, price, languages, designed
+//! cards… They come from the cards and the Scryfall cache, without network, and are kept in memory
+//! while the deck does not change (by its modification date).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
@@ -15,47 +14,46 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::db::Db;
 use crate::store::decks;
 
-/// Lo que se cuenta de un deck para la vista de lista, los filtros y los
-/// grupos.
+/// What is counted of a deck for the list view, the filters and the groups.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct DeckDetails {
     pub id: String,
-    /// Commander, construido o limitado (deducido de las cartas).
+    /// Commander, constructed or limited (deduced from the cards).
     pub kind: DeckKind,
-    /// Identidad de color, en orden WUBRG (vacía: incoloro).
+    /// Color identity, in WUBRG order (empty: colorless).
     pub color_identity: Vec<String>,
-    /// Copias que no son ficha.
+    /// Copies that are not tokens.
     pub deck_size: u32,
     pub lands: u32,
     pub tokens: u32,
-    /// Copias sin datos de Scryfall (propias sin vincular, sin caché…).
+    /// Copies without Scryfall data (unlinked custom ones, no cache…).
     pub unknown: u32,
-    /// Coste medio sin tierras.
+    /// Average cost without lands.
     pub average_cmc: f64,
-    /// Valor estimado con los precios de la caché (`None`: ninguna con precio).
+    /// Estimated value with the prices of the cache (`None`: none with a price).
     pub price_eur: Option<f64>,
     pub price_usd: Option<f64>,
-    /// Copias con diseño del editor y, de ellas, las listas para imprimir.
+    /// Copies with an editor design and, of those, the ones ready to print.
     pub designed: u32,
     pub designed_ready: u32,
-    /// Copias con imagen propia y, de ellas, las vinculadas a Scryfall.
+    /// Copies with a custom image and, of those, the ones linked to Scryfall.
     pub custom: u32,
     pub custom_linked: u32,
-    /// Copias de doble cara.
+    /// Double-faced copies.
     pub dfc: u32,
-    /// Idiomas de las cartas (`es`, `en`…), del más usado al menos.
+    /// Languages of the cards (`es`, `en`…), from the most used to the least.
     pub langs: Vec<String>,
-    /// Formatos en los que todas las cartas son legales.
+    /// Formats in which all the cards are legal.
     pub legal_formats: Vec<String>,
-    /// Bracket mínimo de Commander que permiten las cartas.
+    /// Minimum Commander bracket the cards allow.
     pub bracket: Option<u8>,
-    /// Los nombres de sus cartas, sin repetir (para buscar «decks con…»).
+    /// The names of its cards, without repeats (for searching "decks with…").
     pub card_names: Vec<String>,
 }
 
-/// Lo ya calculado: deck → (fecha de modificación, detalles).
+/// What has already been computed: deck → (modification date, details).
 #[derive(Default)]
 pub struct DetailsCache {
     m: Mutex<HashMap<String, (i64, DeckDetails)>>,
@@ -67,9 +65,9 @@ fn lock<T>(m: &Mutex<T>) -> AppResult<std::sync::MutexGuard<'_, T>> {
 
 const WUBRG: [&str; 5] = ["W", "U", "B", "R", "G"];
 
-/// El idioma con el que cuenta una carta. Las propias, el de su imagen: el
-/// de la carta vinculada suele ser el inglés aunque la imagen esté en
-/// español, y haría «inglés» un deck que no lo es.
+/// The language a card counts with. For custom ones, that of its image: that of the linked card is
+/// usually English even if the image is in Spanish, and it would make a deck "English" when it is
+/// not.
 fn deck_card_language(c: &DeckCard) -> Option<&str> {
     let l = match c.source {
         CardSource::Custom { .. } => c.meta.image_lang.as_deref(),
@@ -78,7 +76,7 @@ fn deck_card_language(c: &DeckCard) -> Option<&str> {
     l.filter(|l| !l.is_empty())
 }
 
-/// Los detalles de un deck ya abierto.
+/// The details of an already opened deck.
 pub async fn details_of(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
     let s = crate::commands::stats::compute_offline(db, &deck.cards).await?;
     let mut color_identity: Vec<String> = s.color_identity.clone();
@@ -147,8 +145,8 @@ pub async fn details_of(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
     })
 }
 
-/// Los detalles de los decks pedidos (todos si `ids` está vacío), de la
-/// memoria si el deck no ha cambiado.
+/// The details of the requested decks (all of them if `ids` is empty), from memory if the deck has
+/// not changed.
 pub async fn details(db: &Db, cache: &DetailsCache, ids: &[String]) -> AppResult<Vec<DeckDetails>> {
     let list = decks::list(db)?;
     let mut out = Vec::new();
@@ -169,7 +167,8 @@ pub async fn details(db: &Db, cache: &DetailsCache, ids: &[String]) -> AppResult
                 x
             }
         };
-        // El elegido a mano manda (va aparte de la caché: no cambia `updated_at`).
+        // The one chosen by hand rules (it goes apart from the cache: it does not change
+        // `updated_at`).
         out.push(match d.kind_override {
             Some(kind) => DeckDetails { kind, ..det },
             None => det,
@@ -221,7 +220,7 @@ mod tests {
             &img,
         );
         custom_es.meta.image_lang = Some("es".into());
-        // Vinculada a la impresión inglesa, con la imagen en español.
+        // Linked to the English printing, with the image in Spanish.
         let mut linked_card = card(
             "b",
             CardSource::Custom {
@@ -232,7 +231,7 @@ mod tests {
             &img,
         );
         linked_card.meta.image_lang = Some("es".into());
-        // Vinculada en inglés sin saber el idioma de la imagen: no cuenta.
+        // Linked in English without knowing the image language: it does not count.
         let no_language = card(
             "e",
             CardSource::Custom {
@@ -263,17 +262,17 @@ mod tests {
         let d = &v[0];
         assert_eq!(d.langs, vec!["es", "en"]);
         assert_eq!((d.custom, d.custom_linked), (3, 2));
-        // Sin caché de Scryfall: nada se sabe de esas cartas.
+        // Without Scryfall cache: nothing is known about those cards.
         assert_eq!(d.unknown, 4);
         assert_eq!(d.price_eur, None);
         assert_eq!(
             d.card_names,
             vec!["Carta a", "Carta b", "Carta c", "Carta e"]
         );
-        // Queda en memoria con la fecha del deck.
+        // It stays in memory with the date of the deck.
         assert!(cache.m.lock().unwrap().contains_key(&deck.id));
-        // El formato elegido a mano manda sobre el deducido, aunque esté en la
-        // caché (no cambia `updated_at`), y quitarlo vuelve al deducido.
+        // The format chosen by hand takes precedence over the deduced one, even if it is in the
+        // cache (it does not change `updated_at`), and removing it goes back to the deduced one.
         let deduced = d.kind;
         let other = if deduced == DeckKind::Commander {
             DeckKind::Constructed
@@ -285,7 +284,7 @@ mod tests {
         assert_eq!(decks::kind_of(&db, &deck.id).unwrap(), Some(other));
         crate::store::tags::set_kind(&db, std::slice::from_ref(&deck.id), None).unwrap();
         assert_eq!(details(&db, &cache, &[]).await.unwrap()[0].kind, deduced);
-        // Solo los pedidos.
+        // Only the requested ones.
         assert!(details(&db, &cache, &["otro".into()])
             .await
             .unwrap()

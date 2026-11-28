@@ -1,7 +1,7 @@
-//! **Vincular una carta propia con la real de Scryfall**: identificarla (por
-//! su nombre de fichero y, si se pide, por OCR de la carta entera: título,
-//! pie y el resto, contra el catálogo de nombres de Scryfall) y traer los
-//! datos de la elegida para la info de carta y las estadísticas.
+//! **Linking a custom card with the real Scryfall one**: identifying it (by
+//! its file name and, if asked, by OCR of the whole card: title,
+//! footer and the rest, against the Scryfall name catalog) and fetching the
+//! data of the chosen one for the card info and the statistics.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,28 +22,28 @@ use crate::scryfall::resolve::meta_of;
 use crate::scryfall::{names, tokens};
 use crate::state::AppState;
 
-/// Cuántos textos se prueban como mucho (pista + pie + título del OCR).
+/// How many texts are tried at most (hint + footer + title from the OCR).
 const MAX_TEXTS: usize = 6;
-/// Cuántas cartas se proponen.
+/// How many cards are proposed.
 const MAX_CANDIDATES: usize = 12;
-/// Cuántas trae como mucho la búsqueda de lo escrito en el diálogo («waste» →
-/// todas las que lo llevan en el nombre): cuatro páginas de Scryfall.
+/// How many the search for what was typed in the dialog brings at most («waste» →
+/// all those with it in the name): four Scryfall pages.
 const MAX_TYPED: usize = 700;
-/// Lo que se añade a cada búsqueda: los tokens (Scryfall no los da sin
-/// `include:extras`), pero no las cartas de ilustración (art series) ni las
-/// portadas de los sobres de Jumpstart.
+/// What is added to each search: tokens (Scryfall does not give them without
+/// `include:extras`), but not the art cards (art series) or the
+/// Jumpstart pack covers.
 const EXTRAS: &str = "include:extras -layout:art_series -layout:front_card";
 
-/// Lo seguro que es la carta propuesta.
+/// How sure the proposed card is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Confidence {
-    /// El nombre (o el nombre impreso) es exactamente uno de los textos.
+    /// The name (or the printed name) is exactly one of the texts.
     Exact,
-    /// Se parece mucho (una letra mal leída por el OCR, una tilde…).
+    /// It is very similar (a letter misread by the OCR, an accent…).
     Probable,
-    /// Hay candidatas, pero ninguna se parece lo bastante.
+    /// There are candidates, but none is similar enough.
     None,
 }
 
@@ -51,20 +51,20 @@ pub enum Confidence {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardIdentify {
-    /// Lo que se ha leído: los nombres del pie y luego el título (vacío sin OCR).
+    /// What has been read: the footer names and then the title (empty without OCR).
     pub lines: Vec<String>,
-    /// Cartas propuestas, la más probable primero.
+    /// Proposed cards, the most likely first.
     pub candidates: Vec<CardSummary>,
-    /// La propuesta (id de Scryfall), si alguna se parece lo bastante.
+    /// The proposal (Scryfall id), if any is similar enough.
     pub best: Option<String>,
     pub confidence: Confidence,
-    /// La colección, el número y el idioma leídos en el pie (con OCR). El
-    /// idioma es el de la imagen: se guarda al vincular.
+    /// The set, number and language read in the footer (with OCR). The
+    /// language is the image's: it is saved on linking.
     #[serde(rename = "pie")]
     pub footer: Option<FooterReading>,
 }
 
-/// Para comparar nombres: minúsculas, sin tildes ni signos.
+/// To compare names: lowercase, without accents or signs.
 pub fn normalize(s: &str) -> String {
     let without_accents: String = s
         .chars()
@@ -87,9 +87,9 @@ pub fn normalize(s: &str) -> String {
         .join(" ")
 }
 
-/// Parecido entre 0 y 1 (1 − distancia de edición relativa). Dos letras
-/// cambiadas de sitio cuentan como un solo error («Menmarch» por «Memnarch»):
-/// es el fallo típico de quien escribe el nombre a mano en la carta.
+/// Similarity between 0 and 1 (1 − relative edit distance). Two swapped
+/// letters count as a single error («Menmarch» for «Memnarch»):
+/// it is the typical mistake of someone writing the name by hand on the card.
 pub fn similarity(a: &str, b: &str) -> f64 {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
@@ -97,7 +97,7 @@ pub fn similarity(a: &str, b: &str) -> f64 {
         return 1.0;
     }
     let (n, m) = (a.len(), b.len());
-    // Distancia de Damerau (alineamiento óptimo) con tres filas.
+    // Damerau distance (optimal alignment) with three rows.
     let mut row_before_last: Vec<usize> = vec![0; m + 1];
     let mut previous: Vec<usize> = (0..=m).collect();
     let mut row: Vec<usize> = vec![0; m + 1];
@@ -119,19 +119,19 @@ pub fn similarity(a: &str, b: &str) -> f64 {
     1.0 - previous[m] as f64 / n.max(m) as f64
 }
 
-/// Desde cuánto parecido una propuesta es «probable».
+/// From what similarity a proposal is "likely".
 const PROBABLE_THRESHOLD: f64 = 0.85;
 
-/// Elige la mejor candidata para estos textos y dice lo segura que es.
+/// Chooses the best candidate for these texts and says how sure it is.
 pub fn score(candidates: &[CardSummary], texts: &[String]) -> (Option<String>, Confidence) {
     let texts: Vec<String> = texts
         .iter()
         .map(|t| normalize(t))
         .filter(|t| t.len() >= 3)
         .collect();
-    // A igual parecido gana la carta que se llama así entera frente a la que
-    // solo tiene una cara con ese nombre: «Lightning Bolt» es Lightning Bolt,
-    // no «Emeritus of Conflict // Lightning Bolt».
+    // At equal similarity, the card whose whole name is that wins over the one that
+    // only has a face with that name: «Lightning Bolt» is Lightning Bolt,
+    // not «Emeritus of Conflict // Lightning Bolt».
     let mut best: Option<(&CardSummary, f64, bool)> = None;
     for c in candidates {
         let mut names: Vec<(String, bool)> = vec![(c.name.clone(), true)];
@@ -159,14 +159,14 @@ pub fn score(candidates: &[CardSummary], texts: &[String]) -> (Option<String>, C
     }
 }
 
-/// ¿Están descargados los modelos del OCR? (Para avisar de la primera vez.)
+/// Are the OCR models downloaded? (To warn the first time.)
 #[tauri::command]
 pub fn ocr_ready(state: State<'_, AppState>) -> bool {
     ocr::models_ready(&state.paths.data)
 }
 
-/// Busca un texto como nombre en inglés y, si no, como nombre impreso en
-/// cualquier idioma.
+/// Searches a text as an English name and, if not, as a printed name in
+/// any language.
 async fn search(state: &AppState, text: &str) -> AppResult<Vec<ScryCard>> {
     let clean = text.replace('"', "");
     let exact_one = state
@@ -180,9 +180,9 @@ async fn search(state: &AppState, text: &str) -> AppResult<Vec<ScryCard>> {
     Ok(search_in_name(state, &clean, 6).await)
 }
 
-/// Las cartas que llevan el texto en el nombre, en inglés o impreso en
-/// cualquier idioma: una por carta (con impresiones, las de la primera por
-/// orden alfabético llenaban la lista: «waste» daba seis Adarkar Wastes).
+/// The cards that have the text in the name, in English or printed in
+/// any language: one per card (with printings, those of the first in
+/// alphabetical order filled the list: «waste» gave six Adarkar Wastes).
 async fn search_in_name(state: &AppState, text: &str, max: usize) -> Vec<ScryCard> {
     let clean = text.replace('"', "");
     state
@@ -192,11 +192,11 @@ async fn search_in_name(state: &AppState, text: &str, max: usize) -> Vec<ScryCar
         .unwrap_or_default()
 }
 
-/// Lo que más se parece a lo escrito, primero: el nombre igual, luego el que
-/// empieza así, luego el que tiene una palabra que empieza así y el resto
-/// (en cada grupo, el orden de Scryfall, alfabético). A igual parecido, la
-/// carta que se llama así entera antes que la que solo tiene una cara así:
-/// «Treasure» antes que «Dinosaur // Treasure».
+/// What looks most like what was typed, first: the equal name, then the one that
+/// starts like that, then the one that has a word starting like that and the rest
+/// (within each group, Scryfall's alphabetical order). At equal similarity, the
+/// card whose whole name is that before the one that only has a face like that:
+/// «Treasure» before «Dinosaur // Treasure».
 fn sort_by_typed(cards: &mut [ScryCard], typed: &str) {
     let e = normalize(typed);
     let rank = |name: &str| {
@@ -229,8 +229,8 @@ pub async fn card_identify(
     identify(&state, &blob, hint.as_deref(), ocr, true).await
 }
 
-/// `escrito`: la pista la ha escrito quien busca (el diálogo), así que además
-/// se buscan todas las cartas que la llevan en el nombre, no solo la exacta.
+/// `typed`: the hint was typed by the person searching (the dialog), so in addition
+/// all the cards that have it in the name are searched, not just the exact one.
 async fn identify(
     state: &AppState,
     blob: &str,
@@ -253,8 +253,8 @@ async fn identify(
     propose(state, ocr_reading, &hint_texts, typed).await
 }
 
-/// Lee con el OCR una carta entera (baja los modelos la primera vez). Pesado:
-/// va en un hilo aparte.
+/// Reads a whole card with the OCR (downloads the models the first time). Heavy:
+/// it runs on a separate thread.
 pub async fn read_image(state: &AppState, img: image::RgbaImage) -> AppResult<ocr::OcrReading> {
     let data = state.paths.data.clone();
     if !ocr::models_ready(&data) {
@@ -265,9 +265,9 @@ pub async fn read_image(state: &AppState, img: image::RgbaImage) -> AppResult<oc
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
 }
 
-/// Propone la carta real para lo leído (`leido`) y la pista (el nombre del
-/// fichero o lo escrito, ya limpia). `escrito`: la pista la ha escrito quien
-/// busca, así que además se buscan todas las cartas que la llevan en el nombre.
+/// Proposes the real card for what was read (`ocr_reading`) and the hint (the file
+/// name or what was typed, already clean). `typed`: the hint was typed by the person
+/// searching, so in addition all the cards that have it in the name are searched.
 pub async fn propose(
     state: &AppState,
     ocr_reading: ocr::OcrReading,
@@ -275,8 +275,8 @@ pub async fn propose(
     typed: bool,
 ) -> AppResult<CardIdentify> {
     let hint_texts: Vec<String> = hint_texts.to_vec();
-    // El pie primero: cuando trae el nombre original, es el inglés exacto (el
-    // título de una carta propia suele ser inventado).
+    // The footer first: when it has the original name, it is the exact English one (the
+    // title of a custom card is usually made up).
     let main_texts: Vec<String> = hint_texts
         .iter()
         .chain(&ocr_reading.footer)
@@ -284,10 +284,10 @@ pub async fn propose(
         .cloned()
         .collect();
 
-    // Los nombres reales que aparecen en la carta, buscados en local en el
-    // catálogo de Scryfall: la pista (el nombre del fichero o lo escrito) y,
-    // en lo leído, el nombre original esté donde esté (`originales`). Si
-    // nada, lo más parecido a la pista (una letra mal escrita).
+    // The real names that appear on the card, searched locally in the
+    // Scryfall catalog: the hint (the file name or what was typed) and,
+    // in what was read, the original name wherever it is (`originals`). If
+    // nothing, the closest thing to the hint (a misspelled letter).
     let mut certain: Vec<String> = Vec::new();
     let mut approximate: Vec<String> = Vec::new();
     match names::name_index(&state.scryfall, &state.paths.cache).await {
@@ -311,17 +311,17 @@ pub async fn propose(
                 );
             }
         }
-        Err(e) => tracing::warn!(codigo = ?e.code, "sin catálogo de nombres"),
+        Err(e) => tracing::warn!(codigo = ?e.code, "no name catalog"),
     }
 
-    // La colección y el número del pie dan la carta exacta.
+    // The set and number from the footer give the exact card.
     let footer = if ocr_reading.lines.is_empty() {
         None
     } else {
         match names::set_codes(&state.scryfall, &state.paths.cache).await {
             Ok(sets) => originals::read_footer(&ocr_reading.lines, &sets),
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "sin la lista de sets");
+                tracing::warn!(codigo = ?e.code, "no set list");
                 None
             }
         }
@@ -340,8 +340,8 @@ pub async fn propose(
         }
     }
 
-    // Las fichas: Scryfall no las devuelve sin `include:extras` y casi no las
-    // tiene en otros idiomas, así que se buscan por su tipo en inglés
+    // Tokens: Scryfall does not return them without `include:extras` and has almost none
+    // in other languages, so they are searched by their type in English
     // («Ficha de criatura — Guerrero» → `Warrior`).
     let tokens = if ocr_reading.token {
         tokens::candidates(ocr_reading.title.iter().chain(&ocr_reading.rest))
@@ -356,7 +356,7 @@ pub async fn propose(
             .search(&q, false, 6)
             .await
             .unwrap_or_default();
-        // Primero las que se llaman así, no las de dos caras («Dinosaur // Treasure»).
+        // First those called like that, not the two-faced ones («Dinosaur // Treasure»).
         found.sort_by_key(|c| c.name != *english);
         for c in found {
             first_token.get_or_insert_with(|| c.id.clone());
@@ -381,9 +381,9 @@ pub async fn propose(
         }
     }
     cards.truncate(MAX_CANDIDATES);
-    // Nada en Scryfall: puede ser el nombre impreso en otro idioma de una
-    // carta que Scryfall no tiene en ese idioma (las antiguas en español):
-    // su nombre inglés por otras fuentes, y ese a Scryfall.
+    // Nothing in Scryfall: it may be the name printed in another language of a
+    // card Scryfall does not have in that language (old ones in Spanish):
+    // its English name from other sources, and that one to Scryfall.
     if cards.is_empty() {
         let language = footer
             .as_ref()
@@ -406,8 +406,8 @@ pub async fn propose(
         }
         cards.truncate(MAX_CANDIDATES);
     }
-    // Lo escrito, en todo el nombre: «waste» trae Wastes, Snow-Covered
-    // Wastes, Lay Waste…, lo más parecido primero.
+    // What was typed, anywhere in the name: «waste» brings Wastes, Snow-Covered
+    // Wastes, Lay Waste…, the most similar first.
     if typed {
         for t in &hint_texts {
             let mut found = search_in_name(state, t, MAX_TYPED).await;
@@ -420,8 +420,8 @@ pub async fn propose(
         }
     }
     let mut candidates = summarize(state, cards);
-    // Las fichas que Scryfall no tiene (Cockatrice): las que se llaman como
-    // algo leído o escrito; con lo escrito, también las que lo llevan.
+    // The tokens Scryfall does not have (Cockatrice): those called like
+    // something read or typed; with what was typed, also those that contain it.
     let read_texts: Vec<String> = certain
         .iter()
         .chain(&hint_texts)
@@ -437,15 +437,15 @@ pub async fn propose(
             candidates.push(e);
         }
     }
-    // Los aproximados no puntúan: la propuesta se mide contra lo leído, y así
-    // una letra mal leída sale como «probable» para que se revise.
+    // Approximate ones do not score: the proposal is measured against what was read, so
+    // a misread letter comes out as "likely" to be reviewed.
     let texts: Vec<String> = certain.iter().chain(&main_texts).cloned().collect();
     let (mut best, mut confidence) = score(&candidates, &texts);
-    // Una ficha encontrada por su tipo traducido no se parece a lo leído
-    // («Guerrero» no es «Warrior»), pero es la propuesta; hay varias versiones
-    // de cada ficha, así que se deja como probable para revisarla.
-    // La del pie, si lo leído no da otra: puede ser un pie copiado de otra
-    // carta (las plantillas lo traen), así que solo probable.
+    // A token found by its translated type does not look like what was read
+    // («Guerrero» is not «Warrior»), but it is the proposal; there are several versions
+    // of each token, so it is left as likely, to be reviewed.
+    // The footer one, if what was read gives no other: it may be a footer copied from another
+    // card (templates carry it), so only likely.
     if confidence == Confidence::None {
         if let Some(id) = from_footer {
             best = Some(id);
@@ -458,7 +458,7 @@ pub async fn propose(
             confidence = Confidence::Probable;
         }
     }
-    // La propuesta, la primera de la lista.
+    // The proposal, the first in the list.
     if let Some(i) = best
         .as_ref()
         .and_then(|b| candidates.iter().position(|c| &c.id == b))
@@ -484,7 +484,7 @@ pub async fn propose(
 #[ts(export)]
 pub struct IdentifyRequest {
     pub blob: String,
-    /// El nombre que ya tiene la carta (el del fichero).
+    /// The name the card already has (the file's).
     pub hint: Option<String>,
 }
 
@@ -496,7 +496,7 @@ pub struct IdentifyProgressEvent {
     pub done: u32,
     pub total: u32,
     pub blob: String,
-    /// `None` si esa carta falló (la imagen no se pudo leer…): se sigue con las demás.
+    /// `None` if that card failed (the image could not be read…): continue with the others.
     pub result: Option<CardIdentify>,
 }
 
@@ -508,9 +508,9 @@ pub struct IdentifyDoneEvent {
     pub error: Option<AppError>,
 }
 
-/// Identifica muchas cartas propias de una vez (la revisión en bloque). Cada
-/// resultado llega por `identify://progress`; el final, por `identify://done`.
-/// Se cancela con `job_cancel`.
+/// Identifies many custom cards at once (batch review). Each
+/// result arrives through `identify://progress`; the end, through `identify://done`.
+/// Cancelled with `job_cancel`.
 #[tauri::command]
 pub fn identify_batch(
     app: AppHandle,
@@ -543,7 +543,7 @@ async fn run_batch(
     ocr: bool,
     cancelled: &AtomicBool,
 ) -> AppResult<()> {
-    // Los modelos, antes de empezar (y una sola vez).
+    // The models, before starting (and only once).
     if ocr && !ocr::models_ready(&app_state.paths.data) {
         ocr::download_models(&app_state.paths.data).await?;
     }
@@ -554,11 +554,11 @@ async fn run_batch(
         }
         let result = identify(app_state, &it.blob, it.hint.as_deref(), ocr, false).await;
         if let Err(e) = &result {
-            // Sin red no tiene sentido seguir carta a carta.
+            // Without a network there is no point continuing card by card.
             if e.code == ErrorCode::Network {
                 return Err(e.clone());
             }
-            tracing::warn!(blob = %it.blob, codigo = ?e.code, "no se pudo identificar");
+            tracing::warn!(blob = %it.blob, codigo = ?e.code, "could not identify");
         }
         let _ = app.emit(
             "identify://progress",
@@ -574,7 +574,7 @@ async fn run_batch(
     Ok(())
 }
 
-/// Lo que sabe de sí una carta propia vinculada a una de otra fuente.
+/// What a custom card linked to one from another source knows about itself.
 #[tauri::command]
 pub async fn card_link_external(
     state: State<'_, AppState>,
@@ -593,8 +593,8 @@ pub async fn card_link_external(
     }
 }
 
-/// Los datos de la carta elegida (de la caché si están; si no, de Scryfall,
-/// y se guardan para que las estadísticas funcionen sin red).
+/// The data of the chosen card (from the cache if there; otherwise from Scryfall,
+/// and it is saved so that statistics work without a network).
 #[tauri::command]
 pub async fn card_link(state: State<'_, AppState>, scryfall_id: String) -> AppResult<CardMeta> {
     if let Some((c, _)) = cache::read(&state.db, &scryfall_id)? {
@@ -677,7 +677,7 @@ mod tests {
         assert_eq!(similarity("abc", "abc"), 1.0);
         assert!(similarity("birds of paradise", "birds of paradlse") > 0.9);
         assert!(similarity("sol ring", "city of brass") < 0.5);
-        // Dos letras cambiadas de sitio: un error.
+        // Two swapped letters: one error.
         assert_eq!(similarity("menmarch", "memnarch"), 0.875);
         assert_eq!(similarity("", "abc"), 0.0);
     }
@@ -718,16 +718,16 @@ mod tests {
     #[test]
     fn same_name_prefers_whole_card_over_a_face() {
         let t = vec!["Lightning Bolt".to_string()];
-        // La de doble cara llega primero (así la devolvía Scryfall).
+        // The double-faced one arrives first (that is how Scryfall returned it).
         let cs = vec![
             sample_card("dfc", "Emeritus of Conflict // Lightning Bolt", None),
             sample_card("bolt", "Lightning Bolt", None),
         ];
         assert_eq!(score(&cs, &t), (Some("bolt".into()), Confidence::Exact));
-        // Y en el otro orden, igual.
+        // And in the other order, the same.
         let cs: Vec<_> = cs.into_iter().rev().collect();
         assert_eq!(score(&cs, &t).0.as_deref(), Some("bolt"));
-        // Por su nombre impreso también cuenta como entera.
+        // By its printed name it also counts as whole.
         let cs = vec![
             sample_card("dfc", "Emeritus of Conflict // Lightning Bolt", None),
             sample_card("es", "Lightning Bolt", Some("Relámpago")),
@@ -737,9 +737,9 @@ mod tests {
     }
 }
 
-/// Prueba en vivo (red y modelos del OCR): identifica las imágenes de una
-/// carpeta. `PB_OCR_DATOS=<carpeta con modelos/> PB_ID_DIR=<carpeta con
-/// imágenes> cargo test --release --lib identify::en_vivo -- --ignored --nocapture`.
+/// Live test (network and OCR models): identifies the images of a
+/// folder. `PB_OCR_DATOS=<folder with modelos/> PB_ID_DIR=<folder with
+/// images> cargo test --release --lib identify::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     use super::*;

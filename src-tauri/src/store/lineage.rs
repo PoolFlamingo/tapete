@@ -1,28 +1,28 @@
-//! **El linaje de cada deck** (`deck_linaje`, migración 0009): qué decks de
-//! equipos distintos son el mismo, para que pasar un deck pregunte si ya lo
-//! hay en vez de duplicarlo. Aparte del deck, como las etiquetas: no cambia
-//! `updated_at` y se borra con él.
+//! **The lineage of each deck** (`deck_linaje`, migration 0009): which decks on different devices
+//! are the same, so that transferring a deck asks whether it is already there instead of
+//! duplicating it. Apart from the deck, like the tags: it does not change `updated_at` and is
+//! deleted with it.
 //!
-//! - Un deck nuevo toma su propio id (lo hace `decks::save`).
-//! - Un duplicado es otro deck: otro linaje (también `decks::save`).
-//! - Uno importado o recibido conserva el linaje del que vino (`poner`).
-//! - Un deck sin fila (de antes de la migración, o metido a mano en un test)
-//!   cuenta con su id como linaje.
+//! - A new deck takes its own id (`decks::save` does it).
+//! - A duplicate is another deck: another lineage (also `decks::save`).
+//! - An imported or received one keeps the lineage of the one it came from (`set`).
+//! - A deck without a row (from before the migration, or inserted by hand in a test) counts with
+//!   its id as lineage.
 
 use rusqlite::OptionalExtension;
 
 use super::db::Db;
 use crate::error::AppResult;
 
-/// El linaje de una copia y cuándo se cambió su contenido por última vez
-/// (ms, en el equipo donde se cambió).
+/// The lineage of a copy and when its content was last changed (ms, on the device where it was
+/// changed).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lineage {
     pub lineage: String,
     pub updated_at: i64,
 }
 
-/// El linaje de un deck (el suyo propio si no tiene fila).
+/// The lineage of a deck (its own if it has no row).
 pub fn of(db: &Db, deck_id: &str) -> AppResult<Lineage> {
     let c = db.conn()?;
     let row: Option<Lineage> = c
@@ -53,7 +53,7 @@ pub fn of(db: &Db, deck_id: &str) -> AppResult<Lineage> {
     })
 }
 
-/// Fija el linaje de un deck (el de donde vino) y la hora de su versión.
+/// Sets the lineage of a deck (that of where it came from) and the time of its version.
 pub fn set(db: &Db, deck_id: &str, lineage: &str, updated_at: i64) -> AppResult<()> {
     db.conn()?.execute(
         "INSERT INTO deck_linaje (deck_id, linaje, actualizado) VALUES (?1, ?2, ?3)
@@ -64,10 +64,10 @@ pub fn set(db: &Db, deck_id: &str, lineage: &str, updated_at: i64) -> AppResult<
     Ok(())
 }
 
-/// Los decks de esta biblioteca de ese linaje, el más reciente primero.
+/// The decks of this library with that lineage, the most recent first.
 pub fn decks_of(db: &Db, lineage: &str) -> AppResult<Vec<(String, i64)>> {
     let c = db.conn()?;
-    // Los sin fila cuentan con su id: se buscan por los dos caminos.
+    // Those without a row count with their id: they are searched both ways.
     let mut st = c.prepare(
         "SELECT d.id, COALESCE(l.actualizado, d.updated_at)
          FROM decks d LEFT JOIN deck_linaje l ON l.deck_id = d.id
@@ -148,7 +148,7 @@ mod tests {
 
     #[test]
     fn migration_gives_each_deck_a_lineage() {
-        // Una base con la migración 8 y un deck; luego se aplica la 9.
+        // A database with migration 8 and a deck; then 9 is applied.
         let c = rusqlite::Connection::open_in_memory().unwrap();
         c.pragma_update(None, "foreign_keys", "ON").unwrap();
         for sql in [

@@ -1,5 +1,4 @@
-//! El estado compartido de la app: base de datos, almacén de imágenes,
-//! carpetas y trabajos en marcha.
+//! The shared state of the app: database, image store, folders and jobs in progress.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -13,12 +12,12 @@ use crate::scryfall::client::Scryfall;
 use crate::store::blobs::BlobStore;
 use crate::store::db::Db;
 
-/// Las carpetas de la app (las da Tauri según la plataforma).
+/// The app folders (Tauri gives them according to the platform).
 #[derive(Debug, Clone)]
 pub struct Paths {
-    /// `app_data_dir`: la biblioteca y las imágenes de los decks.
+    /// `app_data_dir`: the library and the deck images.
     pub data: PathBuf,
-    /// `app_cache_dir`: derivados que se pueden borrar (miniaturas).
+    /// `app_cache_dir`: derivatives that can be deleted (thumbnails).
     pub cache: PathBuf,
 }
 
@@ -27,34 +26,33 @@ pub struct AppState {
     pub blobs: BlobStore,
     pub paths: Paths,
     pub scryfall: Arc<Scryfall>,
-    /// El cliente para las fuentes de fuera (Cockatrice…), con lista cerrada.
+    /// The client for outside sources (Cockatrice…), with a closed list.
     pub external: Arc<crate::sources::ExternalFetcher>,
     pub jobs: Jobs,
-    /// Miniaturas de resultados de búsqueda: huella de la URL → URL. Lo rellenan
-    /// las búsquedas y lo lee el protocolo de imágenes (ruta `/t/`).
+    /// Thumbnails of search results: hash of the URL → URL. The searches fill it and the image
+    /// protocol reads it (route `/t/`).
     pub thumbnails: Mutex<HashMap<String, String>>,
-    /// Letras, packs y símbolos del editor de cartas.
+    /// Fonts, packs and symbols of the card editor.
     pub design: crate::design::resources::DesignResources,
-    /// Diseños registrados para la vista previa (`/d/`).
+    /// Designs registered for the preview (`/d/`).
     pub views: Mutex<crate::design::preview::PreviewRegistry>,
-    /// Ilustraciones decodificadas para el render de diseños.
+    /// Decoded art for the design render.
     pub images: crate::design::resources::ImageCache,
-    /// Detalles de cada deck para la biblioteca, mientras no cambie.
+    /// Details of each deck for the library, while it does not change.
     pub details: crate::library::DetailsCache,
-    /// Cuántas miniaturas se procesan a la vez (una por núcleo).
+    /// How many thumbnails are processed at once (one per core).
     pub renders: tokio::sync::Semaphore,
-    /// La partida de la mesa de juego, si hay una abierta.
+    /// The game of the game table, if one is open.
     pub table: Mutex<Option<crate::table::session::Session>>,
-    /// La identidad y el nodo de la partida en red.
+    /// The identity and the node of the online game.
     pub net: crate::net::Net,
-    /// Lo que ve esta app si mira una partida en red como espectador.
+    /// What this app sees if it watches an online game as a spectator.
     pub spectator: Mutex<Option<crate::net::spectator::SpectatorView>>,
-    /// Pasar decks a otro equipo: lo que hay en marcha (`pasar/`).
+    /// Transferring decks to another device: what is in progress (`transfer/`).
     pub pasar: crate::transfer::Transfer,
-    /// Amigos y mensajes con el servidor de Tapete (`amigos/`).
+    /// Friends and messages with the Tapete server (`friends/`).
     pub amigos: crate::friends::Friends,
-    /// Trabajos de resolución/exportación en marcha (la limpieza de imágenes
-    /// no corre mientras haya alguno).
+    /// Resolution/export jobs in progress (the image cleanup does not run while there is any).
     running_jobs: AtomicUsize,
 }
 
@@ -63,7 +61,7 @@ impl AppState {
         Self::open_with(paths, None)
     }
 
-    /// Con el `cofre` donde guardar la clave de la identidad (Android).
+    /// With the `vault` where the identity key is kept (Android).
     pub fn open_with(
         paths: Paths,
         cofre: Option<&dyn crate::net::identity::Vault>,
@@ -71,7 +69,7 @@ impl AppState {
         std::fs::create_dir_all(&paths.data)?;
         std::fs::create_dir_all(&paths.cache)?;
         let db = Db::open(&paths.data.join("library.db"))?;
-        // Una vez: apuntar las imágenes de los diseños que ya hubiera.
+        // Once: record the images of the designs that already existed.
         crate::store::decks::backfill_refs(&db)?;
         let blobs = BlobStore::new(paths.data.join("blobs"));
         let design = crate::design::resources::DesignResources::open(&paths.data);
@@ -103,8 +101,8 @@ impl AppState {
         })
     }
 
-    /// Hay un trabajo en marcha o una partida abierta: ni la limpieza de
-    /// imágenes ni la actualización (que reinicia la app) deben correr.
+    /// There is a job in progress or an open game: neither the image cleanup nor the update (which
+    /// restarts the app) must run.
     pub fn is_busy(&self) -> bool {
         self.running_jobs.load(Ordering::SeqCst) > 0 || self.has_game()
     }
@@ -113,12 +111,12 @@ impl AppState {
         self.table.lock().map(|m| m.is_some()).unwrap_or(false)
     }
 
-    /// Si esta app mira una partida en red como espectador.
+    /// Whether this app watches an online game as a spectator.
     pub fn has_spectator(&self) -> bool {
         self.spectator.lock().map(|m| m.is_some()).unwrap_or(false)
     }
 
-    /// Marca un trabajo en marcha hasta que se suelte el guardián.
+    /// Marks a job in progress until the guard is dropped.
     pub fn start_job(&self) -> RunningJob<'_> {
         self.running_jobs.fetch_add(1, Ordering::SeqCst);
         RunningJob { status: self }
