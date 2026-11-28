@@ -27,13 +27,13 @@ export const MOBILE_TABS: { view: View; icon: string; text: string }[] = [
 export function MobileBottomBar({
 	view,
 	onChange: onSelect,
-	onMas: onMore,
+	onMore,
 	mostOpen: moreOpen,
 	side = false,
 }: {
 	view: View;
 	onChange: (v: View) => void;
-	onMas: () => void;
+	onMore: () => void;
 	mostOpen: boolean;
 	side?: boolean;
 }) {

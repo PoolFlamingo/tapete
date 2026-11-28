@@ -228,7 +228,7 @@ export function AppShell({
 					<MobileBottomBar
 						view={view}
 						onChange={changeView}
-						onMas={() => setMoreOpen(true)}
+						onMore={() => setMoreOpen(true)}
 						mostOpen={more}
 						side={horizontal}
 					/>

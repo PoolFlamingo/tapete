@@ -83,7 +83,7 @@ export const SlotView = memo(function SlotView({
 				{
 					...encodeParams(settings, edits, isBack, full),
 					card: { widthMm: trim.w, heightMm: trim.h },
-					// The Tapete seal, as it will print (Rust decides the language: `Slot.sello`).
+					// The Tapete seal, as it will print (Rust decides the language: `Slot.seal`).
 					seal: slot.seal,
 				},
 				width,

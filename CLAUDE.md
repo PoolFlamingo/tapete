@@ -1,964 +1,974 @@
-# Instrucciones del proyecto Tapete
+# Tapete project instructions
 
-**Tapete** (antes Proxy Builder; el nombre cambió en la 4.0.0, plan `plans/20261109 - tapete/`) es una app
-de escritorio y Android (Tauri 2 + Rust + React/TypeScript) para preparar, probar y jugar decks de Magic: The
-Gathering: biblioteca, estadísticas, mesa de juego (en solitario, local o en red), amigos con mensajes
-cifrados, editor de cartas y PDF listo para imprimir. Empezó como un clon de fabricard.net (MTG Proxy Tool)
-como aplicación.
+**Tapete** (formerly Proxy Builder; the name changed in 4.0.0, plan `plans/20261109 - tapete/`) is a desktop
+and Android app (Tauri 2 + Rust + React/TypeScript) to prepare, test and play Magic: The Gathering decks:
+library, statistics, game table (solo, local or online), friends with encrypted messages, card editor and
+print-ready PDF. It started as a clone of fabricard.net (MTG Proxy Tool) as an application.
 
-🛑 **Lo que NO se renombra nunca** (invariantes del cambio de nombre, Pablo, 09/11/2026): no se ve y
-cambiarlo rompe algo a quien ya tiene la app, aunque lleve «proxy» en el nombre.
+🛑 **What is NEVER renamed** (invariants of the name change, Pablo, 2026-11-09): it is not seen, and
+changing it breaks something for whoever already has the app, even if it has “proxy” in its name.
 
-| Qué | Dónde | Qué se rompería |
+| What | Where | What would break |
 |---|---|---|
-| Identificador `com.estigio.proxybuilder` y las carpetas de datos que salen de él | `tauri.conf.json`, Android | Android no instala encima (y desinstalar borra la biblioteca); en escritorio se «pierden» decks e identidad |
-| Claves de firma del actualizador y del APK | fuera del repo y secretos de GitHub | Nadie recibiría más actualizaciones |
-| ALPN `proxy-builder/mesa/1`, `proxy-builder/img/1`, `proxy-builder/deck/1` | `red/`, `pasar/` | Una 3.x y una 4.x no jugarían juntas ni se pasarían decks |
-| Códigos `PB1-` y `PBD1-` | `red/codigo.rs` | Los códigos de una versión no valdrían en la otra |
-| `.pbdeck` y su `FORMATO` `proxy-builder-deck` | `package.rs`, `intent-filter` | Los decks ya compartidos no se abrirían |
-| `TIPO_FICHERO` `proxy-builder-identidad` (dentro de la identidad exportada; el nombre del fichero sí cambió) | `red/identidad.rs` | Una identidad exportada con la 3.x no se importaría |
-| 🛑 `ALIAS_COFRE` `proxy-builder-identidad` (alias del Android Keystore) | `plugins/android-extra/…/AndroidExtraPlugin.kt` | La identidad sellada no se abriría y se perdería para siempre |
-| Esquema `proxybuilder://` (se **añadió** `tapete://` al lado) | `enlace.rs`, `tauri.conf.json`, AndroidManifest | Los enlaces ya enviados dejarían de abrir la app |
-| Claves `proxybuilder.*` de `localStorage` | `src/` | Cada persona perdería tema, idioma y preferencias |
-| Crates y paquete (`proxy-core`, `proxy_builder_lib`, `proxy-builder`), variables `PB_*` | Rust, pnpm, depuración | Nada visible; solo ruido |
-| La **ruta** de packs `PoolFlamingo/proxy-builder-packs` | `fuentes/mod.rs` (`PERMITIDOS`), manifiestos | Las versiones instaladas bajan por ella (ver «Wiki» abajo: nunca crear un repo con el nombre viejo) |
+| Identifier `com.estigio.proxybuilder` and the data folders that come from it | `tauri.conf.json`, Android | Android does not install over it (and uninstalling deletes the library); on desktop decks and identity are “lost” |
+| Signing keys of the updater and of the APK | outside the repo and GitHub secrets | Nobody would receive any more updates |
+| ALPN `proxy-builder/mesa/1`, `proxy-builder/img/1`, `proxy-builder/deck/1` | `net/`, `transfer/` | A 3.x and a 4.x would not play together or pass decks to each other |
+| `PB1-` and `PBD1-` codes | `net/code.rs` | The codes of one version would not be valid in the other |
+| `.pbdeck` and its `FORMAT` `proxy-builder-deck` | `package.rs`, `intent-filter` | Decks already shared would not open |
+| `FILE_KIND` `proxy-builder-identidad` (inside the exported identity; the file name did change) | `net/identity.rs` | An identity exported with 3.x would not import |
+| 🛑 `KEY_ALIAS` `proxy-builder-identidad` (Android Keystore alias) | `plugins/android-extra/…/AndroidExtraPlugin.kt` | The sealed identity would not open and would be lost for good |
+| `proxybuilder://` scheme (`tapete://` was **added** next to it) | `deep_link.rs`, `tauri.conf.json`, AndroidManifest | Links already sent would stop opening the app |
+| `proxybuilder.*` keys of `localStorage` | `src/` | Everyone would lose theme, language and preferences |
+| Crates and package (`proxy-core`, `proxy_builder_lib`, `proxy-builder`), `PB_*` variables | Rust, pnpm, debugging | Nothing visible; only noise |
+| The packs **path** `PoolFlamingo/proxy-builder-packs` | `sources/mod.rs` (`ALLOWED`), manifests | Installed versions download through it (see “Wiki” below: never create a repo with the old name) |
 
-**El plan que manda** está en `plans/20261012 - mtg-proxy-builder/` (fuera de
-git, solo en el disco local): el maestro y el sub-plan de la Fase 4 (motor de
-imagen y PDF). Antes de tocar algo grande, leer el paso del plan que le toca.
+**The plan that rules** is in `plans/20261012 - mtg-proxy-builder/` (outside
+git, only on the local disk): the master plan and the sub-plan of Phase 4 (image
+and PDF engine). Before touching something big, read the plan step that covers it.
 
-## Reglas de arquitectura
+## Architecture rules
 
-- 🛑 **Todo lo pesado vive en Rust** (Pablo, 12/10/2026): parseo de la lista,
-  Scryfall, descargas, caché, geometría de página, procesado de imagen, PDF y
-  estadísticas. React solo pinta y guarda el estado de pantalla.
-- 🛑 **Una sola geometría para pantalla y papel.** `PagePlan` (en milímetros)
-  lo calcula `proxy-core::layout` y lo consumen la vista previa y el PDF. La
-  pantalla nunca recalcula posiciones por su cuenta.
-- 🛑 **Las imágenes de los decks viven en el almacén de blobs**
-  (`app_data_dir/blobs/`, por SHA-256), no en la caché: los decks dependen de
-  ellas. La caché (`app_cache_dir/renders/`) solo guarda derivados y se puede
-  borrar sin perder nada.
-- 🛑 **La vista previa desmonta las imágenes de las páginas que no se ven**
-  (IntersectionObserver con `root` = viewport del `ScrollArea`).
-- `src-tauri/crates/proxy-core` es puro: sin Tauri, sin red, sin base de datos.
-  Tiene sus propios errores; la app los convierte a `AppError`.
-- `src-tauri/src/lib.rs` solo arranca y registra comandos; cada área en
-  `src-tauri/src/commands/<área>.rs`. Que no crezca.
-- Errores: los comandos devuelven `Result<T, AppError>` (`{ code, params }`);
-  la pantalla los traduce con `useLang().mensaje(e)`. Rust nunca escribe prosa
-  para el usuario. Un fallo de HTTP se monta siempre con `error::red` o
-  `error::estado_http` (nunca `Network` a mano): dan el `motivo` (`conexion`,
-  `tiempo`, `respuesta`, `rechazo` = 401/403 de Cloudflare/VPN, `estado`) y
-  lo apuntan en `proxy-builder.log` con la cadena entera de causas.
-- Tipos compartidos: `#[derive(TS)] #[ts(export)]` en Rust y `pnpm bindings`
-  los vuelca en `src/bindings/` (no se editan a mano).
-- La pantalla habla con Rust SOLO por `src/lib/ipc.ts` (`call()`), nunca con
-  `invoke` suelto.
-- La vista web no sale a internet: toda red la hace Rust. Excepción: la galería de la comunidad de
-  tweakcn va en un iframe del diálogo de temas (Pablo, 23/11/2026; `frame-src https://tweakcn.com` en
-  la CSP); el tema se sigue bajando por Rust.
-- 🛑 **El TLS va en un solo sitio**, `src-tauri/src/tls.rs` (Pablo, 02/11/2026): ningún
-  `reqwest::Client::builder()`, `with_platform_verifier` ni `CaTlsConfig::` fuera de él
-  (lo vigila un test). En escritorio, el verificador del sistema; en móvil, los
-  certificados de Mozilla incrustados, porque el del sistema entra en pánico en Android
-  sin su parte de Kotlin. Cubre los clientes HTTP (también el del servidor de amigos),
-  el actualizador y el nodo de iroh.
-- 🛑 **Todo comando que lea o escriba un fichero que elige la persona pasa por
-  `src-tauri/src/fichero.rs`**, nunca `std::fs` sobre una ruta de diálogo: en Android es un
-  `content://` (se copia a la caché al leer; se escribe en la caché y se copia al destino).
-  Sin extensión ni carpeta: el formato y el nombre llegan como parámetro.
-- 🛑 **La clave de la identidad en Android va sellada** con el Android Keystore (`identidad/clave.sellada`, `red::identidad::Cofre`, `android::cofre`) y fuera de la copia automática (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). Lo que se encuentre en claro se sella al arrancar, y nunca se borra sin comprobar antes que lo sellado se abre y da la misma clave: una identidad perdida no se recupera.
-- 🛑 **Lo que solo hace Android** (compartir, pantalla encendida o completa, `multicast`,
-  instalar un APK, nombre de un `content://`) está en `plugins/android-extra/` (Kotlin) y se
-  llama **solo desde Rust** por `src/android.rs`; en escritorio son no-ops o `Unsupported`.
-  La pantalla pregunta «¿móvil?» con `lib/plataforma.ts`.
+- 🛑 **Everything heavy lives in Rust** (Pablo, 2026-10-12): list parsing,
+  Scryfall, downloads, cache, page geometry, image processing, PDF and
+  statistics. React only paints and keeps screen state.
+- 🛑 **A single geometry for screen and paper.** `PagePlan` (in millimetres)
+  is computed by `proxy-core::layout` and consumed by the preview and the PDF. The
+  screen never recomputes positions on its own.
+- 🛑 **Deck images live in the blob store**
+  (`app_data_dir/blobs/`, by SHA-256), not in the cache: decks depend on
+  them. The cache (`app_cache_dir/renders/`) only keeps derivatives and can be
+  deleted without losing anything.
+- 🛑 **The preview unmounts the images of the pages that are not visible**
+  (IntersectionObserver with `root` = viewport of the `ScrollArea`).
+- `src-tauri/crates/proxy-core` is pure: no Tauri, no network, no database.
+  It has its own errors; the app converts them to `AppError`.
+- `src-tauri/src/lib.rs` only starts up and registers commands; each area in
+  `src-tauri/src/commands/<area>.rs`. It must not grow.
+- Errors: commands return `Result<T, AppError>` (`{ code, params }`);
+  the screen translates them with `useLang().message(e)`. Rust never writes prose
+  for the user. An HTTP failure is always built with `error::network_error` or
+  `error::http_status_error` (never `Network` by hand): they give the `reason` (`connection`,
+  `timeout`, `response`, `refused` = 401/403 from Cloudflare/VPN, `status`) and
+  record it in `proxy-builder.log` with the whole chain of causes.
+- Shared types: `#[derive(TS)] #[ts(export)]` in Rust, and `pnpm bindings`
+  writes them to `src/bindings/` (they are not edited by hand).
+- The screen talks to Rust ONLY through `src/lib/ipc.ts` (`call()`), never with a
+  bare `invoke`.
+- The web view does not go out to the internet: all networking is done by Rust. Exception: the tweakcn
+  community gallery goes in an iframe of the themes dialog (Pablo, 2026-11-23; `frame-src https://tweakcn.com`
+  in the CSP); the theme is still downloaded by Rust.
+- 🛑 **TLS goes in a single place**, `src-tauri/src/tls.rs` (Pablo, 2026-11-02): no
+  `reqwest::Client::builder()`, `with_platform_verifier` or `CaTlsConfig::` outside it
+  (a test watches this). On desktop, the system verifier; on mobile, the embedded
+  Mozilla certificates, because the system one panics on Android
+  without its Kotlin part. It covers the HTTP clients (also the friends server one),
+  the updater and the iroh node.
+- 🛑 **Every command that reads or writes a file chosen by the person goes through
+  `src-tauri/src/file_access.rs`**, never `std::fs` on a dialog path: on Android it is a
+  `content://` (it is copied to the cache to read; it is written in the cache and copied to the destination).
+  No extension or folder: the format and the name arrive as a parameter.
+- 🛑 **The identity key on Android is sealed** with the Android Keystore (`identity/key.sealed`, `net::identity::Vault`, `android::vault`) and left out of the automatic backup (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). Whatever is found in clear text is sealed at startup, and it is never deleted without first checking that the sealed one opens and gives the same key: a lost identity cannot be recovered.
+- 🛑 **What only Android does** (share, keep the screen on or full screen, `multicast`,
+  install an APK, name of a `content://`) is in `plugins/android-extra/` (Kotlin) and is
+  called **only from Rust** through `src/android.rs`; on desktop they are no-ops or `Unsupported`.
+  The screen asks “mobile?” with `lib/platform.ts`.
+- 🛑 **Stored and exchanged data are in English since 4.2, and the 4.1 names must keep being read.** The
+  `compat-4.1` fixtures (in `src-tauri/tests/`, in `tests/` of `proxy-core` and `table_engine`, and in
+  `src/lib/__tests__/`) are never regenerated. Where the old names are: `serde(alias)` on members and
+  variants, and `legacy_tags!` for the tag keys (`table_engine/src/legacy.rs`); the migrations
+  `store/migrations/0013_english_names.sql` and `0014_english_settings.sql`; `data_folders.rs` (data folders
+  and files); `net/identity.rs` and `net/profile.rs` (identity and profile folders);
+  `proxy-core/src/design/pack_legacy.rs` (frame packs of formats 1 to 3); `lib/stored-prefs.ts` (what is
+  inside `localStorage`); `features/table/sparring/texts.ts` (saved games); and in Android
+  `FriendNotificationsWorker.kt` and `AvisosAmigos.kt`.
 
-## Diseño (heredado de judlex)
+## Design (inherited from judlex)
 
-El tema de fábrica es **Nature**, un verde como el logo (Pablo, 10/11/2026): `lib/tema-inicial.ts::TEMA_FABRICA` lo deja guardado antes de montar si no hay ninguno, porque `theme-provider.tsx` (de solo lectura) trae `amber-minimal`. Sistema de temas de judlex tal cual: `src/themes.css` (tweakcn),
-`src/lib/themes.ts`, `components/theme-provider.tsx`, skins Hera/Zeus,
-materiales. Radio 14 px, densidad 10 px (`p-2.5`/`gap-2.5`), texto base
-`text-xs`, scroll siempre con el `ScrollArea` compartido (nunca
-`overflow-auto`), las listas cuyos items llevan borde o anillo con padding
-(`p-1`) para que no se corten, nada de `title=` nativo (va con `<Tooltip>`; lo vigila
-`pnpm check:title`), y el scroll se prueba en WebKitGTK, no en Chrome.
-El texto no se selecciona (`src/index.css`, Pablo, 20/10/2026): solo los
-campos y los cuadros de copiar, que llevan `select-text`.
+The factory theme is **Nature**, a green like the logo (Pablo, 2026-11-10): `lib/initial-theme.ts::DEFAULT_THEME` leaves it saved before mounting if there is none, because `theme-provider.tsx` (read-only) brings `amber-minimal`. The judlex theme system as is: `src/themes.css` (tweakcn),
+`src/lib/themes.ts`, `components/theme-provider.tsx`, Hera/Zeus skins,
+materials. Radius 14 px, density 10 px (`p-2.5`/`gap-2.5`), base text
+`text-xs`, scroll always with the shared `ScrollArea` (never
+`overflow-auto`), lists whose items have a border or ring get padding
+(`p-1`) so they are not clipped, no native `title=` (it goes with `<Tooltip>`; watched by
+`pnpm check:title`), and scrolling is tested on WebKitGTK, not on Chrome.
+Text is not selectable (`src/index.css`, Pablo, 2026-10-20): only the
+fields and the copy boxes, which carry `select-text`.
 
-**Iconos: Iconify** (Pablo, 29/10/2026), como en la web: `<Icono
-icon="prefijo:nombre">` (`components/icono.tsx`), nunca `lucide-react` fuera
-de `components/ui/` (de solo lectura). Los ids escritos tal cual van dentro
-(`pnpm iconos` → `src/lib/iconos/incluidos.ts`, de `@iconify/json`; `pnpm
-check` falla si no está al día); lo de juego, con `game-icons:*`. Los que
-elige la persona: `components/selector-icono.tsx` (hoy, el icono de las
-etiquetas), que Rust pide a la API de Iconify (`iconos.rs`, `PERMITIDOS`) y
-guarda en `app_data_dir/iconos/elegidos.json` (catálogo en caché).
+**Icons: Iconify** (Pablo, 2026-10-29), as on the web: `<Icon
+icon="prefix:name">` (`components/icon.tsx`), never `lucide-react` outside
+`components/ui/` (read-only). The ids written literally are bundled
+(`pnpm icons` → `src/lib/icons/bundled.ts`, from `@iconify/json`; `pnpm
+check` fails if it is not up to date); game things, with `game-icons:*`. The ones
+the person chooses: `components/icon-picker.tsx` (today, the icon of
+tags), which Rust requests from the Iconify API (`icons.rs`, `ALLOWED`) and
+keeps in `app_data_dir/icons/chosen.json` (catalogue in cache).
 
-**Móvil y tableta** (Pablo, 25/10 y 02/11/2026; plan `plans/20261025 - version-movil/`): una
-sola interfaz que cambia por formato, nunca pantallas aparte; el escritorio no cambia.
-- Formato con `useFormato()` (`lib/formato.ts`): `tamano` por ancho (< 640 móvil, < 1024
-  tableta; con dedo y lado corto < 600 dp es móvil, como `sw600dp`), `tactil`, `horizontal`;
-  pone `data-formato` y `data-tactil` en `<html>`. `VITE_PB_FORMATO=movil|tableta` lo fuerza
-  en desarrollo (con `minWidth: 960` en escritorio no se vería el móvil). En táctil el texto
-  va al 108 % (`html[data-tactil]` en `index.css`; al 116 % todo salía enorme, Pablo,
-  03/11/2026), los botones, campos y filas de menú miden ≥ 2,5 rem y el shell respeta las
-  zonas seguras (`env(safe-area-inset-*)`, `dvh`, y `lib/teclado.ts` para el teclado). Un
-  botón con `WithTooltip` no lleva `data-slot="button"` (el CSS cubre `tooltip-trigger`).
-- 🛑 **En Android la app va siempre a pantalla completa** (Pablo, 03/11/2026):
-  `MainActivity.kt` esconde las barras del sistema (y lo repite al recuperar el foco) y deja
-  fuera la muesca y el teclado con un margen en la vista del WebView, al que le llegan las zonas
-  seguras a 0. 🛑 De borde a borde (Android 15+) el sistema no encoge la ventana: sin ese margen el
-  teclado tapa lo que se escribe (Pablo, 04/11/2026). De lado con el teclado solo quedan ~150 dp:
-  lo que no sea el campo se esconde con `landscape:[[data-formato=movil][data-teclado]_&]:hidden`. No hay botón de pantalla completa en el móvil. Ningún documento
-  del móvil se desplaza en horizontal (`scrollWidth === innerWidth` en cada pantalla).
-- Piezas comunes del móvil, para que todo se vea igual: la barra de arriba es
-  `components/barra-superior.tsx`; un menú o panel que sube, `HojaMenu`
-  (`components/hoja-menu.tsx`: cabecera de 3 rem con título y X, cuerpo que se desplaza;
-  `FilaMenu`, `BotonMenu` «⋯» para lo secundario); el menú de un deck, `BotonMenuDeck`; el
-  nombre de un deck, `useNombreDeck()` (el de fábrica, en el idioma de ahora; también en el
-  nombre de fichero, `nombreSeguro`). En táctil, todo `ScrollArea` de un diálogo es rejilla y
-  el diálogo tiene `overflow-y: auto` (`index.css`): una hoja o diálogo nunca corta lo que no cabe.
-- **Nada solo con el ratón** (`pnpm check:tactil`): todo `onPointerEnter`/`onMouseEnter`/
-  `onPointerLeave`/`onContextMenu`… lleva `// táctil: …` (en su línea o las tres anteriores)
-  que dice cómo se hace con el dedo: pulsación larga (500 ms, ≤ 8 px: `usePulsacionLarga`/
-  `PulsacionLarga`; Radix ya hace 700 ms en `ContextMenu`), un toque o un botón «⋯». Un
-  gesto por elemento: no se mezcla «mantener para arrastrar» con «mantener para el menú»
-  (las casillas se arrastran por un asa; las cartas de la mesa, al moverse más de 8 px).
-  Un `keydown` global trata `e.target` como posible `document` (`instanceof Element`).
-- Diálogos: `DialogoAdaptable` (a pantalla completa en móvil; los avisos cortos, `compacto`),
-  nunca `DialogContent` suelto (salvo `Confirmar`); paneles: `Hoja`; un diálogo con secciones
-  usa `ListaSecciones` + `BarraSeccion` y `onEscapeKeyDown={volverConEscape(…)}` para el
-  «atrás» (`registrarAtras` no llega con un diálogo abierto); con switches o checkboxes,
-  `cambiosSinGuardar={false}`. Tailwind con variantes arbitrarias, clases enteras.
-- «Atrás» de Android (`lib/atras.ts`): cierra la capa de Radix de arriba; si no, el último
-  `registrarAtras` que lo atienda; si no, «Pulsa otra vez para salir» (`app_salir`).
-- Tooltips: los que llevan información → `ConAyuda`/`AyudaAlTocar` (en táctil, un «ⓘ» que abre
-  un `Popover`); un botón de icono lleva siempre `aria-label` (mantenerlo pulsado enseña su
-  nombre: `etiquetas-tactiles.tsx`); los atajos de los menús, con `ContextMenuShortcut`/
-  `DropdownMenuShortcut` (el CSS los oculta en táctil). Un paso del tutorial que nombre el
-  ratón o el teclado lleva `tactil: { texto }`.
-- 🛑 **En el móvil, las mismas opciones que en el escritorio** (Pablo, 04/11/2026; deja sin efecto
-  el «Diseñar reducido en móvil» del 25/10): lo que no cabe se reparte, no se quita. Cada fila apilada
-  cuesta alto, y de lado solo hay ~360 dp: la barra de pestañas pasa a un carril (`BarraInferiorMovil`
-  con `lado`) y lo principal (la carta, las cartas de una lista, los decks) se queda con la pantalla.
-- 🛑 **Los menús contextuales del móvil suben como hoja** (Pablo, 05/11/2026): Radix los coloca junto al dedo
-  y solo los desplaza en vertical, así que uno de 18 rem no cabe en una pantalla de 411 dp si se toca entre el 25 % y
-  el 65 % del ancho y se sale de la pantalla. `index.css` (`data-formato="movil"`) los pone abajo, a todo el ancho y con
-  el fondo atenuado, y el submenú sube como segunda hoja. Todo `ContenidoContextual` lo hereda: no uses `side`, `align`
-  ni anchos pensados para el puntero, y un menú nuevo se prueba en el emulador tocando a izquierda, centro y derecha.
-- 🛑 **El móvil se prueba en todos los casos, no a ojo** (Pablo, 04/11/2026: «tiene que verse bien en
-  móvil en todos los casos»): cada pantalla y diálogo, de pie (411×914) y de lado (914×411), **con datos**
-  (resultados, listas largas), con el teclado y tras girar; en el emulador, por CDP, con un script que
-  recorra el diálogo abierto y avise de `scrollWidth` > ancho, elementos fuera de pantalla y contenedores
-  con scroll horizontal (y luego las capturas, para lo que un script no ve). Trampas ya encontradas:
-  un botón con tooltip que deba encoger lleva `min-w-0` (el mínimo táctil de `index.css` lo respeta); el
-  `div` interno del `ScrollArea` de Radix es `display: table` (en diálogos táctiles se fuerza a bloque); un
-  `<button>` `flex-col` lleva `items-stretch` o su `truncate` no corta; los grids, `minmax(0,1fr)`; de lado
-  no caben descripciones ni pies apilados (`index.css`, `orientation: landscape`).
-- Diseñar en móvil es el mismo `Formulario` (seis pestañas): de pie, la carta (`VistaPrevia` con
-  `compacta`: idioma, caras, margen y avisos flotan a sus lados) y debajo el formulario; de lado, la
-  carta a toda la altura (`anchoColumnaCarta`) y el formulario a la derecha, en una sola rejilla para
-  que girar no monte el formulario de nuevo; las herramientas de la barra, en el «⋯». Con el teclado (`data-teclado`) se esconde el pie. El editor de una lista
-  (`mesa/listas/lista-dialog.tsx`) lleva «Comandante» y «Cartas» en pestañas. Los gestos de la carta se cuentan por
-  fotograma (`disenar/gestos.ts`); lo del `visualViewport`, en `use-alto-visible.ts`.
-- La mesa en móvil se decide con `useMesaMovil()`: un tablero a la vez (modo `movil` de
-  `disposicion.ts`, que no se elige ni se recuerda), barra de asientos, «Mano» y pantalla de
-  vida. Leer una carta en grande, siempre por `useLeerEnGrande`/`manejadoresLeer`
-  (`mesa/leer-en-grande.ts`), nunca `onPointerEnter` suelto; en el móvil se pinta con
-  `LecturaMovil` (`mesa/lectura-movil.tsx`: entera, `object-contain`, la X fuera de la carta).
-  La barra de la mesa en el móvil usa `BOTON_MOVIL` (36 px, compacta a propósito); el mulligan
-  en horizontal va en una fila (`cartaEnFila`); «Jugar» en el móvil deja a la vista formato,
-  lista y cuatro botones en fila, y lo demás (nombre incluido) va a la hoja «Opciones de la partida»
-  (`mesa/entrada-movil.tsx`). Las cartas del campo van en una
-  capa con zoom (`mesa/gestos.ts::conVista`): nunca convertir posiciones con `disp.campo` a
-  mano; `touch-action: none` solo en el tablero. Un tooltip con información usa
-  `AyudaAlTocar` o texto visible.
-  «Dedo» es solo `pointerType` `"touch"` (`!hayEncima`): el lápiz va como el ratón. Con
-  vida compartida (2HG), un equipo es un solo objetivo (`movil/cuentas-vida.ts`).
-- En móvil no hay «cerrar»: al irse a segundo plano se guarda todo (`lib/ciclo-de-vida.ts` el
-  deck y la carta; `ciclo.rs` la partida) y al volver el nodo de iroh llama a `network_change()`
-  (nunca `install_android_jni_context`: tao ya lo hace y dos veces entra en pánico).
-- De solo lectura (heredados de judlex), además de `components/ui/`: `theme-provider.tsx`,
-  `tooltips-nativos.tsx` y `smooth-scroll-client.tsx`.
+**Mobile and tablet** (Pablo, 2026-10-25 and 2026-11-02; plan `plans/20261025 - version-movil/`): a
+single interface that changes with the form factor, never separate screens; the desktop does not change.
+- Form factor with `useFormFactor()` (`lib/form-factor.ts`): `size` by width (< 640 phone, < 1024
+  tablet; with a finger and short side < 600 dp it is a phone, like `sw600dp`), `touch`, `horizontal`;
+  it puts `data-form-factor` and `data-touch` on `<html>`. `VITE_PB_FORMATO=phone|tablet` forces it
+  in development (with `minWidth: 960` on desktop the phone layout would not be seen). In touch the text
+  goes at 108 % (`html[data-touch]` in `index.css`; at 116 % everything came out huge, Pablo,
+  2026-11-03), buttons, fields and menu rows measure ≥ 2.5 rem and the shell respects the
+  safe areas (`env(safe-area-inset-*)`, `dvh`, and `lib/keyboard.ts` for the keyboard). A
+  button with `WithTooltip` does not carry `data-slot="button"` (the CSS covers `tooltip-trigger`).
+- 🛑 **On Android the app is always full screen** (Pablo, 2026-11-03):
+  `MainActivity.kt` hides the system bars (and repeats it on regaining focus) and leaves
+  the notch and the keyboard outside with a margin on the WebView's view, which receives the safe
+  areas as 0. 🛑 Edge to edge (Android 15+) the system does not shrink the window: without that margin the
+  keyboard covers what is being typed (Pablo, 2026-11-04). Sideways with the keyboard only ~150 dp remain:
+  whatever is not the field is hidden with `landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden`. There is no full screen button on the phone. No document
+  on the phone scrolls horizontally (`scrollWidth === innerWidth` on every screen).
+- Common mobile pieces, so that everything looks the same: the top bar is
+  `components/top-bar.tsx`; a menu or panel that slides up, `MenuSheet`
+  (`components/menu-sheet.tsx`: 3 rem header with title and X, scrolling body;
+  `MenuRow`, `MenuButton` “⋯” for secondary things); a deck's menu, `DeckMenuButton`; the
+  name of a deck, `useDeckName()` (the factory one, in the current language; also in the
+  file name, `safeName`). In touch, every `ScrollArea` of a dialog is a grid and
+  the dialog has `overflow-y: auto` (`index.css`): a sheet or dialog never cuts off what does not fit.
+- **Nothing only with the mouse** (`pnpm check:touch`): every `onPointerEnter`/`onMouseEnter`/
+  `onPointerLeave`/`onContextMenu`… carries `// touch: …` (on its line or the three before it)
+  saying how it is done with a finger: long press (500 ms, ≤ 8 px: `useLongPress`/
+  `LongPress`; Radix already does 700 ms in `ContextMenu`), a tap or a “⋯” button. One
+  gesture per element: “hold to drag” is not mixed with “hold for the menu”
+  (slots are dragged by a handle; table cards, on moving more than 8 px).
+  A global `keydown` treats `e.target` as possibly `document` (`instanceof Element`).
+- Dialogs: `AdaptiveDialog` (full screen on phones; short notices, `compact`),
+  never a bare `DialogContent` (except `ConfirmDialog`); panels: `Sheet`; a dialog with sections
+  uses `SectionList` + `SectionBar` and `onEscapeKeyDown={backOnEscape(…)}` for
+  “back” (`registerBack` does not reach with a dialog open); with switches or checkboxes,
+  `unsavedChanges={false}`. Tailwind with arbitrary variants, whole classes.
+- Android “back” (`lib/back.ts`): closes the top Radix layer; otherwise, the last
+  `registerBack` that handles it; otherwise, “Press again to exit” (`app_exit`).
+- Tooltips: those that carry information → `WithHelp`/`TapHelp` (in touch, an “ⓘ” that opens
+  a `Popover`); an icon button always carries `aria-label` (holding it pressed shows its
+  name: `touch-labels.tsx`); menu shortcuts, with `ContextMenuShortcut`/
+  `DropdownMenuShortcut` (the CSS hides them in touch). A tutorial step that names the
+  mouse or the keyboard carries `touch: { text }`.
+- 🛑 **On the phone, the same options as on desktop** (Pablo, 2026-11-04; it supersedes
+  the “reduced Design on mobile” of 2026-10-25): what does not fit is redistributed, not removed. Each stacked row
+  costs height, and sideways there are only ~360 dp: the tab bar turns into a rail (`MobileBottomBar`
+  with `side`) and the main thing (the card, the cards of a list, the decks) keeps the screen.
+- 🛑 **Context menus on the phone slide up as a sheet** (Pablo, 2026-11-05): Radix places them next to the finger
+  and only shifts them vertically, so an 18 rem one does not fit on a 411 dp screen if you touch between 25 % and
+  65 % of the width, and it goes off screen. `index.css` (`data-form-factor="phone"`) puts them at the bottom, full width and with
+  the background dimmed, and the submenu slides up as a second sheet. Every `ContextualContent` inherits it: do not use `side`, `align`
+  or widths meant for the pointer, and a new menu is tested on the emulator tapping left, centre and right.
+- 🛑 **The phone is tested in every case, not by eye** (Pablo, 2026-11-04: “it has to look good on
+  mobile in every case”): each screen and dialog, upright (411×914) and sideways (914×411), **with data**
+  (results, long lists), with the keyboard and after rotating; on the emulator, over CDP, with a script that
+  walks the open dialog and warns of `scrollWidth` > width, elements off screen and containers
+  with horizontal scroll (and then the screenshots, for what a script does not see). Traps already found:
+  a button with a tooltip that must shrink carries `min-w-0` (the touch minimum of `index.css` respects it); the
+  inner `div` of the Radix `ScrollArea` is `display: table` (in touch dialogs it is forced to block); a
+  `flex-col` `<button>` carries `items-stretch` or its `truncate` does not cut; grids, `minmax(0,1fr)`; sideways
+  neither descriptions nor stacked footers fit (`index.css`, `orientation: landscape`).
+- Designing on the phone is the same `Form` (six tabs): upright, the card (`DesignPreview` with
+  `compact`: language, faces, margin and notices float at its sides) and the form below; sideways, the
+  card at full height (`cardColumnWidth`) and the form on the right, in a single grid so that
+  rotating does not mount the form again; the bar's tools, in the “⋯”. With the keyboard (`data-keyboard`) the footer is hidden. The editor of a list
+  (`table/lists/game-list-dialog.tsx`) has “Commander” and “Cards” in tabs. Gestures on the card are counted per
+  frame (`design/gestures.ts`); the `visualViewport` things, in `use-visible-height.ts`.
+- The table on the phone is decided with `useMobileTable()`: one board at a time (`mobile` mode of
+  `board-layout.ts`, which is neither chosen nor remembered), seat bar, “Hand” and life
+  screen. Reading a card large, always through `useEnlarge`/`enlargeHandlers`
+  (`table/enlarge.ts`), never a bare `onPointerEnter`; on the phone it is painted with
+  `MobileEnlargedCard` (`table/mobile-enlarged-card.tsx`: whole, `object-contain`, the X outside the card).
+  The table bar on the phone uses `MOBILE_BUTTON` (36 px, compact on purpose); the mulligan
+  in landscape goes in one row (`cardInRow`); “Play” on the phone keeps in view format,
+  list and four buttons in a row, and the rest (name included) goes to the “Game options” sheet
+  (`table/mobile-entry.tsx`). Battlefield cards go in a
+  zoomable layer (`table/gestures.ts::withView`): never convert positions with `layout.battlefield` by
+  hand; `touch-action: none` only on the board. A tooltip with information uses
+  `TapHelp` or visible text.
+  “Finger” is only `pointerType` `"touch"` (`!hasHover`): the stylus behaves like the mouse. With
+  shared life (2HG), a team is a single target (`mobile/life-logic.ts`).
+- On the phone there is no “close”: on going to the background everything is saved (`lib/lifecycle.ts` the
+  deck and the card; `lifecycle.rs` the game) and on coming back the iroh node calls `network_change()`
+  (never `install_android_jni_context`: tao already does it and twice panics).
+- Read-only (inherited from judlex), besides `components/ui/`: `theme-provider.tsx`,
+  `native-tooltips.tsx` and `smooth-scroll-client.tsx`.
 
-Textos: siempre por `t()` con la cadena fuente en español; la traducción va
-en **los 15 diccionarios** `src/i18n/<código>/<área>.json` (`es`, la fuente, que repite cada cadena; `en`, `fr`, `de`,
+Texts: always through `t()` with the source string in English; the translation goes
+in **the 15 dictionaries** `src/i18n/<code>/<area>.json` (`en`, the source, which repeats each string; `es`, `fr`, `de`,
 `it`, `pt`, `ro`, `pl`, `nl`, `ru`, `uk`, `ja`, `ko`, `zhs`, `zht`; Pablo,
-21/10/2026), con los términos de `src/i18n/GLOSARIO.md`. Una cadena con
-`{n}` que cuenta va como plural (`{ one, few, many, other }`, las categorías
-de `Intl.PluralRules` de cada idioma) y `n` se pasa como número, sin
-formatear; el español también: su plural va en `src/i18n/plurales-es.json`
-(lo único del español que carga la app; `i18n-anadir.py` lo escribe si se le
-da `"es": { one, many, other }`). `pnpm idiomas` falla si falta alguna en cualquier idioma, si un
-`{x}` se pierde o si a un plural le falta una forma. La tabla de idiomas
-(código, nombre propio, bandera, locale, si hay cartas impresas) es
-`src/lib/idiomas.ts`; fechas y números, con `localeDe(lang)`. Al idioma que
-le falta una cadena le sale la inglesa.
+2026-10-21), with the terms of `src/i18n/GLOSSARY.md`. A string with
+`{n}` that counts goes as a plural (`{ one, few, many, other }`, the categories
+of `Intl.PluralRules` of each language) and `n` is passed as a number, not
+formatted; English too: its plural goes in the `en` dictionary
+(`i18n-add.py` writes it if given `"en": { one, other }`, whose `other` is the source). The same English text
+that needs two translations takes a context in the key (`Storage##counter`), which is never shown.
+`pnpm i18n` fails if any is missing in any language, if an
+`{x}` is lost or if a plural lacks a form. The table of languages
+(code, own name, flag, locale, whether there are printed cards) is
+`src/lib/languages.ts`; dates and numbers, with `localeOf(lang)`. A language that
+lacks a string gets the English one.
 
-## Herramientas
+## Tools
 
-| Para qué | Comando |
+| For what | Command |
 |---|---|
-| Arrancar | `pnpm tauri dev` (Vite en el **1520**, HMR en el 1521: el 1420 lo usa otro proyecto de Pablo; Pablo, 09/11/2026. `PB_PUERTO` lo cambia, con `--config '{"build":{"devUrl":"http://localhost:<puerto>"}}'`) |
-| Todo lo barato del frontend (tsc + vitest + biome + title + táctil + idiomas + iconos + knip) | `pnpm check` |
-| Rust: avisos (bloqueantes) | `pnpm check:clippy` |
-| Rust: formato | `pnpm check:rust-fmt` |
+| Start | `pnpm tauri dev` (Vite on **1520**, HMR on 1521: 1420 is used by another project of Pablo's; Pablo, 2026-11-09. `PB_PUERTO` changes it, with `--config '{"build":{"devUrl":"http://localhost:<port>"}}'`) |
+| Everything cheap of the frontend (tsc + vitest + biome + title + touch + i18n + icons + knip) | `pnpm check` |
+| Rust: warnings (blocking) | `pnpm check:clippy` |
+| Rust: formatting | `pnpm check:rust-fmt` |
 | Rust: tests | `pnpm test:rust` |
-| Rust: avisos en Android (las ramas `cfg(mobile)`) | `pnpm check:clippy-android` |
-| Entorno de Android (JDK 21, NDK 28.2, compiladores) | `. scripts/android-env.sh` |
-| Textos nuevos en los 15 idiomas, sin pisarse | `python3 scripts/i18n-anadir.py <área>` (JSON por stdin) |
-| Tipos de Rust a TypeScript | `pnpm bindings` |
-| Fallos conocidos en las dependencias (lo pasa `auditoria.yml` cada lunes, aparte del CI; las excepciones, en `src-tauri/.cargo/audit.toml`) | `cargo audit` desde `src-tauri/` |
+| Rust: warnings on Android (the `cfg(mobile)` branches) | `pnpm check:clippy-android` |
+| Android environment (JDK 21, NDK 28.2, compilers) | `. scripts/android-env.sh` |
+| New texts in the 15 languages, without overwriting each other | `python3 scripts/i18n-add.py <area>` (JSON on stdin) |
+| Rust types to TypeScript | `pnpm bindings` |
+| Known flaws in the dependencies (run by `audit.yml` every Monday, apart from CI; the exceptions, in `src-tauri/.cargo/audit.toml`) | `cargo audit` from `src-tauri/` |
 
-- **pnpm 12, no npm** (Pablo, 12/10/2026). Su configuración va en
-  `pnpm-workspace.yaml`: `minimumReleaseAge: 1440` (solo versiones de hace más
-  de un día, el valor de pnpm 11) y `allowBuilds` (esbuild). Regenerar el
-  lockfile siempre con la versión de `packageManager` (la de Pablo): uno hecho con pnpm 10 sin esa espera trajo
-  versiones recién publicadas y el `pnpm install` de Pablo lo rechazó.
-- Las acciones de GitHub van fijadas por SHA, con la versión en un comentario (`dtolnay/rust-toolchain` pide además `toolchain: stable`). Lo que venga de fuera y se pinte con `dangerouslySetInnerHTML` pasa por lista de permitidos (`iconos.rs::seguro`), nunca de prohibidos.
-- Tabulador en todo salvo Rust (cuatro espacios, `rustfmt`). En lint-staged va
-  `rustfmt --edition 2021` a pelo, nunca `cargo fmt`.
-- Clippy con `-D warnings`; nada de `unwrap()`/`expect()` fuera de tests
+- **pnpm 12, not npm** (Pablo, 2026-10-12). Its configuration goes in
+  `pnpm-workspace.yaml`: `minimumReleaseAge: 1440` (only versions older than
+  one day, the pnpm 11 value) and `allowBuilds` (esbuild). Always regenerate the
+  lockfile with the `packageManager` version (Pablo's): one made with pnpm 10 without that wait brought
+  freshly published versions and Pablo's `pnpm install` rejected it.
+- GitHub actions are pinned by SHA, with the version in a comment (`dtolnay/rust-toolchain` also asks for `toolchain: stable`). Anything that comes from outside and is painted with `dangerouslySetInnerHTML` goes through an allow list (`icons.rs::is_safe`), never a deny list.
+- Tabs everywhere except Rust (four spaces, `rustfmt`). In lint-staged it is bare
+  `rustfmt --edition 2021`, never `cargo fmt`.
+- Clippy with `-D warnings`; no `unwrap()`/`expect()` outside tests
   (`#![cfg_attr(not(test), deny(...))]`).
-- 🛑 **Regla fundamental: `codebase-memory-mcp` para buscar código, en todas las
-  carpetas** (Pablo, 20/10 y 09/11/2026). Toda búsqueda de código (símbolos, llamadas,
-  texto) va primero por `search_graph`, `search_code`, `trace_path` y
-  `get_code_snippet`, **no** por `grep`/`rg`/`find` en Bash, y vale igual para las
-  cuatro carpetas del trabajo: la app (`tapete-app`), el wiki (`tapete.wiki`), los
-  packs (`tapete-app-packs`) y el servidor (`/home/estigio/Projects/Nextjs/tapete`).
-  Cada una tiene su índice; si una no está indexada (o el índice apunta a una ruta
-  vieja), se indexa antes de buscar. `grep` solo para lo que no es código (configs,
-  JSON, markdown) o si el grafo no devuelve nada. Se reindexa al cerrar cada fase.
+- 🛑 **Fundamental rule: `codebase-memory-mcp` to search code, in all the
+  folders** (Pablo, 2026-10-20 and 2026-11-09). Every code search (symbols, calls,
+  text) goes first through `search_graph`, `search_code`, `trace_path` and
+  `get_code_snippet`, **not** through `grep`/`rg`/`find` in Bash, and it applies equally to the
+  four folders of the work: the app (`tapete-app`), the wiki (`tapete.wiki`), the
+  packs (`tapete-app-packs`) and the server (`/home/estigio/Projects/Nextjs/tapete`).
+  Each has its index; if one is not indexed (or the index points to an old
+  path), it is indexed before searching. `grep` only for what is not code (configs,
+  JSON, markdown) or if the graph returns nothing. It is reindexed on closing each phase.
 
-## Mapa rápido
+## Quick map
 
-- `src/features/<área>/`: `decklist` (panel izquierdo y sus acciones),
-  `preview` (hojas, casillas, menú, arrastre), `export` (panel derecho,
-  alinear filas, presets), `variants` (añadir carta, variantes, rejilla de
-  Scryfall), `card-editor`, `library`, `stats`, `set-browser`, `shell`,
-  `disenar` (la vista «Diseñar» del editor de cartas de la 2.0), `buscar` (la pestaña
-  «Buscar»: consultar cualquier carta sin deck; Rust en `commands/buscar.rs`, estado en
-  `stores/busqueda-store.ts`), `tutorial`
-  (el recorrido guiado de cada pantalla: pasos con su ancla `data-tutorial`;
-  sale solo la primera vez y con el botón de ayuda de la barra), `mesa`
-  (la pestaña «Jugar»: entrada, tablero, menús, diálogos, atajos, `red/`
-  para el código directo), `amigos` (amigos, mensajes cifrados e invitaciones), `pasar` (enviar y recibir decks entre equipos), `reconocer` (identificar
-  cartas reales por foto y el escáner en vivo de Android).
-- `src/stores/`: `deck-store` (deck, historial, autoguardado), `plan-store`
-  (el `PagePlan` de Rust con 100 ms de espera), `ui-store` (zoom, selección,
-  diálogos, preferencias, `mesa` = Ajustes > Mesa), `trabajo-store` (el
-  trabajo largo en marcha), `mesa-store` (la vista del motor y sus parches;
-  selectores con referencias estables: `NINGUNA` o `useShallow`),
-  `chat-store` (silenciados, bocadillos, sin leer), `repeticion-store`,
-  `red-store` (código directo y estado de la red), `amigos-store`,
-  `originales-store`, `vivo-store` (movimiento en vivo de los demás),
-  `reconocer-store` (la bandeja de «Identificar por foto»).
-- `src/lib/trabajos.ts`: lanzar un trabajo de Rust con eventos de progreso
-  (escucha antes de lanzar). `src/lib/image-url.ts`: URLs de `pbimg://`.
-- Diálogos de ficheros SOLO por `src/lib/dialogos.ts` (`abrirParaImportar`,
-  `guardarParaExportar`): recuerdan en Rust (`commands/carpetas.rs`,
-  `app_settings`) la última carpeta de importar y la de exportar, por separado.
-- **Mesa de juego: dónde está cada cosa.**
-  - `src-tauri/crates/mesa/src/`: el motor puro (`modelo`, `accion`,
-    `resolver`, `aplicar`, `registro`, `visibilidad`, `vista`, `azar`,
-    `huella`, `formato`, `encuentro`, `muerte`, `ausencia`, `resumen`,
-    `lista`, `sparring/`); tests en `crates/mesa/tests/` (catálogo en
+- `src/features/<area>/`: `decklist` (left panel and its actions),
+  `preview` (sheets, slots, menu, drag), `export` (right panel,
+  align rows, presets), `variants` (add card, variants, Scryfall
+  grid), `card-editor`, `library`, `stats`, `set-browser`, `shell`,
+  `design` (the “Design” view of the 2.0 card editor), `search` (the
+  “Search” tab: look up any card without a deck; Rust in `commands/search.rs`, state in
+  `stores/search-store.ts`), `tutorial`
+  (the guided tour of each screen: steps with their `data-tutorial` anchor;
+  it comes out by itself the first time and with the help button of the bar), `table`
+  (the “Play” tab: entry, board, menus, dialogs, shortcuts, `net/`
+  for the direct code), `friends` (friends, encrypted messages and invitations), `transfer` (send and receive decks between devices), `recognize` (identify
+  real cards from a photo and the live scanner on Android).
+- `src/stores/`: `deck-store` (deck, history, autosave), `plan-store`
+  (the `PagePlan` from Rust with a 100 ms wait), `ui-store` (zoom, selection,
+  dialogs, preferences, `table` = Settings > Game table), `job-store` (the
+  long job in progress), `table-store` (the engine's view and its patches;
+  selectors with stable references: `NONE` or `useShallow`),
+  `chat-store` (muted, speech bubbles, unread), `replay-store`,
+  `net-store` (direct code and network status), `friends-store`,
+  `originals-store`, `live-store` (the others' movement live),
+  `recognize-store` (the “Identify from a photo” tray).
+- `src/lib/jobs.ts`: launch a Rust job with progress events
+  (it listens before launching). `src/lib/image-url.ts`: `pbimg://` URLs.
+- File dialogs ONLY through `src/lib/dialogs.ts` (`openForImport`,
+  `saveForExport`): they remember in Rust (`commands/folders.rs`,
+  `app_settings`) the last import folder and the export one, separately.
+- **Game table: where each thing is.**
+  - `src-tauri/crates/table_engine/src/`: the pure engine (`model`, `action`,
+    `resolve`, `apply`, `log`, `visibility`, `view`, `random`,
+    `fingerprint`, `format`, `matches`, `death`, `absence`, `summary`,
+    `list`, `sparring/`); tests in `crates/table_engine/tests/` (catalogue in
     `tests/catalogo/v<N>.json`).
-  - `src-tauri/src/mesa/`: la partida abierta en la app (`sesion`,
-    `preparar`, `guardada`, `historial`, `repeticion`, `encuentro`,
-    `imagenes`, `tapete`, `dados`, `originales`); comandos en
-    `commands/mesa.rs`; historial en `store/partidas.rs`, listas en
-    `store/listas.rs`.
-  - `src-tauri/src/red/`: el juego en red con iroh (`nodo`, `protocolo`,
-    `anfitrion`, `invitado`, `mirada`, `latencia`, `imagenes`, `codigo`,
-    `identidad`, `perfil`, `sucesion`); comandos en `commands/red.rs`;
-    enlaces en `enlace.rs`.
-  - `src/features/mesa/`: la pestaña «Jugar» (`entrada`, `mesa-screen`,
-    `tablero`, `tablero-mini`, `disposicion`, `menus/`, `dialogos/`,
-    `chat`, `registro-panel`, `fin-partida`, `repeticion`,
-    `historial-general`, `dados/`, `sparring/`, `listas/`, `red/`; la
-    lógica pura en `cuentas-*.ts`).
-- **Mesa de juego** (Pablo, 24/10/2026; plan `plans/20261024 - mesa-de-juego/`).
-  Motor puro en `src-tauri/crates/mesa` (sin Tauri, red, base de datos, reloj
-  ni azar de fuera; nunca `HashMap` en el modelo): `Intencion` → `resolver`
-  (permisos y azar: semilla por evento) → `Evento` → `aplicar` (total: sobre
-  una copia, `Err` no cambia nada) → `vista`/`parche` por mirador (de una
-  zona oculta solo el número). `registro.rs` deshace con `Cambio::Restaurar`
-  (la partida entera), rehace re-resolviendo intenciones y repite con fotos
-  cada 50. 🛑 `Accion`/`Cambio` nunca se cambian ni se quitan: variante nueva
-  = subir `VERSION_CATALOGO` y escribir `tests/catalogo/v<N>.json`.
-  La app: `src-tauri/src/mesa/` (`preparar.rs` del deck a la mesa, con las
-  imágenes a 745 px en `app_cache_dir/mesa/` servidas por `pbimg://…/m/`;
-  `sesion.rs` la partida abierta, que manda vista y parches por un
-  `tauri::ipc::Channel`; `guardada.rs` en `app_data_dir/partidas/actual.json.gz`
-  cada 50 eventos, a los 20 s con algo sin guardar y al salir; `tapete.rs`
-  con `blob_refs` de tipo `mesa`) y `commands/mesa.rs`. La pantalla nunca
-  decide reglas: manda `Accion` por `mesa_accion` y pinta lo que vuelve; el
-  registro lo escribe `features/mesa/textos-eventos.ts` con `t()`. Un
-  rechazo llega como `Rejected` con `motivo` (`lib/errores.ts`). Con la mesa
-  abierta no se reinicia a instalar una actualización: la pantalla la deja en
-  cola (`useActualizacion.alSalirDeLaMesa`) y la instala al salir de la mesa;
-  Rust sigue rechazando `update_install` con `Busy`, `motivo: partida`.
-  **Listas para jugar** (Pablo, 26/10/2026): un deck con más cartas de las
-  que se juegan (variantes de diseño, alternativas) elige una lista: el
-  comandante (una copia concreta) y 99 más. `mesa::lista` (dato y
-  comprobación: tamaño, copias salvo básicas, identidad de color; solo
-  avisa de la identidad), tabla `deck_listas` (migración 0005, aparte del
-  deck como las etiquetas: el autoguardado no la pisa; viaja en el
-  `.pbdeck`), `store/listas.rs`, comandos `mesa_lista*` y
-  `features/mesa/listas/`. Commander con más de 100 que cuentan no empieza
-  sin lista (`motivo: falta_lista`).
-  **Sparring** (Fase D): el rival fantasma del solitario, como el de
-  Playgroup (tablas, no IA). `mesa::sparring::reaccionar(antes, después,
-  evento, azar)` (contrarresta al lanzar, elimina/devuelve/sacrificio al
-  llegar al campo, barre al pasar con criaturas; de las tierras solo quita las muy fuertes —legendarias o `TIERRAS_FUERTES`—, y las rocas y elfos de maná pesan menos; Pablo, 26/10/2026); la sesión mete la reacción
-  como `Cambio::Sparring` de la mesa y el jugador decide con
-  `DecidirSparring`. Bases, ritmo e intensidades arriba de
-  `sparring/reacciones.rs`, calibradas con `tests/sparring.rs` (500
-  partidas por intensidad, reparto de Playgroup ±5 puntos); las 128 cartas
-  del fantasma en `mesa/assets/sparring/cartas.json`, por nombre
-  (`mesa_sparring_carta` las busca en Scryfall). Pantalla en
-  `features/mesa/sparring/`.
-  **Dados y monedas** (`features/mesa/dados/`): el resultado lo decide Rust
-  y la animación solo lo enseña. Tres niveles (Ajustes > Mesa): 3D con
-  three.js y física de Rapier determinista (`fisica.ts` simula entera la
-  tirada, mira qué cara quedó arriba y `conResultado` le pone el número del
-  motor), CSS 3D low poly (`css3d.tsx`, la pose final ya calculada) y 2D
-  (`plano.tsx`). three y Rapier van con `import()` en trozos aparte; Rapier
-  necesita `'wasm-unsafe-eval'` en la CSP. El aspecto de cada jugador
-  (color, números, acabado, imagen propia, metal de la moneda; Pablo,
-  26/10/2026) lo guarda `mesa/dados.rs` (`app_settings` `mesa.dados`, la
-  imagen en blobs con `blob_refs` `mesa`/`dados`, a la pantalla como `data:`
-  URL para que WebGL pueda usarla); `texturas.ts` pinta el fondo de las
-  caras para los tres niveles. Sonido sintetizado (`sonidos.ts`, Web Audio,
-  sin ficheros) con los golpes que graba la física; los demás sonidos, en la
-  Fase H. 🛑 Nunca coger `state.db.conn()` y llamar con ella cogida a algo
-  que la vuelva a pedir (`settings::set`…): el `Mutex` se bloquea para
-  siempre.
-  **En red** (Fases E y F): iroh 1.4.1 (QUIC P2P con relé), en estrella
-  con el host: los invitados mandan intenciones (ALPN `proxy-builder/mesa/1`,
-  tramas de `red/protocolo.rs`), el host resuelve y reparte eventos con la
-  huella cada 50; cada jugador guarda la partida entera, el espectador solo
-  su vista (`red/mirada.rs`, `AppState.mirada`). Imágenes por `/img/1` a
-  través del host (`red/imagenes.rs`, `app_cache_dir/mesa/r/`, se limpian
-  siempre). La clave del nodo en `app_data_dir/identidad/clave`;
-  `PB_PERFIL` (debug) separa varias instancias en la misma máquina
-  (`perfiles/<x>/`). Código directo: comandos `red_*`
-  (`commands/red.rs`, `features/mesa/red/`, `stores/red-store.ts`).
-  🛑 Las salas y playgroups del servidor se quitaron en la 4.0 (plan Tapete, D7): jugar con
-  amigos es siempre código directo, y la invitación llega por los mensajes de amigos. Mientras
-  no haya relé propio, `RELE_PROPIO` (`red/nodo.rs`) es `None`; en debug, `PB_RELAY` lo cambia.
-  **Ajustes de sala, banquillo y salida del anfitrión** (Pablo, 27/10/2026):
-  en la sala de espera el anfitrión elige asientos (él, siempre el primero;
-  `config-sala.ts`, `ajustes-partida.tsx` compartido con la partida local),
-  equipos, «al mejor de» y quién empieza; `red_empezar(config, invitados)`
-  recibe los ids de la sala (`EnSala.id`) por asiento y rechaza con
-  `sala_cambio` si ya no son los de la sala. Los invitados llevan el marcador
-  del encuentro (`DelHost::Encuentro`) y cambian **su** banquillo pidiéndoselo
-  al anfitrión (`PideBanquillo`/`CambiaBanquillo`; `mesa_banquillo*` son
-  `async`); la siguiente partida la abre el anfitrión, y tras un traspaso no
-  se puede (`sin_mazos`: cada uno guarda solo su mazo). Si el anfitrión se va
-  a propósito (`Anfitrion::irse`, también al cerrar la ventana) con código
-  directo y algún jugador conectado, **cede la partida** (`DelHost::Traspaso`,
-  sucesor = asiento más bajo conectado; el que se fue no cuenta para la
-  mayoría, `ido`) en vez de cerrarla. `PROTOCOLO` = 6 (catálogo v5: 14 frases amigables del chat como variantes de `AvisoRapido`, que cada pantalla escribe en su idioma con `t()` y `AVISOS_AMIGABLES`; Pablo, 03/11/2026), antes 5 (catálogo v4: veneno y flechas al fantasma, notas atadas a cartas, `Colocar` para soltar varias cartas en un solo evento; Pablo, 29/10/2026), antes 4 (notas y 16 colores de etiqueta; catálogo v3) y 3 (Pablo, 29/10/2026: `AlHost::Apodo`; en la sala de espera cada uno cambia su nombre y su deck/lista en caliente, `features/mesa/red/eleccion-en-sala.tsx`, comandos `red_apodo`, `red_deck`, `red_anfitrion_deck`; el nombre se recuerda en `features/mesa/nombre.ts`). Prueba con procesos
-  reales: `red/pruebas_procesos.rs` (`#[ignore]`, `--ignored`); un host
-  matado con `SIGKILL` se nota a los ~30 s (tiempo de inactividad de QUIC).
-  **Tiempo real y enlaces** (Fase E cerrada): `red/latencia.rs` manda por
-  datagramas latido/eco (RTT y desfase de reloj con el host, que cuenta el
-  temporizador del turno), la tabla de enlaces (`AvisoRed::Enlaces`) y los
-  fantasmas/aros (`mesa_fantasma`, `mesa_senal`; el host pone el remitente,
-  60/s por jugador, al espectador solo lo que ve). «Originales en mi idioma»
-  es solo de pantalla (`mesa/originales.rs`, `mesa_originales`). Con
-  `RELE_PROPIO` puesto se usan el propio **y** los de n0 (`Relay::PropioYN0`).
-  Identidad exportable/importable (`red_identidad_exportar/importar`, `Busy`
-  con partida o sala). Enlaces `proxybuilder://unirse/<código>` y, desde la
-  3.6.0, `tapete://unirse/<código>` (`enlace::ESQUEMAS`, los dos registrados; desde la 4.0 la
-  app **genera** los de la web, `https://tapete.zodhub.app/join/<código>`, sin IP) en
-  `enlace.rs` (`tauri-plugin-deep-link` + single-instance, este solo sin
-  `PB_PERFIL`; `rust-ini` fijado a 0.21.1 en `Cargo.lock`); el enlace solo
-  rellena «Unirse con un código», unirse lo pulsa la persona.
-  **Varios jugadores** (Fase G; Pablo, 27/10/2026): de 1 a 10 en una partida
-  local («Partida local…», `partida-local.tsx` + `config-local.ts`: quien se
-  mira es quien juega, `mesa_mirar_como`) o en red. Disposiciones solo de
-  pantalla (`disposicion.ts::repartir`: único, dividido, foco, rejilla,
-  equipos; miniaturas `tablero-mini.tsx` muestreadas a 10/s por `lento.ts`;
-  se recuerdan por número de jugadores). Lo que decide reglas es del motor:
-  equipos y fuego amigo (`Partida::oponentes`, vida compartida, 2HG),
-  orden de turnos (la ronda sube al pasar por el asiento del primero), quién
-  está fuera (`mesa::fuera_de_juego`, `muerte.rs`: solo **avisa**; la persona
-  confirma con `Eliminar`), `ausencia.rs` y el encuentro al mejor de 1/3/5 con
-  banquillo (`mesa::encuentro`; vive en la sesión, `mesa/encuentro.rs`, no en
-  la `Partida`: `Accion`/`Cambio` no cambian). Desconectados y expulsión:
-  `Enlaces.ausentes`, `red/anfitrion.rs::{vigilar_ausentes, expulsar}`,
-  `Sesion::suplir`, `red_expulsar`; pantalla en
-  `features/mesa/{muerte,dano-de-quien}.tsx` y `red/ausentes.tsx`.
-  **Más fantasmas** (Pablo, 05/11/2026): en solitario, hasta 9 rivales imaginados
-  (`Partida.fantasmas_extra`, catálogo v6, `PROTOCOLO` 7), cada uno con su vida, veneno y daño de
-  comandante; solo marcadores: 🛑 el sparring no los lee, no traen más reacciones. En el móvil, con
-  varios, fichas pequeñas (taparían el campo). Las insignias de carta con símbolo y texto, arriba y
-  apiladas (`insignias.tsx`); en una carta de ≤ 96 px, solo el símbolo (consulta de contenedor).
-  **Tapete a media partida y ajustes en la mesa** (Pablo, 24/11/2026): `Accion::CambiarTapete` (catálogo v8,
-  `PROTOCOLO` 9) cambia el tapete propio en la `Partida` y así llega a todos como un evento más (la imagen viaja por
-  `/img/1` como cualquier propia); solo una `RefImagen::Propia` bien formada (`aplicar::tapete_valido`). No es del juego
-  (`Accion::es_aspecto`, `fuera_del_juego`): no se deshace y `Restaurar` conserva los tapetes, como las notas; la sesión
-  lo apunta también en `mazos` para «Otra partida». Lo lanza `mesa_tapete_partida(deck)` desde el `TapeteDialog` con
-  `enPartida`; velo y desenfoque no viajan. «Ajustes de la mesa» en la barra (`dialogos/ajustes.tsx`) abre los mismos
-  ajustes de Ajustes > Mesa (`AjustesMesa` con `enPartida`, sin la identidad de red) y el tapete.
-  **Efecto 3D** (Pablo, 24/11/2026; `mesa.efecto3d`, apagado de fábrica y en el modo rendimiento): solo de pantalla
-  (`mesa/profundidad.ts`). La carta arrastrada se levanta e inclina con la velocidad (`useInclinacion` escribe `--rx`,
-  `--ry`, `--alto` en la capa del arrastre por fotograma, sin repintar React) y la mano del tablero va inclinada con
-  sombra (`MANO_3D` en `carta-mesa.tsx`, con las variables de `varsMano`); nada con «Reducir animaciones». Cuánto
-  se nota: `mesa.intensidad3d`, cuatro niveles en `PRESETS_3D` (suave, media —la de fábrica—, intensa, extrema) que
-  mueven a la vez perspectiva, inclinación, altura, sombra y mano. Con el efecto, la carta arrastrada va opaca.
-  **Flechas una a una** (Pablo, 17/11/2026): `Accion::QuitarFlecha` (catálogo v7, `PROTOCOLO` 8) quita
-  una flecha mía concreta; «Mis flechas…» (clic derecho en el campo vacío, `dialogos/mis-flechas.tsx`)
-  las lista y resalta en la mesa la que se señala (`flechaResaltada`). Con varias elegidas, «Atacar /
-  objetivo» es un submenú «Solo esta» / «En conjunto»: el modo guarda las demás en `modo.con` y
-  `objetivo.ts::ponerFlechas` manda una `Flecha` por carta (sin variante nueva).
-  **Quién empieza y de quién es el turno** (Pablo, 06/11/2026): lo sortea siempre el motor (`turno.primero`); la ruleta
-  (`features/mesa/ruleta/`) solo lo enseña, como los dados. Gira mientras se prepara la mesa (`conexion.ts::conRuleta`), frena
-  al llegar la primera vista, y esta espera a que se vea. El invitado no prepara nada: su ruleta sale con la vista (`esperarSorteo`,
-  aviso `Empezada`). «Otra partida» llega como `MensajeMesa::Vista { nueva: true }`; 🛑 no se deduce del registro (`vigentes()` quita el
-  evento de partida nueva y deshacer hasta el principio deja lo mismo). Sin sorteo (`VistaEncuentro.empieza`: elegido a mano o perdió) no
-  hay ruleta, ni en solitario, ni con `ruletaEmpieza` apagado (Ajustes > Mesa); por eso el anfitrión manda `DelHost::Encuentro` también en una partida suelta si se eligió. El turno: `turno.tsx`
-  (`ChipTurno` en la barra, `AvisoTurno` al avanzar, `AroTurno` en el tablero), bandera en `marcas-jugador.tsx`. «Tu turno» solo en red.
-  **Notas** (Pablo, 29/10/2026): `Accion::{PonerNota,EditarNota,QuitarNota}`
-  (catálogo v3, `tests/catalogo/v3.json`) y `NotaEnCarta`/`AtarNota` (v4: una
-  nota atada a una carta del campo, `Nota.carta`; se suelta sola si la carta
-  sale del campo). En la mesa: clic derecho en una carta o en el campo vacío,
-  pósits sueltos arriba a la izquierda que se atan con un clic y otro en la
-  carta (`features/mesa/notas-mesa.tsx`); en la carta, su insignia
-  (`insignias.tsx`, con «no se endereza» y «fuera de fase»). El fantasma es
-  como un jugador más (`vida-fantasma.tsx`: daño, veneno, comandante, objetivo
-  de flechas con `Extremo::Fantasma`), y lo que lleva cada jugador (monarca,
-  iniciativa, bendición, veneno, daño de comandante) se ve en
-  `marcas-jugador.tsx`. y `Partida.notas` (`Nota`: autor,
-  texto, `temporal` —se borra en `pasar_turno`— y `privada`). Cada una es de su
-  autor; `VistaGeneral.notas` se filtra por mirador (`Nota::la_ve`, ni la
-  repetición «todo» enseña las privadas) y el registro oculta las privadas
-  (`visibleEnRegistro`); no se deshacen (`Accion::es_nota`) y al espectador no
-  le llegan sus eventos (`evento_visible`). Pantalla: pestaña «Notas» del panel
-  lateral (`features/mesa/notas.tsx`). Las etiquetas de carta tienen 16 colores
-  (`COLORES_ETIQUETA`; los 7 primeros no se mueven).
-  **Final, historial, registro, chat y sonidos** (Fase H; Pablo, 27/10/2026):
-  `mesa::resumir` (`crates/mesa/src/resumen.rs`) cuenta puestos, rondas y
-  duración del registro (la pantalla nunca recuenta). Al `Terminar`, la
-  sesión da una `NuevaPartida` al gancho de `mesa/historial.rs` y
-  `store/partidas.rs` la guarda (migración 0006: `partidas`, `partida_decks`,
-  `registro` BLOB; no cuelga de los decks, no toca `updated_at`); un invitado
-  en red guarda la repetición entera si su copia empieza antes del primer
-  turno (si no, solo el resumen) y bajo su deck (`red::mi_deck`). Las
-  imágenes propias de una partida del historial se copian a
-  `app_data_dir/partidas/imagenes/` (migración 0008, `partida_imagenes`; se
-  borran con la última partida que las usa) y `mesa/imagenes::servir` las
-  devuelve a la caché si se borró. El invitado precarga en segundo plano las
-  imágenes de los demás (`red/imagenes::precargar_invitado`). 🛑
-  `Sesion::partida()` es siempre la de verdad; la del punto de la repetición
-  es `en_pantalla()`, solo para la pantalla (nunca para la red ni lo que se
-  guarda). Repetición (`mesa/repeticion.rs`,
-  `repeticion_*`, `features/mesa/repeticion.tsx`): la misma sesión en «solo
-  mirar» con la partida de `Registro::en`, desde el final o desde la pestaña
-  «Partidas» del deck (`library/partidas-deck.tsx`). Panel lateral con
-  Registro y Chat (`registro-panel.tsx`, `chat.tsx`; botón de emojis de EmojiMart,
-  `components/emoji/`: `Popover` en escritorio y `HojaMenu` en el móvil, en un trozo que
-  se carga al abrirlo; 🛑 sin internet: datos y traducción siempre del paquete, juego
-  `native`; el rumano va en inglés y los dos chinos con el `zh`); `Accion::Chat/Aviso/Senal`
-  ya se usan (sin variantes nuevas: el catálogo no cambió). Sonidos
-  sintetizados (`sonidos.ts`, `audio.ts`, por grupos en Ajustes). **Manos**
-  (Pablo, 27/10/2026): la mano ajena se ve siempre como reversos del deck de
-  ese jugador (también en las miniaturas, `ManoMini`, y en doble cara);
-  con equipos los compañeros se ven la mano (`ve_la_mano_de_un_companero`,
-  `Variantes.mano_privada_en_equipo` la apaga; el oráculo de
-  `tests/comun::sin_fugas` lleva la misma regla). Las manos de las
-  miniaturas van en abanico sutil (`abanico` de `disposicion.ts`, a escala),
-  y con sus zonas como en tu tablero (`ZonasMini`: mando, biblioteca con el
-  reverso, cementerio y exilio con la de arriba). Sin reverso propio, la mesa
-  usa el de la app (`Blobs::generic_back`), no uno dibujado.
-  **Historial general** (Fase J; Pablo, 27/10/2026): `partidas_todas(limite,
-  desde)` → `HistorialGeneral` (todas las partidas de todos los decks, por
-  páginas); cada `JugadorHistorial` lleva la lista para jugar usada
-  (`lista_id`, `lista`, `cartas_lista`, con `#[serde(default)]`: sin migración;
-  el nombre y el tamaño los apunta `store::partidas::guardar` desde
-  `deck_listas`). Pantalla `features/mesa/historial-general.tsx` (botón
-  «Historial» de Jugar) con filtros puros en `cuentas-historial.ts`.
-  **Traspaso del anfitrión sin servidor** (Fase K; Pablo, 27/10/2026):
-  `red/sucesion.rs`. Con código directo, el invitado que no recupera al
-  anfitrión prueba a los demás por asiento y, si le toca, sigue de anfitrión
-  con su copia y el mismo secreto (`Anfitrion::desde`). 🛑 Un anfitrión de
-  código directo solo deja jugar con más de la mitad de los jugadores
-  conectados (`sin_mayoria`; se para antes de lo que tarda otro en activarse)
-  y uno parado se une a otro (`ceder`, `solo_si_activo`): así nunca hay dos
-  partidas. Hooks `Mesa::ser_anfitrion`/`ser_invitado`.
+  - `src-tauri/src/table/`: the game open in the app (`session`,
+    `setup`, `saved_game`, `history`, `replay`, `matches`,
+    `images`, `playmat`, `dice`, `originals`); commands in
+    `commands/table.rs`; history in `store/games.rs`, lists in
+    `store/game_lists.rs`.
+  - `src-tauri/src/net/`: online play with iroh (`node`, `protocol`,
+    `host`, `guest`, `spectator`, `latency`, `images`, `code`,
+    `identity`, `profile`, `succession`); commands in `commands/net.rs`;
+    links in `deep_link.rs`.
+  - `src/features/table/`: the “Play” tab (`entry`, `table-screen`,
+    `board`, `mini-board`, `board-layout`, `menus/`, `dialogs/`,
+    `chat`, `log-panel`, `game-over`, `replay`,
+    `general-history`, `dice/`, `sparring/`, `lists/`, `net/`; the
+    pure logic in `*-logic.ts`).
+- **Game table** (Pablo, 2026-10-24; plan `plans/20261024 - mesa-de-juego/`).
+  Pure engine in `src-tauri/crates/table_engine` (no Tauri, network, database, clock
+  or randomness from outside; never `HashMap` in the model): `Intent` → `resolve`
+  (permissions and randomness: seed per event) → `Event` → `apply` (total: on
+  a copy, `Err` changes nothing) → `view`/`patch` per viewer (of a
+  hidden zone only the number). `log.rs` undoes with `Change::Restore`
+  (the whole game), redoes by re-resolving intents and replays with snapshots
+  every 50. 🛑 `Action`/`Change` are never changed or removed: a new variant
+  = bump `CATALOG_VERSION` and write `tests/catalogo/v<N>.json` (the one exception was 4.2: catalogue 9 is
+  catalogue 8 under English names, and what versions 1 to 8 wrote is still read through aliases).
+  The app: `src-tauri/src/table/` (`setup.rs` from the deck to the table, with the
+  images at 745 px in `app_cache_dir/mesa/` served by `pbimg://…/m/`;
+  `session.rs` the open game, which sends view and patches through a
+  `tauri::ipc::Channel`; `saved_game.rs` in `app_data_dir/games/current.json.gz`
+  every 50 events, after 20 s with something unsaved and on exit; `playmat.rs`
+  with `blob_refs` of kind `table`) and `commands/table.rs`. The screen never
+  decides rules: it sends `Action` through `table_action` and paints what comes back; the
+  log is written by `features/table/event-texts.ts` with `t()`. A
+  rejection arrives as `Rejected` with `reason` (`lib/errors.ts`). With the table
+  open there is no restart to install an update: the screen leaves it
+  queued (`useUpdate.onLeaveTable`) and installs it on leaving the table;
+  Rust keeps rejecting `update_install` with `Busy`, `reason: game_open`.
+  **Game lists** (Pablo, 2026-10-26): a deck with more cards than
+  are played (design variants, alternatives) chooses a list: the
+  commander (a specific copy) and 99 more. `table_engine::list` (data and
+  check: size, copies except basics, colour identity; it only
+  warns about identity), table `deck_game_lists` (migration 0005, apart from the
+  deck like the tags: autosave does not overwrite it; it travels in the
+  `.pbdeck`), `store/game_lists.rs`, `table_list*` commands and
+  `features/table/lists/`. Commander with more than 100 that count does not start
+  without a list (`reason: missing_list`).
+  **Sparring** (Phase D): the ghost rival of solo play, like
+  Playgroup's (tables, not AI). `table_engine::sparring::react(before, after,
+  event, random)` (counters on casting, removes/bounces/sacrifice on
+  entering the battlefield, wipes on passing with creatures; of lands it only removes the very strong ones —legendary or `STRONG_LANDS`—, and mana rocks and mana elves weigh less; Pablo, 2026-10-26); the session puts the reaction in
+  as a `Change::Sparring` of the table and the player decides with
+  `DecideSparring`. Bases, pace and intensities at the top of
+  `sparring/reactions.rs`, calibrated with `tests/sparring.rs` (500
+  games per intensity, Playgroup's distribution ±5 points); the 128 cards
+  of the ghost in `table_engine/assets/sparring/cards.json`, by name
+  (`table_sparring_card` looks them up on Scryfall). Screen in
+  `features/table/sparring/`.
+  **Dice and coins** (`features/table/dice/`): Rust decides the result
+  and the animation only shows it. Three levels (Settings > Game table): 3D with
+  three.js and deterministic Rapier physics (`physics.ts` simulates the whole
+  roll, looks at which face ended up on top and `withResult` puts the engine's
+  number on it), low poly CSS 3D (`css3d.tsx`, the final pose already computed) and 2D
+  (`flat.tsx`). three and Rapier go with `import()` in separate chunks; Rapier
+  needs `'wasm-unsafe-eval'` in the CSP. Each player's look
+  (colour, numbers, finish, own image, coin metal; Pablo,
+  2026-10-26) is kept by `table/dice.rs` (`app_settings` `table.dice`, the
+  image in blobs with `blob_refs` `table`/`dice`, to the screen as a `data:`
+  URL so that WebGL can use it); `textures.ts` paints the background of the
+  faces for the three levels. Synthesized sound (`sounds.ts`, Web Audio,
+  no files) with the hits recorded by the physics; the other sounds, in
+  Phase H. 🛑 Never take `state.db.conn()` and, while holding it, call something
+  that asks for it again (`settings::set`…): the `Mutex` locks
+  forever.
+  **Online** (Phases E and F): iroh 1.4.1 (P2P QUIC with relay), in a star
+  with the host: guests send intents (ALPN `proxy-builder/mesa/1`,
+  frames of `net/protocol.rs`), the host resolves and distributes events with the
+  fingerprint every 50; each player keeps the whole game, the spectator only
+  their view (`net/spectator.rs`, `AppState.spectator`). Images over `/img/1` through
+  the host (`net/images.rs`, `app_cache_dir/mesa/r/`, always
+  cleaned). The node key in `app_data_dir/identity/key`;
+  `PB_PERFIL` (debug) separates several instances on the same machine
+  (`profiles/<x>/`). Direct code: `net_*` commands
+  (`commands/net.rs`, `features/table/net/`, `stores/net-store.ts`).
+  🛑 The server's rooms and playgroups were removed in 4.0 (Tapete plan, D7): playing with
+  friends is always by direct code, and the invitation arrives through friend messages. While
+  there is no relay of our own, `OWN_RELAY` (`net/node.rs`) is `None`; in debug, `PB_RELAY` changes it.
+  **Room settings, sideboard and host leaving** (Pablo, 2026-10-27):
+  in the waiting room the host chooses seats (the host, always first;
+  `room-config.ts`, `game-settings.tsx` shared with the local game),
+  teams, “best of” and who starts; `net_start(config, guests)`
+  receives the room ids (`RoomMember.id`) per seat and rejects with
+  `room_changed` if they are no longer those of the room. Guests carry the match
+  score (`FromHost::Match`) and change **their** sideboard by asking
+  the host (`AskSideboard`/`SwapSideboard`; `table_sideboard*` are
+  `async`); the next game is opened by the host, and after a handover it
+  cannot be (`no_decks`: each one keeps only their own deck). If the host leaves
+  on purpose (`Host::leave`, also on closing the window) with a direct
+  code and some player connected, **hands over the game** (`FromHost::Handover`,
+  successor = lowest connected seat; the one who left does not count for the
+  majority, `gone`) instead of closing it. `PROTOCOL` = 10 (4.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
+  killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
+  **Real time and links** (Phase E closed): `net/latency.rs` sends by
+  datagrams heartbeat/echo (RTT and clock offset with the host, which counts the
+  turn timer), the links table (`NetNotice::Links`) and the
+  ghosts/rings (`table_ghost`, `table_signal`; the host sets the sender,
+  60/s per player, to the spectator only what they see). “Original cards in my language”
+  is screen only (`table/originals.rs`, `table_originals`). With
+  `OWN_RELAY` set, our own **and** n0's are used (`Relay::OwnAndN0`).
+  Exportable/importable identity (`net_identity_export/import`, `Busy`
+  with a game or room). Links `proxybuilder://unirse/<code>` and, since
+  3.6.0, `tapete://unirse/<code>` (`deep_link::SCHEMES`, both registered; since 4.0 the
+  app **generates** the web ones, `https://tapete.zodhub.app/join/<code>`, without IP) in
+  `deep_link.rs` (`tauri-plugin-deep-link` + single-instance, the latter only without
+  `PB_PERFIL`; `rust-ini` pinned to 0.21.1 in `Cargo.lock`); the link only
+  fills in “Join with a code”, joining is pressed by the person.
+  **Several players** (Phase G; Pablo, 2026-10-27): from 1 to 10 in a local
+  game (“Local game…”, `local-game.tsx` + `local-config.ts`: who is
+  being viewed is who plays, `table_view_as`) or online. Screen-only
+  layouts (`board-layout.ts::distribute`: single, split, focus, grid,
+  teams; `mini-board.tsx` thumbnails sampled at 10/s by `slow-store.ts`;
+  remembered per number of players). What decides rules belongs to the engine:
+  teams and friendly fire (`Game::opponents`, shared life, 2HG),
+  turn order (the round goes up on passing the seat of the first one), who
+  is out (`table_engine::out_of_game`, `death.rs`: it only **warns**; the person
+  confirms with `Eliminate`), `absence.rs` and the best-of-1/3/5 match with
+  sideboard (`table_engine::matches`; it lives in the session, `table/matches.rs`, not in
+  the `Game`: `Action`/`Change` do not change). Disconnected players and kicking:
+  `Datagram::Links.absent_players`, `net/host.rs::{watch_absent, kick}`,
+  `Session::act_for`, `net_kick`; screen in
+  `features/table/{death,damage-source}.tsx` and `net/absentees.tsx`.
+  **More ghosts** (Pablo, 2026-11-05): in solo play, up to 9 imagined rivals
+  (`Game.extra_ghosts`, catalogue v6, `PROTOCOL` 7), each with their life, poison and commander
+  damage; only markers: 🛑 sparring does not read them, they bring no more reactions. On the phone, with
+  several, small chips (they would cover the battlefield). Card badges with symbol and text, at the top and
+  stacked (`badges.tsx`); on a card ≤ 96 px, only the symbol (container query).
+  **Playmat mid-game and settings at the table** (Pablo, 2026-11-24): `Action::ChangePlaymat` (catalogue v8,
+  `PROTOCOL` 9) changes one's own playmat in the `Game` and so it reaches everyone as one more event (the image travels over
+  `/img/1` like any custom one); only a well-formed `ImageRef::Custom` (`apply::valid_playmat`). It is not part of the game
+  (`Action::is_cosmetic`, `outside_game_rules`): it is not undone and `Restore` keeps the playmats, like notes; the session
+  also records it in `decks` for “Another game”. It is launched by `table_playmat_in_game(deck)` from the `PlaymatDialog` with
+  `inGame`; veil and blur do not travel. “Table settings” in the bar (`dialogs/settings.tsx`) opens the same
+  settings as Settings > Game table (`TableSettings` with `inGame`, without the network identity) and the playmat.
+  **3D effect** (Pablo, 2026-11-24; `table.effect3d`, off from the factory and in performance mode): screen only
+  (`table/depth.ts`). The dragged card lifts and tilts with speed (`useTilt` writes `--rx`,
+  `--ry`, `--lift` on the drag layer per frame, without repainting React) and the board's hand goes tilted with
+  a shadow (`HAND_3D` in `table-card.tsx`, with the `handVars` variables); nothing with “Reduce animations”. How much
+  it shows: `table.intensity3d`, four levels in `PRESETS_3D` (soft, medium —the factory one—, strong, extreme) that
+  move perspective, tilt, height, shadow and hand at once. With the effect, the dragged card is opaque.
+  **Arrows one by one** (Pablo, 2026-11-17): `Action::RemoveArrow` (catalogue v7, `PROTOCOL` 8) removes
+  one specific arrow of mine; “My arrows…” (right click on the empty battlefield, `dialogs/my-arrows.tsx`)
+  lists them and highlights on the table the one being pointed at (`highlightedArrow`). With several chosen, “Attack /
+  target” is a submenu “Only this one” / “Together (all selected)”: the mode keeps the others in `mode.others` and
+  `targeting.ts::addArrows` sends one `Arrow` per card (no new variant).
+  **Who starts and whose turn it is** (Pablo, 2026-11-06): it is always drawn by the engine (`turn.first`); the roulette
+  (`features/table/roulette/`) only shows it, like the dice. It spins while the table is being set up (`connection.ts::withRoulette`), slows
+  down when the first view arrives, and that view waits to be seen. The guest sets up nothing: their roulette comes with the view (`awaitStartingPick`,
+  `Started` notice). “Another game” arrives as `TableMessage::View { is_new: true }`; 🛑 it is not deduced from the log (`in_effect()` removes the
+  new game event and undoing back to the beginning leaves the same). Without a draw (`MatchView.starter`: chosen by hand or lost) there is
+  no roulette, nor in solo play, nor with `startingRoulette` off (Settings > Game table); that is why the host sends `FromHost::Match` also in a single game if it was chosen. The turn: `turn.tsx`
+  (`TurnChip` in the bar, `TurnNotice` on advancing, `TurnRing` on the board), flag in `player-marks.tsx`. “Your turn” only online.
+  **Notes** (Pablo, 2026-10-29): `Action::{AddNote,EditNote,RemoveNote}`
+  (catalogue v3, `tests/catalogo/v3.json`) and `NoteOnCard`/`AttachNote` (v4: a
+  note attached to a battlefield card, `Note.card`; it detaches by itself if the card
+  leaves the battlefield). At the table: right click on a card or on the empty battlefield,
+  loose sticky notes top left that are attached with one click and another on the
+  card (`features/table/table-notes.tsx`); on the card, its badge
+  (`badges.tsx`, with “Doesn't untap” and “Phase out”). The ghost is
+  like one more player (`ghost-life.tsx`: damage, poison, commander, target
+  of arrows with `Endpoint::Ghost`), and what each player carries (monarch,
+  initiative, blessing, poison, commander damage) is seen in
+  `player-marks.tsx`. and `Game.notes` (`Note`: author,
+  text, `temporary` —deleted in `pass_turn`— and `private`). Each belongs to its
+  author; `GeneralView.notes` is filtered per viewer (`Note::sees_it`, not even the
+  “everything” replay shows private ones) and the log hides private ones
+  (`visibleInLog`); they are not undone (`Action::is_note`) and their events do not
+  reach the spectator (`visible_event`). Screen: “Notes” tab of the side
+  panel (`features/table/notes.tsx`). Card labels have 16 colours
+  (`LABEL_COLORS`; the first 7 do not move).
+  **End, history, log, chat and sounds** (Phase H; Pablo, 2026-10-27):
+  `table_engine::summarize` (`crates/table_engine/src/summary.rs`) counts placings, rounds and
+  duration of the log (the screen never recounts). On `Finish`, the
+  session gives a `NewGame` to the `table/history.rs` hook and
+  `store/games.rs` saves it (migration 0006: `games`, `game_decks`,
+  `log` BLOB; it does not hang from the decks, does not touch `updated_at`); an online
+  guest saves the whole replay if their copy starts before the first
+  turn (otherwise, only the summary) and under their deck (`net::my_deck`). The
+  custom images of a game in the history are copied to
+  `app_data_dir/games/images/` (migration 0008, `game_images`; they are
+  deleted with the last game that uses them) and `table/images::serve`
+  returns them to the cache if it was deleted. The guest preloads in the background the
+  images of the others (`net/images::preload_guest`). 🛑
+  `Session::game()` is always the real one; that of the replay point
+  is `on_screen()`, only for the screen (never for the network or what is
+  saved). Replay (`table/replay.rs`,
+  `replay_*`, `features/table/replay.tsx`): the same session in “watch
+  only” with the game of `Log::within`, from the end or from the deck's
+  “Games” tab (`library/deck-games.tsx`). Side panel with
+  Log and Chat (`log-panel.tsx`, `chat.tsx`; EmojiMart emoji button,
+  `components/emoji/`: `Popover` on desktop and `MenuSheet` on the phone, in a chunk that
+  is loaded on opening it; 🛑 without internet: data and translation always from the package,
+  `native` set; Romanian goes in English and both Chinese with `zh`); `Action::Chat/QuickNotice/Signal`
+  are now used (no new variants: the catalogue did not change). Synthesized
+  sounds (`sounds.ts`, `audio.ts`, by groups in Settings). **Hands**
+  (Pablo, 2026-10-27): another's hand is always seen as backs of that
+  player's deck (also in the thumbnails, `MiniHand`, and double-faced);
+  with teams, teammates see each other's hand (`sees_a_teammates_hand`,
+  `Variants.private_hands_in_team` turns it off; the oracle of
+  `tests/common::no_leaks` carries the same rule). The hands in the
+  thumbnails are in a subtle fan (`fan` of `board-layout.ts`, to scale),
+  and with their zones as on your board (`MiniZones`: command, library with the
+  back, graveyard and exile with the top one). Without a custom back, the table
+  uses the app's one (`BlobStore::generic_back`), not a drawn one.
+  **General history** (Phase J; Pablo, 2026-10-27): `all_games(limit,
+  from)` → `GeneralHistory` (all the games of all decks, by
+  pages); each `HistoryPlayer` carries the game list used
+  (`list_id`, `list_name`, `list_cards`, with `#[serde(default)]`: no migration;
+  the name and size are recorded by `store::games::save` from
+  `deck_game_lists`). Screen `features/table/general-history.tsx` (the
+  “History” button of Play) with pure filters in `history-logic.ts`.
+  **Host handover without a server** (Phase K; Pablo, 2026-10-27):
+  `net/succession.rs`. With a direct code, the guest who does not get the
+  host back tries the others by seat and, if it is their turn, carries on as host
+  with their copy and the same secret (`Host::inherit`). 🛑 A direct code
+  host only allows playing with more than half of the players
+  connected (`no_majority`; it stops before the time another takes to activate)
+  and a stopped one joins another (`yield_node`, `only_if_active`): so there are never two
+  games. Hooks `Table::become_host`/`become_guest`.
 - Rust: `commands/{cards,decklist,export,identify,layout,library,stats}.rs`,
-  `package.rs` (.pbdeck), `render.rs` + `protocol.rs` (miniaturas),
-  `ocr.rs` (OCR opcional de la carta entera con `ocrs`, a la resolución
-  original: título, pie —donde muchas propias llevan el nombre original— y
-  resto; modelos descargados la primera vez a `app_data_dir/modelos/`),
-  `scryfall/nombres.rs` (catálogo de nombres de Scryfall en `app_cache_dir`,
-  renovado cada semana, para reconocer en local lo que lee el OCR),
-  `proxy-core::{layout,imaging,pdf,stats,decklist}`, `mesa`.
-- Estadísticas: todo el cálculo en `proxy-core::stats` (`mod.rs` cuenta;
-  `funciones.rs` deduce rampa/robo/eliminación… por el texto de reglas;
-  `mana.rs` lee costes; `prob.rs` hipergeométrica). `commands/stats.rs` pide
-  por `/cards/collection` lo que falte o tenga precios de más de 24 h, y a las
-  impresiones que no están en inglés les pone el precio de la inglesa (Scryfall
-  no les da). El diálogo (`features/stats/`) va en pestañas y solo pinta.
-- Cartas propias vinculadas: `CardSource::Custom { scryfallId?, externa? }`
-  (`externa`: `RefExterna { fuente, id }`, una carta que Scryfall no tiene;
-  campo opcional y no variante nueva, para que la 2.2.0 siga abriendo los
-  decks). La imagen sigue siendo la propia; el vínculo da la info de carta y
-  las estadísticas. `CardMeta.imageLang` es el idioma de la imagen propia.
-  Una a una (`vincular-dialog`) o en bloque (`vincular-lote`: `identify_batch`
-  en Rust con progreso, puntúa cada propuesta exacta/probable/ninguna y la
-  pantalla la deja revisar antes de vincular; con selección, solo esas).
-- **Fuentes aparte de Scryfall** (Pablo, 19/10/2026; plan
-  `plans/20261019 - fuentes-idioma-release-balatro/`). Toda descarga de fuera
-  va por `fuentes::Externo`: lista cerrada de sitio + ruta (`PERMITIDOS`),
-  cada redirección se vuelve a comprobar, tope de tamaño leyendo por partes, y
-  las imágenes siempre se decodifican y se vuelven a codificar
-  (`limpiar_imagen`: JPEG 95 si eran JPEG o PNG grandes). `fuentes/cockatrice.rs`
-  (fichas que Scryfall no tiene; salen en Vincular, Añadir carta y al resolver
-  la lista), `fuentes/mtgio.rs` y `fuentes/mtgjson.rs` (nombres en otros
-  idiomas; el índice de MTGJSON se baja en Ajustes a SQLite).
-  `scryfall/fichas_auto.rs` saca las fichas de las impresiones inglesas
-  (`all_parts` solo está completo ahí); «Detectar fichas» en el panel de la
-  lista (`fichas-dialog`).
-- **Identificar por foto** (Pablo, 21/11/2026; plan `plans/20261121 - identificar-por-foto/`): cartas
-  **reales** por una foto, con su impresión, como ManaBox. Botón «Identificar por foto» en Buscar (abre la
-  ficha) y en «Añadir carta» (al deck, con `en`/`hueco`). Motor puro en `proxy-core::foto` (`detectar`: las
-  cuatro esquinas, Douglas-Peucker empezando por una esquina y proporción de carta ±20 % sin la banda del contorno —con ella una tele de 16:9 pasaba—; `enderezar` a
-  630×880; `Firma` de la ilustración y de la carta entera); la app en `src-tauri/src/reconocer/`
-  (`reconocer` → OCR con `identify::{leer_imagen, proponer}`, boca abajo se lee girada; `impresion.rs`: el
-  pie si es de la misma carta, si no la ilustración más parecida, umbral `UMBRAL_IMAGEN` 0,30 —por encima,
-  «solo por el nombre»— y dentro del arte ganador el idioma y el marco; miniaturas en
-  `app_cache_dir/reconocer/`). 🛑 **Escáner en vivo solo en Android**: `EscanerCartas.kt` pone CameraX
-  **detrás** de la vista web transparente (como el `windowed` del lector de QR, misma CameraX 1.5.1) y
-  da los fotogramas a Rust **por JNI** (`Nativo.quiere`/`Nativo.fotograma`, `reconocer/vivo.rs`: un hueco
-  de un fotograma, `Seguimiento` decide cuándo leer y que la misma carta no se cuente dos veces hasta que
-  salga); nunca por IPC ni `getUserMedia`. La pantalla, en un portal fuera de `#root` con
-  `html[data-escaner]` (`index.css`). Pantalla en `features/reconocer/`, store `reconocer-store.ts`; con
-  el diálogo abierto el arrastre global no añade propias. Escritorio: soltar o elegir fotos, sin webcam.
-- OCR: `originales.rs` busca el nombre original en cualquier línea leída
-  (n-gramas contra el índice local de nombres, puntuados por zona) y
-  `pie_leido` saca set, número e idioma del pie.
-- Exportar: el botón «Exportar PDF» va partido; los tres puntos
-  (`features/export/menu-exportar.tsx`) copian la lista para Moxfield, Arena,
-  MTGO o en texto plano, la guardan para MTGO (`.txt`) y guardan el
-  `.pbdeck`. La lista la escribe `proxy_core::decklist::exportar` (de las
-  cartas del deck; las secciones, por el nombre en la lista escrita; sin
-  fichas ni huecos).
-- **Marcas de carta** (Pablo, 19/10/2026): `DeckCard.marca` = variante de
-  diseño, opcional o banquillo (submenú «Marca» de la casilla, insignia
-  violeta). Se imprimen, pero `proxy_core::model::cuentan` las deja fuera del
-  tamaño, las copias y las estadísticas (de las variantes de una carta cuenta
-  una si no está sin marcar; `DeckStats.setAside` dice cuántas) y de la lista
-  exportada (el banquillo va al sideboard). Al cargar la lista, la sección
-  Sideboard llega como banquillo y la Maybeboard (si se incluye) como opcional.
-- Idioma del deck a mano: `decks.lang_override` (migración 0004; no toca
-  `updated_at`), `deck_lang_set`, submenú «Idioma» de la biblioteca.
-- **Formato del deck a mano** (Pablo, 24/11/2026): `decks.kind_override` (migración 0012; no toca `updated_at`),
-  `deck_kind_set`/`deck_kind_get`, submenú «Formato» de la biblioteca y el selector de las estadísticas (que ahora
-  guarda). Manda sobre `stats::deducir` (aplicado en `biblioteca::detalles` después de la caché) y, en «Jugar», sobre
-  todo (`formatoDeDeck`); sin él, una lista para jugar con comandante es Commander. Viaja en el `.pbdeck`
-  (`Biblioteca.clase`). `deducir`: Commander con 90 cartas o más casi singleton, sin tope por arriba (las
-  alternativas de un Commander lo pasan de 110).
-- **Temas de tweakcn** (Pablo, 19/10/2026): `temas.rs` baja un tema por id o
-  enlace (`tweakcn.com/r/themes/<id>`; la comunidad no tiene API: su galería va en
-  un iframe dentro del diálogo, su botón de compartir copia el enlace y Ctrl+V en
-  cualquier parte del diálogo lo muestra), lo pasa a CSS con el formato de
-  `themes.css` (`[data-theme="tw-<id>"]`, solo variables con nombre y valor
-  comprobados) y baja sus letras de Google Fonts a `app_data_dir/temas/`,
-  servidas por `pbimg://…/f/<huella>.woff2`. En pantalla,
-  `lib/temas-instalados.ts` los mete al final de `THEMES` y en un `<style>`
-  antes de montar (`main.tsx`): `theme-provider.tsx` es de solo lectura
-  (heredado de judlex) y solo acepta temas que estén en `THEMES`. El modal es
-  `features/settings/temas-tweakcn.tsx` («Más temas…» en Apariencia).
-- **Actualizaciones dentro de la app** (Pablo, 19/10/2026): `actualizar.rs` +
-  `commands/actualizar.rs` (`tauri-plugin-updater`, solo desde Rust). Lee
-  `releases/latest/download/latest.json` (solo cuentan los releases
-  publicados), baja el paquete del instalador con el que se instaló
-  (`.deb`/`.rpm` por `pkexec`, AppImage, NSIS, `.app`), comprueba la firma
-  (`requireSignedVersion`) e instala con `request_restart`. Nunca con un
-  trabajo largo en marcha (`Busy`) y guarda el deck antes. En pantalla:
-  `stores/actualizacion-store.ts`, `features/shell/actualizacion-automatica.tsx`
-  (al arrancar y cada 6 h si `ui-store.actualizarSola`, de fábrica encendido;
-  botón en la barra; los avisos —descargando con el %, lista para reiniciar,
-  fallo— los pone `useAvisosActualizacion`, se baje sola o desde Ajustes),
-  el puntito del botón de Ajustes (ámbar mientras baja, del color de la app
-  cuando está lista) y `features/settings/actualizaciones.tsx` (con
-  «Reiniciar y actualizar» también en la cabecera de Ajustes).
-  🛑 La clave privada está en `~/.tauri/proxy-builder.key` de Pablo (sin
-  contraseña) y en el secreto `TAURI_SIGNING_PRIVATE_KEY`; la pública, en
-  `tauri.conf.json`. Si se pierde, nadie recibe más actualizaciones.
-  `pnpm release` pone las notas en el `latest.json` del borrador.
-- **Salir con cosas a medias pregunta.** Cerrar la ventana
-  (`features/shell/confirmar-cierre.tsx`, `onCloseRequested`) guarda el deck y,
-  si hay un trabajo largo, una actualización bajando, la carta que se diseña
-  sin guardar o un diálogo con algo en curso o sin guardar, frena el cierre y
-  pregunta (`lib/cierre.ts`; con la carta sin guardar, «Guardar y cerrar»).
-  Cambiar de carta o de pantalla desde Diseñar pregunta igual y ofrece
-  «Guardar y continuar» (`Confirmar` con `accionAlternativa`;
-  `stores/edicion-store.ts` dice cómo guardar la carta). Un diálogo con un
-  proceso o cambios propios lo declara con `useEstadoParaCerrar`
-  (`lib/dialogos-abiertos.ts`): `components/ui/` es de solo lectura. 🛑 Cerrar
-  lo hace `destroy()`, con el permiso `core:window:allow-destroy`
-  (`capabilities/default.json`): sin él la ventana no se cierra.
-- La ventana arranca oculta y con fondo oscuro (`tauri.conf.json`) y
-  `main.tsx` la enseña tras el primer fotograma (sin destello blanco); el
-  window-state no guarda la visibilidad.
-- **Editor de cartas (2.0).** El plan es `plans/20261014 - editor-de-cartas/`.
-  - Fuera de beta desde el 19/10/2026 (Pablo): siempre montado, sin
-    interruptor en Ajustes ni etiqueta «Beta».
-  - **Idiomas de diseño** (Pablo, 21/10/2026; plan
-    `plans/20261021 - idiomas-y-emoji/`): `DesignLang` tiene los 15 de la
-    interfaz. `ByLang` guarda `es` y `en` siempre y los demás solo si
-    existen (`otros`), así un diseño es/en se guarda byte a byte como antes
-    y su huella no cambia (test `las_huellas_en_espanol_e_ingles_son_las_de_antes`
-    y `tests/compatibilidad/diseno-2.5.9.json`). En la pantalla se leen con
-    `lib/por-idioma.ts` (`ts-rs` solo ve `es`/`en`). Nombres impresos y «sin
-    texto» de los otros idiomas en `FaceData.printed_names` y
-    `CardData.sin_texto` (por código; `printed_name_es` y `sin_texto_es`
-    siguen igual para la 2.5.x). La app baja el español siempre y además el
-    idioma de diseño del deck (`borrador::datos_de`, `anadir_idioma`); al
-    cambiarlo, `design_complete_lang` (`diseno/idioma.rs`) completa las
-    cartas que lo necesiten. `ro`, `pl`, `nl`, `uk` no tienen cartas: reglas
-    en inglés y tipo de `proxy-core::diseno::tipos_idiomas` (tablas sacadas de
-    cartas reales; las de esos cuatro, sin fuente oficial). Las palabras fijas
-    («NIVEL», Fusionar, el código del pie) en `textos_motor.rs`. Japonés,
-    coreano y chino: Noto Sans JP/KR/SC/TC bajadas aparte
-    (`diseno/letras_cjk.rs`, `assets/letras-cjk.json`, a
-    `app_data_dir/letras-cjk/`); sin ellas, aviso `FaltanLetras`. Lo que a
-    una letra le falte de latín o cirílico sale con Spectral o Montserrat
-    (`Letras::respaldos`).
-  - Motor en `proxy-core::diseno`: `modelo` (CardDesign, CardData, Collection),
-    `efectivo` (carta > colección > fábrica y la huella), `pack` (formato de
-    marcos, ver `docs/packs-de-marcos.md`), `texto` y `pintar` (parley +
-    tiny-skia), `render` (una cara sobre un lienzo de cualquier medida),
-    `componer` (partidas, secuela, flip, batalla, meld, grandes),
-    `maquetacion` (layout de la carta y cuerpo de cada cara), `estructura`
-    (habilidades, capítulos, niveles… del texto, y el plano de las mazmorras:
-    salas pegadas con sus puertas, como las impresas), `cuerpos` (secciones con
-    insignias), `emoji` (emoji en color: Noto Color Emoji COLRv1 incrustada,
-    familia genérica de emoji de parley, capas, degradados y modos de fusión
-    pintados con `ColorPainter` de skrifa; Pablo, 20 y 21/10/2026),
-    `textos_motor` (palabras fijas por idioma) y `tipos_idiomas` (líneas de
-    tipo sin red). Pack de la casa en `assets/marcos/builtin/`; letras en
-    `assets/fuentes/`. Dorados en `tests/dorados/` y `tests/dorados/layouts/`
-    (con datos reales en `layouts/datos/`, bajados por
-    `borrador::en_vivo::datos_de_layouts`).
-  - App: `diseno/{borrador,recursos,pintar,vista,arte,lote,png,traduccion}.rs`
-    y `commands/diseno.rs`. Las imágenes de los diseños se protegen del gc
-    con `blob_refs`; la vista previa va por `pbimg://…/d/<huella>/<ancho>`.
-    El PDF pinta cada carta diseñada desde el diseño a su medida y PPP.
-  - Cartas grandes (planos, planes, Vanguard): hojas propias al final del
+  `package.rs` (.pbdeck), `render.rs` + `protocol.rs` (thumbnails),
+  `ocr.rs` (optional OCR of the whole card with `ocrs`, at the original
+  resolution: title, footer —where many custom ones carry the original name— and
+  the rest; models downloaded the first time to `app_data_dir/models/`),
+  `scryfall/names.rs` (Scryfall card name catalogue in `app_cache_dir`,
+  renewed every week, to recognize locally what the OCR reads),
+  `proxy-core::{layout,imaging,pdf,stats,decklist}`, `table_engine`.
+- Statistics: all the computing in `proxy-core::stats` (`mod.rs` counts;
+  `roles.rs` deduces ramp/draw/removal… from the rules text;
+  `mana.rs` reads costs; `probability.rs` hypergeometric). `commands/stats.rs` asks
+  through `/cards/collection` for what is missing or has prices older than 24 h, and gives
+  the printings that are not in English the price of the English one (Scryfall
+  gives them none). The dialog (`features/stats/`) goes in tabs and only paints.
+- Linked custom cards: `CardSource::Custom { scryfallId?, external? }`
+  (`external`: `ExternalRef { source, id }`, a card Scryfall does not have;
+  an optional field and not a new variant, so that 2.2.0 keeps opening the
+  decks). The image is still the custom one; the link gives the card info and
+  the statistics. `CardMeta.imageLang` is the language of the custom image.
+  One by one (`link-dialog`) or in bulk (`batch-link`: `identify_batch`
+  in Rust with progress, scores each proposal exact/probable/none and the
+  screen lets it be reviewed before linking; with a selection, only those).
+- **Sources other than Scryfall** (Pablo, 2026-10-19; plan
+  `plans/20261019 - fuentes-idioma-release-balatro/`). Every download from outside
+  goes through `sources::ExternalFetcher`: closed list of site + path (`ALLOWED`),
+  each redirect is checked again, size cap reading in parts, and
+  images are always decoded and re-encoded
+  (`sanitize_image`: JPEG 95 if they were JPEG or large PNG). `sources/cockatrice.rs`
+  (tokens Scryfall does not have; they show up in Link, Add card and on resolving
+  the list), `sources/mtgio.rs` and `sources/mtgjson.rs` (names in other
+  languages; the MTGJSON index is downloaded in Settings to SQLite).
+  `scryfall/auto_tokens.rs` gets the tokens from the English printings
+  (`all_parts` is only complete there); “Detect tokens” in the list
+  panel (`tokens-dialog`).
+- **Identify from a photo** (Pablo, 2026-11-21; plan `plans/20261121 - identificar-por-foto/`): **real**
+  cards from a photo, with their printing, like ManaBox. “Identify from a photo” button in Search (opens the
+  card details) and in “Add card” (to the deck, with `at`/`slot`). Pure engine in `proxy-core::photo` (`detect`: the
+  four corners, Douglas-Peucker starting at a corner and card ratio ±20 % without the contour band —with it a 16:9 TV got through—; `rectify` to
+  630×880; `Signature` of the art and of the whole card); the app in `src-tauri/src/recognize/`
+  (`recognize` → OCR with `identify::{read_image, propose}`, upside down it is read rotated; `printing.rs`: the
+  footer if it is of the same card, otherwise the most similar art, threshold `IMAGE_THRESHOLD` 0.30 —above it,
+  “from the name only”— and within the winning art the language and the frame; thumbnails in
+  `app_cache_dir/reconocer/`). 🛑 **Live scanner only on Android**: `CardScanner.kt` puts CameraX
+  **behind** the transparent web view (like the `windowed` mode of the QR reader, same CameraX 1.5.1) and
+  hands the frames to Rust **over JNI** (`NativeBridge.wantsFrame`/`NativeBridge.deliverFrame`, `recognize/live.rs`: a slot
+  for one frame, `Tracking` decides when to read and that the same card is not counted twice until it
+  leaves); never over IPC or `getUserMedia`. The screen, in a portal outside `#root` with
+  `html[data-scanner]` (`index.css`). Screen in `features/recognize/`, store `recognize-store.ts`; with
+  the dialog open the global drag does not add custom cards. Desktop: drop or choose photos, no webcam.
+- OCR: `originals.rs` looks for the original name in any line read
+  (n-grams against the local name index, scored by area) and
+  `read_footer` gets set, number and language from the footer.
+- Export: the “Export PDF” button is split; the three dots
+  (`features/export/export-menu.tsx`) copy the list for Moxfield, Arena,
+  MTGO or as plain text, save it for MTGO (`.txt`) and save the
+  `.pbdeck`. The list is written by `proxy_core::decklist::export_list` (from the
+  deck's cards; the sections, by the name in the written list; without
+  tokens or blank slots).
+- **Card marks** (Pablo, 2026-10-19): `DeckCard.mark` = design
+  variant, optional or sideboard (“Mark” submenu of the slot, violet
+  badge). They are printed, but `proxy_core::model::counted` leaves them out of the
+  size, the copies and the statistics (of the variants of a card one counts
+  if none is unmarked; `DeckStats.setAside` says how many) and out of the
+  exported list (the sideboard goes to the sideboard). On loading the list, the
+  Sideboard section arrives as sideboard and the Maybeboard (if included) as optional.
+- Deck language by hand: `decks.lang_override` (migration 0004; does not touch
+  `updated_at`), `deck_lang_set`, “Language” submenu of the library.
+- **Deck format by hand** (Pablo, 2026-11-24): `decks.kind_override` (migration 0012; does not touch `updated_at`),
+  `deck_kind_set`/`deck_kind_get`, “Format” submenu of the library and the selector of the statistics (which now
+  saves). It rules over `stats::deduce` (applied in `library::details` after the cache) and, in “Play”, over
+  everything (`deckFormat`); without it, a game list with a commander is Commander. It travels in the `.pbdeck`
+  (`Library.deck_kind`). `deduce`: Commander with 90 cards or more almost singleton, with no upper cap (the
+  alternatives of a Commander take it past 110).
+- **tweakcn themes** (Pablo, 2026-10-19): `themes.rs` downloads a theme by id or
+  link (`tweakcn.com/r/themes/<id>`; the community has no API: its gallery goes in
+  an iframe inside the dialog, its share button copies the link and Ctrl+V anywhere
+  in the dialog shows it), turns it into CSS in the format of
+  `themes.css` (`[data-theme="tw-<id>"]`, only variables with checked name and
+  value) and downloads its Google Fonts fonts to `app_data_dir/themes/`,
+  served by `pbimg://…/f/<fingerprint>.woff2`. On screen,
+  `lib/installed-themes.ts` puts them at the end of `THEMES` and in a `<style>`
+  before mounting (`main.tsx`): `theme-provider.tsx` is read-only
+  (inherited from judlex) and only accepts themes that are in `THEMES`. The modal is
+  `features/settings/tweakcn-themes.tsx` (“More themes…” in Appearance).
+- **In-app updates** (Pablo, 2026-10-19): `updater.rs` +
+  `commands/updater.rs` (`tauri-plugin-updater`, only from Rust). It reads
+  `releases/latest/download/latest.json` (only published releases
+  count), downloads the package of the installer it was installed with
+  (`.deb`/`.rpm` through `pkexec`, AppImage, NSIS, `.app`), checks the signature
+  (`requireSignedVersion`) and installs with `request_restart`. Never with a
+  long job in progress (`Busy`), and it saves the deck first. On screen:
+  `stores/update-store.ts`, `features/shell/auto-update.tsx`
+  (at startup and every 6 h if `ui-store.autoUpdate`, on from the factory;
+  button in the bar; the notices —downloading with the %, ready to restart,
+  failure— are put up by `useUpdateNotices`, whether it downloads by itself or from Settings),
+  the little dot on the Settings button (amber while downloading, the app's colour
+  when it is ready) and `features/settings/updates.tsx` (with
+  “Restart and update” also in the Settings header).
+  🛑 The private key is in Pablo's `~/.tauri/proxy-builder.key` (without a
+  password) and in the `TAURI_SIGNING_PRIVATE_KEY` secret; the public one, in
+  `tauri.conf.json`. If it is lost, nobody receives any more updates.
+  `pnpm release` puts the notes in the draft's `latest.json`.
+- **Leaving with things half done asks.** Closing the window
+  (`features/shell/confirm-close.tsx`, `onCloseRequested`) saves the deck and,
+  if there is a long job, an update downloading, the card being designed
+  not saved or a dialog with something in progress or unsaved, stops the close and
+  asks (`lib/close-guard.ts`; with the card unsaved, “Save and close”).
+  Changing card or screen from Design asks the same way and offers
+  “Save and continue” (`ConfirmDialog` with `alternativeAction`;
+  `stores/editing-store.ts` says how to save the card). A dialog with a
+  process or changes of its own declares it with `useCloseGuardState`
+  (`lib/open-dialogs.ts`): `components/ui/` is read-only. 🛑 Closing
+  is done by `destroy()`, with the `core:window:allow-destroy` permission
+  (`capabilities/default.json`): without it the window does not close.
+- The window starts hidden and with a dark background (`tauri.conf.json`) and
+  `main.tsx` shows it after the first frame (no white flash); the
+  window-state does not save visibility.
+- **Card editor (2.0).** The plan is `plans/20261014 - editor-de-cartas/`.
+  - Out of beta since 2026-10-19 (Pablo): always mounted, without a
+    switch in Settings or a “Beta” label.
+  - **Design languages** (Pablo, 2026-10-21; plan
+    `plans/20261021 - idiomas-y-emoji/`): `DesignLang` has the 15 of the
+    interface. `ByLang` always keeps `es` and `en` and the others only if
+    they exist (`others`), so adding languages changes neither an es/en design nor its
+    fingerprint (the fingerprints changed once, with the 4.2 names; tests
+    `spanish_and_english_fingerprints_are_unchanged` and `old_design_rewrites_with_only_new_names`,
+    with `tests/compatibility/design-2.5.9.json`). On screen they are read with
+    `lib/by-language.ts` (`ts-rs` only sees `es`/`en`). Printed names and “no
+    text” of the other languages in `FaceData.printed_names` and
+    `CardData.textless` (by code; `printed_name_es` and `textless_es`
+    are still separate fields). The app always downloads Spanish and also the
+    deck's design language (`draft::full_data`, `add_language`); on
+    changing it, `design_complete_lang` (`design/language.rs`) completes the
+    cards that need it. `ro`, `pl`, `nl`, `uk` have no cards: rules
+    in English and type from `proxy-core::design::language_types` (tables taken from
+    real cards; those of these four, without an official source). The fixed words
+    (“LEVEL”, Fuse, the footer code) in `engine_texts.rs`. Japanese,
+    Korean and Chinese: Noto Sans JP/KR/SC/TC downloaded separately
+    (`design/cjk_fonts.rs`, `assets/cjk-fonts.json`, to
+    `app_data_dir/cjk-fonts/`); without them, `MissingFonts` notice. Whatever Latin or Cyrillic
+    a font lacks comes out in Spectral or Montserrat
+    (`Fonts::set_fallbacks`).
+  - Engine in `proxy-core::design`: `model` (CardDesign, CardData, Collection),
+    `effective` (card > collection > factory, and the fingerprint), `pack` (frame
+    format, see `docs/frame-packs.md`), `text` and `paint` (parley +
+    tiny-skia), `render` (one face on a canvas of any size),
+    `compose` (split, aftermath, flip, battle, meld, large ones),
+    `layout_engine` (card layout and body of each face), `structure`
+    (abilities, chapters, levels… of the text, and the dungeon floor plan:
+    rooms joined with their doors, like the printed ones), `bodies` (sections with
+    badges), `emoji` (colour emoji: embedded Noto Color Emoji COLRv1,
+    parley's generic emoji family, layers, gradients and blend modes
+    painted with skrifa's `ColorPainter`; Pablo, 2026-10-20 and 2026-10-21),
+    `engine_texts` (fixed words by language) and `language_types` (type
+    lines without network). House pack in `assets/frames/builtin/`; fonts in
+    `assets/fonts/`. Goldens in `tests/goldens/` and `tests/goldens/layouts/`
+    (with real data in `layouts/data/`, downloaded by
+    `draft::live_tests::data_for_layouts`).
+  - App: `design/{draft,resources,paint,preview,art,batch,png,translation}.rs`
+    and `commands/design.rs`. Design images are protected from the gc
+    with `blob_refs`; the preview goes through `pbimg://…/d/<fingerprint>/<width>`.
+    The PDF paints each designed card from the design at its size and PPI.
+  - Large cards (planes, schemes, Vanguard): their own sheets at the end of the
     `PagePlan` (`big_grid`, `big_cells`, `Page.big`).
-  - 🛑 **Marcos «Original»** (Pablo, 15/10/2026): marcos de imagen M15 de
-    Card Conjurer (capas PNG del pack). No van en el repo ni en los
-    instaladores: se descargan al elegirlos (`diseno/original.rs`, commit
-    fijo y SHA-256 de cada PNG en `proxy-core/assets/marcos/original/imagenes.json`).
-    Clásico, extendido y despejado llevan el mismo mármol y pergamino (Pablo,
-    21/10/2026): piezas del marco normal sobre los otros con `mascara` y
-    `desde` de las capas PNG (pack versión 3). Si una versión nueva pide
-    imágenes que no están, carga sin esos estilos (`original::cargar`) y las
-    baja sola al arrancar (`original::completar`).
-  - **Letras libres para descargar** (Pablo, 15/10/2026): catálogo OFL de
-    Google Fonts en `src-tauri/assets/letras-libres.json` (commit fijo y
-    SHA-256 de cada fichero; de título, de aire clásico/medieval/fantasía, y
-    de reglas, todas legibles y sin trazos finos). `diseno/letras_libres.rs`
-    las baja y las importa como letras propias; las muestras de la pantalla
-    son PNG en `src/assets/letras/`. Pixelify Sans va además como alternativa
-    libre a la letra del pack Balatro.
-  - **Packs descargables** (Pablo, 19/10/2026): `diseno/descargables.rs` con
-    el manifiesto `assets/packs-descargables.json` (commit fijo y SHA-256 por
-    fichero) del repo `PoolFlamingo/tapete-packs` (antes `proxy-builder-packs`, la ruta que siguen usando el
-    manifiesto y `PERMITIDOS`: `raw.githubusercontent.com` la sirve sin redirigir; lo sube Pablo; al
-    cambiar un pack, `python -I source/manifest.py . <commit>`, desde la carpeta del pack, da su
-    entrada nueva). Al arrancar, `descargables::completar` pone al día un pack ya
-    bajado con los ficheros del manifiesto de esta versión (uno nunca bajado no
-    se toca). Si un deck pide marcos conocidos que no están (Original, Balatro: un deck
-    que llegó de otro equipo), `packs_missing` + `AvisoPacksFaltan` lo avisan con un
-    botón «Descargar» (en Diseñar y en la entrada de la mesa); nada se baja sin él. A mano se bajan en «Letras,
-    marcos y símbolos» (no en el móvil), en el selector del pack y en Ajustes > Packs de
-    marcos (`settings/marcos.tsx`, el sitio fijo del móvil). El primero es **Balatro** (pixel art, 7 plantillas como estilos
-    propios del pack, con sus variantes). Una carta con marco propio de otro pack
-    que su colección no usa las letras de la colección si el pack trae las suyas
-    (`DisenoEfectivo::otro_pack`). El formato de pack versión 2
-    (estilos propios, condiciones por tipo/colores, escalado pixel,
-    símbolos y etiquetas propios…) está en `docs/packs-de-marcos.md`. El
-    trabajo del pack (PSD → capas, `source/convert.py` y `source/build.py`) es
-    ese repo, clonado al lado de este (`../tapete-app-packs/`, Pablo,
-    19/10/2026; tiene sus propias sesiones), con carpetas y ficheros en
-    inglés (`layers/`, `fonts/`, `symbols/`, `labels/`, `extras/{cards,tokens,backs,lands}`);
-    los ids de estilo (`tierra`, `planeta`, `espectral`, `vale`) y las claves de
-    los JSON siguen en español porque los leen la app y los decks.
-  - Estrechado del título y el tipo: límite (`title_squeeze_min`, 55–75 %) y
-    mínimo que se aplica siempre (`title_squeeze_base`, 100 % = nada), en la
-    colección o en la carta (`texto::linea_ajustada_con_base`).
-  - Ajustes finos (`FineTuning`, en la colección o propios de la carta):
-    altura de cada texto, tamaño de cada uno (`titleSize`… en proporción; en
-    las reglas, sin valor es «automático») e interlineado de reglas y pie,
-    caja de reglas más opaca, radio de la ventana de la
-    ilustración (`ventanaArte` del pack) y de la carta (sin él, redondeada en
-    pantalla y recta al imprimir).
-  - Color del marco y caja de reglas en los marcos de imagen (Original,
-    Balatro): degradado a mano = dos capas fundidas, color propio = la capa
-    neutra teñida (`render::ExtraMarco`), y la caja pedida se pinta en las
-    capas `cajaReglas` del pack. La definición de los marcos Original en
-    disco se pone al día al cargar (`original::definicion_al_dia`).
-  - Vista previa en tiempo real: `lib/imagen-viva.ts` (se pide al ritmo del
-    cambio, la última gana, más pequeña mientras se arrastra).
-  - Mover la ilustración (arrastre, rueda, deslizadores del encuadre) no
-    espera a Rust: `design_overlay` pinta una vez la carta sin ilustración
-    (`render_capa`, solo caras normales) y dice dónde va el hueco;
-    `disenar/arte-en-vivo.tsx` pone debajo la ilustración (`pbimg://…/b/`)
-    con la misma cuenta que `pintar_arte` (`disenar/encuadre.ts`). Al parar
-    entra la carta exacta. Las compuestas y grandes siguen por el camino normal.
-- **Biblioteca** (`features/library/`): etiquetas del usuario (`store/etiquetas.rs`,
-  tablas `tags` y `deck_tags`), favoritos, notas y portada elegida
-  (`decks.pinned/notes/cover_card_id`, migración 0003; no tocan `updated_at`).
-  Los detalles de cada deck (colores, clase, precio, idiomas, formatos…) los
-  calcula `biblioteca.rs` sin red con la caché de Scryfall y los guarda en
-  memoria por `updated_at`. En pantalla: `organizar.ts` (filtrar, ordenar,
-  agrupar —por etiqueta un deck sale en cada una— y selección, con tests),
-  `store.ts`, `preferencias.ts` (vista, orden y grupos se recuerdan; los
-  filtros no), cuadrícula y lista (columnas según el ancho), barra lateral de
-  etiquetas, menú del deck compartido (desplegable y clic derecho; con varios
-  elegidos actúa sobre todos) y el diálogo de propiedades. El `.pbdeck` lleva
-  etiquetas y notas.
-- «Editar carta» aplica a la carta, a sus copias (misma imagen: todo) o a
-  todas (solo el color): `features/card-editor/propagar.ts`.
-- El `README.md` (en inglés) es la presentación de la app (Pablo, 14/10/2026):
-  qué hace, con capturas en `docs/presentacion/` sacadas de la app en Xvfb con
-  un deck de ejemplo; lo de desarrollar va al final. `README.es.md` es su copia
-  en español (Pablo, 15/10/2026): cualquier cambio va a los dos, con las mismas
-  secciones y capturas. Las del inglés salen de la app en inglés y van en
-  `docs/presentacion/en/` con los mismos nombres; las del español, en
-  `docs/presentacion/`.
-- Idioma de fábrica de la app: inglés (Pablo, 15/10/2026); los otros 14 se
-  eligen en Ajustes (`components/selector-idioma.tsx`, con bandera) y se
-  recuerdan (`language-provider`, `proxybuilder.lang`). Cada diccionario es un
-  trozo aparte que se carga al elegirlo (`i18n/cargar.ts`); `main.tsx` lo
-  espera antes del primer pintado.
-- **Emoji de Noto** (Pablo, 21/10/2026): en la interfaz, los SVG de Noto Color
-  Emoji que usa la app (las banderas de los idiomas) en `src/assets/emoji/`
-  (los copia `scripts/emoji-noto.mjs`, commit fijo y SHA-256 en
-  `fuentes.json`; la de España, en PNG) y se pintan con `<Emoji>` /
-  `<Bandera>` (`components/emoji.tsx`). En las cartas, `Noto-COLRv1.ttf`
-  incrustada (`render.rs`, `LETRA_DE_EMOJI`) y pintada con sus degradados y
-  capas (`diseno/emoji.rs`); solo las cartas con emoji cambian de huella
+  - 🛑 **“Original” frames** (Pablo, 2026-10-15): M15 image frames from
+    Card Conjurer (PNG layers of the pack). They do not go in the repo or in the
+    installers: they are downloaded on choosing them (`design/original.rs`, fixed
+    commit and SHA-256 of each PNG in `proxy-core/assets/frames/original/images.json`).
+    Classic, extended and borderless have the same marble and parchment (Pablo,
+    2026-10-21): pieces of the normal frame over the others with `mask` and
+    `from` of the PNG layers (pack format 3). If a new version asks for
+    images that are not there, it loads without those styles (`original::load`) and
+    downloads them by itself at startup (`original::complete`).
+  - **Free fonts to download** (Pablo, 2026-10-15): OFL catalogue from
+    Google Fonts in `src-tauri/assets/free-fonts.json` (fixed commit and
+    SHA-256 of each file; for titles, with a classic/medieval/fantasy air, and
+    for rules, all readable and without thin strokes). `design/free_fonts.rs`
+    downloads them and imports them as custom fonts; the screen samples
+    are PNGs in `src/assets/fonts/`. Pixelify Sans also serves as a free
+    alternative to the font of the Balatro pack.
+  - **Downloadable packs** (Pablo, 2026-10-19): `design/downloadable_packs.rs` with
+    the manifest `assets/downloadable-packs.json` (fixed commit and SHA-256 per
+    file) of the repo `PoolFlamingo/tapete-packs` (formerly `proxy-builder-packs`, the path the
+    manifest and `ALLOWED` still use: `raw.githubusercontent.com` serves it without redirecting; Pablo uploads it; on
+    changing a pack, `python -I source/manifest.py . <commit>`, from the pack folder, gives its
+    new entry). At startup, `downloadable_packs::complete` brings an already
+    downloaded pack up to date with the files of this version's manifest (one never downloaded is not
+    touched). If a deck asks for known frames that are not there (Original, Balatro: a deck
+    that came from another device), `packs_missing` + `MissingPacksNotice` warn about it with a
+    “Download” button (in Design and in the table entry); nothing is downloaded without it. By hand they are downloaded in “Fonts,
+    frames and symbols” (not on the phone), in the pack selector and in Settings > Frame
+    packs (`settings/frame-packs.tsx`, the fixed place on the phone). The first one is **Balatro** (pixel art, 7 templates as styles
+    of the pack itself, with their variants). A card with its own frame from another pack
+    that its collection does not use does not use the collection's fonts if the pack brings its own
+    (`EffectiveDesign::other_pack`). The pack format (version 4; own styles, conditions by type/colours, pixel scaling,
+    own symbols and labels…) is in `docs/frame-packs.md`; packs of versions 1 to 3 are still read. The
+    pack work (PSD → layers, `source/convert.py` and `source/build.py`) is
+    that repo, cloned next to this one (`../tapete-app-packs/`, Pablo,
+    2026-10-19; it has its own sessions), with folders and files in
+    English (`layers/`, `fonts/`, `symbols/`, `labels/`, `extras/{cards,tokens,backs,lands}`);
+    the style ids (`land`, `planet`, `spectral`, `voucher`) and the keys of
+    the JSON files are English too; the Spanish ones of earlier versions are still read, because decks and packs on disk have them.
+  - Squeezing of the title and the type: limit (`title_squeeze_min`, 55–75 %) and
+    a minimum that is always applied (`title_squeeze_base`, 100 % = nothing), in the
+    collection or in the card (`text::fitted_line_with_base`).
+  - Fine tuning (`FineTuning`, in the collection or the card's own):
+    height of each text, size of each one (`titleSize`… in proportion; in
+    the rules, without a value it is “automatic”) and line spacing of rules and footer,
+    more opaque rules box, radius of the art
+    window (`artWindow` of the pack) and of the card (without it, rounded on
+    screen and square when printing).
+  - Frame colour and rules box in image frames (Original,
+    Balatro): hand-made gradient = two blended layers, own colour = the tinted
+    neutral layer (`render::FrameExtra`), and the requested box is painted in the
+    `rulesBoxTint` layers of the pack. The definition of the Original frames on
+    disk is brought up to date on loading (`original::refresh_definition`).
+  - Real-time preview: `lib/live-image.ts` (requested at the pace of the
+    change, the last one wins, smaller while dragging).
+  - Moving the art (drag, wheel, framing sliders) does not
+    wait for Rust: `design_overlay` paints the card without art once
+    (`render_overlay`, only normal faces) and says where the hole goes;
+    `design/live-art.tsx` puts the art underneath (`pbimg://…/b/`)
+    with the same computation as `paint_art` (`design/framing.ts`). On stopping
+    the exact card comes in. Composed and large ones still go the normal way.
+- **Library** (`features/library/`): the user's tags (`store/tags.rs`,
+  tables `tags` and `deck_tags`), favourites, notes and chosen cover
+  (`decks.pinned/notes/cover_card_id`, migration 0003; they do not touch `updated_at`).
+  The details of each deck (colours, kind, price, languages, formats…) are
+  computed by `library.rs` without network with the Scryfall cache and kept in
+  memory by `updated_at`. On screen: `organize.ts` (filter, sort,
+  group —by tag a deck appears in each one— and selection, with tests),
+  `store.ts`, `preferences.ts` (view, order and groups are remembered; filters
+  are not), grid and list (columns by width), tags
+  sidebar, shared deck menu (dropdown and right click; with several
+  chosen it acts on all) and the properties dialog. The `.pbdeck` carries
+  tags and notes.
+- “Edit card” applies to the card, to its copies (same image: everything) or to
+  all (only the colour): `features/card-editor/propagate.ts`.
+- The `README.md` (in English) is the app's presentation (Pablo, 2026-10-14):
+  what it does, with screenshots in `docs/screenshots/` taken from the app on Xvfb with
+  a sample deck; development matters go at the end. `README.es.md` is its copy
+  in Spanish (Pablo, 2026-10-15): any change goes to both, with the same
+  sections and screenshots. The English ones come from the app in English and go in
+  `docs/screenshots/en/` with the same names; the Spanish ones, in
+  `docs/screenshots/`.
+- Factory language of the app: English (Pablo, 2026-10-15); the other 14 are
+  chosen in Settings (`components/language-picker.tsx`, with flag) and are
+  remembered (`language-provider`, `proxybuilder.lang`). English ships in the main bundle; each other
+  dictionary is a separate chunk loaded on choosing it (`i18n/load.ts`); `main.tsx` waits
+  for it before the first paint.
+- **Noto emoji** (Pablo, 2026-10-21): in the interface, the Noto Color Emoji SVGs
+  the app uses (the language flags) in `src/assets/emoji/`
+  (copied by `scripts/emoji-noto.mjs`, fixed commit and SHA-256 in
+  `sources.json`; Spain's, as PNG) and painted with `<Emoji>` /
+  `<Flag>` (`components/emoji.tsx`). On cards, `Noto-COLRv1.ttf`
+  embedded (`render.rs`, `EMOJI_FONT`) and painted with its gradients and
+  layers (`design/emoji.rs`); only cards with emoji change fingerprint
   (`|emoji-noto`).
-- Releases: los hace Pablo (o Claude Code en su VS Code), no esta sesión.
-  El texto de la release: `--notas "…"`, `--notas-fichero <ruta>` o
-  `--sin-notas`; sin ninguno, abre `$EDITOR` (`scripts/release-notas.mjs`).
-- **Nombre: Tapete** (4.0.0, sin publicar; plan `plans/20261109 - tapete/`). Lo visible dice
-  «Tapete»; la identidad técnica se queda (tabla de invariantes del plan maestro: `identifier`,
-  ALPN, `PB1-`, `.pbdeck`, `proxybuilder://`, claves `proxybuilder.*`, crates…). El logo es el de
-  la web (`src-tauri/icons/icono.svg`, `game-icons:card-play`, CC BY 3.0, pide atribución): se
-  rehace con `cargo run -p proxy-core --example icono`, `pnpm tauri icon
-  src-tauri/icons/icono-1024.png` y `python3 scripts/icono.py`; en la pantalla, `<Logo>`
-  (`components/logo.tsx`). El `User-Agent` de toda petición es `tls::AGENTE`. Al cambiar de
-  nombre, el `.deb`/`.rpm` declaran que sustituyen a `proxy-builder` y el instalador de Windows
-  desinstala en silencio el viejo (`src-tauri/windows/hooks.nsh`).
-- 🛑 **El sello de Tapete** (Pablo, 09/11/2026; plan Fase B): «Tapete · No a la venta» en el idioma de la
-  carta, en todo lo que se imprime o se exporta, y **no se puede apagar**. Todo en `proxy-core::sello`: los textos
-  (`assets/sello/textos.json`: el de la carta y la línea del margen de cada hoja), las letras (Montserrat a peso 600; para
-  ja/ko/zhs/zht, recortes de Noto CJK de 7 KB que saca `scripts/sello-letras.py` con fontTools, desde las fuentes
-  fijadas de `letras-cjk.json`), los glifos ya colocados (`linea`, sin kerning: una sola cuenta para pantalla y papel),
-  `caja` (en fracciones de la carta) y `colocar`, que mira la carta: centrado en la franja de abajo, **por debajo** del
-  artista y del copyright; prueba `SITIOS` (más abajo y hasta el 80 % si el pie de un marco propio baja más) y el primero
-  con fondo liso va solo, blanco o negro por contraste; si ninguno, pastilla oscura semitransparente. Una carta **diseñada** (`Origen::Diseno`, `colocar_como`) prueba antes la primera línea del pie (`PIE_ALTO`, junto al número y la rareza) y cada sitio también pegado a la derecha, con una prueba de fondo más estricta (`TRAZOS_MAXIMOS`); una imagen propia, como siempre. Dónde va: en el
-  PDF como **texto vectorial encima** (`pdf::sello`; el JPEG sigue pasando tal cual), con la colocación decidida al
-  preparar cada imagen (`sello::colocaciones`, en `commands/export.rs`) y la línea del margen en el idioma de la app
-  (`export_pdf` recibe `lang`); **pintado** en la miniatura de las hojas (solo si la pide `slot-view` con
-  `PreviewParams.sello` = `Slot.sello`, que decide `sello::idioma_de_carta`), al guardar una carta como imagen
-  (`commands/imagen.rs`) y en los PNG de diseños (`diseno/png.rs`). **Nunca** en la mesa, el editor ni las demás
-  miniaturas. Sin sello, `RenderSpec` no cambia de clave (las cachés de antes valen).
-- Valores de fábrica (Pablo, 13/10/2026): 2 mm de separación en blanco,
-  sangrado 0, guías de corte apagadas y «Rellenar las esquinas» apagado (lo
-  transparente sale del color del papel; `corners::fill` solo si se activa).
-- 🛑 Encuadre (Pablo, 13/10/2026): la imagen se **estira** al hueco exacto
-  (`imaging::frame`), aunque se deforme un poco; solo se recorta si la
-  proporción se aleja más de un 15 % (`MAX_ESTIRADO`).
-- 🛑 Los modales son 100 % opacos con cualquier material o skin (regla al
-  final de `src/index.css`).
+- Releases: done by Pablo (or Claude Code in his VS Code), not this session.
+  The release text: `--notes "…"`, `--notes-file <path>` or
+  `--no-notes`; without any, it opens `$EDITOR` (`scripts/release-notes.mjs`).
+- **Name: Tapete** (4.0.0, unpublished; plan `plans/20261109 - tapete/`). What is visible says
+  “Tapete”; the technical identity stays (table of invariants of the master plan: `identifier`,
+  ALPN, `PB1-`, `.pbdeck`, `proxybuilder://`, `proxybuilder.*` keys, crates…). The logo is the
+  website's (`src-tauri/icons/logo.svg`, `game-icons:card-play`, CC BY 3.0, requires attribution): it is
+  redone with `cargo run -p proxy-core --example icon`, `pnpm tauri icon
+  src-tauri/icons/logo-1024.png` and `python3 scripts/app-icon.py`; on screen, `<Logo>`
+  (`components/logo.tsx`). The `User-Agent` of every request is `tls::USER_AGENT`. With the change of
+  name, the `.deb`/`.rpm` declare that they replace `proxy-builder` and the Windows installer
+  silently uninstalls the old one (`src-tauri/windows/hooks.nsh`).
+- 🛑 **The Tapete seal** (Pablo, 2026-11-09; plan Phase B): “Tapete · Not for sale” in the card's
+  language, on everything that is printed or exported, and **it cannot be turned off**. Everything in `proxy-core::seal`: the texts
+  (`assets/seal/texts.json`: that of the card and the margin line of each sheet), the fonts (Montserrat at weight 600; for
+  ja/ko/zhs/zht, 7 KB subsets of Noto CJK that `scripts/seal-fonts.py` produces with fontTools, from the
+  fonts pinned in `cjk-fonts.json`), the glyphs already placed (`text_line`, without kerning: a single computation for screen and paper),
+  `rect` (in fractions of the card) and `place`, which looks at the card: centred in the bottom strip, **below** the
+  artist and the copyright; it tries `SPOTS` (lower and down to 80 % if the footer of a custom frame goes lower) and the first one
+  with a plain background goes alone, white or black by contrast; if none, a semi-transparent dark pill. A **designed** card (`Origin::Design`, `place_as`) first tries the first footer line (`UPPER_FOOTER`, next to the number and the rarity) and each spot also against the right, with a stricter background test (`MAX_STROKES`); a custom image, as always. Where it goes: in the
+  PDF as **vector text on top** (`pdf::seal`; the JPEG still passes through as is), with the placement decided on
+  preparing each image (`seal::placements`, in `commands/export.rs`) and the margin line in the app's language
+  (`export_pdf` receives `lang`); **painted** on the thumbnail of the sheets (only if `slot-view` asks for it with
+  `PreviewParams.seal` = `Slot.seal`, which is decided by `seal::card_language`), on saving a card as an image
+  (`commands/card_image.rs`) and in the design PNGs (`design/png.rs`). **Never** at the table, in the editor or in the other
+  thumbnails. Without a seal, `RenderSpec` does not change key (the earlier caches are valid).
+- Factory values (Pablo, 2026-10-13): 2 mm of white spacing,
+  bleed 0, cut guides off and “Fill corners” off (what is
+  transparent comes out in the paper colour; `corners::fill` only if turned on).
+- 🛑 Framing (Pablo, 2026-10-13): the image is **stretched** to the exact slot
+  (`imaging::frame`), even if it deforms a little; it is only cropped if the
+  ratio is further off than 15 % (`MAX_STRETCH`).
+- 🛑 Modals are 100 % opaque with any material or skin (rule at the
+  end of `src/index.css`).
 
-- **Android** (Pablo, 02/11/2026; plan `plans/20261025 - version-movil/`): `src-tauri/gen/android/`
-  está en git (minSdk 26, `com.estigio.proxybuilder`, `intent-filter` de `proxybuilder://` y de los
-  `.pbdeck`; el release solo `aarch64`), `tauri.android.conf.json` (parche de JSON: `app.windows`
-  se reemplaza entera), `capabilities/{default,escritorio,movil}.json` (lo de escritorio va con
-  `platforms`), `src/{tls,ciclo,android,fichero,abrir}.rs`, `commands/fichero.rs` y
-  `plugins/android-extra/`. En Android el actualizador baja el APK a `app_cache_dir/actualizacion/`,
-  comprueba la firma minisign y lo abre con el instalador del sistema (`android-{ARCH}` en
-  `latest.json`); lo escribe `scripts/release.mjs` (entrada `android-aarch64`), no el trabajo
-  `android` de `release.yml`, que solo sube el `.apk` y su `.sig` (con `--app-version`).
-  `actualizar-local` (feature de Cargo para probar con un `latest.json` local) **nunca** se activa
-  en el CI ni en una release. 🛑 **La clave de firma del APK** (`keystore.properties` local, secretos
-  `ANDROID_KEY_ALIAS`/`ANDROID_KEY_PASSWORD`/`ANDROID_KEY_BASE64`; los comandos, en
-  `plans/20261025 - version-movil/lista-de-pablo.md`) es tan insustituible como la del actualizador:
-  un APK firmado con otra no se instala encima y desinstalar borra la biblioteca.
-  🛑 **Una dependencia de Android nueva se prueba con el APK de release, no con el de `android dev`**
-  (Pablo, 10/11/2026): la release pasa por R8 en modo completo (AGP 9), donde un `-keep class X` ya no
-  conserva el constructor, y lo que una librería crea por reflexión desaparece. La 4.0.0 se cerraba al
-  abrirse por el `WorkDatabase_Impl()` de WorkManager. Reglas en `plugins/android-extra/android/consumer-rules.pro`
-  (lo del plugin) y `gen/android/app/proguard-rules.pro` (ML Kit). Probar: `pnpm tauri android build --apk
-  --target x86_64`, `zipalign` + `apksigner` con `~/.android/debug.keystore`, instalar en el emulador y mirar
+- **Android** (Pablo, 2026-11-02; plan `plans/20261025 - version-movil/`): `src-tauri/gen/android/`
+  is in git (minSdk 26, `com.estigio.proxybuilder`, `intent-filter` for `proxybuilder://` and for
+  `.pbdeck`; the release only `aarch64`), `tauri.android.conf.json` (JSON patch: `app.windows`
+  is replaced whole), `capabilities/{default,desktop,mobile}.json` (desktop things go with
+  `platforms`), `src/{tls,lifecycle,android,file_access,open_file}.rs`, `commands/file_access.rs` and
+  `plugins/android-extra/`. On Android the updater downloads the APK to `app_cache_dir/actualizacion/`,
+  checks the minisign signature and opens it with the system installer (`android-{ARCH}` in
+  `latest.json`); that is written by `scripts/release.mjs` (`android-aarch64` entry), not by the
+  `android` job of `release.yml`, which only uploads the `.apk` and its `.sig` (with `--app-version`).
+  `actualizar-local` (Cargo feature to test with a local `latest.json`) is **never** turned on
+  in CI or in a release. 🛑 **The APK signing key** (local `keystore.properties`, secrets
+  `ANDROID_KEY_ALIAS`/`ANDROID_KEY_PASSWORD`/`ANDROID_KEY_BASE64`; the commands, in
+  `plans/20261025 - version-movil/lista-de-pablo.md`) is as irreplaceable as the updater's one:
+  an APK signed with another does not install over it and uninstalling deletes the library.
+  🛑 **A new Android dependency is tested with the release APK, not with the `android dev` one**
+  (Pablo, 2026-11-10): the release goes through R8 in full mode (AGP 9), where a `-keep class X` no longer
+  keeps the constructor, and what a library creates by reflection disappears. 4.0.0 closed on
+  opening because of WorkManager's `WorkDatabase_Impl()`. Rules in `plugins/android-extra/android/consumer-rules.pro`
+  (the plugin's things) and `gen/android/app/proguard-rules.pro` (ML Kit). To test: `pnpm tauri android build --apk
+  --target x86_64`, `zipalign` + `apksigner` with `~/.android/debug.keystore`, install on the emulator and look at
   `adb logcat` (`FATAL`, `NoSuchMethodException`, `ComponentDiscovery`).
-- **Amigos y mensajes** (Pablo, 09/11/2026; plan `plans/20261109 - tapete/`, Fase D): el servidor de Tapete
-  (`/home/estigio/Projects/Nextjs/tapete`, Next.js + SurrealDB; su contrato en `docs/api.md`) solo guarda
-  claves públicas, amistades y mensajes **cifrados**: nunca ve el texto. Nada se llama sin aceptar antes
-  (`amigos.activo`, `features/amigos/consentimiento.tsx`). Rust en `src-tauri/src/amigos/`: `firma.rs` (cada
-  petición firmada con la clave ed25519 del nodo: `TAPETE-v1`, método, ruta, hora, nonce y SHA-256 del cuerpo),
-  `cifrado.rs` (X25519 sacada de la misma semilla con HKDF, `info` `tapete/cifrado/v1`; `crypto_box`, formato
-  `[1][nonce 24][caja]`; número de seguridad), `cliente.rs` (`PRODUCCION`; en debug, `PB_TAPETE`, también al compilar: la app de Android no ve las variables),
-  `sincronizar.rs` (al momento con cada aviso de `/events`; si no, cada 60 s, 10 s con un chat abierto sin
-  `/events`, parado en segundo plano, con espera creciente), `directo.rs` (🛑 los avisos en directo por SSE,
-  `GET /events`: `hola`/`cambio` solo despiertan el `sync`, nunca llevan datos; `escribiendo` → `amigos://escribiendo`;
-  se cierra en segundo plano con `cortar.notify_waiters()`, nunca `notify_one`: un aviso guardado cortaría la
-  siguiente conexión; un 404 sin JSON = servidor viejo, se deja y queda el `sync`),
-  `avisar.rs` (aviso del sistema solo sin foco y nunca con el texto del mensaje; Rust no escribe prosa: los
-  textos llegan de la pantalla con `amigos_textos`), `fondo.rs` (con la app cerrada, en Android: WorkManager cada ~15 min
-  despierta `AvisosAmigos.kt` del plugin, que abre la clave con el `Cofre` y llama por JNI a `Nativo.comprobar`; 🛑 solo mira:
-  `sync` sin cursor ni `ack` ni base de datos, y nunca escribe los ficheros de la identidad; textos y avisados en
-  `app_data_dir/amigos/`; el permiso de avisos se pide en `amigos_activar`). 🛑 Los vectores de `amigos/vectores/*.json` son copia
-  exacta de los del servidor: si cambian, en los dos lados. Conversaciones en `store/amigos.rs` (migración
-  0010, `amigos_mensajes`, `amigos_claves`: una clave de cifrado que cambia se marca y quita lo verificado;
-  0011, `amigos_alias`: el nombre y la nota que pongo a un amigo, solo aquí, `amigos_personal`, `nombreAmigo`).
-  «Tu nombre» en Amigos es el mismo de pasar decks (`pasar_nombre_set`, que despierta el `sync` para el `hello`).
-  Comandos `amigos_*`, pantalla en `features/amigos/` y `stores/amigos-store.ts`. Una invitación a partida es
-  un mensaje con el código directo **sin IP** (`red::codigo::solo_rele`); se invita como en Steam (Pablo, 10/11/2026):
-  «Invitar amigos» en la sala de espera (`mesa/red/invitar-amigos.tsx`) o «Invitar a una partida» en el chat, que sin
-  partida pone `invitarA` y «Jugar en red» la crea sola con el deck elegido; «Unirse» en la invitación se une al momento
-  (`pedirUnirse`). En Android todo aviso de amigos va por `AvisosAmigos.avisar` (`android::aviso_amigo`), nunca por
-  `tauri-plugin-notification` (icono «ⓘ» y, expandido, sin texto). Enlaces que se comparten: los de la web
-  (`enlace_invitacion` → `/join/<código>`, `enlace_amigo` → `/friend/<TAP-…>`); los que abren la app,
-  `tapete://unirse/…` y `tapete://amigo/…` (`enlace.rs`, evento `enlace://entrante`). Cambiar la identidad
-  (`red_identidad_importar`) es otra persona para el servidor: `amigos::sincronizar::otra_clave`.
-- **Pasar decks entre equipos** (Pablo, 02/11/2026): `src-tauri/src/pasar/` (ALPN
-  `proxy-builder/deck/1` en **el mismo nodo** que la mesa; código `PBD1-` frente al `PB1-` de
-  partida; «equipos cerca» por mDNS con `iroh-mdns-address-lookup` (🛑 la `Busqueda` se rehace cada `RENOVAR`, 5 s,
-  conservando la lista: una búsqueda vieja no siempre ve al que abre «Recibir» después en una Wi-Fi real; y
-  `pedido_busqueda` evita que un `buscar` lento se guarde tras un `parar`); QR en Rust; oferta ≤ 64 KiB; el
-  `.pbdeck` por stream, sin tope fijo: manda el disco libre, `pasar::cabe_al_recibir`), `features/pasar/` y `lib/escaner.ts` (la única entrada al plugin
-  de escanear). El código vale también a distancia por los relés (cifrado de punta a punta, sin
-  cuenta). 🛑 Un bucle de `accept` por nodo: quien acepta conexiones en él llama a
-  `pasar::ceder(ep.id())` y reparte `ALPN_DECK` a `Mesa::atender_deck`. «Es el mismo deck» =
-  linaje (`deck_linaje`, migración 0009, aparte del deck y sin tocar `updated_at`; viaja en
-  `Biblioteca` del `.pbdeck`); `proxy_core::compartir::sin_proxies` quita las proxies conservando
-  los ids de carta; «Reemplazar» conserva id, nombre, etiquetas, favorito, notas, idioma e
-  historial del deck de aquí. Los tipos de `ts-rs` con nombre genérico llevan `#[ts(rename)]`
-  (`ts-rs` escribe por nombre y se pisan).
-  **Paquetes ligeros** (Pablo, 04/11/2026): `package::Modo` (`Optimizado`, de fábrica al compartir; `Original`; `SinProxies`). Optimizado pasa
-  a JPEG los PNG subidos sin transparencia (`proxy_core::imaging::compactar`, calidad 92 y 85 las de «antes», mismas medidas) y `cambiar_huellas` corrige todo el manifiesto;
-  el almacén de quien comparte no cambia y a una app vieja le llega un paquete normal. El tamaño de la oferta es una estimación (`peso_jpeg`) y el aviso de «Reemplazar» sale de `DeckOfrecido.optimizado`.
-  El nombre de un equipo es `red.apodo` o, si está vacío, el del sistema (`pasar::nombre_equipo`; se cambia en «Recibir», el anuncio mDNS lo publica sin reiniciar).
-  **Optimizar en el propio equipo** (Pablo, 04/11/2026): `optimizar.rs`, «Liberar espacio» (`features/library/liberar-dialog.tsx`). 🛑 No se puede deshacer: primero todos los JPEG (cancelar no cambia nada), luego cada deck con `decks::save_imagenes`
-  (no toca `updated_at` ni la hora del linaje) y al final `borrar_sin_usar` (solo lo que no usa nadie: otro deck, una colección, la mesa). No con partida ni trabajo en marcha (`Busy`) ni desde Diseñar, y el deck abierto va con `prestarDeck`.
-  🛑 Todo lo que escriba en Rust un deck que puede estar abierto en el editor (reemplazar,
-  completar imágenes) pasa antes por `prestarDeck` (`deck-store.ts`): guarda lo pendiente, para
-  el autoguardado y recarga al terminar; si no, el autoguardado pisa lo que escribió Rust.
-  Reemplazar se deshace con la copia de antes si algo falla (`package.rs`, `Copia`). Sin secreto
-  solo entra quien trae el pase del anuncio mDNS (`Hola.pase`, nuevo en cada «Recibir») y la persona acepta el código de 8 cifras; 🛑 nunca decidir por la IP del otro (el relé e IPv6 la hacen fallar, y el CGNAT de las operadoras da por «local» a un desconocido). 🛑 Un `.pbdeck` nunca se tiene entero en memoria: se lee y se escribe imagen a imagen (`package.rs`). El código vale a distancia por el relé; `distancia` dice si lo lleva ya. El QR lleva las IP; el que se copia y se comparte (`codigoMensaje`), solo el relé. El
-  bucle de `accept` de `pasar/` vive solo mientras «Recibir» está abierto. `compartir_fichero`
-  solo acepta una URI `content://` o un fichero dentro de `app_cache_dir`. El `MulticastLock` se
-  pide por `UsoMulticast` (`android.rs` lleva la cuenta). Los fallos de red que no son HTTP, con
-  `error::red_sin_http`. Si en la release solo falla el trabajo `android`, `release.mjs` avisa y
-  sigue sin la entrada `android-aarch64`.
+- **Friends and messages** (Pablo, 2026-11-09; plan `plans/20261109 - tapete/`, Phase D): the Tapete server
+  (`/home/estigio/Projects/Nextjs/tapete`, Next.js + SurrealDB; its contract in `docs/api.md`) only stores
+  public keys, friendships and **encrypted** messages: it never sees the text. Nothing is called without accepting first
+  (`friends.active`, `features/friends/consent.tsx`). Rust in `src-tauri/src/friends/`: `signature.rs` (every
+  request signed with the node's ed25519 key: `TAPETE-v1`, method, path, time, nonce and SHA-256 of the body),
+  `encryption.rs` (X25519 taken from the same seed with HKDF, `info` `tapete/cifrado/v1`; `crypto_box`, format
+  `[1][nonce 24][box]`; safety number), `client.rs` (`PRODUCTION`; in debug, `PB_TAPETE`, also at compile time: the Android app does not see the variables),
+  `sync_now.rs` (at once with each notice from `/events`; otherwise, every 60 s, 10 s with a chat open without
+  `/events`, stopped in the background, with growing wait), `live.rs` (🛑 the live notices over SSE,
+  `GET /events`: `hola`/`cambio` only wake the `sync`, they never carry data; `escribiendo` → `friends://typing`;
+  it is closed in the background with `cut_off.notify_waiters()`, never `notify_one`: a stored notice would cut the
+  next connection; a 404 without JSON = old server, it is given up and the `sync` remains),
+  `notifications.rs` (system notification only without focus and never with the message text; Rust writes no prose: the
+  texts arrive from the screen with `friends_texts`), `background.rs` (with the app closed, on Android: WorkManager every ~15 min
+  wakes the plugin's `FriendNotificationsWorker.kt`, which opens the key with the `Vault` and calls `NativeBridge.checkNotifications` over JNI; 🛑 it only looks:
+  `sync` without cursor, `ack` or database, and it never writes the identity files; texts and notified ones in
+  `app_data_dir/friends/`; the notification permission is asked in `friends_enable`). 🛑 The vectors of `friends/vectors/*.json` are an exact
+  copy of the server's: if they change, on both sides. Conversations in `store/friends.rs` (migration
+  0010, `friend_messages`, `friend_keys`: an encryption key that changes is flagged and removes what was verified;
+  0011, `friend_aliases`: the name and note I give a friend, only here, `friends_personal`, `friendName`).
+  “Your name” in Friends is the same as in deck transfer (`transfer_name_set`, which wakes the `sync` for the `hello`).
+  `friends_*` commands, screen in `features/friends/` and `stores/friends-store.ts`. A game invitation is
+  a message with the direct code **without IP** (`net::code::relay_only`); inviting works like in Steam (Pablo, 2026-11-10):
+  “Invite friends” in the waiting room (`table/net/invite-friends.tsx`) or “Invite to a game” in the chat, which without a
+  game sets `inviteTo` and “Play online” creates it by itself with the chosen deck; “Join” in the invitation joins at once
+  (`requestJoin`). On Android every friends notification goes through `FriendNotificationsWorker.notifyFriend` (`android::notify_friend`), never through
+  `tauri-plugin-notification` (“ⓘ” icon and, expanded, no text). Links that are shared: the web
+  ones (`deep_link_invitation` → `/join/<code>`, `deep_link_friend` → `/friend/<TAP-…>`); those that open the app,
+  `tapete://unirse/…` and `tapete://amigo/…` (`deep_link.rs`, event `link://incoming`). Changing the identity
+  (`net_identity_import`) is another person for the server: `friends::sync_now::key_replaced`.
+- **Passing decks between devices** (Pablo, 2026-11-02): `src-tauri/src/transfer/` (ALPN
+  `proxy-builder/deck/1` on **the same node** as the table; `PBD1-` code as opposed to the game's
+  `PB1-`; “nearby devices” by mDNS with `iroh-mdns-address-lookup` (🛑 the `Search` is rebuilt every `RENEW`, 5 s,
+  keeping the list: an old search does not always see whoever opens “Receive” afterwards on a real Wi-Fi; and
+  `search_request` keeps a slow search from being stored after a stop); QR in Rust; offer ≤ 64 KiB; the
+  `.pbdeck` by stream, without a fixed cap: free disk space rules, `transfer::fits_when_receiving`), `features/transfer/` and `lib/scanner.ts` (the only entry to the scanning
+  plugin). The code also works at a distance through the relays (end-to-end encryption, without
+  an account). 🛑 One `accept` loop per node: whoever accepts connections on it calls
+  `transfer::yield_node(ep.id())` and hands `ALPN_DECK` to `Table::handle_deck`. “It is the same deck” =
+  lineage (`deck_lineage`, migration 0009, apart from the deck and without touching `updated_at`; it travels in
+  `Library` of the `.pbdeck`); `proxy_core::share::without_proxies` removes the proxies keeping
+  the card ids; “Replace” keeps id, name, tags, favourite, notes, language and
+  history of the deck here. `ts-rs` types with a generic name carry `#[ts(rename)]`
+  (`ts-rs` writes by name and they overwrite each other).
+  **Light packages** (Pablo, 2026-11-04): `package::Mode` (`Optimized`, the factory one when sharing; `Original`; `WithoutProxies`). Optimized turns
+  into JPEG the uploaded PNGs without transparency (`proxy_core::imaging::compact`, quality 92 and 85 for the “before” ones, same dimensions) and `replace_fingerprints` corrects the whole manifest;
+  the store of whoever shares does not change and it is a normal package (only JPEG instead of PNG). The size in the offer is an estimate (`jpeg_weight`) and the “Replace” warning comes from `OfferedDeck.optimized`.
+  A device's name is `net.nickname` or, if empty, the system's (`transfer::device_name`; changed in “Receive”, the mDNS announcement publishes it without restarting).
+  **Optimizing on one's own device** (Pablo, 2026-11-04): `optimize.rs`, “Free up space” (`features/library/free-space-dialog.tsx`). 🛑 It cannot be undone: first all the JPEGs (cancelling changes nothing), then each deck with `decks::save_images`
+  (it does not touch `updated_at` or the lineage time) and at the end `delete_unused` (only what nobody uses: another deck, a collection, the table). Not with a game or a job in progress (`Busy`) or from Design, and the open deck goes with `lendDeck`.
+  🛑 Everything that writes in Rust a deck that may be open in the editor (replace,
+  complete images) first goes through `lendDeck` (`deck-store.ts`): it saves what is pending, stops
+  the autosave and reloads when done; otherwise, the autosave overwrites what Rust wrote.
+  Replace is undone with the earlier copy if something fails (`package.rs`, `LocalCopy`). Without the secret
+  only whoever brings the pass of the mDNS announcement (`Hello.pass`, new on each “Receive”) gets in, and the person accepts the 8-digit code; 🛑 never decide by the other's IP (the relay and IPv6 make it fail, and carriers' CGNAT passes a stranger off as “local”). 🛑 A `.pbdeck` is never held whole in memory: it is read and written image by image (`package.rs`). The code works at a distance through the relay; `remote_capable` says whether it carries it already. The QR carries the IPs; the one that is copied and shared (`messageCode`), only the relay. The
+  `accept` loop of `transfer/` lives only while “Receive” is open. `file_share`
+  only accepts a `content://` URI or a file inside `app_cache_dir`. The `MulticastLock` is
+  requested through `MulticastUse` (`android.rs` keeps the count). Network failures that are not HTTP, with
+  `error::non_http_network_error`. If in the release only the `android` job fails, `release.mjs` warns and
+  carries on without the `android-aarch64` entry.
 
-## Forma de trabajo
+## Way of working
 
-Se programa y se pasan los tests en la máquina de la nube (con WebKitGTK
-instalado para compilar el crate de la app), se sincroniza a
-`/home/estigio/Projects/Tauri/tapete-app` y Pablo arranca la app en su
-equipo. Los planes (`plans/`) no se versionan.
+Programming and tests are done on the cloud machine (with WebKitGTK
+installed to compile the app crate), it is synced to
+`/home/estigio/Projects/Tauri/tapete-app` and Pablo starts the app on his
+machine. The plans (`plans/`) are not versioned.
 
-- 🛑 **Los cambios llegan como ediciones sin commit** (Pablo, 14/10/2026): él
-  quiere verlos en su árbol de trabajo y hacer los commits él. En la nube no
-  se hace commit: se saca un parche (`git diff --binary` desde lo último que
-  se le mandó), se copia a su `tmp/` y se aplica allí con `git apply` (sin
-  commit). Su equipo no tiene cargo ni pnpm: todo se compila y se prueba
-  aquí antes de mandarlo.
-- 🛑 **No subir a GitHub desde la nube** (Pablo, 14/10/2026): cada push lanza
-  el CI y le llegan correos si falla. Él decide cuándo hacer commit, subir y
-  sacar versión. Antes de mandar un parche, lo mismo que el CI
+- 🛑 **Changes arrive as uncommitted edits** (Pablo, 2026-10-14): he
+  wants to see them in his working tree and make the commits himself. In the cloud no
+  commit is made: a patch is produced (`git diff --binary` since the last thing that
+  was sent to him), copied to his `tmp/` and applied there with `git apply` (without
+  commit). His machine has neither cargo nor pnpm: everything is compiled and tested
+  here before sending it.
+- 🛑 **Do not push to GitHub from the cloud** (Pablo, 2026-10-14): each push launches
+  CI and he gets emails if it fails. He decides when to commit, push and
+  release a version. Before sending a patch, the same as CI
   (`pnpm bindings`, `pnpm check`, `pnpm check:rust-fmt`, `pnpm check:clippy`
-  con el clippy de la última estable y `pnpm test:rust`), con
-  `biome check --write` y `cargo fmt` pasados antes (lint-staged lo haría al
-  hacer commit).
-- Probar la ventana en la nube: `Xvfb :99` y la app con
-  `WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1`. Sin
-  eso, en una pantalla sin GPU las animaciones de entrada de los diálogos no
-  avanzan y quedan invisibles (pero abiertos y tapando los clics). En el
-  equipo de Pablo no hace falta.
+  with the clippy of the latest stable, and `pnpm test:rust`), with
+  `biome check --write` and `cargo fmt` run first (lint-staged would do it on
+  committing).
+- Testing the window in the cloud: `Xvfb :99` and the app with
+  `WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1`. Without
+  that, on a screen without a GPU the entry animations of dialogs do not
+  advance and they stay invisible (but open and blocking the clicks). On
+  Pablo's machine it is not needed.
 
-## Wiki (documentación)
+## Wiki (documentation)
 
-La documentación completa del proyecto vive en el wiki de GitHub
-(`https://github.com/PoolFlamingo/tapete/wiki`), **en inglés (idioma de
-referencia) y en español**. Es un
-repo aparte (`PoolFlamingo/tapete.wiki`) con su clon local en
-`/home/estigio/Projects/Tauri/tapete.wiki/`, al lado de este y del de
-packs (`tapete-app-packs`). Los repos de GitHub se renombraron (Pablo, 09/11/2026):
-`PoolFlamingo/tapete`, `tapete.wiki` y `tapete-packs`; GitHub redirige los nombres viejos (las
-copias instaladas actualizan y bajan packs por ellos: comprobado con `curl`). 🛑 **Nunca crear un
-repo `PoolFlamingo/proxy-builder` ni `proxy-builder-packs`**: GitHub quitaría la redirección y las
-copias viejas se quedarían sin actualizaciones ni packs. No es lo mismo que `README.md`/`README.es.md` (la presentación) ni que
-`docs/packs-de-marcos.md`: el wiki es la referencia para entender, ampliar y
-rehacer la app.
+The project's full documentation lives in the GitHub wiki
+(`https://github.com/PoolFlamingo/tapete/wiki`), **in English (the reference
+language) and in Spanish**. It is a
+separate repo (`PoolFlamingo/tapete.wiki`) with its local clone in
+`/home/estigio/Projects/Tauri/tapete.wiki/`, next to this one and to the
+packs one (`tapete-app-packs`). The GitHub repos were renamed (Pablo, 2026-11-09):
+`PoolFlamingo/tapete`, `tapete.wiki` and `tapete-packs`; GitHub redirects the old names (the
+installed copies update and download packs through them: checked with `curl`). 🛑 **Never create a
+repo `PoolFlamingo/proxy-builder` or `proxy-builder-packs`**: GitHub would remove the redirect and the
+old copies would be left without updates or packs. It is not the same as `README.md`/`README.es.md` (the presentation) or as
+`docs/frame-packs.md`: the wiki is the reference to understand, extend and
+rebuild the app.
 
-- 🛑 **Todo cambio que añada, modifique o quite algo se documenta en el wiki en
-  la misma sesión, antes de darlo por terminado** (Pablo, 20/10/2026): una
-  función de cara al usuario, un comando de Rust, un ajuste, un formato
-  (`.pbdeck`, packs, migración de la base de datos), una regla de arquitectura,
-  un cambio en el CI o en la release, una carpeta de datos nueva… Se actualizan
-  las páginas afectadas; si el cambio no cabe en ninguna, página nueva.
-- Qué página toca qué área: el mapa está en `Documentation.md` y `File-Index.md` del
-  wiki (cada área de `src/features/*`, `src-tauri/src/*` y
-  `proxy-core::*` tiene su página). Los cambios de «Mapa rápido» de este fichero
-  se reflejan también allí.
-- Página nueva: se enlaza desde `Documentation.md`, `Documentación.md` y `_Sidebar.md`, y desde
-  las páginas relacionadas (cada una acaba con `## See also`; en la española,
+- 🛑 **Every change that adds, modifies or removes something is documented in the wiki in
+  the same session, before considering it finished** (Pablo, 2026-10-20): a
+  user-facing feature, a Rust command, a setting, a format
+  (`.pbdeck`, packs, database migration), an architecture rule,
+  a change in CI or in the release, a new data folder… The affected pages are
+  updated; if the change fits in none, a new page.
+- Which page covers which area: the map is in `Documentation.md` and `File-Index.md` of the
+  wiki (each area of `src/features/*`, `src-tauri/src/*` and
+  `proxy-core::*` has its page). Changes to the “Quick map” of this file
+  are reflected there too.
+- New page: it is linked from `Documentation.md`, `Documentación.md` and `_Sidebar.md`, and from
+  the related pages (each one ends with `## See also`; in the Spanish one,
   `## Véase también`).
-- 🛑 **Idiomas** (Pablo, 20/10/2026): GitHub no tiene selector de idioma en los
-  wikis, así que cada página existe una vez por idioma: la inglesa
-  (`User-Guide.md`, la de referencia) y la española con **su título traducido
-  como nombre de página, sin prefijos** (`Guía-de-usuario.md`; GitHub saca el
-  título de la página del nombre del fichero, por eso no se usa `ES-`). Justo
-  bajo el `# Título` va la barra `**English** · [Español](Guía-de-usuario)` (en
-  la española, `[English](User-Guide) · **Español**`), y `_Sidebar.md` pone en
-  cada línea los dos enlaces (`- [User-Guide](User-Guide) · [Guía de
-  usuario](Guía-de-usuario)`); el índice español es `Documentación.md` (la portada inglesa, `Documentation.md`). El nombre de
-  la española sale del `# Título` traducido, con guiones y sin los caracteres
-  `\ / : * ? " < > | # % & { } +`. **Un cambio se escribe primero en inglés y
-  se traslada a todas las versiones en el mismo trabajo**; nunca se deja una
-  versión desfasada ni se sube un idioma sin los demás. En las traducciones no
-  se traduce código, rutas, símbolos, errores ni textos de la interfaz ya
-  citados; en la española los textos de interfaz son los de la fuente en
-  español; los enlaces a `Pagina#ancla` pasan a la página sin ancla (los
-  títulos traducidos cambian el ancla); las capturas de la española salen de
-  `docs/presentacion/` y las de la inglesa de `docs/presentacion/en/`;
-  `Inferred:` pasa a `Deducido:`; el texto de cada enlace es el título de la
-  página destino en ese idioma. Idioma nuevo = una versión de cada página con su
-  título traducido, su portada (`Documentación` en español), la barra de idioma en todas
-  y su enlace en cada línea de `_Sidebar.md`. Si se renombra una página, se
-  corrigen los enlaces de todas y la barra lateral.
-- Formato: ficheros planos `Nombre-Con-Guiones.md`, enlaces `[Texto](Nombre-Pagina)`
-  (sin `.md`), diagramas en Mermaid, rutas y símbolos reales entre comillas
-  invertidas. Describe el código **tal como está ahora** y, sobre todo, **el
-  porqué** (decisiones, invariantes, casos límite), sin fechas ni nombres de
-  persona. Lo que no se sabe con certeza va marcado como `Inferred:`.
-- Nunca en el wiki: claves, rutas de claves, rutas absolutas del equipo, correos
-  ni nada de `plans/` (no se versiona).
-- Antes de subir: `git pull` en el clon del wiki, comprobar que no hay enlaces
-  rotos entre páginas ni rutas del repo que ya no existen, `git commit` y
-  `git push`. **El wiki sí se sube** (Pablo, 20/10/2026): no lanza el CI ni manda
-  correos, a diferencia de este repo, donde sigue valiendo la regla de no subir.
-  Lo que sí se mantiene: el código llega a Pablo como edición sin commit y el
-  wiki se sube al terminar la tarea; en el mensaje final se dice qué páginas se
-  tocaron.
-- Si el wiki aún no existe en GitHub (no se puede clonar), se escribe igualmente
-  en el clon local y se avisa a Pablo para que cree la primera página desde la
-  web; después se vuelca todo.
-- Al cerrar cada fase (junto a reindexar `codebase-memory-mcp`), repasar el wiki
-  entero contra el código por si algo quedó desfasado.
+- 🛑 **Languages** (Pablo, 2026-10-20): GitHub has no language selector in
+  wikis, so each page exists once per language: the English one
+  (`User-Guide.md`, the reference) and the Spanish one with **its translated title
+  as page name, without prefixes** (`Guía-de-usuario.md`; GitHub takes the
+  page title from the file name, which is why `ES-` is not used). Right
+  under the `# Title` goes the bar `**English** · [Español](Guía-de-usuario)` (in
+  the Spanish one, `[English](User-Guide) · **Español**`), and `_Sidebar.md` puts on
+  each line both links (`- [User-Guide](User-Guide) · [Guía de
+  usuario](Guía-de-usuario)`); the Spanish index is `Documentación.md` (the English front page, `Documentation.md`). The name of
+  the Spanish one comes from the translated `# Title`, with hyphens and without the characters
+  `\ / : * ? " < > | # % & { } +`. **A change is written first in English and
+  carried over to all versions in the same job**; a version is never left
+  out of date, nor is one language pushed without the others. In translations
+  code, paths, symbols, errors and already quoted interface texts are not
+  translated; in the Spanish one the interface texts are the Spanish ones (`src/i18n/es`);
+  links to `Page#anchor` go to the page without anchor (translated
+  titles change the anchor); the screenshots of the Spanish one come from
+  `docs/screenshots/` and those of the English one from `docs/screenshots/en/`;
+  `Inferred:` becomes `Deducido:`; the text of each link is the title of the
+  target page in that language. A new language = a version of each page with its
+  translated title, its front page (`Documentación` in Spanish), the language bar in all of them
+  and its link on each line of `_Sidebar.md`. If a page is renamed, the links of all
+  pages and the sidebar are corrected.
+- Format: flat files `Name-With-Hyphens.md`, links `[Text](Page-Name)`
+  (without `.md`), diagrams in Mermaid, real paths and symbols between
+  backticks. It describes the code **as it is now** and, above all, **the
+  why** (decisions, invariants, edge cases), without dates or people's
+  names. What is not known for certain is marked as `Inferred:`.
+- Never in the wiki: keys, key paths, absolute paths of the machine, emails
+  or anything from `plans/` (it is not versioned).
+- Before pushing: `git pull` in the wiki clone, check that there are no broken
+  links between pages or repo paths that no longer exist, `git commit` and
+  `git push`. **The wiki is pushed** (Pablo, 2026-10-20): it does not launch CI or send
+  emails, unlike this repo, where the rule of not pushing still holds.
+  What does still hold: the code reaches Pablo as an uncommitted edit and the
+  wiki is pushed on finishing the task; the final message says which pages were
+  touched.
+- If the wiki does not exist on GitHub yet (it cannot be cloned), it is written anyway
+  in the local clone and Pablo is told to create the first page from the
+  web; then everything is uploaded.
+- On closing each phase (along with reindexing `codebase-memory-mcp`), go over the whole wiki
+  against the code in case something fell out of date.
