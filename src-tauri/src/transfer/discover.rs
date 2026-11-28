@@ -269,7 +269,7 @@ impl Search {
                     None => match mdns(me, false) {
                         Ok(m) => Some(m),
                         Err(err) => {
-                            tracing::debug!(codigo = ?err.code, "transfer: could not renew mDNS");
+                            tracing::debug!(code = ?err.code, "transfer: could not renew mDNS");
                             None
                         }
                     },

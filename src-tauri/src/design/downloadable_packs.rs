@@ -427,7 +427,7 @@ pub async fn complete(state: &AppState) {
         match download(state, &d.id, &|_, _| {}).await {
             Ok(_) => tracing::info!(pack = d.id, "downloadable pack updated"),
             Err(e) => {
-                tracing::warn!(pack = d.id, codigo = ?e.code, "downloadable pack not updated")
+                tracing::warn!(pack = d.id, code = ?e.code, "downloadable pack not updated")
             }
         }
     }

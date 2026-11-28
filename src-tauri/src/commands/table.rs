@@ -116,7 +116,7 @@ pub(crate) fn save_if_due(state: &AppState, force: bool) {
                 s.unsaved = 0;
                 s.saved_ms = now;
             }
-            Err(e) => tracing::warn!(codigo = ?e.code, "could not save the game"),
+            Err(e) => tracing::warn!(code = ?e.code, "could not save the game"),
         }
     }
 }
@@ -395,7 +395,7 @@ pub fn table_state(state: State<'_, AppState>) -> AppResult<TableState> {
             Ok(None) => None,
             // A saved one that cannot be understood does not prevent starting another.
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "unreadable saved game");
+                tracing::warn!(code = ?e.code, "unreadable saved game");
                 None
             }
         }

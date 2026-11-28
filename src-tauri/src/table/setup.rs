@@ -93,7 +93,7 @@ pub async fn data_for<A: CardApi>(
                 }
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "table without Scryfall data");
+                tracing::warn!(code = ?e.code, "table without Scryfall data");
                 break;
             }
         }
@@ -485,7 +485,7 @@ pub async fn table_deck<A: CardApi>(
         None => match state.blobs.generic_back(&state.db) {
             Ok(img) => ctx.blob_ref(&img, CardEdits::default(), true)?,
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "no app back for the table");
+                tracing::warn!(code = ?e.code, "no app back for the table");
                 ImageRef::Generic
             }
         },

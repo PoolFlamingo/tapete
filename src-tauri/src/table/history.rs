@@ -43,7 +43,7 @@ pub fn from_session(s: &Session) -> Option<NewGame> {
         match saved_game::encode(&saved_game::from_session(s)) {
             Ok(b) => Some(b),
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "could not compress the game for the history");
+                tracing::warn!(code = ?e.code, "could not compress the game for the history");
                 None
             }
         }

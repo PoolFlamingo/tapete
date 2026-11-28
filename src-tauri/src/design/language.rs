@@ -97,7 +97,7 @@ pub async fn complete_deck(
                 return Err(e)
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "could not complete the language");
+                tracing::warn!(code = ?e.code, "could not complete the language");
                 (None, true)
             }
         };

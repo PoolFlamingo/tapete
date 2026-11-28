@@ -51,7 +51,7 @@ pub fn save_for_history(state: &AppState, shas: &[String]) {
         }
         if let Ok(b) = std::fs::read(custom_path(state, sha)) {
             if let Err(e) = write_atomic(&destination, &b) {
-                tracing::warn!(codigo = ?e.code, "could not save a game image");
+                tracing::warn!(code = ?e.code, "could not save a game image");
             }
         }
     }

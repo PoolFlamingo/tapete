@@ -830,7 +830,7 @@ pub fn import_with<R: Read + Seek>(
         }
         if let Some(c) = copy {
             if let Err(other) = c.restore(db) {
-                tracing::error!(codigo = ?other.code, "import: could not restore the replaced deck");
+                tracing::error!(code = ?other.code, "import: could not restore the replaced deck");
             }
         }
         return Err(e);

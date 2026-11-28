@@ -239,7 +239,7 @@ fn take_over_as_host<M: Table>(
         player: me,
         is_me: true,
     });
-    tracing::info!(epoch, jugador = me.0, "this app carries on as host");
+    tracing::info!(epoch, player = me.0, "this app carries on as host");
 }
 
 /// The watchdog of a direct code host: it stops without the majority,
@@ -329,7 +329,7 @@ async fn yield_node<M: Table>(host_state: &Arc<Host>, ep: &Endpoint, table: &M) 
         )
         .await;
         if let Ok(Ok(first_one)) = r {
-            tracing::info!(jugador = n.player.0, "the stopped host joins another");
+            tracing::info!(player = n.player.0, "the stopped host joins another");
             host_state.release();
             let connection = continue_with(ep.clone(), u, table.clone(), first_one);
             table.become_guest(connection, RoomRole::Player);

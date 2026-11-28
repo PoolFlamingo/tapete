@@ -310,7 +310,7 @@ pub async fn propose(
                 );
             }
         }
-        Err(e) => tracing::warn!(codigo = ?e.code, "no name catalog"),
+        Err(e) => tracing::warn!(code = ?e.code, "no name catalog"),
     }
 
     // The set and number from the footer give the exact card.
@@ -320,7 +320,7 @@ pub async fn propose(
         match names::set_codes(&state.scryfall, &state.paths.cache).await {
             Ok(sets) => originals::read_footer(&ocr_reading.lines, &sets),
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "no set list");
+                tracing::warn!(code = ?e.code, "no set list");
                 None
             }
         }
@@ -557,7 +557,7 @@ async fn run_batch(
             if e.code == ErrorCode::Network {
                 return Err(e.clone());
             }
-            tracing::warn!(blob = %it.blob, codigo = ?e.code, "could not identify");
+            tracing::warn!(blob = %it.blob, code = ?e.code, "could not identify");
         }
         let _ = app.emit(
             "identify://progress",

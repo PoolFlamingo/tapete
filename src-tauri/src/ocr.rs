@@ -119,9 +119,9 @@ pub async fn download_models(data: &Path) -> AppResult<()> {
             .map_err(crate::error::network_error)?;
         tracing::info!(
             host = "ocrs-models",
-            modelo = m.name,
-            estado = r.status().as_u16(),
-            "red"
+            model = m.name,
+            status = r.status().as_u16(),
+            "network"
         );
         if !r.status().is_success() {
             return Err(crate::error::http_status_error(r.status()));

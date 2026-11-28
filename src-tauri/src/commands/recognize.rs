@@ -56,7 +56,7 @@ pub async fn recognize_live_open(
         return Err(e);
     }
     if let Err(e) = crate::android::keep_screen_on(&app, ScreenUse::Scanner, true) {
-        tracing::warn!(codigo = ?e.code, "scanner: the screen may turn off");
+        tracing::warn!(code = ?e.code, "scanner: the screen may turn off");
     }
     Ok(())
 }

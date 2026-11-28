@@ -81,7 +81,7 @@ pub async fn friends_disable(
     // Closes `/events`; the listener sees it is no longer active and stops.
     st.friends.cut_off.notify_waiters();
     if let Err(e) = crate::android::friend_notifications(&app, None) {
-        tracing::info!(codigo = ?e.code, "friends: could not cancel the notifications");
+        tracing::info!(code = ?e.code, "friends: could not cancel the notifications");
     }
     if delete_local {
         almacen::delete_all(&st.db)?;
@@ -351,7 +351,7 @@ pub fn friends_personal(
     if cfg!(target_os = "android") {
         let all = almacen::alias(&st.db)?;
         if let Err(e) = crate::friends::background::save_aliases(&st.paths.data, &all) {
-            tracing::info!(codigo = ?e.code, "friends: the names for the notifications were not saved");
+            tracing::info!(code = ?e.code, "friends: the names for the notifications were not saved");
         }
     }
     let mut e = st.friends.state();
@@ -374,7 +374,7 @@ pub async fn friends_typing(app: AppHandle, key: String) {
     let me = st.net.key();
     if let Ok(c) = st.friends.client() {
         if let Err(e) = c.typing(&me, &key).await {
-            tracing::debug!(codigo = ?e.code, "friends: could not report that we are typing");
+            tracing::debug!(code = ?e.code, "friends: could not report that we are typing");
         }
     }
 }
@@ -391,7 +391,7 @@ pub fn friends_texts(st: State<'_, AppState>, texts: NoticeTexts) {
     // Also for the notifications with the app closed (`friends::background`), which lack the screen.
     if cfg!(target_os = "android") {
         if let Err(e) = crate::friends::background::save_texts(&st.paths.data, &texts) {
-            tracing::info!(codigo = ?e.code, "friends: the notification texts were not saved");
+            tracing::info!(code = ?e.code, "friends: the notification texts were not saved");
         }
     }
     notifications::set_texts(texts);

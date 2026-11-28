@@ -69,8 +69,8 @@ async fn fetch(http: &reqwest::Client, url: &str, sha: &str) -> AppResult<Vec<u8
         .map_err(crate::error::network_error)?;
     tracing::info!(
         host = "raw.githubusercontent.com",
-        estado = r.status().as_u16(),
-        "red"
+        status = r.status().as_u16(),
+        "network"
     );
     if !r.status().is_success() {
         return Err(crate::error::http_status_error(r.status()));

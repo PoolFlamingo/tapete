@@ -285,7 +285,7 @@ impl FriendsClient {
         }
         match serde_json::from_slice::<ServerError>(&bytes) {
             Ok(e) => {
-                tracing::info!(code = %e.code, estado = current_state.as_u16(), "friends: the server says no");
+                tracing::info!(code = %e.code, status = current_state.as_u16(), "friends: the server says no");
                 let mut err = AppError::new(ErrorCode::Server).with("code", e.code);
                 for (k, v) in e.params {
                     let v = match v {

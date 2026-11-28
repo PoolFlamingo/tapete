@@ -97,7 +97,7 @@ impl Scryfall {
             let (method, url) = (request.method().clone(), request.url().clone());
             let r = self.http.execute(request).await.map_err(network_error)?;
             let app_state = r.status();
-            tracing::info!(%method, host = url.host_str().unwrap_or(""), ruta = url.path(), estado = app_state.as_u16(), "red");
+            tracing::info!(%method, host = url.host_str().unwrap_or(""), path = url.path(), status = app_state.as_u16(), "network");
             if app_state == StatusCode::NOT_FOUND {
                 return Ok(None);
             }

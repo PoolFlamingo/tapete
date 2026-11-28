@@ -123,7 +123,7 @@ impl<Rt: Runtime> TransferEnv for AppHandle<Rt> {
         let any_ref: &dyn std::any::Any = self;
         if let Some(app) = any_ref.downcast_ref::<AppHandle>() {
             if let Err(e) = crate::android::multicast(app, usage, on) {
-                tracing::warn!(codigo = ?e.code, "could not change the MulticastLock");
+                tracing::warn!(code = ?e.code, "could not change the MulticastLock");
             }
         }
     }
@@ -133,7 +133,7 @@ impl<Rt: Runtime> TransferEnv for AppHandle<Rt> {
         if let Some(app) = any_ref.downcast_ref::<AppHandle>() {
             let usage = crate::android::ScreenUse::Transfer;
             if let Err(e) = crate::android::keep_screen_on(app, usage, on) {
-                tracing::warn!(codigo = ?e.code, "could not change keep screen on");
+                tracing::warn!(code = ?e.code, "could not change keep screen on");
             }
         }
     }

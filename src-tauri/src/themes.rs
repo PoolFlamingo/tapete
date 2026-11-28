@@ -364,7 +364,7 @@ pub async fn install(
                     Ok(faces) => css.push_str(&faces),
                     // A font that is not on Google Fonts: the fallback one stays.
                     Err(e) => {
-                        tracing::warn!(codigo = ?e.code, familia = %f, "theme font not downloaded")
+                        tracing::warn!(code = ?e.code, family = %f, "theme font not downloaded")
                     }
                 }
             }

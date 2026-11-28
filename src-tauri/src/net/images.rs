@@ -317,7 +317,7 @@ async fn serve_one<M: Table>(
                     .and_then(|a| a.connection_of(from.owner))
                 {
                     if let Err(e) = fetch(&conn, &folder, &sha, from.playmat).await {
-                        tracing::info!(codigo = ?e.code, "could not fetch an image from its owner");
+                        tracing::info!(code = ?e.code, "could not fetch an image from its owner");
                     }
                 }
             }
@@ -340,7 +340,7 @@ pub async fn serve_connection<M: Table>(conn: Connection, table: M, host_state: 
         let host_state = host_state.clone();
         tokio::spawn(async move {
             if let Err(e) = serve_one(tx, rx, table, host_state).await {
-                tracing::info!(codigo = ?e.code, "could not serve an image");
+                tracing::info!(code = ?e.code, "could not serve an image");
             }
         });
     }

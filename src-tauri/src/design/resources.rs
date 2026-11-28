@@ -470,7 +470,7 @@ impl DesignResources {
                 match api.download(&url).await {
                     Ok(b) => write_atomic(&path, &b)?,
                     Err(e) => {
-                        tracing::warn!(?e, simbolo = s.symbol, "symbol not downloaded");
+                        tracing::warn!(?e, symbol = s.symbol, "symbol not downloaded");
                         continue;
                     }
                 }

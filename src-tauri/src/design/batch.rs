@@ -123,7 +123,7 @@ pub async fn make_drafts(
                 return Err(e)
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "could not make the draft");
+                tracing::warn!(code = ?e.code, "could not make the draft");
                 (None, true)
             }
         };

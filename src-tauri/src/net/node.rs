@@ -69,7 +69,7 @@ pub fn relay_from_env() -> Relay {
             if let Ok(url) = v.parse::<RelayUrl>() {
                 return Relay::Own(url);
             }
-            tracing::warn!(valor = v, "PB_RELAY is not a URL: using the n0 relays");
+            tracing::warn!(value = v, "PB_RELAY is not a URL: using the n0 relays");
         }
     }
     for_production(OWN_RELAY)

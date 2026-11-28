@@ -93,7 +93,7 @@ pub async fn english_names(external: &ExternalFetcher, name: &str, language: &st
     let v = match request(external, name, api_lang).await {
         Ok(v) => v,
         Err(e) => {
-            tracing::warn!(codigo = ?e.code, "magicthegathering.io does not respond");
+            tracing::warn!(code = ?e.code, "magicthegathering.io does not respond");
             return Vec::new();
         }
     };

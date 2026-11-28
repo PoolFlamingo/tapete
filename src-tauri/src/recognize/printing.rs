@@ -175,7 +175,7 @@ async fn signatures_of(api: &impl CardApi, dir: &Path, c: &ScryCard) -> Option<C
         Err(_) => {
             let b = api.download(&url).await.ok()?;
             if let Err(e) = write_atomic(&path, &b) {
-                tracing::warn!(codigo = ?e.code, "recognize: the thumbnail was not saved");
+                tracing::warn!(code = ?e.code, "recognize: the thumbnail was not saved");
             }
             b
         }

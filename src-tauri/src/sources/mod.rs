@@ -325,7 +325,7 @@ pub async fn search_cockatrice(
     let catalog = match cockatrice::catalog(&state.external, &state.paths.cache).await {
         Ok(c) => c,
         Err(e) => {
-            tracing::warn!(codigo = ?e.code, "without the Cockatrice catalog");
+            tracing::warn!(code = ?e.code, "without the Cockatrice catalog");
             return Vec::new();
         }
     };

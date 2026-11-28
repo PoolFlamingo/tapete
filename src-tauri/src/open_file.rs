@@ -47,7 +47,7 @@ pub fn receive(app: &AppHandle, uri: &str) {
 pub fn listen(app: &AppHandle) {
     let h = app.clone();
     if let Err(e) = crate::android::on_open(app, move |uri| receive(&h, &uri)) {
-        tracing::warn!(codigo = ?e.code, "could not listen for files opened from outside");
+        tracing::warn!(code = ?e.code, "could not listen for files opened from outside");
     }
 }
 

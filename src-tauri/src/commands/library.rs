@@ -270,7 +270,7 @@ pub fn optimize_start(
                 error: None,
             },
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "could not optimize the images");
+                tracing::warn!(code = ?e.code, "could not optimize the images");
                 OptimizeDone {
                     job_id,
                     images: 0,

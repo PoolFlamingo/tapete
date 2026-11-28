@@ -179,7 +179,7 @@ pub(crate) async fn compute<A: CardApi>(
             }
             // Without a network it counts with the cache.
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "statistics not refreshed");
+                tracing::warn!(code = ?e.code, "statistics not refreshed");
                 break;
             }
         }
@@ -219,7 +219,7 @@ pub(crate) async fn compute<A: CardApi>(
                 }
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "English prices not refreshed");
+                tracing::warn!(code = ?e.code, "English prices not refreshed");
                 break;
             }
         }

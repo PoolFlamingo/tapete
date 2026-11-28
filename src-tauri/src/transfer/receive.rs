@@ -156,7 +156,7 @@ pub async fn open<E: TransferEnv>(
     let announcement = match Announcement::create(&ep, nickname, &pass) {
         Ok(a) => Some(a),
         Err(err) => {
-            tracing::info!(codigo = ?err.code, "transfer: no announcement on the local network");
+            tracing::info!(code = ?err.code, "transfer: no announcement on the local network");
             None
         }
     };
@@ -215,7 +215,7 @@ pub async fn open<E: TransferEnv>(
                         });
                     }
                     Err(err) => {
-                        tracing::warn!(codigo = ?err.code, "transfer: the code could not be renewed");
+                        tracing::warn!(code = ?err.code, "transfer: the code could not be renewed");
                     }
                 }
             })
@@ -461,7 +461,7 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
             });
         }
         Exit::Error(err) => {
-            tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: cutting what was being received");
+            tracing::warn!(code = ?err.code, params = ?err.params, "transfer: cutting what was being received");
             // The sender learns that it does not fit: it is not that anyone cancelled.
             let closing = if err.params.get("reason").is_some_and(|m| m == "no_space") {
                 CLOSE_NO_SPACE
@@ -879,7 +879,7 @@ async fn receive_one<E: TransferEnv>(
             }
         }
         Err(err) => {
-            tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: could not import what was received");
+            tracing::warn!(code = ?err.code, params = ?err.params, "transfer: could not import what was received");
             let _ = write(
                 tx,
                 &ToSender::Done {

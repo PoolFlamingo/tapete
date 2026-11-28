@@ -160,7 +160,7 @@ pub fn http_status_error(app_state: reqwest::StatusCode) -> AppError {
     } else {
         "status"
     };
-    tracing::warn!(estado = app_state.as_u16(), reason, "network: error status");
+    tracing::warn!(status = app_state.as_u16(), reason, "network: error status");
     AppError::new(ErrorCode::Network)
         .with("reason", reason)
         .with("status", app_state.as_u16())

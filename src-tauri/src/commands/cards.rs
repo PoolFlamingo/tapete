@@ -510,7 +510,7 @@ pub async fn import_archidekt(url: String, include_sideboard: bool) -> AppResult
         .send()
         .await
         .map_err(crate::error::network_error)?;
-    tracing::info!(host = "archidekt.com", ruta = %format!("/api/decks/{id}/"), status = r.status().as_u16(), "red");
+    tracing::info!(host = "archidekt.com", path = %format!("/api/decks/{id}/"), status = r.status().as_u16(), "network");
     if r.status() == reqwest::StatusCode::NOT_FOUND || r.status() == reqwest::StatusCode::FORBIDDEN
     {
         return Err(AppError::new(ErrorCode::NotFound).with("deck", id));

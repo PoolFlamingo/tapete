@@ -178,6 +178,9 @@ fn copy_old_folder(
         if expected.is_some() && peek(data, &CURRENT, vault) != expected {
             return Err(AppError::new(ErrorCode::Io).with("detail", "identity copy"));
         }
+        // The new names must be on disk before the old files go away.
+        sync_folder(&to)?;
+        sync_folder(data)?;
         Ok(())
     };
     let result = copy();
@@ -188,6 +191,15 @@ fn copy_old_folder(
         let _ = std::fs::remove_dir(&to);
     }
     result
+}
+
+/// Flushes a folder's entries. Windows cannot open a folder as a file.
+fn sync_folder(folder: &Path) -> AppResult<()> {
+    #[cfg(unix)]
+    std::fs::File::open(folder)?.sync_all()?;
+    #[cfg(not(unix))]
+    let _ = folder;
+    Ok(())
 }
 
 /// Deletes the old files whose copy is byte for byte the same, and the old folder if it is left
@@ -243,7 +255,7 @@ fn save_key(
                 return Ok(());
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "identity: could not seal it, still in plaintext");
+                tracing::warn!(code = ?e.code, "identity: could not seal it, still in plaintext");
             }
         }
     }

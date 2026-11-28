@@ -96,7 +96,7 @@ pub async fn complete<A: CardApi>(
                 break;
             }
             Err(e) => {
-                tracing::warn!(codigo = ?e.code, "transfer: could not download an image");
+                tracing::warn!(code = ?e.code, "transfer: could not download an image");
                 r.failed += 1;
             }
         }

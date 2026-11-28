@@ -225,7 +225,7 @@ pub async fn send<E: TransferEnv>(
                 });
             }
             Err(Ending::Error(err)) => {
-                tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: cutting the send");
+                tracing::warn!(code = ?err.code, params = ?err.params, "transfer: cutting the send");
                 mutate(&e2, gen, |r| {
                     if !is_final(r.state.phase) {
                         r.state.phase = SenderPhase::Error;

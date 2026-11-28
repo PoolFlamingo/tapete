@@ -135,9 +135,9 @@ pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
                 .map_err(crate::error::network_error)?;
             tracing::info!(
                 host = "raw.githubusercontent.com",
-                fichero = path.as_str(),
-                estado = r.status().as_u16(),
-                "red"
+                file = path.as_str(),
+                status = r.status().as_u16(),
+                "network"
             );
             if !r.status().is_success() {
                 return Err(crate::error::http_status_error(r.status()));

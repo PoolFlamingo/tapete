@@ -159,7 +159,7 @@ pub fn run() {
             table::history::install(move |p| {
                 let app_state = h.state::<state::AppState>();
                 if let Err(e) = store::games::save(&app_state.db, &p) {
-                    tracing::warn!(codigo = ?e.code, "could not save the game in the history");
+                    tracing::warn!(code = ?e.code, "could not save the game in the history");
                     return;
                 }
                 // The images of its replay, outside the cache (without stopping the table).

@@ -174,7 +174,7 @@ pub async fn recognize_rectified(
     let read_done = start.elapsed();
     let (best, printings, matched_by) = printing::choose(state, &card, &ident).await;
     tracing::info!(
-        leer_ms = read_done.as_millis() as u64,
+        read_ms = read_done.as_millis() as u64,
         printing_ms = (start.elapsed() - read_done).as_millis() as u64,
         matched_by_value = ?matched_by,
         "reconocer"
