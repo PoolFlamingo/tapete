@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn encryption_key_vectors_match() {
         let v: Value =
-            serde_json::from_str(include_str!("vectores/clave-cifrado-v1.json")).unwrap();
+            serde_json::from_str(include_str!("vectors/encryption-key-v1.json")).unwrap();
         assert_eq!(v["formato"], "tapete-clave-cifrado-v1");
         assert_eq!(v["prefijo"], KEY_PREFIX);
         assert_eq!(v["derivacion"]["info"], "tapete/cifrado/v1");

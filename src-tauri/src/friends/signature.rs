@@ -13,9 +13,9 @@
 //! <sha256 in hex of the raw body>
 //! ```
 //!
-//! 🛑 The vectors in `vectores/firma-v1.json` are an **identical copy** of the server's
-//! (`tests/vectores/` in `tapete-server`): if they do not match, the app and the server do not
-//! understand each other.
+//! 🛑 The vectors in `vectors/signature-v1.json` are an **identical copy** of the server's
+//! (`tests/vectors/` in `tapete-server`, same file names): if they do not match, the app and the
+//! server do not understand each other.
 
 use iroh::SecretKey;
 use sha2::{Digest, Sha256};
@@ -99,7 +99,7 @@ pub(crate) mod tests {
     }
 
     fn vectors() -> Value {
-        serde_json::from_str(include_str!("vectores/firma-v1.json")).unwrap()
+        serde_json::from_str(include_str!("vectors/signature-v1.json")).unwrap()
     }
 
     /// The vectors shared with the server: the app's string and signature are, byte for
