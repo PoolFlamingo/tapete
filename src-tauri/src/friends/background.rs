@@ -113,11 +113,11 @@ pub(crate) fn notifications_for(
             continue;
         };
         // What does not open is not notified (the app will discard it anyway when collecting it).
-        let Some(card) = encryption::open(key, &from, &bytes) else {
+        let Some(letter) = encryption::open(key, &from, &bytes) else {
             continue;
         };
         remaining.push(m.id.clone());
-        let invitation = matches!(card.content, Content::Invitation { .. });
+        let invitation = matches!(letter.content, Content::Invitation { .. });
         match per_friend.iter_mut().find(|(k, _)| *k == m.from) {
             Some(p) => p.1 = invitation,
             None => per_friend.push((m.from.clone(), invitation)),

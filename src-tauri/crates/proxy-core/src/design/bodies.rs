@@ -731,13 +731,13 @@ impl DrawnCard<'_> {
                 };
                 // The book: a light page with a border.
                 let svg = format!(
-                    r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.6" fill="{fondo}" fill-opacity="0.16" stroke="{borde}" stroke-opacity="0.7" stroke-width="0.22"/>"##,
+                    r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.6" fill="{fill}" fill-opacity="0.16" stroke="{stroke}" stroke-opacity="0.7" stroke-width="0.22"/>"##,
                     x = x + book_x / self.l.kx,
                     y = y,
                     w = left_width / self.l.kx,
                     h = book_height / self.l.ky,
-                    fondo = super::render::hex(ink),
-                    borde = super::render::hex(ink),
+                    fill = super::render::hex(ink),
+                    stroke = super::render::hex(ink),
                 );
                 self.draw_shape(&svg);
                 let mut yy = py + pad;
@@ -1836,7 +1836,7 @@ mod tests {
         };
         assert!(matches!(
             &sections[1].left,
-            Some(Badge::Level { label: etiqueta, value: valor }) if etiqueta.is_empty() && valor == "8+"
+            Some(Badge::Level { label, value }) if label.is_empty() && value == "8+"
         ));
         // Ranges in any language are recognized ("等级2-6", "Lv 7+").
         for rules in [

@@ -171,13 +171,13 @@ impl Table {
         &self.p().cards[&id]
     }
     /// A card from my hand to the battlefield.
-    fn put_on_battlefield(&mut self, que: &str) -> CardId {
+    fn put_on_battlefield(&mut self, name: &str) -> CardId {
         let id = *self
             .zone(ME, Zone::Hand)
             .iter()
             .chain(self.zone(ME, Zone::Library).iter())
-            .find(|id| self.c(**id).origin.name.starts_with(que))
-            .unwrap_or_else(|| panic!("there is no {que}"));
+            .find(|id| self.c(**id).origin.name.starts_with(name))
+            .unwrap_or_else(|| panic!("there is no {name}"));
         self.do_it(Action::Move {
             cards: vec![id],
             to: battlefield(None),

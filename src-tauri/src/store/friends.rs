@@ -42,16 +42,16 @@ fn message_parts(c: &Letter) -> (&'static str, &str) {
 pub fn save_received(
     db: &Db,
     friend: &str,
-    card: &Letter,
+    letter: &Letter,
     server_id: &str,
     order: i64,
 ) -> AppResult<bool> {
-    let (kind, text) = message_parts(card);
+    let (kind, text) = message_parts(letter);
     let n = db.conn()?.execute(
         "INSERT OR IGNORE INTO friend_messages
              (friend, mine, kind, body, sent, received_order, status, server_id)
          VALUES (?1, 0, ?2, ?3, ?4, ?5, 'received', ?6)",
-        (friend, kind, text, card.sent_at, order, server_id),
+        (friend, kind, text, letter.sent_at, order, server_id),
     )?;
     Ok(n > 0)
 }
@@ -60,17 +60,17 @@ pub fn save_received(
 pub fn save_mine(
     db: &Db,
     friend: &str,
-    card: &Letter,
+    letter: &Letter,
     client_id: &str,
     order: i64,
 ) -> AppResult<i64> {
-    let (kind, text) = message_parts(card);
+    let (kind, text) = message_parts(letter);
     let c = db.conn()?;
     c.execute(
         "INSERT INTO friend_messages
              (friend, mine, kind, body, sent, received_order, status, client_id)
          VALUES (?1, 1, ?2, ?3, ?4, ?5, 'pending', ?6)",
-        (friend, kind, text, card.sent_at, order, client_id),
+        (friend, kind, text, letter.sent_at, order, client_id),
     )?;
     Ok(c.last_insert_rowid())
 }

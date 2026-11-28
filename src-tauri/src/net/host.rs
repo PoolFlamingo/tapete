@@ -1178,7 +1178,7 @@ fn visible_event(game: &Game, change: &Change, removed: &[table_engine::CardId])
         return false;
     }
     // Notes (private or not) reach the spectator only in the patch.
-    if matches!(change, Change::Action { action: accion, .. } if accion.is_note()) {
+    if matches!(change, Change::Action { action, .. } if action.is_note()) {
         return false;
     }
     named_cards(change).into_iter().all(|n| {

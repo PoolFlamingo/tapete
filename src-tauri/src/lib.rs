@@ -146,9 +146,9 @@ pub fn run() {
             #[cfg(target_os = "android")]
             open_file::listen(app.handle());
             create_window(app, p, &paths.cache)?;
-            let cofre = android::vault(app.handle());
+            let vault = android::vault(app.handle());
             let app_state =
-                state::AppState::open_with(paths, cofre.as_deref()).map_err(|e| e.to_string())?;
+                state::AppState::open_with(paths, vault.as_deref()).map_err(|e| e.to_string())?;
             // The window icon in the color of the theme that was set on closing.
             app_icon::apply_at_startup(app.handle(), &app_state);
             app.manage(app_state);

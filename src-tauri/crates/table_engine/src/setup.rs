@@ -201,6 +201,8 @@ pub struct NewPlayer {
     pub color: String,
     #[serde(alias = "equipo")]
     pub team: Option<TeamId>,
+    /// The player's whole deck, not just the library zone (a misnomer:
+    /// `compat-4.1/expected` records the name, so it is not renamed).
     #[serde(alias = "mazo")]
     pub library_zone: TableDeck,
 }

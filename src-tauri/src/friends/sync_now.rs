@@ -20,7 +20,7 @@ use super::{now_ms, FriendView, FriendsState, NoticeView, RequestView};
 use super::{ACTIVE, CODE, CURSOR, HELLO};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
-use crate::store::{friends as almacen, settings};
+use crate::store::{friends as friends_store, settings};
 
 const NORMAL: Duration = Duration::from_secs(60);
 const WITH_CHAT: Duration = Duration::from_secs(10);
@@ -83,7 +83,7 @@ pub(crate) async fn send_stored(
     st: &AppState,
     key: &SecretKey,
     friend: &ServerFriend,
-    card: &Letter,
+    letter: &Letter,
     client_id: &str,
 ) -> AppResult<bool> {
     let Some(to) = encryption::friend_key(
@@ -91,10 +91,10 @@ pub(crate) async fn send_stored(
         &friend.encryption_key,
         &friend.encryption_key_signature,
     ) else {
-        almacen::set_status(&st.db, client_id, "failed")?;
+        friends_store::set_status(&st.db, client_id, "failed")?;
         return Err(AppError::new(ErrorCode::Server).with("code", "bad_encryption_key"));
     };
-    let data = encryption::close(key, &to, card)?;
+    let data = encryption::close(key, &to, letter)?;
     match st
         .friends
         .client()?
@@ -102,20 +102,20 @@ pub(crate) async fn send_stored(
         .await
     {
         Ok(r) => {
-            almacen::mark_sent(&st.db, client_id, &r.id)?;
+            friends_store::mark_sent(&st.db, client_id, &r.id)?;
             Ok(true)
         }
         // No network: it stays pending and the next round retries it.
         Err(e) if e.code == ErrorCode::Network => Ok(false),
         // The server said no (you are not friends, inbox full…): it is not retried on its own.
         Err(e) => {
-            almacen::set_status(&st.db, client_id, "failed")?;
+            friends_store::set_status(&st.db, client_id, "failed")?;
             Err(e)
         }
     }
 }
 
-fn letter_of(m: &almacen::Message) -> Letter {
+fn letter_of(m: &friends_store::Message) -> Letter {
     Letter {
         content: if m.kind == "invitation" {
             Content::Invitation {
@@ -157,11 +157,11 @@ pub(crate) fn process(
         let Ok(data) = base64::engine::general_purpose::STANDARD.decode(&m.ciphertext) else {
             continue;
         };
-        let Some(card) = encryption::open(key, &from, &data) else {
+        let Some(letter) = encryption::open(key, &from, &data) else {
             tracing::warn!("friends: a message could not be opened (altered or from another key)");
             continue;
         };
-        if almacen::save_received(&st.db, &m.from, &card, &m.id, now_ms())?
+        if friends_store::save_received(&st.db, &m.from, &letter, &m.id, now_ms())?
             && !new_ones.contains(&m.from)
         {
             new_ones.push(m.from.clone());
@@ -169,7 +169,7 @@ pub(crate) fn process(
     }
     for e in &s.deliveries {
         if let Some(c) = &e.client_id {
-            almacen::set_status(&st.db, c, "delivered")?;
+            friends_store::set_status(&st.db, c, "delivered")?;
         }
     }
     Ok((new_ones, to_acknowledge))
@@ -177,8 +177,8 @@ pub(crate) fn process(
 
 /// The state for the screen from the last response.
 pub(crate) fn view(st: &AppState, key: &SecretKey, s: &Sync) -> AppResult<FriendsState> {
-    let unread = almacen::unread(&st.db)?;
-    let personal = almacen::personal(&st.db)?;
+    let unread = friends_store::unread(&st.db)?;
+    let personal = friends_store::personal(&st.db)?;
     let me = signature_hex(key);
     let (my_encryption, _) = encryption::signed_key(key);
     let mut friends = Vec::new();
@@ -186,9 +186,9 @@ pub(crate) fn view(st: &AppState, key: &SecretKey, s: &Sync) -> AppResult<Friend
         let valid = encryption::friend_key(&f.key, &f.encryption_key, &f.encryption_key_signature)
             .is_some();
         let trust = if valid {
-            almacen::record_key(&st.db, &f.key, &f.encryption_key)?
+            friends_store::record_key(&st.db, &f.key, &f.encryption_key)?
         } else {
-            almacen::Trust::default()
+            friends_store::Trust::default()
         };
         friends.push(FriendView {
             key: f.key.clone(),
@@ -269,7 +269,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     introduce_self(app, &st, &key).await?;
 
     // What was left unsent for lack of network.
-    let pending = almacen::pending(&st.db)?;
+    let pending = friends_store::pending(&st.db)?;
     if !pending.is_empty() {
         let friends = st
             .friends

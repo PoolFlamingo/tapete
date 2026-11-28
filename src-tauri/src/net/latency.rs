@@ -360,13 +360,13 @@ pub async fn handle_guest<M: Table>(
                         table.notify(NetNotice::AbsentPlayers { rows: ausentes });
                         notify_links(&table, &conn, &clock, &rows, app_rtt);
                     }
-                    Datagram::Ghost { player: jugador, t, .. } => {
-                        if freshness.admits(jugador, GHOST_CLASS, t) {
+                    Datagram::Ghost { player, t, .. } => {
+                        if freshness.admits(player, GHOST_CLASS, t) {
                             notify_movement(&table, &dg);
                         }
                     }
-                    Datagram::Signal { player: jugador, t, .. } => {
-                        if freshness.admits(jugador, SIGNAL_CLASS, t) {
+                    Datagram::Signal { player, t, .. } => {
+                        if freshness.admits(player, SIGNAL_CLASS, t) {
                             notify_movement(&table, &dg);
                         }
                     }

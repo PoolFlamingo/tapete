@@ -354,19 +354,19 @@ fn defs(a: &Tones, b: Option<&Tones>, blend: &Tones) -> String {
     let m = blend;
     format!(
         r##"{frame}
-<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{oscuro}"/><stop offset="1" stop-color="{tinte}"/></linearGradient>
-<linearGradient id="panelPt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{claro}"/><stop offset="1" stop-color="{medio}"/></linearGradient>
-<linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{caja}"/><stop offset="1" stop-color="{caja2}"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{dark}"/><stop offset="1" stop-color="{tint}"/></linearGradient>
+<linearGradient id="panelPt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{mid}"/></linearGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{text_box}"/><stop offset="1" stop-color="{text_box2}"/></linearGradient>
 <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="0.3" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="1" stop-color="#000000" stop-opacity="0.28"/></linearGradient>
 <linearGradient id="veins" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.12" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.2" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.42" stop-color="#000000" stop-opacity="0.12"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.7" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="0.8" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.93" stop-color="#000000" stop-opacity="0.12"/></linearGradient>
 <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#f0f0f0"/></linearGradient>
 <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="0.5" stop-color="#2a2a2a"/><stop offset="1" stop-color="#3c3c3c"/></linearGradient>"##,
-        oscuro = hex(m.dark),
-        tinte = hex(m.tint),
-        claro = hex(m.light),
-        medio = hex(m.mid),
-        caja = hex(m.text_box),
-        caja2 = hex(mix(m.text_box, m.dark, 0.12)),
+        dark = hex(m.dark),
+        tint = hex(m.tint),
+        light = hex(m.light),
+        mid = hex(m.mid),
+        text_box = hex(m.text_box),
+        text_box2 = hex(mix(m.text_box, m.dark, 0.12)),
     )
 }
 
@@ -2988,7 +2988,7 @@ pub(super) fn paint_face(
     // ── Art.
     let mut art_slot = None;
     let mut slot_extension = 0.0;
-    let mut arte_pintado = None;
+    let mut painted_art = None;
     {
         let h = c.style.art.clone();
         let ev = |v: &super::pack::NumExpr| v.evaluate(&c.nums).unwrap_or(0.0);
@@ -3029,7 +3029,7 @@ pub(super) fn paint_face(
                 }
                 None => {}
             }
-            arte_pintado = Some((img, r));
+            painted_art = Some((img, r));
         }
         let fade = e
             .fine_tuning
@@ -3083,7 +3083,7 @@ pub(super) fn paint_face(
         .min(layers.len());
     c.paint_layers(&layers[..cut], &cond);
     if let Some((v, radius)) = &repainting {
-        repaint_window(&mut c.l, v, *radius, arte_pintado.as_ref(), o.no_art);
+        repaint_window(&mut c.l, v, *radius, painted_art.as_ref(), o.no_art);
     }
     c.paint_layers(&layers[cut..], &cond);
 

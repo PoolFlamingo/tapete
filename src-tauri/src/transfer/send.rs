@@ -486,7 +486,7 @@ async fn session<E: TransferEnv>(
     // What the other one chooses.
     let decisions = tokio::select! {
         r = timeout(REPLY_TIMEOUT, read::<_, ToSender>(&mut rx)) => match r {
-            Ok(Ok(ToSender::Reply { decisions: decisiones })) => decisiones,
+            Ok(Ok(ToSender::Reply { decisions })) => decisions,
             Ok(Ok(_)) => return Err(Ending::Error(network_error("protocol"))),
             Ok(Err(err)) => return Err(err.into()),
             Err(_) => return Err(Ending::Error(network_error("timeout"))),

@@ -86,7 +86,8 @@ pub struct GhostCard {
     #[serde(default)]
     #[serde(alias = "gratis")]
     pub free: bool,
-    /// Does not target (sacrifices, Council's Judgment): hexproof does not stop it.
+    /// Does not target (sacrifices, Council's Judgment): hexproof does not stop it. (A misnomer:
+    /// `compat-4.1/expected` records the name, so it is not renamed.)
     #[serde(default)]
     #[serde(alias = "noApunta")]
     pub not_logged: bool,

@@ -115,7 +115,7 @@ async fn two_devices_become_friends_and_chat_encrypted() {
         &ana_friend.encryption_key_signature,
     )
     .unwrap();
-    let cards: Vec<Letter> = s
+    let letters: Vec<Letter> = s
         .messages
         .iter()
         .map(|m| {
@@ -125,10 +125,8 @@ async fn two_devices_become_friends_and_chat_encrypted() {
             encryption::open(&bea, &from, &data).expect("it opens")
         })
         .collect();
-    assert!(matches!(&cards[0].content, Content::Text { text: texto } if texto == "hola 👋"));
-    assert!(
-        matches!(&cards[1].content, Content::Invitation { code: codigo } if codigo == "PB1-prueba")
-    );
+    assert!(matches!(&letters[0].content, Content::Text { text } if text == "hola 👋"));
+    assert!(matches!(&letters[1].content, Content::Invitation { code } if code == "PB1-prueba"));
     let ids: Vec<String> = s.messages.iter().map(|m| m.id.clone()).collect();
     c.to_acknowledge(&bea, &ids).await.unwrap();
     assert!(c.sync(&bea, None).await.unwrap().messages.is_empty());

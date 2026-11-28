@@ -1873,16 +1873,16 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         // ── Planechase / Archenemy ──
         Action::Planeswalk => {
             let active = ZoneRef::common(SharedZone::ActivePlane);
-            let library_zone = ZoneRef::common(SharedZone::Planes);
+            let planes = ZoneRef::common(SharedZone::Planes);
             let before = q.zone(&active).to_vec();
-            let next = q.zone(&library_zone).first().copied();
+            let next = q.zone(&planes).first().copied();
             if before.is_empty() && next.is_none() {
                 return Err(Rejection::EmptyZone);
             }
             for id in before {
-                move_card(q, id, library_zone, Spot::Bottom)?;
+                move_card(q, id, planes, Spot::Bottom)?;
             }
-            if let Some(id) = q.zone(&library_zone).first().copied() {
+            if let Some(id) = q.zone(&planes).first().copied() {
                 move_card(q, id, active, Spot::Top)?;
             }
             Ok(())

@@ -9,7 +9,7 @@ use table_engine::model::{SharedZone, Team, Zone, ZoneRef};
 use table_engine::setup::{initialize, Config, TableCard, TableSection};
 use table_engine::{Action, CardId, Log, PlayerId, Rejection, Rng, TeamId, UndoMode};
 
-fn plano(config: &mut Config, player: usize, name: &str, kind: &str, section: TableSection) {
+fn plane(config: &mut Config, player: usize, name: &str, kind: &str, section: TableSection) {
     let mut o = origin(name, kind, 0);
     o.deck_card = format!("x-{name}");
     config.players[player].library_zone.cards.push(TableCard {
@@ -133,7 +133,7 @@ fn schemes_go_to_archenemy_deck_and_get_set_in_motion() {
     let mut c = config(3);
     c.variants.archenemy = Some(PlayerId(0));
     for i in 0..3 {
-        plano(
+        plane(
             &mut c,
             0,
             &format!("Plan {i}"),
@@ -164,7 +164,7 @@ fn planechase_starts_with_a_plane_and_planeswalk_rotates() {
     let mut c = config(2);
     c.variants.planechase = true;
     for i in 0..3 {
-        plano(
+        plane(
             &mut c,
             (i % 2) as usize,
             &format!("Plano {i}"),
@@ -195,7 +195,7 @@ fn planechase_starts_with_a_plane_and_planeswalk_rotates() {
 fn without_planechase_planes_wait_in_shared_deck() {
     let mut c = config(2);
     for i in 0..2 {
-        plano(
+        plane(
             &mut c,
             0,
             &format!("Plano {i}"),

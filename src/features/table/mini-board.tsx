@@ -509,8 +509,8 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 		// What remains between the header and the hand strip.
 		const handCardWidth = Math.max(12, Math.min(width, 30));
 		const band = d.hand > 0 ? ((handCardWidth * 88) / 63) * 0.62 + 4 : 0;
-		const gap = h - HEADER - band - 6;
-		th = Math.min(maxHeight, (gap - (zones.length - 1) * 3) / zones.length);
+		const room = h - HEADER - band - 6;
+		th = Math.min(maxHeight, (room - (zones.length - 1) * 3) / zones.length);
 	}
 	if (th < 14) return null;
 	const tw = (th * 63) / 88;

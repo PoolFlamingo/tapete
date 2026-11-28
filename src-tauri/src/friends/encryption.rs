@@ -116,13 +116,13 @@ fn invalid(reason: &str) -> AppError {
 }
 
 /// Encrypts a letter for a friend.
-pub fn close(me: &SecretKey, to: &Pub, card: &Letter) -> AppResult<Vec<u8>> {
-    if let Content::Text { text } = &card.content {
+pub fn close(me: &SecretKey, to: &Pub, letter: &Letter) -> AppResult<Vec<u8>> {
+    if let Content::Text { text } = &letter.content {
         if text.chars().count() > MAX_TEXT_LENGTH {
             return Err(invalid("message_too_long"));
         }
     }
-    let plain = serde_json::to_vec(card).map_err(|e| invalid(&e.to_string()))?;
+    let plain = serde_json::to_vec(letter).map_err(|e| invalid(&e.to_string()))?;
     let mut nonce = [0u8; 24];
     getrandom::fill(&mut nonce)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
@@ -179,7 +179,7 @@ mod tests {
     use crate::friends::signature::tests::from_hex as hexa;
     use serde_json::Value;
 
-    fn card(t: &str) -> Letter {
+    fn letter(t: &str) -> Letter {
         Letter {
             content: Content::Text { text: t.into() },
             sent_at: 1_794_240_000_000,
@@ -234,7 +234,7 @@ mod tests {
         let bea = SecretKey::from_bytes(&[2; 32]);
         let eva = SecretKey::from_bytes(&[9; 32]);
         let public_of = |k: &SecretKey| Pub::from(public_key(k));
-        let c = card("hola 👋");
+        let c = letter("hola 👋");
         let ciphertext = close(&ana, &public_of(&bea), &c).unwrap();
         assert_eq!(ciphertext[0], VERSION);
         assert_eq!(open(&bea, &public_of(&ana), &ciphertext), Some(c.clone()));
@@ -271,10 +271,10 @@ mod tests {
     fn long_messages_are_not_sent() {
         let ana = SecretKey::from_bytes(&[1; 32]);
         let to = Pub::from(public_key(&SecretKey::from_bytes(&[2; 32])));
-        assert!(close(&ana, &to, &card(&"a".repeat(MAX_TEXT_LENGTH))).is_ok());
-        assert!(close(&ana, &to, &card(&"a".repeat(MAX_TEXT_LENGTH + 1))).is_err());
+        assert!(close(&ana, &to, &letter(&"a".repeat(MAX_TEXT_LENGTH))).is_ok());
+        assert!(close(&ana, &to, &letter(&"a".repeat(MAX_TEXT_LENGTH + 1))).is_err());
         // 2,000 characters of 4 bytes do not fit in the server's 4 KiB: it is said, not cut.
-        assert!(close(&ana, &to, &card(&"😀".repeat(MAX_TEXT_LENGTH))).is_err());
+        assert!(close(&ana, &to, &letter(&"😀".repeat(MAX_TEXT_LENGTH))).is_err());
     }
 
     #[test]

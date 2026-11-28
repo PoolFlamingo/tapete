@@ -19,7 +19,7 @@ origin: CardOrigin | null, back: ImageRef, face: number, tapped: boolean, faceDo
 returnTo: PlayerId | null, pos: Pos | null, z: number, highlighted: number | null, isToken: boolean, copyOf: CardId | null, amount: number, groupedUnder: CardId | null, enteredRound: number, ability: string | null, 
 /**
  * The viewer is looking at it (scry, search): so the screen knows what to show in the
- * dialog.
+ * dialog. (An odd name: `compat-4.1/expected` records it, so it is not renamed.)
  */
 gaze: boolean, 
 /**

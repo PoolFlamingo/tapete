@@ -12,7 +12,7 @@ use crate::friends::notifications::{self, NoticeTexts};
 use crate::friends::sync_now::{self, initial_state, is_active, publish};
 use crate::friends::{now_ms, FriendsState, ACTIVE, CODE, CURSOR, HELLO};
 use crate::state::AppState;
-use crate::store::friends::{self as almacen, Message};
+use crate::store::friends::{self as friends_store, Message};
 use crate::store::settings;
 
 fn disabled() -> AppError {
@@ -84,7 +84,7 @@ pub async fn friends_disable(
         tracing::info!(code = ?e.code, "friends: could not cancel the notifications");
     }
     if delete_local {
-        almacen::delete_all(&st.db)?;
+        friends_store::delete_all(&st.db)?;
     }
     st.friends.now_please();
     let e = initial_state(&st);
@@ -150,7 +150,7 @@ pub async fn friends_remove(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
     st.friends.client()?.remove(&st.net.key(), &key).await?;
-    almacen::forget(&st.db, &key)?;
+    friends_store::forget(&st.db, &key)?;
     st.friends.now_please();
     Ok(())
 }
@@ -165,7 +165,7 @@ pub async fn friends_block(app: AppHandle, key: String, block: bool) -> AppResul
         .block(&st.net.key(), &key, block)
         .await?;
     if block {
-        almacen::forget(&st.db, &key)?;
+        friends_store::forget(&st.db, &key)?;
     }
     st.friends.now_please();
     Ok(())
@@ -223,7 +223,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
         .and_then(|a| a.get(key).cloned())
         .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "not_friends"))?;
     let me = st.net.key();
-    let card = Letter {
+    let letter = Letter {
         content,
         sent_at: now_ms(),
     };
@@ -234,16 +234,16 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
         &friend.encryption_key_signature,
     )
     .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "bad_encryption_key"))?;
-    encryption::close(&me, &to, &card)?;
+    encryption::close(&me, &to, &letter)?;
     let mut client_id = [0u8; 16];
     getrandom::fill(&mut client_id)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let client_id = crate::friends::signature::hex(&client_id);
-    let id = almacen::save_mine(&st.db, key, &card, &client_id, now_ms())?;
-    let error = sync_now::send_stored(&st, &me, &friend, &card, &client_id)
+    let id = friends_store::save_mine(&st.db, key, &letter, &client_id, now_ms())?;
+    let error = sync_now::send_stored(&st, &me, &friend, &letter, &client_id)
         .await
         .err();
-    let message = almacen::mine(&st.db, id)?
+    let message = friends_store::mine(&st.db, id)?
         .map(|(m, _)| m)
         .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "message lost"))?;
     Ok(SendResult { message, error })
@@ -273,7 +273,7 @@ pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
     let (m, client_id) =
-        almacen::mine(&st.db, id)?.ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
+        friends_store::mine(&st.db, id)?.ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
     let friend = st
         .friends
         .friends
@@ -281,8 +281,8 @@ pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
         .ok()
         .and_then(|a| a.get(&m.friend).cloned())
         .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "not_friends"))?;
-    almacen::set_status(&st.db, &client_id, "pending")?;
-    let card = Letter {
+    friends_store::set_status(&st.db, &client_id, "pending")?;
+    let letter = Letter {
         content: if m.kind == "invitation" {
             Content::Invitation { code: m.text }
         } else {
@@ -290,10 +290,10 @@ pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
         },
         sent_at: m.sent,
     };
-    let error = sync_now::send_stored(&st, &st.net.key(), &friend, &card, &client_id)
+    let error = sync_now::send_stored(&st, &st.net.key(), &friend, &letter, &client_id)
         .await
         .err();
-    let message = almacen::mine(&st.db, id)?
+    let message = friends_store::mine(&st.db, id)?
         .map(|(m, _)| m)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
     Ok(SendResult { message, error })
@@ -306,14 +306,14 @@ pub fn friends_conversation(
     key: String,
     before: Option<i64>,
 ) -> AppResult<Vec<Message>> {
-    almacen::conversation(&state.db, &key, before, 50)
+    friends_store::conversation(&state.db, &key, before, 50)
 }
 
 /// The conversation has been seen: it no longer counts as unread.
 #[tauri::command]
 pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
-    almacen::mark_read(&st.db, &key)?;
+    friends_store::mark_read(&st.db, &key)?;
     let mut e = st.friends.state();
     if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
         a.unread = 0;
@@ -326,7 +326,7 @@ pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
 #[tauri::command]
 pub fn friends_verify(app: AppHandle, key: String, verified: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
-    almacen::verify(&st.db, &key, verified)?;
+    friends_store::verify(&st.db, &key, verified)?;
     let mut e = st.friends.state();
     if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
         a.verified = verified;
@@ -346,10 +346,10 @@ pub fn friends_personal(
     alias: String,
     note: String,
 ) -> AppResult<FriendsState> {
-    let stored = almacen::set_personal(&st.db, &key, &alias, &note)?;
+    let stored = friends_store::set_personal(&st.db, &key, &alias, &note)?;
     // For the notifications with the app closed (Android), which do not read the database.
     if cfg!(target_os = "android") {
-        let all = almacen::alias(&st.db)?;
+        let all = friends_store::alias(&st.db)?;
         if let Err(e) = crate::friends::background::save_aliases(&st.paths.data, &all) {
             tracing::info!(code = ?e.code, "friends: the names for the notifications were not saved");
         }

@@ -67,7 +67,7 @@ export function Mulligan() {
 	// the room left by the title and the buttons, which are always visible.
 	const inRow = mobile && horizontal;
 	const row = useRef<HTMLDivElement>(null);
-	const [gap, setSpace] = useState({ w: 0, h: 0 });
+	const [space, setSpace] = useState({ w: 0, h: 0 });
 	const isOpen = has && !decided;
 	useLayoutEffect(() => {
 		const el = row.current;
@@ -81,7 +81,7 @@ export function Mulligan() {
 	const [bottom, setBottom] = useState<CardId[]>([]);
 	if (!isOpen) return null;
 	// How far the chosen one drops (`translate-y-2`) also has to fit.
-	const card = cardInRow(gap.w, Math.max(0, gap.h - 10), hand.length);
+	const card = cardInRow(space.w, Math.max(0, space.h - 10), hand.length);
 	const isDue = bottomCount(mode, mulligans, hand.length);
 	const ready = isDue === null || bottom.length === isDue;
 	const toggle = (id: CardId) =>

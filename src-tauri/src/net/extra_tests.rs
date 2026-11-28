@@ -1603,11 +1603,9 @@ async fn a_guest_cannot_restart_or_finish_for_all() {
 #[tokio::test]
 async fn transferring_a_deck_does_not_cut_the_game() {
     use crate::transfer::extra_tests::{
-        deck, node, receiver_phase, sender_phase, test_device, wait_for as espera,
+        deck, node, receiver_phase, sender_phase, test_device, wait_for,
     };
-    use crate::transfer::types::{
-        Choice, Decision, ReceiverPhase, SendTarget as DestinoDeck, SenderPhase,
-    };
+    use crate::transfer::types::{Choice, Decision, ReceiverPhase, SendTarget, SenderPhase};
     use crate::transfer::{receive, send};
 
     let p = game(2).await;
@@ -1635,7 +1633,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     send::send(
         &sender_device,
         sender_ep.clone(),
-        DestinoDeck::Code { text: code },
+        SendTarget::Code { text: code },
         vec![d.id.clone()],
         crate::package::Mode::Original,
     )
@@ -1668,7 +1666,7 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     .unwrap();
     receiver_phase(&receiver_device, ReceiverPhase::Finished).await;
     sender_phase(&sender_device, SenderPhase::Finished).await;
-    espera("the deck in the library", || {
+    wait_for("the deck in the library", || {
         (crate::store::decks::list(&receiver_device.st.db)
             .unwrap()
             .len()

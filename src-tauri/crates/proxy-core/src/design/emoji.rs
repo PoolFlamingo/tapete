@@ -6,7 +6,7 @@
 //! their blend mode.
 
 use skrifa::color::{
-    Brush, ColorPainter, ColorPalettes, ColorStop, CompositeMode, Extend, Transform as Matriz,
+    Brush, ColorPainter, ColorPalettes, ColorStop, CompositeMode, Extend, Transform as Matrix,
 };
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
@@ -256,12 +256,12 @@ fn to_blend_mode(m: CompositeMode) -> BlendMode {
     }
 }
 
-fn to_transform(m: Matriz) -> Transform {
+fn to_transform(m: Matrix) -> Transform {
     Transform::from_row(m.xx, m.yx, m.xy, m.yy, m.dx, m.dy)
 }
 
 impl ColorPainter for GlyphPainter<'_, '_, '_> {
-    fn push_transform(&mut self, transform: Matriz) {
+    fn push_transform(&mut self, transform: Matrix) {
         self.transforms.push(to_transform(transform));
     }
 
@@ -349,12 +349,12 @@ impl ColorPainter for GlyphPainter<'_, '_, '_> {
             blend_mode: to_blend_mode(mode),
             ..PixmapPaint::default()
         };
-        let fundir = |destination: &mut PixmapMut<'_>| {
+        let blend_onto = |destination: &mut PixmapMut<'_>| {
             destination.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
         };
         match self.layers.last_mut() {
-            Some((below, _)) => fundir(&mut below.as_mut()),
-            None => fundir(self.canvas),
+            Some((below, _)) => blend_onto(&mut below.as_mut()),
+            None => blend_onto(self.canvas),
         }
     }
 }

@@ -99,7 +99,7 @@ mod tests {
         }
     }
 
-    fn spot(id: &str) -> DeckCard {
+    fn blank_slot(id: &str) -> DeckCard {
         DeckCard {
             source: CardSource::Blank,
             ..card(id, "")
@@ -111,7 +111,7 @@ mod tests {
         let cs = vec![
             card("1", "Sol Ring"),
             card("2", "Forest"),
-            spot("h"),
+            blank_slot("h"),
             card("3", "sol ring"),
             card("4", "Forest"),
         ];
@@ -152,7 +152,12 @@ mod tests {
 
     #[test]
     fn a_pinned_card_that_no_longer_fits_goes_last() {
-        let mut cs = vec![spot("h1"), spot("h2"), card("a", "A"), card("b", "B")];
+        let mut cs = vec![
+            blank_slot("h1"),
+            blank_slot("h2"),
+            card("a", "A"),
+            card("b", "B"),
+        ];
         cs[3].locked = true;
         // 2 remain: "a" and the pinned "b", which was at 3.
         assert_eq!(arrange(&cs), ["a", "b"]);
@@ -160,7 +165,7 @@ mod tests {
 
     #[test]
     fn pinned_blank_slot_stays() {
-        let mut cs = vec![card("a", "A"), spot("h"), card("b", "A")];
+        let mut cs = vec![card("a", "A"), blank_slot("h"), card("b", "A")];
         cs[1].locked = true;
         assert_eq!(arrange(&cs), ["a", "h", "b"]);
     }

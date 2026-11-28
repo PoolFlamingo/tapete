@@ -14,7 +14,7 @@ use tauri_plugin_notification::NotificationExt;
 use ts_rs::TS;
 
 use crate::state::AppState;
-use crate::store::friends as almacen;
+use crate::store::friends as friends_store;
 
 /// The notification texts, already translated. `{nickname}` is replaced with the friend's.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
@@ -73,7 +73,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
         .lock()
         .map(|a| a.clone())
         .unwrap_or_default();
-    let alias = almacen::alias(&st.db).unwrap_or_default();
+    let alias = friends_store::alias(&st.db).unwrap_or_default();
     for key in friends {
         // The name I gave them, if I gave one; otherwise, theirs.
         let nickname = alias.get(key).cloned().unwrap_or_else(|| {
@@ -81,7 +81,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
                 .get(key)
                 .map_or_else(|| key.chars().take(8).collect(), |a| a.nickname.clone())
         });
-        let invitation = almacen::conversation(&st.db, key, None, 1)
+        let invitation = friends_store::conversation(&st.db, key, None, 1)
             .ok()
             .and_then(|v| v.last().map(|m| m.kind == "invitation"))
             .unwrap_or(false);

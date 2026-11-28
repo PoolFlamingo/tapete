@@ -663,7 +663,7 @@ impl DesignResources {
         // while it waits, the thread may pick up another card of the same job and come back here.
         // With the cell borrowed that was a panic that left the export hanging; this way, the inner
         // one uses another engine (which is kept for next time).
-        let cached = MOTORES.with(|cell| {
+        let cached = ENGINES.with(|cell| {
             let mut v = cell.borrow_mut();
             v.retain(|(g, _)| *g == generation);
             v.pop()
@@ -683,7 +683,7 @@ impl DesignResources {
             }
         };
         let r = f(&mut m);
-        MOTORES.with(|cell| cell.borrow_mut().push((generation, m)));
+        ENGINES.with(|cell| cell.borrow_mut().push((generation, m)));
         Ok(r)
     }
 }
@@ -692,7 +692,7 @@ impl DesignResources {
 // `thread_local!` of that target).
 thread_local! {
     #[allow(clippy::missing_const_for_thread_local)]
-    static MOTORES: RefCell<Vec<(u64, Engine)>> = const { RefCell::new(Vec::new()) };
+    static ENGINES: RefCell<Vec<(u64, Engine)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// `ttf` or `otf` according to the file header (`OTTO` = CFF; `0x00010000` and `true`, TrueType).

@@ -192,11 +192,11 @@ fn designed_plane_goes_to_planes() {
     .unwrap();
     design.card.layout = "planar".into();
     let mut d = yusri();
-    let mut plano = card("Tazeem");
-    plano.design = Some(design);
+    let mut plane = card("Tazeem");
+    plane.design = Some(design);
     let mut plan = card("Behold the Power of Destruction");
     plan.meta.layout = Some("scheme".into());
-    d.cards.extend([plano, plan]);
+    d.cards.extend([plane, plan]);
     assert_eq!(from(&d, TableSection::Plane), vec!["Tazeem"]);
     assert_eq!(
         from(&d, TableSection::Scheme),

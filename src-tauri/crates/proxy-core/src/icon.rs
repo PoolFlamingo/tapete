@@ -50,10 +50,10 @@ pub fn svg(c: &IconColors) -> String {
     // First to placeholders and then to the colors: a new color equal to a default one is
     // not changed again.
     let pairs = [
-        (f.light, c.light, "\u{1}claro"),
-        (f.middle, c.middle, "\u{1}medio"),
-        (f.dark, c.dark, "\u{1}oscuro"),
-        (f.shape, c.shape, "\u{1}figura"),
+        (f.light, c.light, "\u{1}light"),
+        (f.middle, c.middle, "\u{1}mid"),
+        (f.dark, c.dark, "\u{1}dark"),
+        (f.shape, c.shape, "\u{1}shape"),
     ];
     let mut s = SVG.to_string();
     for (from, _, mark) in pairs {

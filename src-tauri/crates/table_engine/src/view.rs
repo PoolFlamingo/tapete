@@ -177,7 +177,7 @@ pub struct CardView {
     #[serde(alias = "habilidad")]
     pub ability: Option<String>,
     /// The viewer is looking at it (scry, search): so the screen knows what to show in the
-    /// dialog.
+    /// dialog. (An odd name: `compat-4.1/expected` records it, so it is not renamed.)
     #[serde(alias = "mirada")]
     pub gaze: bool,
     /// Revealed to everyone (in a hidden zone).

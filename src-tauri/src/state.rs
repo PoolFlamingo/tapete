@@ -64,7 +64,7 @@ impl AppState {
     /// With the `vault` where the identity key is kept (Android).
     pub fn open_with(
         paths: Paths,
-        cofre: Option<&dyn crate::net::identity::Vault>,
+        vault: Option<&dyn crate::net::identity::Vault>,
     ) -> AppResult<AppState> {
         std::fs::create_dir_all(&paths.data)?;
         std::fs::create_dir_all(&paths.cache)?;
@@ -76,7 +76,7 @@ impl AppState {
         let blobs = BlobStore::new(paths.data.join("blobs"));
         let design = crate::design::resources::DesignResources::open(&paths.data);
         let net =
-            crate::net::Net::create(crate::net::identity::load_or_create(&paths.data, cofre)?);
+            crate::net::Net::create(crate::net::identity::load_or_create(&paths.data, vault)?);
         Ok(AppState {
             db,
             blobs,

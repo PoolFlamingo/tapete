@@ -39,16 +39,24 @@ export function AddCardDialog() {
 	const dialog = useUi((s) => s.dialog);
 	const isOpen = dialog?.kind === "add";
 	const en = dialog?.kind === "add" ? dialog.at : undefined;
-	const hole = dialog?.kind === "add" ? dialog.slot : undefined;
+	const blankSlot = dialog?.kind === "add" ? dialog.slot : undefined;
 	const change = dialog?.kind === "add" ? dialog.change : undefined;
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
-			{isOpen && <Content at={en} slot={hole} change={change} />}
+			{isOpen && <Content at={en} slot={blankSlot} change={change} />}
 		</Dialog>
 	);
 }
 
-function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; change?: string }) {
+function Content({
+	at: en,
+	slot: blankSlot,
+	change,
+}: {
+	at?: number;
+	slot?: string;
+	change?: string;
+}) {
 	const { t, message } = useLang();
 	const { touch: isTouch } = useFormFactor();
 	const previous = change ? cardById(change) : undefined;
@@ -111,7 +119,9 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 			// A blank slot is replaced: the card takes its position.
 			useDeck
 				.getState()
-				.setCards((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
+				.setCards((cs) =>
+					insertCards(blankSlot ? removeEntries(cs, [blankSlot]) : cs, freshCards, en),
+				);
 			useUi
 				.getState()
 				.announce(t("{n} × {card} added", { n: freshCards.length, card: base.meta.name }));
@@ -215,7 +225,7 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 					</Button>
 					{!previous && (
 						<RecognizeButton
-							mode={{ kind: "deck", at: en, slot: hole }}
+							mode={{ kind: "deck", at: en, slot: blankSlot }}
 							before={() => useUi.getState().open(null)}
 						/>
 					)}
