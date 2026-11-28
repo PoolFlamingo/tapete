@@ -53,7 +53,7 @@ function ensenarVentana() {
 // El formato en <html> (`data-formato`, `data-tactil`) antes del primer pintado,
 // y el botón «atrás» de Android, que solo existe allí.
 formatoActual();
-call("app_plataforma")
+call("app_platform")
 	.then((p) => {
 		// Escritorio: F11 y los controles de la ventana a pantalla completa.
 		if (p === "escritorio") {

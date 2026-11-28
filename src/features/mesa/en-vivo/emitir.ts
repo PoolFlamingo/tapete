@@ -8,8 +8,8 @@ import { crearLimitador } from "./limitador";
 /**
  * **Lo que esta pantalla cuenta en vivo a los demás** (E7): el cursor y la
  * carta que se arrastra (con el tablero en el que se mueve, porque se puede
- * estar mirando el de otro), y los avisos con aro. Va por `mesa_fantasma` y
- * `mesa_senal`; Rust lo manda por datagramas y no pasa por el motor.
+ * estar mirando el de otro), y los avisos con aro. Va por `table_ghost` y
+ * `table_signal`; Rust lo manda por datagramas y no pasa por el motor.
  *
  * Solo en red y solo quien juega; el espectador no manda nada. Se puede
  * apagar en Ajustes > Mesa (entonces tampoco se ve lo de los demás).
@@ -24,7 +24,7 @@ export function mandaEnVivo(): boolean {
 }
 
 function mandar(tablero: PlayerId, carta: CardId | null, mas: CardId[], x: number, y: number) {
-	void call("mesa_fantasma", { tablero, carta, mas, x, y }).catch(() => {});
+	void call("table_ghost", { board: tablero, card: carta, more: mas, x, y }).catch(() => {});
 }
 
 /** Cuántas cartas de un arrastre de varias se cuentan (`MAX_MAS` + la primera, en Rust). */
@@ -54,5 +54,5 @@ export function cursor(tablero: PlayerId, pos: { x: number; y: number }, fuerza 
 /** Avisa a todos con un aro sobre una carta o un jugador (2 s). */
 export function senalar(carta: CardId | null, a: PlayerId | null) {
 	if (useRed.getState().papel === null || useRed.getState().papel === "espectador") return;
-	void call("mesa_senal", { carta, a }).catch(() => {});
+	void call("table_signal", { card: carta, a }).catch(() => {});
 }

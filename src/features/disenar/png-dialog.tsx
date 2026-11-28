@@ -107,7 +107,7 @@ function Contenido() {
 				toast.success(t("{n} imágenes exportadas", { n: final.files }), {
 					action: {
 						label: t("Compartir"),
-						onClick: () => void call("compartir_fichero", { ruta: carpeta }),
+						onClick: () => void call("file_share", { path: carpeta }),
 					},
 				});
 			}

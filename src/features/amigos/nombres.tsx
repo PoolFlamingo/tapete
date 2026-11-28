@@ -23,7 +23,7 @@ const MAX_NOMBRE = 32;
 const MAX_NOTA = 500;
 
 /**
- * **Nombre y nota de un amigo**, solo para mí (`amigos_personal`): el nombre con el que lo veo y
+ * **Nombre y nota de un amigo**, solo para mí (`friends_personal`): el nombre con el que lo veo y
  * una nota, como la de los amigos del LoL. Él no los ve y el servidor no los sabe. Vacío quita
  * cada uno (sin nombre vuelve a salir el suyo).
  */
@@ -50,7 +50,7 @@ export function NombreYNota({
 		try {
 			useAmigos
 				.getState()
-				.poner(await call("amigos_personal", { clave: amigo.clave, alias: nombre, nota }));
+				.poner(await call("friends_personal", { key: amigo.clave, alias: nombre, note: nota }));
 			onCerrar();
 		} catch (e) {
 			onError(e);
@@ -104,7 +104,7 @@ export function NombreYNota({
 
 /**
  * **Mi nombre**: con el que me ven mis amigos y los equipos cerca al pasar decks (el mismo,
- * `pasar_nombre`). Vacío vuelve al del sistema. Al cambiarlo, el servidor se lo cuenta a mis
+ * `transfer_name`). Vacío vuelve al del sistema. Al cambiarlo, el servidor se lo cuenta a mis
  * amigos al momento.
  */
 export function TuNombre({ onError }: { onError: (e: unknown) => void }) {
@@ -112,14 +112,14 @@ export function TuNombre({ onError }: { onError: (e: unknown) => void }) {
 	const [nombre, setNombre] = useState<string | null>(null);
 	const [editando, setEditando] = useState<string | null>(null);
 	useEffect(() => {
-		void call("pasar_nombre")
+		void call("transfer_name")
 			.then(setNombre)
 			.catch(() => {});
 	}, []);
 	const guardar = async () => {
 		if (editando === null) return;
 		try {
-			setNombre(await call("pasar_nombre_set", { nombre: editando.trim() }));
+			setNombre(await call("transfer_name_set", { name: editando.trim() }));
 			setEditando(null);
 		} catch (e) {
 			onError(e);

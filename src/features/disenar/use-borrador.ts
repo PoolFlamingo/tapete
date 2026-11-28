@@ -88,7 +88,7 @@ export function useBorrador(
 		const cartas = useDeck.getState().deck?.cards ?? [];
 		call("design_draft", {
 			card: principal,
-			usados: numerosUsados(cartas),
+			used: numerosUsados(cartas),
 			collection: coleccionRecordada(),
 			lang,
 		})
@@ -132,7 +132,7 @@ export function useBorrador(
 		const mismo = !!antes && antes.every((v, i) => Object.is(v, contexto[i]));
 		const pedir = () => {
 			r.enVuelo = true;
-			call("design_register", { design, cara, lang })
+			call("design_register", { design, face: cara, lang })
 				.then((h) => turno.current === mio && setHuella({ h, de: design }))
 				.catch((e) => toast.error(mensaje(e)))
 				.finally(() => {

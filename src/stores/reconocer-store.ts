@@ -66,7 +66,7 @@ export const useReconocer = create<EstadoReconocer>((set, get) => ({
 				// Si se cerró mientras tanto, no se sigue leyendo.
 				if (!get().items.some((i) => i.clave === f.clave)) continue;
 				try {
-					const r = await call("reconocer_foto", { ruta: f.ruta });
+					const r = await call("recognize_photo", { path: f.ruta });
 					if (get().items.some((i) => i.clave === f.clave)) {
 						set((s) => ({ items: llega(s.items, f.clave, r) }));
 					}

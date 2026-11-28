@@ -84,13 +84,13 @@ function Contenido() {
 				setAviso(mensajeRef.current(m.error));
 			}
 		};
-		call("reconocer_vivo_abrir", { canal })
+		call("recognize_live_open", { channel: canal })
 			.then(() => vivo && setAbierta(true))
 			.catch((e) => vivo && setError(e));
 		return () => {
 			vivo = false;
 			delete html.dataset.escaner;
-			void call("reconocer_vivo_cerrar", {}).catch(() => {});
+			void call("recognize_live_close", {}).catch(() => {});
 		};
 	}, []);
 
@@ -119,7 +119,7 @@ function Contenido() {
 
 	const cambiarLinterna = async () => {
 		try {
-			setLinterna(await call("reconocer_vivo_linterna", { si: !linterna }));
+			setLinterna(await call("recognize_live_torch", { enabled: !linterna }));
 		} catch (e) {
 			setAviso(mensaje(e));
 		}

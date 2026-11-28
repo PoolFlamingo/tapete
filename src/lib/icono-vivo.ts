@@ -5,7 +5,7 @@ import { call } from "@/lib/ipc";
  * **El icono de la app en el color del tema** (solo escritorio). Cada vez que
  * cambia el tema (`data-theme`, la clase `dark`, el modo del sistema) se leen
  * los colores del `<Logo>` (`components/logo.tsx`: el primario oscurecido al
- * 80, 55 y 35 % y la carta casi blanca) y se mandan a Rust (`app_icono`), que
+ * 80, 55 y 35 % y la carta casi blanca) y se mandan a Rust (`app_icon`), que
  * pinta el icono de la ventana, lo deja en el tema de iconos en Linux y lo
  * guarda para el próximo arranque (`src-tauri/src/icono.rs`).
  */
@@ -73,7 +73,7 @@ export function iniciarIconoVivo(): void {
 		const clave = JSON.stringify(c);
 		if (clave === ultimo) return;
 		ultimo = clave;
-		void call("app_icono", { colores: c }).catch(() => {
+		void call("app_icon", { colors: c }).catch(() => {
 			// Sin icono nuevo no pasa nada; se reintenta en el próximo cambio.
 			ultimo = "";
 		});

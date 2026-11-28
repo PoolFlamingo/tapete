@@ -98,7 +98,7 @@ export function PartidaLocalDialog({
 		if (!abierto) return;
 		for (const id of new Set(asientos.map((a) => a.deckId))) {
 			if (!id || listas[id]) continue;
-			call("mesa_listas", { deck: id })
+			call("table_lists", { deck: id })
 				.then((l) => setListas((x) => ({ ...x, [id]: l })))
 				.catch(() => {});
 		}

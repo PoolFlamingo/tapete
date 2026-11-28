@@ -43,7 +43,7 @@ export function destinoDeAtras(vista: Vista): Vista | null {
 
 /**
  * El «atrás» de por defecto de la app: guarda el deck y la carta y sale de la
- * app (`app_salir`) a la segunda pulsación seguida. `texto` es el aviso ya
+ * app (`app_exit`) a la segunda pulsación seguida. `texto` es el aviso ya
  * traducido; `ocupado`, el motivo (traducido) por el que ahora no se puede
  * salir, o `null`.
  */
@@ -58,7 +58,7 @@ export function atrasPorDefecto(
 		},
 		salir: () => {
 			// Lo mismo que guarda el cierre de escritorio; si algo falla, se sale igual.
-			void guardarTodo().finally(() => void call("app_salir").catch(() => {}));
+			void guardarTodo().finally(() => void call("app_exit").catch(() => {}));
 		},
 	});
 	// Con un trabajo largo o una actualización bajando no se sale: se dice por qué.

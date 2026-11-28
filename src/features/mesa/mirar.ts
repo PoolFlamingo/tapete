@@ -37,7 +37,7 @@ export async function mirarJugador(id: PlayerId): Promise<void> {
 		return;
 	}
 	try {
-		await call("mesa_mirar_como", { jugador: id });
+		await call("table_view_as", { player: id });
 		useMesa.setState({ mirando: null, seleccion: [] });
 	} catch (e) {
 		toast.error(mensajeDeError(e, traduccionSuelta));

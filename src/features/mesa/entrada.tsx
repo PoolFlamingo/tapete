@@ -115,7 +115,7 @@ function Entrada() {
 			.getState()
 			.cargar()
 			.catch((e) => toast.error(mensaje(e)));
-		call("mesa_estado")
+		call("table_state")
 			.then(setEstado)
 			.catch(() => setEstado(null));
 	}, [mensaje]);
@@ -132,7 +132,7 @@ function Entrada() {
 		setListaId(null);
 		setListasDe(null);
 		if (!elegido) return;
-		call("mesa_listas", { deck: elegido })
+		call("table_lists", { deck: elegido })
 			.then((l) => {
 				setListas(l);
 				setListaId(l.listas[0]?.id ?? null);
@@ -151,7 +151,7 @@ function Entrada() {
 		if (!elegido) return;
 		Promise.all([
 			call("deck_details", { ids: [elegido] }),
-			call("mesa_listas", { deck: elegido }).catch(() => null),
+			call("table_lists", { deck: elegido }).catch(() => null),
 		])
 			.then(([[d], l]) => {
 				if (!d) return;

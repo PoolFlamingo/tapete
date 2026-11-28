@@ -23,7 +23,7 @@ export function useResumen(): GameSummary | null {
 	useEffect(() => {
 		if (!fin) return setR(null);
 		let vivo = true;
-		call("mesa_resumen")
+		call("table_summary")
 			.then((x) => vivo && setR(x))
 			.catch(() => vivo && setR(null));
 		return () => {

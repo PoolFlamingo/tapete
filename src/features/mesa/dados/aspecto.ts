@@ -36,15 +36,15 @@ let cargando: Promise<void> | null = null;
 export const useAspectoDados = create<Estado>((set) => ({
 	vista: null,
 	cargar: () => {
-		cargando ??= call("mesa_dados_get", {})
+		cargando ??= call("table_dice_get", {})
 			.then((vista) => set({ vista }))
 			.catch(() => {
 				cargando = null;
 			});
 		return cargando;
 	},
-	poner: async (aspecto) => set({ vista: await call("mesa_dados_set", { aspecto }) }),
-	ponerImagen: async (ruta) => set({ vista: await call("mesa_dados_imagen", { ruta }) }),
+	poner: async (aspecto) => set({ vista: await call("table_dice_set", { look: aspecto }) }),
+	ponerImagen: async (ruta) => set({ vista: await call("table_dice_image", { path: ruta }) }),
 }));
 
 /** Lo que necesita cada nivel para pintar una tirada. */

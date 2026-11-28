@@ -22,7 +22,7 @@ export function VolverARed() {
 	const trabajo = useTrabajo((s) => s.actual !== null);
 	useEffect(() => {
 		if (enRed) return;
-		call("red_vuelta")
+		call("net_rejoin_info")
 			.then(setVuelta)
 			.catch(() => setVuelta(null));
 	}, [enRed]);
@@ -33,12 +33,12 @@ export function VolverARed() {
 	}).format(new Date(vuelta.cuandoMs));
 	const olvidar = () => {
 		setVuelta(null);
-		void call("red_vuelta_olvidar").catch(() => {});
+		void call("net_rejoin_forget").catch(() => {});
 	};
 	const volver = async () => {
 		if (!(await volverARed())) {
 			// Ya no estaba (Rust la olvida si el anfitrión la rechaza).
-			call("red_vuelta")
+			call("net_rejoin_info")
 				.then(setVuelta)
 				.catch(() => setVuelta(null));
 		}

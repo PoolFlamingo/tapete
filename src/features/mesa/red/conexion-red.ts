@@ -139,7 +139,7 @@ function alAviso(a: NetNotice) {
 /** Pone la pantalla al día con lo que tiene Rust (al abrir la pestaña). */
 export async function refrescarRed() {
 	try {
-		const e = await call("red_estado");
+		const e = await call("net_state");
 		useRed.getState().poner({
 			papel: e.papel,
 			codigo: e.codigo,
@@ -157,7 +157,7 @@ export async function refrescarRed() {
 export async function crearPartida(apodo: string, deck: string | null): Promise<boolean> {
 	await escuchar();
 	try {
-		await call("red_crear", { apodo, deck });
+		await call("net_create", { nickname: apodo, deck });
 		await refrescarRed();
 		return true;
 	} catch (e) {
@@ -169,7 +169,7 @@ export async function crearPartida(apodo: string, deck: string | null): Promise<
 /** Cambia cómo se llama esta app en la sala de espera (los demás lo ven al momento). */
 export async function cambiarApodo(apodo: string) {
 	try {
-		await call("red_apodo", { apodo });
+		await call("net_nickname", { nickname: apodo });
 	} catch {
 		/* ya no está en la sala */
 	}
@@ -178,7 +178,7 @@ export async function cambiarApodo(apodo: string) {
 /** El anfitrión cambia el deck con el que se le ve en la sala. */
 export async function cambiarDeckAnfitrion(deckId: string): Promise<boolean> {
 	try {
-		await call("red_anfitrion_deck", { deckId });
+		await call("net_host_deck", { deckId });
 		return true;
 	} catch (e) {
 		toast.error(mensajeDeError(e, traduccionSuelta));
@@ -193,7 +193,7 @@ export function cambiarDeckInvitado(
 	formato: Format,
 ): Promise<boolean> {
 	return conProgreso(
-		() => call("red_deck", { deckId, lista, formato }),
+		() => call("net_deck", { deckId, list: lista, format: formato }),
 		async () => true,
 	);
 }
@@ -202,7 +202,7 @@ export function cambiarDeckInvitado(
 export async function unirsePartida(peticion: JoinRequest): Promise<boolean> {
 	await escuchar();
 	const ok = await conProgreso(
-		() => call("red_unirse", { peticion }),
+		() => call("net_join", { request: peticion }),
 		async () => true,
 	);
 	if (ok) await refrescarRed();
@@ -216,7 +216,7 @@ export async function unirsePartida(peticion: JoinRequest): Promise<boolean> {
 export async function volverARed(): Promise<boolean> {
 	await escuchar();
 	const ok = await conProgreso(
-		() => call("red_volver"),
+		() => call("net_rejoin"),
 		async () => true,
 	);
 	if (ok) {
@@ -230,7 +230,7 @@ export async function volverARed(): Promise<boolean> {
 /** El anfitrión empieza con los de la sala; `invitados` son sus ids (`EnSala.id`) por asiento. */
 export async function empezarRed(config: TableConfig, invitados: number[]): Promise<boolean> {
 	const ok = await conRuleta(config, () =>
-		conProgreso(() => call("red_empezar", { config, invitados })),
+		conProgreso(() => call("net_start", { config, guests: invitados })),
 	);
 	if (ok) useRed.getState().poner({ empezada: true });
 	return ok;
@@ -239,7 +239,7 @@ export async function empezarRed(config: TableConfig, invitados: number[]): Prom
 /** Sale de la partida en red (en la sala; en la mesa, con `salir`). */
 export async function salirDeRed() {
 	try {
-		await call("red_salir");
+		await call("net_leave");
 	} catch {
 		/* ya no estaba */
 	}

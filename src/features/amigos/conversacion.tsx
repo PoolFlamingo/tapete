@@ -57,7 +57,7 @@ export function Conversacion({
 		const ahora = Date.now();
 		if (!nuevo.trim() || ahora - ultimoAviso.current < AVISO_ESCRIBIENDO_MS) return;
 		ultimoAviso.current = ahora;
-		void call("amigos_escribiendo", { clave: amigo.clave }).catch(() => {});
+		void call("friends_typing", { key: amigo.clave }).catch(() => {});
 	};
 	const campo = useRef<HTMLInputElement>(null);
 	const cursor = useRef<{ inicio: number | null; fin: number | null } | null>(null);
@@ -72,20 +72,20 @@ export function Conversacion({
 	});
 
 	const cargar = useCallback(async () => {
-		const v = await call("amigos_conversacion", { clave: amigo.clave, antes: null });
+		const v = await call("friends_conversation", { key: amigo.clave, before: null });
 		setMensajes(v);
-		await call("amigos_leido", { clave: amigo.clave });
+		await call("friends_mark_read", { key: amigo.clave });
 	}, [amigo.clave]);
 
 	// Al abrir: la conversación, «leída», y el `sync` cada 10 s mientras se ve.
 	useEffect(() => {
 		void cargar().catch(onError);
-		void call("amigos_ritmo", { chatAbierto: true });
+		void call("friends_pace", { chatOpen: true });
 		const dejar = on("amigos://mensajes", (claves) => {
 			if (claves.includes(amigo.clave)) void cargar().catch(() => {});
 		});
 		return () => {
-			void call("amigos_ritmo", { chatAbierto: false });
+			void call("friends_pace", { chatOpen: false });
 			void dejar.then((f) => f());
 		};
 	}, [amigo.clave, cargar, onError]);
@@ -102,7 +102,7 @@ export function Conversacion({
 		const limpio = texto.trim();
 		if (!limpio) return;
 		try {
-			const r = await call("amigos_mandar", { clave: amigo.clave, texto: limpio });
+			const r = await call("friends_send", { key: amigo.clave, text: limpio });
 			setTexto("");
 			cursor.current = null;
 			// Lo siguiente que se escriba vuelve a avisar enseguida.
@@ -115,7 +115,7 @@ export function Conversacion({
 	};
 	const reintentar = async (id: number) => {
 		try {
-			const r = await call("amigos_reintentar", { id });
+			const r = await call("friends_retry", { id });
 			poner(r.mensaje);
 			if (r.error) onError(r.error);
 		} catch (e) {
@@ -131,7 +131,7 @@ export function Conversacion({
 			return;
 		}
 		try {
-			const r = await call("amigos_invitar", { clave: amigo.clave, codigo: codigoPartida });
+			const r = await call("friends_invite", { key: amigo.clave, code: codigoPartida });
 			poner(r.mensaje);
 			if (r.error) onError(r.error);
 		} catch (e) {
@@ -162,11 +162,11 @@ export function Conversacion({
 	};
 
 	const quitar = () =>
-		void call("amigos_quitar", { clave: amigo.clave })
+		void call("friends_remove", { key: amigo.clave })
 			.then(() => useAmigos.getState().verChat(null))
 			.catch(onError);
 	const bloquear = () =>
-		void call("amigos_bloquear", { clave: amigo.clave, bloquear: true })
+		void call("friends_block", { key: amigo.clave, block: true })
 			.then(() => useAmigos.getState().verChat(null))
 			.catch(onError);
 

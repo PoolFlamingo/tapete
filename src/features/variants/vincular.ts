@@ -42,7 +42,7 @@ export async function vincular(
 ): Promise<string> {
 	const d = typeof destino === "string" ? { id: destino, fuente: null } : destino;
 	const meta = d.fuente
-		? await call("card_link_externa", { fuente: d.fuente, id: d.id })
+		? await call("card_link_external", { source: d.fuente, id: d.id })
 		: await call("card_link", { scryfallId: d.id });
 	const source: CardSource = d.fuente
 		? { kind: "custom", externa: { fuente: d.fuente, id: d.id } }

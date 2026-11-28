@@ -112,7 +112,7 @@ function suscribirse(avisar: () => void) {
 		window.matchMedia?.("(pointer: coarse)").addEventListener?.("change", refrescar);
 		if (!cargando) {
 			cargando = true;
-			call("app_plataforma")
+			call("app_platform")
 				.then((p) => {
 					plataforma = p;
 					refrescar();

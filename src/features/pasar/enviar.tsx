@@ -79,11 +79,11 @@ export function PanelEnviar({
 
 	// La lista de equipos de la red local, mientras se está aquí.
 	useEffect(() => {
-		call("pasar_emisor_olvidar").catch(() => {});
-		call("pasar_cerca_buscar").catch((e) => setSinBusqueda(textoDeError(e, t, mensaje)));
+		call("transfer_sender_forget").catch(() => {});
+		call("transfer_nearby_search").catch((e) => setSinBusqueda(textoDeError(e, t, mensaje)));
 		return () => {
-			void call("pasar_cerca_parar").catch(() => {});
-			void call("pasar_enviar_cancelar").catch(() => {});
+			void call("transfer_nearby_stop").catch(() => {});
+			void call("transfer_send_cancel").catch(() => {});
 			void cancelarEscaneo();
 		};
 		// Solo al abrir y cerrar la pantalla.
@@ -94,7 +94,7 @@ export function PanelEnviar({
 		let vivo = true;
 		for (const id of ids) {
 			if (info[id]) continue;
-			call("deck_paquete_info", { id })
+			call("deck_package_info", { id })
 				.then((i) => vivo && setInfo((m) => ({ ...m, [id]: i })))
 				.catch(() => {});
 		}
@@ -111,12 +111,12 @@ export function PanelEnviar({
 		async (destino: DestinoPasar) => {
 			setEnviando(true);
 			try {
-				await call("pasar_enviar", {
-					destino,
+				await call("transfer_send", {
+					destination: destino,
 					decks: ids,
-					modo: hayProxies ? modo : "sinProxies",
+					mode: hayProxies ? modo : "sinProxies",
 				});
-				setPrimero(await call("pasar_emisor_estado"));
+				setPrimero(await call("transfer_sender_state"));
 			} catch (e) {
 				toast.error(textoDeError(e, t, mensaje));
 			} finally {
@@ -130,7 +130,7 @@ export function PanelEnviar({
 		async (texto: string) => {
 			setErrorCodigo(null);
 			try {
-				await call("pasar_codigo_comprobar", { texto });
+				await call("transfer_code_check", { text: texto });
 			} catch (e) {
 				setErrorCodigo(textoDeError(e, t, mensaje));
 				return;
@@ -163,7 +163,7 @@ export function PanelEnviar({
 				estado={emisor}
 				onCerrar={onCerrar}
 				onOtro={() => {
-					void call("pasar_emisor_olvidar").catch(() => {});
+					void call("transfer_sender_forget").catch(() => {});
 					setApartado(evento);
 					setPrimero(null);
 				}}
@@ -422,7 +422,7 @@ function VistaEmisor({
 			</DialogCuerpo>
 			<DialogFooter>
 				{en ? (
-					<Button size="sm" variant="outline" onClick={() => void call("pasar_enviar_cancelar")}>
+					<Button size="sm" variant="outline" onClick={() => void call("transfer_send_cancel")}>
 						{t("Cancelar")}
 					</Button>
 				) : (

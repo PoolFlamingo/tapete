@@ -79,7 +79,7 @@ export async function pedirDestino(t: T): Promise<string | null> {
 /** Qué hacer además de exportar. */
 export interface OpcionesExportar {
 	/**
-	 * Es un camino de la caché (`fichero_temporal`) para compartir, no para
+	 * Es un camino de la caché (`file_temp`) para compartir, no para
 	 * guardar: no se saca el aviso de «guardado» y se abre el selector de apps.
 	 */
 	compartir?: boolean;
@@ -138,9 +138,9 @@ async function compartirDesdeCache(
 	nombre: string,
 	escribir: (ruta: string) => Promise<unknown>,
 ): Promise<void> {
-	const ruta = await call("fichero_temporal", { nombre });
+	const ruta = await call("file_temp", { name: nombre });
 	await escribir(ruta);
-	await call("compartir_fichero", { ruta });
+	await call("file_share", { path: ruta });
 }
 
 /** «Compartir» la lista del deck como texto plano (solo móvil). */
@@ -176,11 +176,11 @@ export async function compartirPdf(t: T): Promise<void> {
 		return;
 	}
 	const partido = estimacion.files > 1;
-	const ruta = await call("fichero_temporal", {
-		nombre: nombreSeguro(deck.name, partido ? "zip" : "pdf"),
+	const ruta = await call("file_temp", {
+		name: nombreSeguro(deck.name, partido ? "zip" : "pdf"),
 	});
 	const r = await exportarA(ruta, t, { compartir: true, zip: partido });
-	if (r) await call("compartir_fichero", { ruta });
+	if (r) await call("file_share", { path: ruta });
 }
 
 async function avisarHecho(r: ExportResult, t: T) {
@@ -196,7 +196,7 @@ async function avisarHecho(r: ExportResult, t: T) {
 		toast.success(texto, {
 			description: megas(r.bytes),
 			duration: 12000,
-			action: { label: t("Compartir"), onClick: () => void call("compartir_fichero", { ruta }) },
+			action: { label: t("Compartir"), onClick: () => void call("file_share", { path: ruta }) },
 		});
 		return;
 	}
@@ -238,7 +238,7 @@ export async function exportarCalibracion(t: T) {
 	useUi.getState().anunciar(t("Hoja de calibración guardada"));
 	toast.success(t("Hoja de calibración guardada"), {
 		action: (await esMovil())
-			? { label: t("Compartir"), onClick: () => void call("compartir_fichero", { ruta }) }
+			? { label: t("Compartir"), onClick: () => void call("file_share", { path: ruta }) }
 			: { label: t("Abrir"), onClick: () => void call("export_open", { path: ruta }) },
 	});
 }

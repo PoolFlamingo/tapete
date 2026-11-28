@@ -3,7 +3,7 @@ import type { GameRow } from "@/bindings/GameRow";
 
 /**
  * **Cuentas del historial general** (J1): filtrar las partidas que ya están
- * cargadas. Rust pagina y ordena (`partidas_todas`); aquí solo lo que decide
+ * cargadas. Rust pagina y ordena (`all_games`); aquí solo lo que decide
  * qué filas se enseñan con lo que el usuario ha escrito o elegido.
  */
 

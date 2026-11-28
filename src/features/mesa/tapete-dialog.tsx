@@ -32,7 +32,7 @@ export function TapeteDialog({
 	onCerrar: () => void;
 	deckId: string | null;
 	/** Con la partida abierta, el tapete nuevo se lleva a ella para que lo vean
-	 *  los demás (`mesa_tapete_partida`: si el del deck que juego no cambió, nada). */
+	 *  los demás (`table_playmat_in_game`: si el del deck que juego no cambió, nada). */
 	enPartida?: boolean;
 }) {
 	const { t, mensaje } = useLang();
@@ -47,7 +47,7 @@ export function TapeteDialog({
 
 	useEffect(() => {
 		if (!abierto) return;
-		call("mesa_tapete_get", { deck })
+		call("table_playmat_get", { deck })
 			.then((tp) => {
 				setTapete(tp);
 				if (tp) {
@@ -61,9 +61,11 @@ export function TapeteDialog({
 	const poner = async (origen: PlaymatSource | null) => {
 		setOcupado(true);
 		try {
-			setTapete(await call("mesa_tapete_set", { deck, origen, velo, desenfoque }));
+			setTapete(
+				await call("table_playmat_set", { deck, origin: origen, veil: velo, blur: desenfoque }),
+			);
 			usePantalla.getState().avisarTapete();
-			if (enPartida && deckId) await call("mesa_tapete_partida", { deck: deckId });
+			if (enPartida && deckId) await call("table_playmat_in_game", { deck: deckId });
 		} catch (e) {
 			toast.error(mensaje(e));
 		} finally {
@@ -93,7 +95,7 @@ export function TapeteDialog({
 
 	const ajustes = (v: number, d: number) => {
 		if (tapete)
-			void call("mesa_tapete_ajustes", { deck, velo: v, desenfoque: d })
+			void call("table_playmat_settings", { deck, veil: v, blur: d })
 				.then(() => usePantalla.getState().avisarTapete())
 				.catch(() => {});
 	};

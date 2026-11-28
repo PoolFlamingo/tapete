@@ -574,7 +574,7 @@ export function InspeccionDialog() {
 	useEffect(() => {
 		setReglas(null);
 		if (id === null) return;
-		call("mesa_info_carta", { carta: id })
+		call("table_card_info", { card: id })
 			.then(setReglas)
 			.catch((e) => toast.error(mensaje(e)));
 	}, [id, mensaje]);

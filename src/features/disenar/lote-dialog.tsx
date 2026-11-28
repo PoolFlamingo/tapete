@@ -80,7 +80,7 @@ function Contenido() {
 				() =>
 					call("design_drafts_for_deck", {
 						cards: elegidas,
-						usados: numerosUsados(deck.cards),
+						used: numerosUsados(deck.cards),
 						collection: col,
 						lang,
 					}),

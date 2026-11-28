@@ -15,7 +15,7 @@ export type AvanceImagenes = {
 
 /**
  * **Bajar las imágenes que le faltan a los decks recibidos** como «solo cartas
- * originales» (Rust: `pasar_completar`, un trabajo con progreso). Un deck
+ * originales» (Rust: `transfer_complete`, un trabajo con progreso). Un deck
  * detrás de otro; el que ya se ha pedido no se vuelve a pedir.
  */
 export function useBajarImagenes() {
@@ -39,7 +39,7 @@ export function useBajarImagenes() {
 					const trabajo = await lanzarTrabajo(
 						"pasar://imagenes-progress",
 						"pasar://imagenes-done",
-						() => call("pasar_completar", { deckId }),
+						() => call("transfer_complete", { deckId }),
 						(p) =>
 							setAvance({
 								deckId,

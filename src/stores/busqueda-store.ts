@@ -56,7 +56,7 @@ export const useBusqueda = create<Estado>((set, get) => ({
 		}
 		set({ buscando: true, falloAlSeguir: false });
 		try {
-			const r = await call("cartas_buscar", { filtros, pagina: 1 });
+			const r = await call("search_cards_page", { filters: filtros, page: 1 });
 			if (yo !== turno) return;
 			set({ resultados: r.cartas, total: r.total, hayMas: r.hayMas, pagina: 1, buscando: false });
 		} catch (e) {
@@ -71,7 +71,7 @@ export const useBusqueda = create<Estado>((set, get) => ({
 		const yo = ++turno;
 		set({ buscando: true, falloAlSeguir: false });
 		try {
-			const r = await call("cartas_buscar", { filtros, pagina: pagina + 1 });
+			const r = await call("search_cards_page", { filters: filtros, page: pagina + 1 });
 			if (yo !== turno) return;
 			set({
 				// Scryfall puede repetir una carta entre páginas si su índice cambia.

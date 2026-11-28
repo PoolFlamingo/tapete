@@ -28,7 +28,7 @@ const busquedas = new Map<string, string[]>();
  * **Elegir cualquier icono de Iconify** (las más de 200 colecciones): una
  * colección o «Todas» (buscar por nombre en todas) y un filtro. Devuelve el id
  * entero (`game-icons:crown`) y Rust lo guarda para que se vea sin red
- * (`iconos_elegir`). Como el `IconPicker` de la web, pero los datos los pide
+ * (`icons_choose`). Como el `IconPicker` de la web, pero los datos los pide
  * Rust: la vista no sale a internet.
  */
 export function SelectorIcono({
@@ -60,7 +60,7 @@ export function SelectorIcono({
 	useEffect(() => {
 		if (!abierto || colecciones) return;
 		let vivo = true;
-		call("iconos_colecciones")
+		call("icons_collections")
 			.then((c) => {
 				colecciones = c;
 				if (vivo) setLista(c);
@@ -90,7 +90,7 @@ export function SelectorIcono({
 			}
 			setCargando(true);
 			const espera = window.setTimeout(() => {
-				call("iconos_buscar", { texto: q })
+				call("icons_search", { text: q })
 					.then((r) => {
 						busquedas.set(q, r);
 						if (vivo) setIds(r);
@@ -111,7 +111,7 @@ export function SelectorIcono({
 			return;
 		}
 		setCargando(true);
-		call("iconos_nombres", { prefijo: coleccion })
+		call("icons_names", { prefix: coleccion })
 			.then((n) => {
 				nombres.set(coleccion, n);
 				if (vivo) setIds(filtrar(n));
@@ -132,7 +132,7 @@ export function SelectorIcono({
 	}, [lista, filtroColeccion]);
 
 	const elegir = (id: string) => {
-		call("iconos_elegir", { id })
+		call("icons_choose", { id })
 			.then((d) => {
 				useIconos.getState().recibir({ [id]: d });
 				onChange(id);

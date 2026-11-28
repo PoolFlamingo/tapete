@@ -46,7 +46,7 @@ export function MenuExportar({ deshabilitado }: { deshabilitado: boolean }) {
 		movil
 			? {
 					label: t("Compartir"),
-					onClick: () => void call("compartir_fichero", { ruta: destino }),
+					onClick: () => void call("file_share", { path: destino }),
 				}
 			: {
 					label: t("Mostrar en carpeta"),

@@ -6,7 +6,7 @@ import { call } from "@/lib/ipc";
 const JUNTAR_MS = 16;
 
 type IconosStore = {
-	/** Los iconos que no van dentro de la app y ya trajo Rust (`iconos_datos`). */
+	/** Los iconos que no van dentro de la app y ya trajo Rust (`icons_data`). */
 	datos: Record<string, IconData>;
 	/** Pide uno que falta. Se puede llamar al pintar: no cambia el estado al momento. */
 	pedir: (id: string) => void;
@@ -29,7 +29,7 @@ export const useIconos = create<IconosStore>((set, get) => ({
 			const ids = enCola;
 			enCola = [];
 			temporizador = null;
-			call("iconos_datos", { ids })
+			call("icons_data", { ids })
 				.then((d) => get().recibir(d))
 				// Sin red ni copia guardada: se queda el hueco y se puede volver a pedir.
 				.catch(() => {

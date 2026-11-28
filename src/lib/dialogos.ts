@@ -22,7 +22,7 @@ import { esMovil } from "@/lib/plataforma";
 
 async function inicial(tipo: "importar" | "exportar", nombre?: string) {
 	try {
-		return (await call("carpeta_inicial", { tipo, nombre: nombre ?? null })) ?? undefined;
+		return (await call("folder_initial", { kind: tipo, name: nombre ?? null })) ?? undefined;
 	} catch {
 		return nombre;
 	}
@@ -30,7 +30,7 @@ async function inicial(tipo: "importar" | "exportar", nombre?: string) {
 
 /** Recuerda la carpeta de `ruta` (también al arrastrar ficheros a la app). */
 export function recordar(tipo: "importar" | "exportar", ruta: string) {
-	void call("carpeta_recordar", { tipo, ruta }).catch(() => {});
+	void call("folder_remember", { kind: tipo, path: ruta }).catch(() => {});
 }
 
 // ── Filtros en Android ───────────────────────────────────────────────────

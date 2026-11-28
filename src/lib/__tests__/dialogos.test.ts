@@ -7,11 +7,11 @@ let fallaRecordar = false;
 vi.mock("@/lib/ipc", () => ({
 	call: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
 		llamadas.push({ cmd, args });
-		if (cmd === "carpeta_inicial") {
+		if (cmd === "folder_initial") {
 			if (fallaInicial) throw { code: "Db", params: {} };
 			return carpeta;
 		}
-		if (cmd === "carpeta_recordar" && fallaRecordar) throw { code: "Db", params: {} };
+		if (cmd === "folder_remember" && fallaRecordar) throw { code: "Db", params: {} };
 		return null;
 	}),
 }));
@@ -38,7 +38,7 @@ import {
 	recordar,
 } from "@/lib/dialogos";
 
-const recordadas = () => llamadas.filter((l) => l.cmd === "carpeta_recordar").map((l) => l.args);
+const recordadas = () => llamadas.filter((l) => l.cmd === "folder_remember").map((l) => l.args);
 
 describe("diálogos de ficheros", () => {
 	beforeEach(() => {
@@ -58,11 +58,11 @@ describe("diálogos de ficheros", () => {
 		const r = await abrirParaImportar({ multiple: true });
 		expect(r).toEqual(["/a/uno.png", "/a/dos.png"]);
 		expect(llamadas[0]).toEqual({
-			cmd: "carpeta_inicial",
-			args: { tipo: "importar", nombre: null },
+			cmd: "folder_initial",
+			args: { kind: "importar", name: null },
 		});
 		expect(open).toHaveBeenCalledWith({ multiple: true, defaultPath: "/inicio" });
-		expect(recordadas()).toEqual([{ tipo: "importar", ruta: "/a/uno.png" }]);
+		expect(recordadas()).toEqual([{ kind: "importar", path: "/a/uno.png" }]);
 	});
 
 	it("importar con una sola ruta la devuelve en una lista", async () => {
@@ -98,9 +98,9 @@ describe("diálogos de ficheros", () => {
 		respuestaSave = "/otra/deck.pdf";
 		const r = await guardarParaExportar({ filters: [] }, "deck.pdf");
 		expect(r).toBe("/otra/deck.pdf");
-		expect(llamadas[0].args).toEqual({ tipo: "exportar", nombre: "deck.pdf" });
+		expect(llamadas[0].args).toEqual({ kind: "exportar", name: "deck.pdf" });
 		expect(save).toHaveBeenCalledWith({ filters: [], defaultPath: "/salida/deck.pdf" });
-		expect(recordadas()).toEqual([{ tipo: "exportar", ruta: "/otra/deck.pdf" }]);
+		expect(recordadas()).toEqual([{ kind: "exportar", path: "/otra/deck.pdf" }]);
 	});
 
 	it("si Rust no responde, exportar propone al menos el nombre", async () => {
@@ -118,14 +118,14 @@ describe("diálogos de ficheros", () => {
 			multiple: false,
 			defaultPath: "/inicio",
 		});
-		expect(recordadas()).toEqual([{ tipo: "exportar", ruta: "/png" }]);
+		expect(recordadas()).toEqual([{ kind: "exportar", path: "/png" }]);
 	});
 
 	it("recordar no rompe si Rust falla", async () => {
 		fallaRecordar = true;
 		expect(() => recordar("importar", "/a")).not.toThrow();
 		await Promise.resolve();
-		expect(recordadas()).toEqual([{ tipo: "importar", ruta: "/a" }]);
+		expect(recordadas()).toEqual([{ kind: "importar", path: "/a" }]);
 	});
 
 	describe("en Android", () => {

@@ -29,7 +29,7 @@ export function AmigosDialog() {
 
 	// Al abrir: ponerse al día (lo que llegó mientras no se miraba).
 	useEffect(() => {
-		if (abierto && activo) void call("amigos_sincronizar").catch(() => {});
+		if (abierto && activo) void call("friends_sync").catch(() => {});
 	}, [abierto, activo]);
 
 	return (
@@ -60,7 +60,7 @@ export function AmigosDialog() {
 						<Button
 							size="xs"
 							variant="outline"
-							onClick={() => void call("amigos_sincronizar").catch(onError)}
+							onClick={() => void call("friends_sync").catch(onError)}
 						>
 							{t("Reintentar")}
 						</Button>
@@ -85,8 +85,8 @@ export function AmigosDialog() {
 export function TextosAvisosAmigos() {
 	const { t } = useLang();
 	useEffect(() => {
-		void call("amigos_textos", {
-			textos: {
+		void call("friends_texts", {
+			texts: {
 				titulo: "Tapete",
 				mensajeDe: t("Mensaje de {apodo}", { apodo: "{apodo}" }),
 				invitacionDe: t("{apodo} te invita a una partida", { apodo: "{apodo}" }),

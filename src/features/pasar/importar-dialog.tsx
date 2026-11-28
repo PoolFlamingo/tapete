@@ -35,7 +35,7 @@ import { usePasarUi } from "./store";
  * **Importar un `.pbdeck`** (el selector o «Abrir con…» desde otra app): enseña lo que trae y pregunta lo mismo que al
  * recibir de otro equipo —con proxies o solo las cartas originales, y si ya
  * tienes ese deck, reemplazarlo o guardar los dos—. Rust lo lee sin importar
- * (`paquete_leer`) y lo importa con lo elegido (`paquete_importar`).
+ * (`package_read`) y lo importa con lo elegido (`package_import`).
  */
 export function DialogoImportar() {
 	const d = usePasarUi((s) => (s.dialogo?.tipo === "importar" ? s.dialogo : null));
@@ -58,7 +58,7 @@ function Contenido({ ruta, onCerrar }: { ruta: string; onCerrar: () => void }) {
 
 	useEffect(() => {
 		let vivo = true;
-		call("paquete_leer", { ruta })
+		call("package_read", { path: ruta })
 			.then((p) => {
 				if (!vivo) return;
 				setLeido(p);
@@ -84,10 +84,10 @@ function Contenido({ ruta, onCerrar }: { ruta: string; onCerrar: () => void }) {
 		let devolver: Devolver | null = null;
 		try {
 			if (reemplaza) devolver = await prestarDeck(reemplaza, { conservar: false });
-			const r = await call("paquete_importar", {
-				ruta,
-				eleccion: dec.eleccion,
-				resolucion: dec.resolucion,
+			const r = await call("package_import", {
+				path: ruta,
+				choice: dec.eleccion,
+				resolution: dec.resolucion,
 			});
 			await useBiblioteca.getState().refrescar();
 			setHecho({ id: r.deckId, nombre: r.nombre });

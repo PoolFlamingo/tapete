@@ -51,7 +51,7 @@ function Contenido({ ids, onCerrar }: { ids: string[]; onCerrar: () => void }) {
 	useEffect(() => {
 		if (!uno) return;
 		let vivo = true;
-		call("deck_paquete_info", { id: uno.id })
+		call("deck_package_info", { id: uno.id })
 			.then((i) => vivo && setInfo(i))
 			.catch(() => {});
 		return () => {
@@ -74,10 +74,10 @@ function Contenido({ ids, onCerrar }: { ids: string[]; onCerrar: () => void }) {
 				nombreSeguro(uno.name, "pbdeck"),
 			);
 			if (!destino) return;
-			const bytes = await call("deck_paquete_guardar", {
+			const bytes = await call("deck_package_save", {
 				id: uno.id,
-				ruta: destino,
-				modo: elegido,
+				path: destino,
+				mode: elegido,
 			});
 			toast.success(t("Deck guardado ({mb})", { mb: pesar(bytes, lang) }), {
 				action: {
@@ -97,7 +97,7 @@ function Contenido({ ids, onCerrar }: { ids: string[]; onCerrar: () => void }) {
 		if (!uno) return;
 		setOcupado(true);
 		try {
-			await call("deck_paquete_compartir", { id: uno.id, modo: elegido });
+			await call("deck_package_share", { id: uno.id, mode: elegido });
 			onCerrar();
 		} catch (e) {
 			toast.error(textoDeError(e, t, mensaje));

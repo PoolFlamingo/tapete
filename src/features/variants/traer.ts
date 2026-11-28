@@ -9,6 +9,6 @@ import { call } from "@/lib/ipc";
  */
 export function traerCarta(c: Pick<CardSummary, "id" | "fuente">): Promise<DeckCard> {
 	return c.fuente
-		? call("card_fetch_externa", { fuente: c.fuente, id: c.id })
+		? call("card_fetch_external", { source: c.fuente, id: c.id })
 		: call("card_fetch", { scryfallId: c.id });
 }

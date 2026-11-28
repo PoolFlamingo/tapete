@@ -22,7 +22,7 @@ export function IdentidadRed() {
 		const destino = await guardarParaExportar({ filters: filtros() }, "identidad-tapete.json");
 		if (!destino) return;
 		try {
-			await call("red_identidad_exportar", { ruta: destino });
+			await call("net_identity_export", { path: destino });
 			toast.success(t("Identidad exportada."));
 		} catch (e) {
 			toast.error(mensajeDeError(e, t));
@@ -37,7 +37,7 @@ export function IdentidadRed() {
 	const importar = async () => {
 		if (!ruta) return;
 		try {
-			await call("red_identidad_importar", { ruta });
+			await call("net_identity_import", { path: ruta });
 			toast.success(t("Identidad cambiada."));
 			setRuta(null);
 		} catch (e) {

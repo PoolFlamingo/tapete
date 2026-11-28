@@ -16,7 +16,7 @@ export function Consentimiento({ onError }: { onError: (e: unknown) => void }) {
 	const aceptar = async () => {
 		setOcupado(true);
 		try {
-			useAmigos.getState().poner(await call("amigos_activar"));
+			useAmigos.getState().poner(await call("friends_enable"));
 		} catch (e) {
 			onError(e);
 		} finally {
@@ -61,7 +61,7 @@ export function Consentimiento({ onError }: { onError: (e: unknown) => void }) {
 				)}
 			</p>
 			<DialogFooter className="items-center gap-2 sm:justify-between">
-				<Button variant="link" size="sm" onClick={() => void call("amigos_privacidad")}>
+				<Button variant="link" size="sm" onClick={() => void call("friends_privacy")}>
 					<Icono icon="lucide:external-link" className="size-4" />
 					{t("Política de privacidad")}
 				</Button>

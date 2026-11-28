@@ -133,7 +133,7 @@ export function ListaDialog({
 		if (!abierto) return;
 		let vivo = true;
 		setTodas(null);
-		call("mesa_lista_cartas", { deck: deckId })
+		call("table_list_cards", { deck: deckId })
 			.then((c) => {
 				if (!vivo) return;
 				const inicial = lista
@@ -158,10 +158,10 @@ export function ListaDialog({
 	useEffect(() => {
 		if (!abierto || !todas) return;
 		const id = window.setTimeout(() => {
-			call("mesa_lista_comprobar", {
+			call("table_list_check", {
 				deck: deckId,
-				formato,
-				lista: { id: lista?.id ?? "", nombre, ...eleccion },
+				format: formato,
+				list: { id: lista?.id ?? "", nombre, ...eleccion },
 			})
 				.then(setAvisos)
 				.catch(() => setAvisos([]));
@@ -199,9 +199,9 @@ export function ListaDialog({
 	const guardar = async () => {
 		setGuardando(true);
 		try {
-			const l = await call("mesa_lista_guardar", {
+			const l = await call("table_list_save", {
 				deck: deckId,
-				lista: { id: lista?.id ?? "", nombre, ...eleccion },
+				list: { id: lista?.id ?? "", nombre, ...eleccion },
 			});
 			onGuardada(l);
 			onCerrar();
@@ -214,7 +214,7 @@ export function ListaDialog({
 	const borrar = async () => {
 		if (!lista) return;
 		try {
-			await call("mesa_lista_borrar", { deck: deckId, id: lista.id });
+			await call("table_list_delete", { deck: deckId, id: lista.id });
 			onBorrada(lista.id);
 			onCerrar();
 		} catch (e) {

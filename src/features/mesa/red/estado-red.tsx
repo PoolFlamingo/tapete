@@ -193,7 +193,7 @@ export function SelectorTablero() {
 				accion={t("Expulsar")}
 				destructiva
 				onConfirmar={() => {
-					if (porExpulsar !== null) void call("red_expulsar", { jugador: porExpulsar });
+					if (porExpulsar !== null) void call("net_kick", { player: porExpulsar });
 					setPorExpulsar(null);
 				}}
 			/>

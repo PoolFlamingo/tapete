@@ -312,7 +312,7 @@ function SalaDeEspera({ preparar }: { preparar: Preparacion }) {
 
 	const puedeCompartir = usePuedeCompartir();
 	// El enlace de la web (abre la app o lleva a descargarla) va sin las IP del anfitrión.
-	const enlace = async () => (codigo ? call("enlace_invitacion", { codigo }) : null);
+	const enlace = async () => (codigo ? call("deep_link_invitation", { code: codigo }) : null);
 	const copiar = async (que: "codigo" | "enlace") => {
 		const texto = que === "codigo" ? codigo : await enlace().catch(() => null);
 		if (!texto || !(await copiarTexto(texto))) return;

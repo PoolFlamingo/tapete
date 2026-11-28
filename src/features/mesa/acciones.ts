@@ -40,7 +40,7 @@ export async function hacer(accion: Action): Promise<boolean> {
 		return false;
 	}
 	try {
-		await call("mesa_accion", { accion, como: null });
+		await call("table_action", { action: accion, asPlayer: null });
 		return true;
 	} catch (e) {
 		// Lo soltado que no se movió vuelve a su sitio ya, sin esperar.

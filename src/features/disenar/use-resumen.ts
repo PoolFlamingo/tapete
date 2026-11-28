@@ -20,7 +20,7 @@ export function useResumen(
 			return;
 		}
 		const id = setTimeout(() => {
-			call("design_structure", { design, cara, lang })
+			call("design_structure", { design, face: cara, lang })
 				.then(setResumen)
 				.catch(() => setResumen(null));
 		}, 200);

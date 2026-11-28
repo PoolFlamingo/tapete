@@ -500,7 +500,7 @@ function ContenidoPack({ pack }: { pack: DownloadablePackInfo }) {
 	const usar = async (como: "reverso" | "carta") => {
 		if (!actual) return;
 		try {
-			const img = await call("pack_extra_use", { id: pack.id, ruta: actual.ruta });
+			const img = await call("pack_extra_use", { id: pack.id, path: actual.ruta });
 			if (como === "reverso") {
 				useDeck.getState().aplicar(() => ({ defaultBack: img }));
 				useUi.getState().anunciar(t("Reverso del deck cambiado"));

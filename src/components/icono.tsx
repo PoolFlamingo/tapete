@@ -15,7 +15,7 @@ export type IconoProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
  * **Un icono de cualquier colección de Iconify.** Los que la app escribe tal
  * cual van dentro (`lib/iconos/incluidos.ts`, `pnpm iconos`) y se pintan al
  * momento; los que elige la persona (`SelectorIcono`) los trae Rust la primera
- * vez (`iconos_datos`) y se quedan en `app_data_dir/iconos/`. Mientras llega
+ * vez (`icons_data`) y se quedan en `app_data_dir/iconos/`. Mientras llega
  * uno, se guarda su hueco para que nada salte.
  */
 export function Icono({ icon, size, width, height, ...resto }: IconoProps) {

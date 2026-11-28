@@ -92,7 +92,7 @@ let iniciado = false;
 export function iniciarAmigos(): void {
 	if (iniciado) return;
 	iniciado = true;
-	void call("amigos_estado")
+	void call("friends_state")
 		.then((e) => useAmigos.getState().poner(e))
 		.catch(() => {});
 	void on("amigos://estado", (e) => useAmigos.getState().poner(e));

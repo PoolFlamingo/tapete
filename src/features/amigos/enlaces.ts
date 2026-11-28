@@ -43,7 +43,7 @@ export function useEnlacesEntrantes(irAMesa: () => void) {
 			if (vivo) soltar = f;
 			else f();
 		});
-		call("enlace_pendiente")
+		call("deep_link_pending")
 			.then((e) => e && vivo && llega(e))
 			.catch(() => {});
 		return () => {

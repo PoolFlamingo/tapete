@@ -64,7 +64,7 @@ export function useEncuentro(): MatchView | null {
 	const [v, setV] = useState<MatchView | null>(null);
 	useEffect(() => {
 		let vivo = true;
-		call("mesa_encuentro")
+		call("table_match")
 			.then((r) => vivo && setV(r))
 			.catch(() => vivo && setV(null));
 		return () => {

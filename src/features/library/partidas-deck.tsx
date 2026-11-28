@@ -43,7 +43,7 @@ export function PartidasDeDeck({
 	hayLista.current = h !== null;
 	const cargar = useCallback(() => {
 		setError(null);
-		call("partidas_de_deck", { deck: deckId })
+		call("deck_games", { deck: deckId })
 			.then(setH)
 			.catch((e) => {
 				// Sin nada cargado, el error va en su sitio (con «Reintentar»); si ya había
@@ -98,7 +98,7 @@ export function PartidasDeDeck({
 				onConfirmar={async () => {
 					if (borrar === null) return;
 					try {
-						await call("partida_borrar", { id: borrar });
+						await call("game_delete", { id: borrar });
 						cargar();
 					} catch (e) {
 						toast.error(mensaje(e));

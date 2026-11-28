@@ -52,7 +52,7 @@ function Contenido({ onCerrar }: { onCerrar: () => void }) {
 	useEstadoParaCerrar({ enCurso: enMarcha, sinGuardar: false });
 
 	const leer = () =>
-		call("optimizar_decks", {})
+		call("optimize_decks", {})
 			.then((l) => {
 				setDecks(l);
 				setIds(l.map((d) => d.id));
@@ -72,7 +72,7 @@ function Contenido({ onCerrar }: { onCerrar: () => void }) {
 			setLibera(0);
 			return;
 		}
-		call("optimizar_estimar", { ids })
+		call("optimize_estimate", { ids })
 			.then((e) => vivo && setLibera(e.libera))
 			.catch(() => {});
 		return () => {
@@ -109,7 +109,7 @@ function Contenido({ onCerrar }: { onCerrar: () => void }) {
 			const j = await lanzarTrabajo(
 				"optimizar://progress",
 				"optimizar://done",
-				() => call("optimizar_lanzar", { ids }),
+				() => call("optimize_start", { ids }),
 				(p) => setAvance(p.total > 0 ? Math.round((p.hechas / p.total) * 100) : 0),
 			);
 			trabajo.current = j.jobId;

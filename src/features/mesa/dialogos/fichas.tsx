@@ -86,7 +86,7 @@ export function FichasDialog({ para: paraInicial }: { para?: PlayerId }) {
 	const deScryfall = async (id: string) => {
 		setOcupado(true);
 		try {
-			const origen = await call("mesa_origen_scryfall", { scryfallId: id });
+			const origen = await call("table_scryfall_origin", { scryfallId: id });
 			await crear({ tipo: "carta", origen });
 		} catch (e) {
 			toast.error(mensaje(e));

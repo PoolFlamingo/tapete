@@ -117,11 +117,11 @@ import type { UpdateStatus } from "@/bindings/UpdateStatus";
 export interface Commands {
 	ping: { args: Record<string, never>; result: string };
 	ping_error: { args: Record<string, never>; result: null };
-	app_plataforma: { args: Record<string, never>; result: Platform };
-	app_salir: { args: Record<string, never>; result: null };
-	app_icono: { args: { colores: IconColorsHex }; result: null };
-	app_pantalla_completa: { args: { si: boolean }; result: null };
-	app_compartir_texto: { args: { texto: string }; result: null };
+	app_platform: { args: Record<string, never>; result: Platform };
+	app_exit: { args: Record<string, never>; result: null };
+	app_icon: { args: { colors: IconColorsHex }; result: null };
+	app_fullscreen: { args: { enabled: boolean }; result: null };
+	app_share_text: { args: { text: string }; result: null };
 	update_status: { args: Record<string, never>; result: UpdateStatus };
 	update_check: { args: Record<string, never>; result: UpdateInfo | null };
 	update_download: { args: { version: string }; result: null };
@@ -166,18 +166,18 @@ export interface Commands {
 		args: { name: string; lang: string | null; highresOnly: boolean };
 		result: CardSummary[];
 	};
-	cartas_buscar: { args: { filtros: CardFilters; pagina: number }; result: CardPage };
-	carta_ficha: { args: { id: string }; result: CardDetails };
-	carta_aclaraciones: { args: { id: string }; result: CardRuling[] };
+	search_cards_page: { args: { filters: CardFilters; page: number }; result: CardPage };
+	search_card_details: { args: { id: string }; result: CardDetails };
+	search_card_rulings: { args: { id: string }; result: CardRuling[] };
 	card_fetch: { args: { scryfallId: string }; result: DeckCard };
-	card_fetch_externa: { args: { fuente: CardSourceKind; id: string }; result: DeckCard };
+	card_fetch_external: { args: { source: CardSourceKind; id: string }; result: DeckCard };
 	deck_tokens_detect: { args: { cards: DeckCard[] }; result: SuggestedToken[] };
 	sets_list: { args: Record<string, never>; result: SetInfo[] };
 	set_cards: { args: { code: string; typeFilter: string | null }; result: CardSummary[] };
 	import_archidekt: { args: { url: string; includeSideboard: boolean }; result: ArchidektImport };
 	arrange_cards: { args: { cards: DeckCard[] }; result: string[] };
-	carpeta_recordar: { args: { tipo: FolderKind; ruta: string }; result: null };
-	carpeta_inicial: { args: { tipo: FolderKind; nombre: string | null }; result: string | null };
+	folder_remember: { args: { kind: FolderKind; path: string }; result: null };
+	folder_initial: { args: { kind: FolderKind; name: string | null }; result: string | null };
 	deck_stats: { args: { cards: DeckCard[]; kind: DeckKind | null }; result: DeckStats };
 	ocr_ready: { args: Record<string, never>; result: boolean };
 	card_identify: {
@@ -195,14 +195,14 @@ export interface Commands {
 		};
 		result: string;
 	};
-	card_link_externa: { args: { fuente: CardSourceKind; id: string }; result: CardMeta };
+	card_link_external: { args: { source: CardSourceKind; id: string }; result: CardMeta };
 	identify_batch: { args: { items: IdentifyRequest[]; ocr: boolean }; result: number };
-	reconocer_foto: { args: { ruta: string }; result: RecognizedCard };
-	reconocer_vivo_abrir: { args: { canal: Channel<ScannerState> }; result: null };
-	reconocer_vivo_cerrar: { args: Record<string, never>; result: null };
-	reconocer_vivo_linterna: { args: { si: boolean }; result: boolean };
+	recognize_photo: { args: { path: string }; result: RecognizedCard };
+	recognize_live_open: { args: { channel: Channel<ScannerState> }; result: null };
+	recognize_live_close: { args: Record<string, never>; result: null };
+	recognize_live_torch: { args: { enabled: boolean }; result: boolean };
 	design_draft: {
-		args: { card: DeckCard; usados: string[]; collection: string | null; lang: DesignLang };
+		args: { card: DeckCard; used: string[]; collection: string | null; lang: DesignLang };
 		result: DesignDraft;
 	};
 	collection_list: { args: Record<string, never>; result: Collection[] };
@@ -221,7 +221,7 @@ export interface Commands {
 	packs_downloadable_list: { args: Record<string, never>; result: DownloadablePackInfo[] };
 	packs_missing: { args: { deckId: string }; result: MissingPack[] };
 	pack_downloadable_download: { args: { id: string }; result: PackInfo };
-	pack_extra_use: { args: { id: string; ruta: string }; result: FaceImage };
+	pack_extra_use: { args: { id: string; path: string }; result: FaceImage };
 	names_index_info: { args: Record<string, never>; result: LanguageNamesInfo };
 	names_index_download: { args: Record<string, never>; result: LanguageNamesInfo };
 	names_index_remove: { args: Record<string, never>; result: null };
@@ -233,16 +233,16 @@ export interface Commands {
 	themes_open_community: { args: Record<string, never>; result: null };
 	symbols_status: { args: { refresh: boolean }; result: SymbolsInfo };
 	design_register: {
-		args: { design: CardDesign; cara: number; lang: DesignLang };
+		args: { design: CardDesign; face: number; lang: DesignLang };
 		result: string;
 	};
 	design_overlay: {
-		args: { design: CardDesign; cara: number; lang: DesignLang; ancho: number };
+		args: { design: CardDesign; face: number; lang: DesignLang; width: number };
 		result: LayerInfo | null;
 	};
 	design_fit_report: { args: { design: CardDesign; lang: DesignLang }; result: DesignWarning[] };
 	design_drafts_for_deck: {
-		args: { cards: DeckCard[]; usados: string[]; collection: string | null; lang: DesignLang };
+		args: { cards: DeckCard[]; used: string[]; collection: string | null; lang: DesignLang };
 		result: number;
 	};
 	design_complete_lang: { args: { cards: DeckCard[]; lang: DesignLang }; result: number };
@@ -257,11 +257,11 @@ export interface Commands {
 		result: number;
 	};
 	design_suggest_translation: {
-		args: { design: CardDesign; cara: number; lang: DesignLang };
+		args: { design: CardDesign; face: number; lang: DesignLang };
 		result: Suggestion;
 	};
 	design_structure: {
-		args: { design: CardDesign; cara: number; lang: DesignLang };
+		args: { design: CardDesign; face: number; lang: DesignLang };
 		result: LayoutSummary;
 	};
 	design_save: {
@@ -273,7 +273,7 @@ export interface Commands {
 	design_renumber: { args: { cards: DeckCard[]; lang: DesignLang }; result: DeckCard[] };
 	art_from_clipboard: { args: Record<string, never>; result: ArtRef | null };
 	art_from_blob: { args: { blob: string }; result: ArtRef };
-	art_from_scryfall: { args: { scryfallId: string; cara: number }; result: ArtRef };
+	art_from_scryfall: { args: { scryfallId: string; face: number }; result: ArtRef };
 	art_from_card: {
 		args: { blob: string; x: number; y: number; w: number; h: number };
 		result: ArtRef;
@@ -293,165 +293,165 @@ export interface Commands {
 	deck_list_text: { args: { deck: Deck; format: ListFormat }; result: string };
 	deck_list_save: { args: { deck: Deck; format: ListFormat; path: string }; result: null };
 	deck_import_package: { args: { path: string }; result: Deck };
-	pasar_recibir_abrir: { args: Record<string, never>; result: ReceiverState };
-	pasar_recibir_estado: { args: Record<string, never>; result: ReceiverState | null };
-	pasar_recibir_cerrar: { args: Record<string, never>; result: null };
-	pasar_compartir_codigo: { args: { texto: string }; result: null };
-	pasar_peticion: { args: { aceptar: boolean }; result: null };
-	pasar_responder: { args: { decisiones: DecisionPasar[] }; result: null };
-	pasar_recibir_cancelar: { args: Record<string, never>; result: null };
-	pasar_cerca_buscar: { args: Record<string, never>; result: EquipoCerca[] };
-	pasar_cerca_parar: { args: Record<string, never>; result: null };
-	pasar_codigo_comprobar: { args: { texto: string }; result: null };
-	pasar_enviar: {
-		args: { destino: DestinoPasar; decks: string[]; modo: ModoPaquete };
+	transfer_receive_open: { args: Record<string, never>; result: ReceiverState };
+	transfer_receive_state: { args: Record<string, never>; result: ReceiverState | null };
+	transfer_receive_close: { args: Record<string, never>; result: null };
+	transfer_share_code: { args: { text: string }; result: null };
+	transfer_answer_request: { args: { accept: boolean }; result: null };
+	transfer_respond: { args: { decisions: DecisionPasar[] }; result: null };
+	transfer_receive_cancel: { args: Record<string, never>; result: null };
+	transfer_nearby_search: { args: Record<string, never>; result: EquipoCerca[] };
+	transfer_nearby_stop: { args: Record<string, never>; result: null };
+	transfer_code_check: { args: { text: string }; result: null };
+	transfer_send: {
+		args: { destination: DestinoPasar; decks: string[]; mode: ModoPaquete };
 		result: null;
 	};
-	pasar_enviar_cancelar: { args: Record<string, never>; result: null };
-	pasar_emisor_estado: { args: Record<string, never>; result: SenderState | null };
-	pasar_emisor_olvidar: { args: Record<string, never>; result: null };
-	pasar_completar: { args: { deckId: string }; result: number };
-	deck_paquete_info: { args: { id: string }; result: PackageInfo };
-	deck_paquete_guardar: {
-		args: { id: string; ruta: string; modo: ModoPaquete };
+	transfer_send_cancel: { args: Record<string, never>; result: null };
+	transfer_sender_state: { args: Record<string, never>; result: SenderState | null };
+	transfer_sender_forget: { args: Record<string, never>; result: null };
+	transfer_complete: { args: { deckId: string }; result: number };
+	deck_package_info: { args: { id: string }; result: PackageInfo };
+	deck_package_save: {
+		args: { id: string; path: string; mode: ModoPaquete };
 		result: number;
 	};
-	deck_paquete_compartir: { args: { id: string; modo: ModoPaquete }; result: null };
-	pasar_nombre: { args: Record<string, never>; result: string };
-	pasar_nombre_set: { args: { nombre: string }; result: string };
-	optimizar_decks: {
+	deck_package_share: { args: { id: string; mode: ModoPaquete }; result: null };
+	transfer_name: { args: Record<string, never>; result: string };
+	transfer_name_set: { args: { name: string }; result: string };
+	optimize_decks: {
 		args: Record<string, never>;
 		result: import("@/bindings/OptimizableDeck").OptimizableDeck[];
 	};
-	optimizar_estimar: {
+	optimize_estimate: {
 		args: { ids: string[] };
 		result: import("@/bindings/OptimizeEstimate").OptimizeEstimate;
 	};
-	optimizar_lanzar: { args: { ids: string[] }; result: number };
-	paquete_leer: { args: { ruta: string }; result: ReadPackage };
-	paquete_importar: {
-		args: { ruta: string; eleccion: EleccionPasar; resolucion: ResolucionPasar | null };
+	optimize_start: { args: { ids: string[] }; result: number };
+	package_read: { args: { path: string }; result: ReadPackage };
+	package_import: {
+		args: { path: string; choice: EleccionPasar; resolution: ResolucionPasar | null };
 		result: ImportedPackage;
 	};
 	preset_list: { args: { kind: PresetKind }; result: Preset[] };
 	preset_save: { args: { kind: PresetKind; name: string; json: string }; result: Preset };
 	preset_delete: { args: { id: string }; result: null };
-	mesa_empezar: { args: { config: TableConfig }; result: number };
-	mesa_retomar: { args: Record<string, never>; result: number };
-	enlace_pendiente: { args: Record<string, never>; result: IncomingLink | null };
-	pbdeck_pendiente: { args: Record<string, never>; result: string | null };
-	compartir_fichero: { args: { ruta: string }; result: null };
-	fichero_temporal: { args: { nombre: string }; result: string };
-	enlace_invitacion: { args: { codigo: string }; result: string };
-	enlace_amigo: { args: { codigo: string }; result: string | null };
-	red_expulsar: { args: { jugador: number }; result: null };
-	mesa_estado: { args: Record<string, never>; result: TableState };
-	mesa_suscribir: { args: { canal: Channel<TableMessage> }; result: null };
-	mesa_vista: { args: Record<string, never>; result: TableView };
-	mesa_mirar_como: { args: { jugador: PlayerId }; result: null };
-	mesa_encuentro: { args: Record<string, never>; result: MatchView };
-	mesa_resumen: { args: Record<string, never>; result: GameSummary };
-	partidas_de_deck: { args: { deck: string }; result: DeckHistory };
-	partidas_todas: { args: { limite: number; desde: number }; result: GeneralHistory };
-	partida_borrar: { args: { id: string }; result: null };
-	repeticion_abrir: { args: { id: string }; result: ReplayView };
-	repeticion_actual: { args: Record<string, never>; result: ReplayView };
-	repeticion_sin_imagen: { args: Record<string, never>; result: string[] };
-	repeticion_ir: { args: { pos: number; como: PlayerId | null }; result: ReplayView };
-	repeticion_salir: { args: Record<string, never>; result: null };
-	mesa_banquillo: { args: { jugador: PlayerId }; result: SideboardView };
-	mesa_banquillo_cambiar: {
-		args: { jugador: PlayerId; sale: string[]; entra: string[] };
+	table_start: { args: { config: TableConfig }; result: number };
+	table_resume: { args: Record<string, never>; result: number };
+	deep_link_pending: { args: Record<string, never>; result: IncomingLink | null };
+	pbdeck_pending: { args: Record<string, never>; result: string | null };
+	file_share: { args: { path: string }; result: null };
+	file_temp: { args: { name: string }; result: string };
+	deep_link_invitation: { args: { code: string }; result: string };
+	deep_link_friend: { args: { code: string }; result: string | null };
+	net_kick: { args: { player: number }; result: null };
+	table_state: { args: Record<string, never>; result: TableState };
+	table_subscribe: { args: { channel: Channel<TableMessage> }; result: null };
+	table_view: { args: Record<string, never>; result: TableView };
+	table_view_as: { args: { player: PlayerId }; result: null };
+	table_match: { args: Record<string, never>; result: MatchView };
+	table_summary: { args: Record<string, never>; result: GameSummary };
+	deck_games: { args: { deck: string }; result: DeckHistory };
+	all_games: { args: { limit: number; from: number }; result: GeneralHistory };
+	game_delete: { args: { id: string }; result: null };
+	replay_open: { args: { id: string }; result: ReplayView };
+	replay_current: { args: Record<string, never>; result: ReplayView };
+	replay_missing_images: { args: Record<string, never>; result: string[] };
+	replay_seek: { args: { pos: number; asPlayer: PlayerId | null }; result: ReplayView };
+	replay_leave: { args: Record<string, never>; result: null };
+	table_sideboard: { args: { player: PlayerId }; result: SideboardView };
+	table_sideboard_swap: {
+		args: { player: PlayerId; leaves: string[]; enters: string[] };
 		result: null;
 	};
-	mesa_siguiente_partida: { args: Record<string, never>; result: null };
-	mesa_accion: { args: { accion: Action; como: PlayerId | null }; result: null };
-	mesa_guardar: { args: Record<string, never>; result: null };
-	mesa_salir: { args: { guardar: boolean }; result: null };
-	mesa_info_carta: { args: { carta: CardId }; result: CardRules };
-	mesa_origen_scryfall: { args: { scryfallId: string }; result: CardOrigin };
-	mesa_originales: { args: { ids: string[]; idioma: string }; result: null };
-	mesa_sparring_carta: { args: { nombre: string }; result: CardOrigin };
-	mesa_tapete_get: { args: { deck: string | null }; result: Playmat | null };
-	mesa_tapete_set: {
-		args: { deck: string | null; origen: PlaymatSource | null; velo: number; desenfoque: number };
+	table_next_game: { args: Record<string, never>; result: null };
+	table_action: { args: { action: Action; asPlayer: PlayerId | null }; result: null };
+	table_save: { args: Record<string, never>; result: null };
+	table_leave: { args: { save: boolean }; result: null };
+	table_card_info: { args: { card: CardId }; result: CardRules };
+	table_scryfall_origin: { args: { scryfallId: string }; result: CardOrigin };
+	table_originals: { args: { ids: string[]; language: string }; result: null };
+	table_sparring_card: { args: { name: string }; result: CardOrigin };
+	table_playmat_get: { args: { deck: string | null }; result: Playmat | null };
+	table_playmat_set: {
+		args: { deck: string | null; origin: PlaymatSource | null; veil: number; blur: number };
 		result: Playmat | null;
 	};
-	mesa_tapete_ajustes: {
-		args: { deck: string | null; velo: number; desenfoque: number };
+	table_playmat_settings: {
+		args: { deck: string | null; veil: number; blur: number };
 		result: null;
 	};
-	mesa_tapete_partida: { args: { deck: string }; result: null };
-	mesa_dados_get: { args: Record<string, never>; result: DiceLookView };
-	mesa_dados_set: { args: { aspecto: DiceLook }; result: DiceLookView };
-	mesa_dados_imagen: { args: { ruta: string | null }; result: DiceLookView };
-	red_identidad: { args: Record<string, never>; result: Identity };
-	red_identidad_set: { args: { apodo: string; avatar: string | null }; result: Identity };
-	red_identidad_exportar: { args: { ruta: string }; result: null };
-	red_identidad_importar: { args: { ruta: string }; result: Identity };
-	red_estado: { args: Record<string, never>; result: NetState };
-	red_crear: { args: { apodo: string; deck: string | null }; result: string };
-	red_unirse: { args: { peticion: JoinRequest }; result: number };
-	red_apodo: { args: { apodo: string }; result: null };
-	red_anfitrion_deck: { args: { deckId: string | null }; result: null };
-	red_deck: {
-		args: { deckId: string; lista: string | null; formato: Format };
+	table_playmat_in_game: { args: { deck: string }; result: null };
+	table_dice_get: { args: Record<string, never>; result: DiceLookView };
+	table_dice_set: { args: { look: DiceLook }; result: DiceLookView };
+	table_dice_image: { args: { path: string | null }; result: DiceLookView };
+	net_identity: { args: Record<string, never>; result: Identity };
+	net_identity_set: { args: { nickname: string; avatar: string | null }; result: Identity };
+	net_identity_export: { args: { path: string }; result: null };
+	net_identity_import: { args: { path: string }; result: Identity };
+	net_state: { args: Record<string, never>; result: NetState };
+	net_create: { args: { nickname: string; deck: string | null }; result: string };
+	net_join: { args: { request: JoinRequest }; result: number };
+	net_nickname: { args: { nickname: string }; result: null };
+	net_host_deck: { args: { deckId: string | null }; result: null };
+	net_deck: {
+		args: { deckId: string; list: string | null; format: Format };
 		result: number;
 	};
-	red_vuelta: { args: Record<string, never>; result: RejoinInfo | null };
-	red_vuelta_olvidar: { args: Record<string, never>; result: null };
-	red_volver: { args: Record<string, never>; result: number };
-	red_empezar: { args: { config: TableConfig; invitados: number[] }; result: number };
-	red_salir: { args: Record<string, never>; result: null };
-	mesa_fantasma: {
-		args: { tablero: PlayerId; carta: CardId | null; mas: CardId[]; x: number; y: number };
+	net_rejoin_info: { args: Record<string, never>; result: RejoinInfo | null };
+	net_rejoin_forget: { args: Record<string, never>; result: null };
+	net_rejoin: { args: Record<string, never>; result: number };
+	net_start: { args: { config: TableConfig; guests: number[] }; result: number };
+	net_leave: { args: Record<string, never>; result: null };
+	table_ghost: {
+		args: { board: PlayerId; card: CardId | null; more: CardId[]; x: number; y: number };
 		result: null;
 	};
-	mesa_senal: { args: { carta: CardId | null; a: PlayerId | null }; result: null };
-	mesa_listas: { args: { deck: string }; result: DeckGameLists };
-	mesa_lista_cartas: { args: { deck: string }; result: ListCard[] };
-	mesa_lista_comprobar: {
-		args: { deck: string; formato: Format; lista: GameList };
+	table_signal: { args: { card: CardId | null; a: PlayerId | null }; result: null };
+	table_lists: { args: { deck: string }; result: DeckGameLists };
+	table_list_cards: { args: { deck: string }; result: ListCard[] };
+	table_list_check: {
+		args: { deck: string; format: Format; list: GameList };
 		result: ListWarning[];
 	};
-	mesa_lista_guardar: { args: { deck: string; lista: GameList }; result: GameList };
-	mesa_lista_borrar: { args: { deck: string; id: string }; result: null };
-	iconos_colecciones: { args: Record<string, never>; result: IconCollection[] };
-	iconos_nombres: { args: { prefijo: string }; result: string[] };
-	iconos_buscar: { args: { texto: string }; result: string[] };
-	iconos_datos: { args: { ids: string[] }; result: Record<string, IconData> };
-	iconos_elegir: { args: { id: string }; result: IconData };
-	amigos_estado: { args: Record<string, never>; result: FriendsState };
-	amigos_activar: { args: Record<string, never>; result: FriendsState };
-	amigos_desactivar: {
-		args: { borrarServidor: boolean; borrarLocal: boolean };
+	table_list_save: { args: { deck: string; list: GameList }; result: GameList };
+	table_list_delete: { args: { deck: string; id: string }; result: null };
+	icons_collections: { args: Record<string, never>; result: IconCollection[] };
+	icons_names: { args: { prefix: string }; result: string[] };
+	icons_search: { args: { text: string }; result: string[] };
+	icons_data: { args: { ids: string[] }; result: Record<string, IconData> };
+	icons_choose: { args: { id: string }; result: IconData };
+	friends_state: { args: Record<string, never>; result: FriendsState };
+	friends_enable: { args: Record<string, never>; result: FriendsState };
+	friends_disable: {
+		args: { deleteServer: boolean; deleteLocal: boolean };
 		result: FriendsState;
 	};
-	amigos_sincronizar: { args: Record<string, never>; result: FriendsState };
-	amigos_pedir: { args: { codigo: string }; result: string };
-	amigos_responder: { args: { id: string; aceptar: boolean }; result: null };
-	amigos_quitar: { args: { clave: string }; result: null };
-	amigos_bloquear: { args: { clave: string; bloquear: boolean }; result: null };
-	amigos_denunciar: {
-		args: { clave: string; motivo: string; nota: string | null };
+	friends_sync: { args: Record<string, never>; result: FriendsState };
+	friends_request: { args: { code: string }; result: string };
+	friends_respond: { args: { id: string; accept: boolean }; result: null };
+	friends_remove: { args: { key: string }; result: null };
+	friends_block: { args: { key: string; block: boolean }; result: null };
+	friends_report: {
+		args: { key: string; reason: string; note: string | null };
 		result: null;
 	};
-	amigos_nuevo_codigo: { args: Record<string, never>; result: string };
-	amigos_mandar: { args: { clave: string; texto: string }; result: SendResult };
-	amigos_invitar: { args: { clave: string; codigo: string }; result: SendResult };
-	amigos_reintentar: { args: { id: number }; result: SendResult };
-	amigos_conversacion: { args: { clave: string; antes: number | null }; result: MensajeAmigo[] };
-	amigos_leido: { args: { clave: string }; result: null };
-	amigos_verificar: { args: { clave: string; verificado: boolean }; result: null };
-	amigos_ritmo: { args: { chatAbierto: boolean }; result: null };
-	amigos_personal: {
-		args: { clave: string; alias: string; nota: string };
+	friends_new_code: { args: Record<string, never>; result: string };
+	friends_send: { args: { key: string; text: string }; result: SendResult };
+	friends_invite: { args: { key: string; code: string }; result: SendResult };
+	friends_retry: { args: { id: number }; result: SendResult };
+	friends_conversation: { args: { key: string; before: number | null }; result: MensajeAmigo[] };
+	friends_mark_read: { args: { key: string }; result: null };
+	friends_verify: { args: { key: string; verified: boolean }; result: null };
+	friends_pace: { args: { chatOpen: boolean }; result: null };
+	friends_personal: {
+		args: { key: string; alias: string; note: string };
 		result: FriendsState;
 	};
-	amigos_escribiendo: { args: { clave: string }; result: null };
-	amigos_textos: { args: { textos: NoticeTexts }; result: null };
-	amigos_privacidad: { args: Record<string, never>; result: null };
-	amigos_qr: { args: Record<string, never>; result: string | null };
+	friends_typing: { args: { key: string }; result: null };
+	friends_texts: { args: { texts: NoticeTexts }; result: null };
+	friends_privacy: { args: Record<string, never>; result: null };
+	friends_qr: { args: Record<string, never>; result: string | null };
 }
 
 export function call<C extends keyof Commands>(

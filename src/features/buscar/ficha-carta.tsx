@@ -59,7 +59,7 @@ function Contenido({ id }: { id: string }) {
 	useEffect(() => {
 		let vigente = true;
 		setFallo(false);
-		call("carta_ficha", { id })
+		call("search_card_details", { id })
 			.then((f) => {
 				if (!vigente) return;
 				setFicha(f);
@@ -95,7 +95,7 @@ function Contenido({ id }: { id: string }) {
 		if (!nombre) return;
 		let vigente = true;
 		setAclaraciones(null);
-		call("carta_aclaraciones", { id })
+		call("search_card_rulings", { id })
 			.then((r) => vigente && setAclaraciones(r))
 			.catch(() => vigente && setAclaraciones([]));
 		return () => {

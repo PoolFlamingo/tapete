@@ -6,7 +6,7 @@ import { ImagenCarta } from "../imagen-carta";
 
 /**
  * **La carta del fantasma**, por su nombre: la busca Rust en Scryfall
- * (`mesa_sparring_carta`) y se recuerda en esta sesión. Sin red, el nombre y
+ * (`table_sparring_card`) y se recuerda en esta sesión. Sin red, el nombre y
  * el coste sobre el reverso.
  */
 
@@ -15,7 +15,7 @@ const pedidas = new Map<string, Promise<CardOrigin | null>>();
 function pedir(nombre: string): Promise<CardOrigin | null> {
 	let p = pedidas.get(nombre);
 	if (!p) {
-		p = call("mesa_sparring_carta", { nombre }).catch(() => {
+		p = call("table_sparring_card", { name: nombre }).catch(() => {
 			pedidas.delete(nombre);
 			return null;
 		});

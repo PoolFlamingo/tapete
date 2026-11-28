@@ -62,7 +62,7 @@ export function HistorialGeneralDialog({
 			setCargando(true);
 			setError(null);
 			try {
-				const h = await call("partidas_todas", { limite: PAGINA, desde });
+				const h = await call("all_games", { limit: PAGINA, from: desde });
 				setFilas((viejas) => (desde === 0 ? h.filas : [...(viejas ?? []), ...h.filas]));
 				setTotal(h.total);
 				setVictorias(h.victorias);
@@ -202,7 +202,7 @@ export function HistorialGeneralDialog({
 					onConfirmar={async () => {
 						if (borrar === null) return;
 						try {
-							await call("partida_borrar", { id: borrar });
+							await call("game_delete", { id: borrar });
 							await cargar(0);
 						} catch (e) {
 							toast.error(mensaje(e));

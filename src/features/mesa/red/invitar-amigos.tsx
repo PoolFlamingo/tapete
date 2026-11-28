@@ -10,7 +10,7 @@ import { nombreAmigo, useAmigos } from "@/stores/amigos-store";
 /**
  * **Invitar amigos a la partida** desde la sala de espera, como en Steam: cada amigo con su botón,
  * los conectados primero. La invitación es un mensaje cifrado con el código sin IP
- * (`amigos_invitar`, `red::codigo::solo_rele`); el amigo pulsa «Unirse» y entra con su deck.
+ * (`friends_invite`, `red::codigo::solo_rele`); el amigo pulsa «Unirse» y entra con su deck.
  * Si se llegó aquí con «Invitar a una partida» desde Amigos (`invitarA`), esa invitación sale sola.
  */
 export function InvitarAmigos({ codigo }: { codigo: string }) {
@@ -23,7 +23,7 @@ export function InvitarAmigos({ codigo }: { codigo: string }) {
 	const invitar = async (clave: string) => {
 		setMandando(clave);
 		try {
-			const r = await call("amigos_invitar", { clave, codigo });
+			const r = await call("friends_invite", { key: clave, code: codigo });
 			if (r.error) throw r.error;
 			setInvitados((s) => new Set(s).add(clave));
 		} catch (e) {

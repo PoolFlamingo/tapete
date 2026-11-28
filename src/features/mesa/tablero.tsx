@@ -692,8 +692,8 @@ function Tapete({
 			let t: TapeteGuardado | null = null;
 			try {
 				t =
-					(await call("mesa_tapete_get", { deck: deckId })) ??
-					(await call("mesa_tapete_get", { deck: null }));
+					(await call("table_playmat_get", { deck: deckId })) ??
+					(await call("table_playmat_get", { deck: null }));
 			} catch {
 				t = null;
 			}

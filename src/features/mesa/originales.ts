@@ -13,7 +13,7 @@ import { pedirVista } from "./conexion";
  * **«Originales en mi idioma»** (E9) desde la pantalla. Por cada jugador se
  * puede pedir ver sus cartas de Scryfall con la impresión en el idioma de la
  * interfaz (o la inglesa) en vez de sus proxies. Rust busca cada impresión y
- * baja sus imágenes (`mesa_originales`, perezoso y a su ritmo) y avisa de
+ * baja sus imágenes (`table_originals`, perezoso y a su ritmo) y avisa de
  * cada una por `mesa://originales`; aquí se cambian las caras de las cartas
  * de ese jugador en el store. Es solo de esta pantalla.
  */
@@ -61,7 +61,7 @@ export function pedirOriginales() {
 	}
 	if (ids.length === 0) return;
 	for (const id of ids) pedidas.add(id);
-	void call("mesa_originales", { ids, idioma }).catch(() => {
+	void call("table_originals", { ids, language: idioma }).catch(() => {
 		for (const id of ids) pedidas.delete(id);
 	});
 }
@@ -102,7 +102,7 @@ export function useOriginalesAlDia() {
  */
 export async function originalesSinImagen() {
 	try {
-		const ids = await call("repeticion_sin_imagen");
+		const ids = await call("replay_missing_images");
 		if (ids.length === 0) return;
 		escuchar();
 		useOriginales.getState().ponerSinImagen(ids);

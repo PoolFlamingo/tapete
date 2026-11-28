@@ -4,7 +4,7 @@ import { useEsMovil } from "@/lib/plataforma";
 /**
  * **Copiar y compartir un texto** (el código o el enlace de una invitación).
  * Copiar vale en todas partes; «Compartir» (el selector de apps de Android,
- * `app_compartir_texto`) solo en el móvil (`lib/plataforma.ts`).
+ * `app_share_text`) solo en el móvil (`lib/plataforma.ts`).
  */
 
 /** Copia al portapapeles; devuelve si pudo (algunas vistas web lo niegan sin un gesto). */
@@ -20,7 +20,7 @@ export async function copiarTexto(texto: string): Promise<boolean> {
 /** Manda el texto al selector de apps del sistema. Devuelve si pudo. */
 export async function compartirTexto(texto: string): Promise<boolean> {
 	try {
-		await call("app_compartir_texto", { texto });
+		await call("app_share_text", { text: texto });
 		return true;
 	} catch {
 		return false;

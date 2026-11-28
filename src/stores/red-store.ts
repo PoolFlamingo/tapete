@@ -18,7 +18,7 @@ export type AusenteVisto = AbsentPlayer & { visto: number };
  * **La partida en red** en pantalla: el papel de esta app, el código para
  * invitar (el anfitrión), quién hay en la sala y cómo va la conexión. Lo
  * llena `features/mesa/red/conexion-red.ts` con lo que dice Rust
- * (`red_estado` y los avisos `red://aviso`).
+ * (`net_state` y los avisos `red://aviso`).
  */
 type RedStore = {
 	papel: NetRole | null;

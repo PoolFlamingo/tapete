@@ -33,7 +33,7 @@ const TODO = "todo";
 /** Abre una partida del historial y va a la mesa a verla. */
 export async function verRepeticionDelHistorial(id: string): Promise<boolean> {
 	try {
-		const v = await call("repeticion_abrir", { id });
+		const v = await call("replay_open", { id });
 		useRepeticion.getState().poner(v);
 		if (!suscrito()) await suscribir();
 		void originalesSinImagen();
@@ -48,7 +48,7 @@ export async function verRepeticionDelHistorial(id: string): Promise<boolean> {
 /** Repite la partida que acaba de terminar, sin salir de la mesa. */
 export async function verRepeticionActual(): Promise<boolean> {
 	try {
-		useRepeticion.getState().poner(await call("repeticion_actual"));
+		useRepeticion.getState().poner(await call("replay_current"));
 		void originalesSinImagen();
 		return true;
 	} catch (e) {
@@ -59,7 +59,7 @@ export async function verRepeticionActual(): Promise<boolean> {
 
 export async function salirDeLaRepeticion() {
 	try {
-		await call("repeticion_salir");
+		await call("replay_leave");
 	} catch (e) {
 		toast.error(mensajeDeError(e, traduccionSuelta));
 	}
@@ -102,7 +102,7 @@ export function BarraRepeticion() {
 					// Un salto no se desliza: lo de antes no es de donde vienen las cartas.
 					if (ms === 0) olvidarSitios();
 					ahora.animar(ms);
-					poner(await call("repeticion_ir", { pos: p.pos, como: p.como }));
+					poner(await call("replay_seek", { pos: p.pos, asPlayer: p.como }));
 				}
 			} catch (e) {
 				toast.error(mensajeDeError(e, traduccionSuelta));

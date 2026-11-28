@@ -306,7 +306,7 @@ describe("en Android", () => {
 		const accion = opciones?.action as { label: string; onClick: () => void };
 		expect(accion.label).toBe("Compartir");
 		accion.onClick();
-		expect(call).toHaveBeenLastCalledWith("compartir_fichero", { ruta: "content://docs/1" });
+		expect(call).toHaveBeenLastCalledWith("file_share", { path: "content://docs/1" });
 	});
 
 	it("compartir el PDF exporta a la caché sin avisar de «guardado» y abre el selector", async () => {
@@ -314,21 +314,16 @@ describe("en Android", () => {
 			{ result: hecho(["/cache/fichero/x/Mi deck.pdf"]), error: null },
 			{
 				export_estimate: estimacion(1),
-				fichero_temporal: "/cache/fichero/x/Mi deck.pdf",
+				file_temp: "/cache/fichero/x/Mi deck.pdf",
 			},
 		);
 		await compartirPdf(t);
 		const llamadas = vi.mocked(call).mock.calls.map((c) => c[0]);
-		expect(llamadas).toEqual([
-			"export_estimate",
-			"fichero_temporal",
-			"export_pdf",
-			"compartir_fichero",
-		]);
-		expect(vi.mocked(call).mock.calls[1][1]).toEqual({ nombre: "Mi deck.pdf" });
+		expect(llamadas).toEqual(["export_estimate", "file_temp", "export_pdf", "file_share"]);
+		expect(vi.mocked(call).mock.calls[1][1]).toEqual({ name: "Mi deck.pdf" });
 		expect(toast.success).not.toHaveBeenCalled();
-		expect(call).toHaveBeenLastCalledWith("compartir_fichero", {
-			ruta: "/cache/fichero/x/Mi deck.pdf",
+		expect(call).toHaveBeenLastCalledWith("file_share", {
+			path: "/cache/fichero/x/Mi deck.pdf",
 		});
 	});
 
@@ -337,7 +332,7 @@ describe("en Android", () => {
 			{ result: hecho(["/cache/fichero/x/Mi deck.zip"]), error: null },
 			{
 				export_estimate: estimacion(2),
-				fichero_temporal: "/cache/fichero/x/Mi deck.zip",
+				file_temp: "/cache/fichero/x/Mi deck.zip",
 			},
 		);
 		await compartirPdf(t);
@@ -346,23 +341,19 @@ describe("en Android", () => {
 	});
 
 	it("compartir la lista escribe un .txt en la caché y lo comparte", async () => {
-		rust(null, { fichero_temporal: "/cache/fichero/y/Mi deck.txt" });
+		rust(null, { file_temp: "/cache/fichero/y/Mi deck.txt" });
 		await compartirLista();
 		const [, escribir, compartir] = vi.mocked(call).mock.calls;
 		expect(escribir[0]).toBe("deck_list_save");
 		expect(escribir[1]).toMatchObject({ format: "texto", path: "/cache/fichero/y/Mi deck.txt" });
-		expect(compartir).toEqual(["compartir_fichero", { ruta: "/cache/fichero/y/Mi deck.txt" }]);
+		expect(compartir).toEqual(["file_share", { path: "/cache/fichero/y/Mi deck.txt" }]);
 	});
 
 	it("compartir el deck exporta un .pbdeck a la caché y lo comparte", async () => {
-		rust(null, { fichero_temporal: "/cache/fichero/z/Mi deck.pbdeck" });
+		rust(null, { file_temp: "/cache/fichero/z/Mi deck.pbdeck" });
 		await compartirPaquete();
 		const ordenes = vi.mocked(call).mock.calls.map((c) => c[0]);
-		expect(ordenes.slice(-3)).toEqual([
-			"fichero_temporal",
-			"deck_export_package",
-			"compartir_fichero",
-		]);
+		expect(ordenes.slice(-3)).toEqual(["file_temp", "deck_export_package", "file_share"]);
 	});
 
 	it("la hoja de calibración también se comparte", async () => {
@@ -371,7 +362,7 @@ describe("en Android", () => {
 		await exportarCalibracion(t);
 		const { opciones } = ultimoToast();
 		(opciones?.action as { onClick: () => void }).onClick();
-		expect(call).toHaveBeenLastCalledWith("compartir_fichero", { ruta: "content://docs/cal" });
+		expect(call).toHaveBeenLastCalledWith("file_share", { path: "content://docs/cal" });
 	});
 });
 

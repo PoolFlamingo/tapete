@@ -50,7 +50,7 @@ export function TraduccionSugerida({
 		setBuscando(true);
 		const pedida = clave;
 		try {
-			const r = await call("design_suggest_translation", { design, cara, lang });
+			const r = await call("design_suggest_translation", { design, face: cara, lang });
 			// Una respuesta de otra carta o de otra cara no vale.
 			if (claveActual.current === pedida) setS(r);
 		} catch (e) {

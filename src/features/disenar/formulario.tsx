@@ -716,7 +716,7 @@ function PestanaArte({
 			return a;
 		});
 	const scryfall = () =>
-		intentar(() => call("art_from_scryfall", { scryfallId: design.card.scryfallId, cara }));
+		intentar(() => call("art_from_scryfall", { scryfallId: design.card.scryfallId, face: cara }));
 	const encuadre = (c: Partial<ArtRef["framing"]>) =>
 		arte && poner({ ...arte, framing: { ...arte.framing, ...c } });
 	const origen =

@@ -39,7 +39,7 @@ export function urlSvg(svg: string): string {
 }
 
 /**
- * **«Recibir»**: abre el modo de espera (Rust: `pasar_recibir_abrir`), enseña
+ * **«Recibir»**: abre el modo de espera (Rust: `transfer_receive_open`), enseña
  * el QR y el código, deja aceptar a quien llega por la red local, enseña la
  * oferta para elegir y sigue lo que se recibe. Al irse de aquí, el modo se
  * cierra (y corta lo que hubiera en curso).
@@ -47,12 +47,12 @@ export function urlSvg(svg: string): string {
 export function PanelRecibir({ onCerrar }: { onCerrar: () => void }) {
 	const { t, mensaje } = useLang();
 	const [fallo, setFallo] = useState<string | null>(null);
-	// Lo que contesta `pasar_recibir_abrir` vale hasta que llega el primer
+	// Lo que contesta `transfer_receive_open` vale hasta que llega el primer
 	// evento (que puede perderse si se emite antes de empezar a escuchar).
 	const [primero, setPrimero] = useState<ReceiverState | null>(null);
 	const evento = useReceptor();
 	// «Recibir otro» aparta el último evento (el de «terminado»): si no, seguiría
-	// mandando sobre lo que contesta `pasar_recibir_abrir`.
+	// mandando sobre lo que contesta `transfer_receive_open`.
 	const [apartado, setApartado] = useState<ReceiverState | null>(null);
 	const estado = (evento !== apartado ? evento : null) ?? primero;
 	// El deck abierto que se va a reemplazar, prestado a Rust hasta que acabe.
@@ -70,7 +70,7 @@ export function PanelRecibir({ onCerrar }: { onCerrar: () => void }) {
 		setFallo(null);
 		setApartado(evento);
 		setPrimero(null);
-		call("pasar_recibir_abrir")
+		call("transfer_receive_open")
 			.then(setPrimero)
 			.catch((e) => {
 				// Se ha cerrado antes de que terminara de abrirse: no es un fallo.
@@ -83,7 +83,7 @@ export function PanelRecibir({ onCerrar }: { onCerrar: () => void }) {
 	useEffect(() => {
 		abrir();
 		return () => {
-			void call("pasar_recibir_cerrar").catch(() => {});
+			void call("transfer_receive_close").catch(() => {});
 		};
 		// Solo al montar y desmontar.
 	}, []);
@@ -149,7 +149,7 @@ export function PanelRecibir({ onCerrar }: { onCerrar: () => void }) {
 							</p>
 						</div>
 					</DialogCuerpo>
-					<Pie onCancelar={() => void call("pasar_recibir_cancelar")} />
+					<Pie onCancelar={() => void call("transfer_receive_cancel")} />
 				</>
 			);
 		case "oferta":
@@ -161,7 +161,7 @@ export function PanelRecibir({ onCerrar }: { onCerrar: () => void }) {
 						<Avance estado={estado} />
 						<Resultados resultados={estado.resultados} />
 					</DialogCuerpo>
-					<Pie onCancelar={() => void call("pasar_recibir_cancelar")} />
+					<Pie onCancelar={() => void call("transfer_receive_cancel")} />
 				</>
 			);
 		default:
@@ -197,7 +197,7 @@ function NombreEquipo() {
 		const pedido = actual.current;
 		guardado.current = pedido.trim();
 		try {
-			const queda = await call("pasar_nombre_set", { nombre: pedido });
+			const queda = await call("transfer_name_set", { name: pedido });
 			guardado.current = queda;
 			// Si sigue escrito lo mismo, se enseña lo que ha quedado.
 			if (actual.current === pedido) {
@@ -210,7 +210,7 @@ function NombreEquipo() {
 	}, [mensaje]);
 	useEffect(() => {
 		let vivo = true;
-		call("pasar_nombre", {})
+		call("transfer_name", {})
 			.then((n) => {
 				if (!vivo) return;
 				guardado.current = n;
@@ -253,7 +253,7 @@ function Esperando({ estado, onCerrar }: { estado: ReceiverState; onCerrar: () =
 		return () => window.clearInterval(id);
 	}, []);
 	const compartir = () => {
-		call("pasar_compartir_codigo", { texto: estado.codigoMensaje }).catch((e) =>
+		call("transfer_share_code", { text: estado.codigoMensaje }).catch((e) =>
 			toast.error(textoDeError(e, t, mensaje)),
 		);
 	};
@@ -366,11 +366,11 @@ function Peticion({ estado }: { estado: ReceiverState }) {
 				<Button
 					size="sm"
 					variant="outline"
-					onClick={() => void call("pasar_peticion", { aceptar: false })}
+					onClick={() => void call("transfer_answer_request", { accept: false })}
 				>
 					{t("Rechazar")}
 				</Button>
-				<Button size="sm" onClick={() => void call("pasar_peticion", { aceptar: true })}>
+				<Button size="sm" onClick={() => void call("transfer_answer_request", { accept: true })}>
 					{t("Aceptar")}
 				</Button>
 			</DialogFooter>
@@ -399,7 +399,7 @@ function Oferta({
 			const d = await prestarDeck(id, { conservar: false }).catch(() => null);
 			if (d) prestados.current.push(d);
 		}
-		call("pasar_responder", { decisiones: aDecisiones(estado.oferta, elegidos) }).catch((e) => {
+		call("transfer_respond", { decisions: aDecisiones(estado.oferta, elegidos) }).catch((e) => {
 			for (const d of prestados.current.splice(0)) void d();
 			toast.error(textoDeError(e, t, mensaje));
 			setEnviando(false);
@@ -419,7 +419,7 @@ function Oferta({
 				</p>
 			</DialogCuerpo>
 			<DialogFooter>
-				<Button size="sm" variant="outline" onClick={() => void call("pasar_recibir_cancelar")}>
+				<Button size="sm" variant="outline" onClick={() => void call("transfer_receive_cancel")}>
 					{t("Cancelar")}
 				</Button>
 				<Button size="sm" onClick={() => void responder()} disabled={!listo || enviando}>

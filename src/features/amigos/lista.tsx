@@ -52,7 +52,7 @@ export function Lista({
 	const verQr = qr !== null;
 	useEffect(() => {
 		if (verQr && estado.codigo)
-			void call("amigos_qr")
+			void call("friends_qr")
 				.then((svg) => setQr(svg ?? ""))
 				.catch(onError);
 	}, [verQr, estado.codigo, onError]);
@@ -63,7 +63,7 @@ export function Lista({
 	const hacer = (f: () => Promise<unknown>) => envolver(f).catch(onError);
 	const pedir = (texto = codigo) =>
 		hacer(async () => {
-			const r = await call("amigos_pedir", { codigo: texto.trim() });
+			const r = await call("friends_request", { code: texto.trim() });
 			setCodigo("");
 			onAviso(
 				r === "accepted"
@@ -76,7 +76,9 @@ export function Lista({
 	};
 	// El enlace de la web: abre la app con el código puesto o lleva a descargarla.
 	const enlace = async () =>
-		estado.codigo ? await call("enlace_amigo", { codigo: estado.codigo }).catch(() => null) : null;
+		estado.codigo
+			? await call("deep_link_friend", { code: estado.codigo }).catch(() => null)
+			: null;
 	const pasarEnlace = async () => {
 		const e = await enlace();
 		if (!e) return;
@@ -166,7 +168,7 @@ export function Lista({
 									variant="outline"
 									aria-label={t("Cambiar el código (el viejo deja de valer)")}
 									disabled={ocupado}
-									onClick={() => void hacer(() => call("amigos_nuevo_codigo"))}
+									onClick={() => void hacer(() => call("friends_new_code"))}
 								>
 									<Icono icon="lucide:refresh-cw" className="size-4" />
 								</Button>
@@ -229,7 +231,7 @@ export function Lista({
 									size="sm"
 									disabled={ocupado}
 									onClick={() =>
-										void hacer(() => call("amigos_responder", { id: s.id, aceptar: true }))
+										void hacer(() => call("friends_respond", { id: s.id, accept: true }))
 									}
 								>
 									{t("Aceptar solicitud")}
@@ -239,7 +241,7 @@ export function Lista({
 									variant="outline"
 									disabled={ocupado}
 									onClick={() =>
-										void hacer(() => call("amigos_responder", { id: s.id, aceptar: false }))
+										void hacer(() => call("friends_respond", { id: s.id, accept: false }))
 									}
 								>
 									{t("Rechazar")}
@@ -271,7 +273,7 @@ export function Lista({
 									variant="outline"
 									disabled={ocupado}
 									onClick={() =>
-										void hacer(() => call("amigos_responder", { id: s.id, aceptar: false }))
+										void hacer(() => call("friends_respond", { id: s.id, accept: false }))
 									}
 								>
 									{t("Retirar")}
@@ -388,7 +390,7 @@ function Salir({
 			accion={t("Dejar de usarlo")}
 			destructiva
 			onConfirmar={() =>
-				void call("amigos_desactivar", { borrarServidor, borrarLocal })
+				void call("friends_disable", { deleteServer: borrarServidor, deleteLocal: borrarLocal })
 					.then((e) => useAmigos.getState().poner(e))
 					.catch(onError)
 			}

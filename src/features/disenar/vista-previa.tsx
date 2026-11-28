@@ -127,7 +127,7 @@ export function VistaPrevia({
 		const k = `${clave}|${ancho}`;
 		if (pedida.current === k) return;
 		pedida.current = k;
-		call("design_overlay", { design, cara: caraArte, lang, ancho })
+		call("design_overlay", { design, face: caraArte, lang, width: ancho })
 			.then((c) => {
 				if (pedida.current !== k) return;
 				setCapa(c ? { ...c, clave, ancho } : null);

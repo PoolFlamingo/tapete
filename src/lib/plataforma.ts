@@ -3,7 +3,7 @@ import type { Platform } from "@/bindings/Platform";
 import { call } from "@/lib/ipc";
 
 /**
- * **En qué sistema corre la app**, de verdad (Rust lo sabe: `app_plataforma`),
+ * **En qué sistema corre la app**, de verdad (Rust lo sabe: `app_platform`),
  * no por el tamaño de la ventana: «solo en móvil» (Compartir, el selector de
  * ficheros de Android…) es Android o iOS, no una ventana estrecha ni una
  * pantalla táctil de portátil. Para decidir la disposición está
@@ -13,7 +13,7 @@ let carga: Promise<Platform | null> | null = null;
 
 export function plataforma(): Promise<Platform | null> {
 	carga ??= Promise.resolve()
-		.then(() => call("app_plataforma"))
+		.then(() => call("app_platform"))
 		.then((p) => p ?? null)
 		.catch(() => null);
 	return carga;

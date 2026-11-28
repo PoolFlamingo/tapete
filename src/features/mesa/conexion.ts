@@ -29,7 +29,7 @@ let canal: Channel<TableMessage> | null = null;
 
 export async function pedirVista() {
 	try {
-		useMesa.getState().recibirVista(await call("mesa_vista"));
+		useMesa.getState().recibirVista(await call("table_view"));
 	} catch (e) {
 		toast.error(mensajeDeError(e, traduccionSuelta));
 	}
@@ -63,7 +63,7 @@ const esMio = (v: TableView) => {
 /** ¿Lo ha sorteado el motor? Si se eligió a mano o empieza quien perdió, no hay nada que sortear. */
 async function seSorteo(): Promise<boolean> {
 	try {
-		return !(await call("mesa_encuentro")).empieza;
+		return !(await call("table_match")).empieza;
 	} catch {
 		return true; // quien solo mira no tiene encuentro
 	}
@@ -149,7 +149,7 @@ export async function suscribir(): Promise<boolean> {
 	c.onmessage = alMensaje;
 	canal = c;
 	try {
-		await call("mesa_suscribir", { canal: c });
+		await call("table_subscribe", { channel: c });
 		return true;
 	} catch {
 		canal = null;
@@ -214,16 +214,16 @@ export async function conRuleta(
 }
 
 export function empezar(config: TableConfig): Promise<boolean> {
-	return conRuleta(config, () => conProgreso(() => call("mesa_empezar", { config })));
+	return conRuleta(config, () => conProgreso(() => call("table_start", { config })));
 }
 
 export function retomar(): Promise<boolean> {
-	return conProgreso(() => call("mesa_retomar"));
+	return conProgreso(() => call("table_resume"));
 }
 
 /** Sale de la mesa: guardando la partida para seguirla luego, o terminándola. */
 export async function salir(guardar = false) {
-	await call("mesa_salir", { guardar });
+	await call("table_leave", { save: guardar });
 	canal = null;
 	useMesa.getState().cerrar();
 	useRepeticion.getState().poner(null);
@@ -236,7 +236,7 @@ export async function salir(guardar = false) {
 export async function guardar() {
 	if (!useMesa.getState().activa) return;
 	try {
-		await call("mesa_guardar");
+		await call("table_save");
 	} catch {
 		/* se vuelve a intentar al cerrar */
 	}

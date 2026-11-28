@@ -69,7 +69,7 @@ export function BanquilloDialog({ onCerrar }: { onCerrar: () => void }) {
 	useEffect(() => {
 		let vivo = true;
 		Promise.all(
-			asientos.map(async (id) => agrupado(await call("mesa_banquillo", { jugador: id }), id)),
+			asientos.map(async (id) => agrupado(await call("table_sideboard", { player: id }), id)),
 		)
 			.then((d) => vivo && setDatos(d))
 			.catch((e) => {
@@ -101,14 +101,14 @@ export function BanquilloDialog({ onCerrar }: { onCerrar: () => void }) {
 			for (const d of datos) {
 				const c = cambios[d.id];
 				if (!c || !hayCambio(c)) continue;
-				await call("mesa_banquillo_cambiar", {
-					jugador: d.id,
-					sale: idsDe(d.mazo, c.sale),
-					entra: idsDe(d.banquillo, c.entra),
+				await call("table_sideboard_swap", {
+					player: d.id,
+					leaves: idsDe(d.mazo, c.sale),
+					enters: idsDe(d.banquillo, c.entra),
 				});
 			}
 			// El invitado solo deja su cambio: la partida la empieza el anfitrión.
-			if (!invitado) await call("mesa_siguiente_partida");
+			if (!invitado) await call("table_next_game");
 			onCerrar();
 		} catch (e) {
 			toast.error(mensaje(e));

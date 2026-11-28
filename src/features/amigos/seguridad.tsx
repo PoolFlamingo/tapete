@@ -30,7 +30,7 @@ export function Seguridad({
 }) {
 	const { t } = useLang();
 	const marcar = (verificado: boolean) => {
-		void call("amigos_verificar", { clave: amigo.clave, verificado });
+		void call("friends_verify", { key: amigo.clave, verified: verificado });
 		onCerrar();
 	};
 	return (
@@ -99,7 +99,7 @@ export function Denunciar({
 	const mandar = async () => {
 		setOcupado(true);
 		try {
-			await call("amigos_denunciar", { clave: amigo.clave, motivo, nota: nota.trim() || null });
+			await call("friends_report", { key: amigo.clave, reason: motivo, note: nota.trim() || null });
 			onCerrar();
 		} catch (e) {
 			onError(e);

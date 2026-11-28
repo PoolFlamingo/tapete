@@ -18,7 +18,7 @@ const cerrar = () => usePantalla.getState().abrir(null);
 /**
  * **Ajustes de la mesa a media partida**: los mismos de Ajustes > Mesa
  * (`settings/mesa.tsx`, que se aplican al momento) y el tapete, sin salir de
- * la partida. El tapete se lleva a la partida (`mesa_tapete_partida`) y los
+ * la partida. El tapete se lleva a la partida (`table_playmat_in_game`) y los
  * demás jugadores lo reciben como un evento más; el resto es de cada pantalla.
  */
 export function AjustesMesaDialog() {

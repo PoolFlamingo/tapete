@@ -68,7 +68,7 @@ export function MesaScreen() {
 		let vivo = true;
 		void refrescarRed();
 		void escucharVuelta();
-		call("mesa_estado")
+		call("table_state")
 			.then(async (e) => {
 				setDeckIds(e.deckIds);
 				if (e.abierta && !useMesa.getState().activa && !suscrito()) await suscribir();
@@ -112,7 +112,7 @@ function Mesa({ deckIds }: { deckIds: string[] }) {
 	const [ids, setIds] = useState(deckIds);
 	useEffect(() => {
 		if (deckIds.length > 0) return setIds(deckIds);
-		void call("mesa_estado").then((e) => setIds(e.deckIds));
+		void call("table_state").then((e) => setIds(e.deckIds));
 	}, [deckIds]);
 	// El deck de quien juega ahora (para editarlo y para su tapete).
 	const asientos = useMesa((s) => s.asientos);
@@ -127,7 +127,7 @@ function Mesa({ deckIds }: { deckIds: string[] }) {
 	const salirAlPulsarAtras = () => {
 		if (repitiendo) return void salirDeLaRepeticion();
 		if (papel === "anfitrion") {
-			call("red_estado")
+			call("net_state")
 				.then((e) => setPuedeCeder(e.puedeCeder))
 				.catch(() => setPuedeCeder(false));
 		}
@@ -210,7 +210,7 @@ function Mesa({ deckIds }: { deckIds: string[] }) {
 							className={animacionArriba(barra)}
 							onSalir={() => {
 								if (papel === "anfitrion") {
-									call("red_estado")
+									call("net_state")
 										.then((e) => setPuedeCeder(e.puedeCeder))
 										.catch(() => setPuedeCeder(false));
 								}
