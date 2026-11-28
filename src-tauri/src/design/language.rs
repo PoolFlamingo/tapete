@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn missing_until_it_has_language_data_and_texts() {
         let mut d: CardDesign = serde_json::from_str(include_str!(
-            "../../crates/proxy-core/tests/compatibilidad/diseno-2.5.9.json"
+            "../../crates/proxy-core/tests/compatibility/design-2.5.9.json"
         ))
         .unwrap();
         assert!(!lacks_language(&d, DesignLang::Es));

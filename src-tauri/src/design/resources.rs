@@ -811,7 +811,7 @@ mod tests {
         let ttf = dir.path().join("prueba.ttf");
         std::fs::write(
             &ttf,
-            include_bytes!("../../crates/proxy-core/assets/fuentes/Caladea-Regular.ttf"),
+            include_bytes!("../../crates/proxy-core/assets/fonts/Caladea-Regular.ttf"),
         )
         .unwrap();
         let g0 = r.snapshot("builtin").unwrap().generation;

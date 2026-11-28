@@ -1,5 +1,5 @@
 //! **The Tapete logo in the theme's colors**: the same SVG as the app icon
-//! (`src-tauri/icons/icono.svg`) with the felt and the card in the colors the screen
+//! (`src-tauri/icons/logo.svg`) with the felt and the card in the colors the screen
 //! gives it (those of `<Logo>`: the theme's primary darkened as a gradient and the card
 //! almost white), painted with resvg. The app sets it as the window icon and, on Linux,
 //! in the user's icon theme (the app's `crate::app_icon`).
@@ -7,7 +7,7 @@
 use image::RgbaImage;
 
 /// The icon SVG, as is (the default colors, those of the Nature theme).
-const SVG: &str = include_str!("../../../icons/icono.svg");
+const SVG: &str = include_str!("../../../icons/logo.svg");
 
 /// The logo's four colors (`[r, g, b]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,7 +22,7 @@ pub struct IconColors {
     pub shape: [u8; 3],
 }
 
-/// Those of the installed app's icon (those of `icono.svg`).
+/// Those of the installed app's icon (those of `logo.svg`).
 pub const FACTORY: IconColors = IconColors {
     light: [0x1f, 0x7a, 0x45],
     middle: [0x14, 0x53, 0x2d],

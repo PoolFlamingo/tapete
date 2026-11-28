@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn exact_english_name_first() {
-        let json = include_bytes!("../fixtures/mtgio-muro-de-algas.json");
+        let json = include_bytes!("../fixtures/mtgio-wall-of-kelp.json");
         assert_eq!(
             names_of(json, "Muro de algas"),
             vec!["Wall of Kelp", "Kelpie Guide"]

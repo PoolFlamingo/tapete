@@ -3,7 +3,7 @@
 //
 //   node scripts/emoji-noto.mjs                        # the flags of src/lib/languages.ts
 //   node scripts/emoji-noto.mjs 😀 ✨                   # these emoji too
-//   node scripts/emoji-noto.mjs --desde <clone> …      # from a local clone, offline
+//   node scripts/emoji-noto.mjs --from <clone> …      # from a local clone, offline
 //
 // Always from the same commit of `googlefonts/noto-emoji`: the flags from
 // `third_party/region-flags/waved-svg/` (public domain) and the rest from
@@ -67,7 +67,7 @@ async function read(path, from) {
 
 async function main() {
 	const args = process.argv.slice(2);
-	const i = args.indexOf("--desde");
+	const i = args.indexOf("--from");
 	const from = i >= 0 ? args.splice(i, 2)[1] : null;
 	const emoji = [...(await countries()).map(flag), ...args];
 	mkdirSync(TARGET, { recursive: true });

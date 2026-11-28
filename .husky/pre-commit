@@ -13,7 +13,7 @@ STAGED=$(git diff --cached --name-only --diff-filter=ACM)
 
 if echo "$STAGED" | grep -qE '\.(ts|tsx)$'; then
   pnpm exec tsc --noEmit
-  pnpm run --silent idiomas
+  pnpm run --silent i18n
   pnpm run --silent check:title
 fi
 

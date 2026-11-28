@@ -90,7 +90,7 @@
 			"!plans",
 			"!src/bindings",
 			"!src/lib/icons/bundled.ts",
-			"!src-tauri/crates/proxy-core/tests/compatibilidad",
+			"!src-tauri/crates/proxy-core/tests/compatibility",
 			"!src-tauri/crates/table_engine/tests/catalogo",
 			"!src-tauri/crates/table_engine/tests/compat-4.1",
 			"!src-tauri/crates/proxy-core/tests/compat-4.1",

@@ -36,7 +36,7 @@ fn sample_view_and_patches() {
     if std::env::var("PB_FIXTURES").is_ok() {
         let j = serde_json::json!({ "initial": initial, "patches": patches, "final": end });
         let path = format!(
-            "{}/../../../src/stores/__tests__/fixtures/mesa-parches.json",
+            "{}/../../../src/stores/__tests__/fixtures/table-patches.json",
             env!("CARGO_MANIFEST_DIR")
         );
         std::fs::write(path, serde_json::to_string(&j).unwrap()).unwrap();

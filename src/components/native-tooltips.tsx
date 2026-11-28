@@ -10,7 +10,7 @@
  * They were all swept by hand on 2026-09-25 and by the next day four had come back
  * (2026-09-26, Pablo: “do something so that they are all converted programmatically and
  * automatically as soon as they appear”). This piece is half of that “something”; the other
- * is `scripts/sin-title-nativo.mjs`, which does not let them be written (it runs in
+ * is `scripts/no-native-title.mjs`, which does not let them be written (it runs in
  * `npm run check` and in the pre-commit).
  *
  * How it works:

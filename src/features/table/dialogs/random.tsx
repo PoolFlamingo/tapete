@@ -9,7 +9,7 @@ import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/componen
 import { Switch } from "@/components/ui/switch";
 import { useTable } from "@/stores/table-store";
 import { perform } from "../actions";
-import { LiveRoll } from "../dice/en-vivo";
+import { LiveRoll } from "../dice/live";
 import { rollFrom } from "../dice/queue";
 import { useStyleFor } from "../dice/result";
 import { useScreen } from "../screen";

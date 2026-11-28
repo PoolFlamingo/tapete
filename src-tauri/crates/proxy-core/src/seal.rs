@@ -18,7 +18,7 @@
 //!
 //! Fonts: Montserrat (embedded, at weight 600) for Latin and Cyrillic; for Japanese,
 //! Korean and Chinese, subsets of Noto Sans JP/KR/SC/TC with only the characters of the
-//! texts (`assets/sello/`, produced by `scripts/sello-letras.py`).
+//! texts (`assets/seal/`, produced by `scripts/seal-fonts.py`).
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -33,12 +33,12 @@ use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
 
 use crate::design::model::DesignLang;
 
-pub(crate) const MONTSERRAT: &[u8] = include_bytes!("../assets/fuentes/Montserrat-Variable.ttf");
-const FONT_JA: &[u8] = include_bytes!("../assets/sello/sello-ja.ttf");
-const FONT_KO: &[u8] = include_bytes!("../assets/sello/sello-ko.ttf");
-const FONT_ZHS: &[u8] = include_bytes!("../assets/sello/sello-zhs.ttf");
-const FONT_ZHT: &[u8] = include_bytes!("../assets/sello/sello-zht.ttf");
-const TEXTS: &str = include_str!("../assets/sello/texts.json");
+pub(crate) const MONTSERRAT: &[u8] = include_bytes!("../assets/fonts/Montserrat-Variable.ttf");
+const FONT_JA: &[u8] = include_bytes!("../assets/seal/seal-ja.ttf");
+const FONT_KO: &[u8] = include_bytes!("../assets/seal/seal-ko.ttf");
+const FONT_ZHS: &[u8] = include_bytes!("../assets/seal/seal-zhs.ttf");
+const FONT_ZHT: &[u8] = include_bytes!("../assets/seal/seal-zht.ttf");
+const TEXTS: &str = include_str!("../assets/seal/texts.json");
 
 /// Montserrat's weight (variable; its default instance is 100, too thin for 5 pt on
 /// paper). The CJK subsets already come at this weight.

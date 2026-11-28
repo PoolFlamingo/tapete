@@ -1,5 +1,5 @@
 //! **Iconify icons picked by the person** (the icon picker). Those the app writes literally are
-//! bundled in the frontend (`scripts/iconos.mjs`); these are requested from the Iconify API
+//! bundled in the frontend (`scripts/bundle-icons.mjs`); these are requested from the Iconify API
 //! (`api.iconify.design`, through `ExternalFetcher`: the web view does not go out to the internet).
 //!
 //! - The catalog (collections and the names in each one) is saved in `app_cache_dir/iconos/` and

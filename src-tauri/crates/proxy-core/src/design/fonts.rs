@@ -158,7 +158,7 @@ mod tests {
     fn loads_house_font_and_rejects_garbage() {
         let mut l = Fonts::empty();
         let n = l
-            .load(include_bytes!("../../assets/fuentes/Caladea-Regular.ttf").to_vec())
+            .load(include_bytes!("../../assets/fonts/Caladea-Regular.ttf").to_vec())
             .unwrap();
         assert_eq!(n, vec!["Caladea".to_string()]);
         assert!(l.has("Caladea"));
@@ -185,23 +185,23 @@ mod coverage {
         for (n, d) in [
             (
                 "Spectral-Regular",
-                &include_bytes!("../../assets/fuentes/Spectral-Regular.ttf")[..],
+                &include_bytes!("../../assets/fonts/Spectral-Regular.ttf")[..],
             ),
             (
                 "Spectral-Italic",
-                &include_bytes!("../../assets/fuentes/Spectral-Italic.ttf")[..],
+                &include_bytes!("../../assets/fonts/Spectral-Italic.ttf")[..],
             ),
             (
                 "Spectral-SemiBold",
-                &include_bytes!("../../assets/fuentes/Spectral-SemiBold.ttf")[..],
+                &include_bytes!("../../assets/fonts/Spectral-SemiBold.ttf")[..],
             ),
             (
                 "Spectral-Bold",
-                &include_bytes!("../../assets/fuentes/Spectral-Bold.ttf")[..],
+                &include_bytes!("../../assets/fonts/Spectral-Bold.ttf")[..],
             ),
             (
                 "Montserrat",
-                &include_bytes!("../../assets/fuentes/Montserrat-Variable.ttf")[..],
+                &include_bytes!("../../assets/fonts/Montserrat-Variable.ttf")[..],
             ),
         ] {
             let f = FontRef::new(d).unwrap();

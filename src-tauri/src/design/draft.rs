@@ -863,7 +863,7 @@ mod live_tests {
     }
 
     /// The test cards of the layout golden tests (Phase 5): downloads their data from Scryfall and
-    /// leaves it in `proxy-core/tests/dorados/layouts/datos`. `cargo test --lib
+    /// leaves it in `proxy-core/tests/goldens/layouts/data`. `cargo test --lib
     /// draft::live_tests::data_for_layouts -- --ignored`.
     #[tokio::test]
     #[ignore]
@@ -871,42 +871,42 @@ mod live_tests {
         let db = Db::in_memory().unwrap();
         let api = Scryfall::new().unwrap();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("crates/proxy-core/tests/dorados/layouts/datos");
+            .join("crates/proxy-core/tests/goldens/layouts/data");
         std::fs::create_dir_all(&dir).unwrap();
         let cards = [
             ("pw-3", "!\"Liliana of the Veil\""),
             ("pw-4", "!\"Jace, the Mind Sculptor\""),
             ("saga-urza", "!\"Urza's Saga\""),
             ("saga", "!\"The Eldest Reborn\""),
-            ("clase", "!\"Artificer Class\""),
-            ("caso", "!\"Case of the Locked Hothouse\""),
-            ("partida", "!\"Fire // Ice\""),
-            ("fusionar", "!\"Turn // Burn\""),
-            ("secuela", "!\"Dusk // Dawn\""),
-            ("habitacion", "!\"Bottomless Pool // Locker Room\""),
-            ("aventura", "!\"Bonecrusher Giant\""),
-            ("presagio", "!\"Bloomvine Regent\""),
+            ("class", "!\"Artificer Class\""),
+            ("case", "!\"Case of the Locked Hothouse\""),
+            ("split", "!\"Fire // Ice\""),
+            ("fuse", "!\"Turn // Burn\""),
+            ("aftermath", "!\"Dusk // Dawn\""),
+            ("room", "!\"Bottomless Pool // Locker Room\""),
+            ("adventure", "!\"Bonecrusher Giant\""),
+            ("omen", "!\"Bloomvine Regent\""),
             ("flip", "!\"Akki Lavarunner\""),
             ("transform", "!\"Delver of Secrets\""),
             ("mdfc", "!\"Valakut Awakening\""),
-            ("batalla", "!\"Invasion of Zendikar\""),
+            ("battle", "!\"Invasion of Zendikar\""),
             ("meld", "!\"Bruna, the Fading Light\""),
             ("reversible", "!\"Ajani Goldmane\" layout:reversible_card"),
             (
-                "ficha2",
+                "token2",
                 "layout:double_faced_token t:angel t:demon include:extras",
             ),
             ("leveler", "!\"Student of Warfare\""),
-            ("prototipo", "!\"Phyrexian Fleshgorger\""),
-            ("mutar", "!\"Gemrazer\""),
-            ("estacion", "!\"Atmospheric Greenhouse\""),
+            ("prototype", "!\"Phyrexian Fleshgorger\""),
+            ("mutate", "!\"Gemrazer\""),
+            ("station", "!\"Atmospheric Greenhouse\""),
             (
-                "emblema",
+                "emblem",
                 "!\"Ajani, Adversary of Tyrants Emblem\" include:extras",
             ),
-            ("mazmorra", "!\"Dungeon of the Mad Mage\""),
-            ("plano", "!\"Akoum\" is:oversized"),
-            ("plan", "!\"All in Good Time\" include:extras"),
+            ("dungeon", "!\"Dungeon of the Mad Mage\""),
+            ("plane", "!\"Akoum\" is:oversized"),
+            ("scheme", "!\"All in Good Time\" include:extras"),
             ("vanguard", "!\"Ashnod\" layout:vanguard"),
         ];
         for (file_stem, q) in cards {

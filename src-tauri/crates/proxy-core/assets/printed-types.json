@@ -1,5 +1,5 @@
 {
-	"source": "Scryfall: English type and printed type of each face, by language (scripts/tipos-impresos.mjs)",
+	"source": "Scryfall: English type and printed type of each face, by language (scripts/printed-types.mjs)",
 	"languages": {
 		"de": {
 			"types": {

@@ -90,7 +90,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Tapete v__VERSION__"
-          releaseBody: "Instaladores de Tapete (https://tapete.zodhub.app). Sin firma de código: ver el README."
+          releaseBody: "Tapete installers (https://tapete.zodhub.app). No code signing: see the README."
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}

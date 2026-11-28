@@ -396,7 +396,7 @@ mod tests {
     fn font_without_cyrillic_or_romanian_uses_house_ones() {
         let mut m = Engine::factory_default().unwrap();
         m.fonts
-            .load(include_bytes!("../../assets/fuentes/Caladea-Regular.ttf").to_vec())
+            .load(include_bytes!("../../assets/fonts/Caladea-Regular.ttf").to_vec())
             .unwrap();
         let caladea = TextStyle {
             family: "Caladea".into(),
@@ -593,7 +593,7 @@ mod tests {
 
     #[test]
     fn tells_whether_a_font_has_a_glyph() {
-        let spectral = include_bytes!("../../assets/fuentes/Spectral-Regular.ttf");
+        let spectral = include_bytes!("../../assets/fonts/Spectral-Regular.ttf");
         assert!(has_glyph(spectral, 'A'));
         assert!(has_glyph(spectral, 'ñ'));
         // A private use character is not there.

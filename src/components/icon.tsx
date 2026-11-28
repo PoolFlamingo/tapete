@@ -13,7 +13,7 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
 
 /**
  * **An icon from any Iconify collection.** The ones the app writes literally are bundled
- * (`lib/icons/bundled.ts`, `pnpm iconos`) and render instantly; the ones the person picks
+ * (`lib/icons/bundled.ts`, `pnpm icons`) and render instantly; the ones the person picks
  * (`IconPicker`) are fetched by Rust the first time (`icons_data`) and stay in
  * `app_data_dir/iconos/`. While one is on its way, its slot is kept so nothing jumps.
  */

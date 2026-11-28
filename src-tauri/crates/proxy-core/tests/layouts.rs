@@ -1,6 +1,6 @@
 //! **Goldens of the special layouts** (Phase 5 of the 2.0 plan): one
 //! image per layout of the sub-plan table, with the real data of the
-//! sample card (`dorados/layouts/datos/*.json`, downloaded from Scryfall with
+//! sample card (`goldens/layouts/data/*.json`, downloaded from Scryfall with
 //! `design::draft::live_tests::data_for_layouts`) and sample art and symbols.
 //!
 //! `PB_ACTUALIZAR_DORADOS=1 cargo test -p proxy-core --test layouts`
@@ -24,7 +24,7 @@ use proxy_core::model::{BackSpec, CardEdits, CardSize, CardSource};
 use common::*;
 
 fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/dorados/layouts")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens/layouts")
 }
 
 /// The cases: the data file and the style.
@@ -33,34 +33,34 @@ const CASES: &[(&str, DesignStyle)] = &[
     ("pw-4", DesignStyle::Extended),
     ("saga-urza", DesignStyle::Borderless),
     ("saga", DesignStyle::Borderless),
-    ("clase", DesignStyle::Borderless),
-    ("caso", DesignStyle::Classic),
-    ("partida", DesignStyle::Borderless),
-    ("fusionar", DesignStyle::Borderless),
-    ("secuela", DesignStyle::Borderless),
-    ("habitacion", DesignStyle::Borderless),
-    ("aventura", DesignStyle::Borderless),
-    ("presagio", DesignStyle::Extended),
+    ("class", DesignStyle::Borderless),
+    ("case", DesignStyle::Classic),
+    ("split", DesignStyle::Borderless),
+    ("fuse", DesignStyle::Borderless),
+    ("aftermath", DesignStyle::Borderless),
+    ("room", DesignStyle::Borderless),
+    ("adventure", DesignStyle::Borderless),
+    ("omen", DesignStyle::Extended),
     ("flip", DesignStyle::Borderless),
     ("transform", DesignStyle::Borderless),
     ("mdfc", DesignStyle::Borderless),
-    ("batalla", DesignStyle::Borderless),
+    ("battle", DesignStyle::Borderless),
     ("meld", DesignStyle::Borderless),
     ("reversible", DesignStyle::Borderless),
-    ("ficha2", DesignStyle::Borderless),
+    ("token2", DesignStyle::Borderless),
     ("leveler", DesignStyle::Borderless),
-    ("prototipo", DesignStyle::Borderless),
-    ("mutar", DesignStyle::Borderless),
-    ("estacion", DesignStyle::Borderless),
-    ("emblema", DesignStyle::Borderless),
-    ("mazmorra", DesignStyle::Borderless),
-    ("plano", DesignStyle::Borderless),
-    ("plan", DesignStyle::Borderless),
+    ("prototype", DesignStyle::Borderless),
+    ("mutate", DesignStyle::Borderless),
+    ("station", DesignStyle::Borderless),
+    ("emblem", DesignStyle::Borderless),
+    ("dungeon", DesignStyle::Borderless),
+    ("plane", DesignStyle::Borderless),
+    ("scheme", DesignStyle::Borderless),
     ("vanguard", DesignStyle::Borderless),
 ];
 
 fn data(file: &str) -> CardData {
-    let path = dir().join("datos").join(format!("{file}.json"));
+    let path = dir().join("data").join(format!("{file}.json"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
@@ -195,7 +195,7 @@ fn large_cards_come_out_at_their_size() {
         images: &arts,
     };
     let mut engine = Engine::factory_default().unwrap();
-    for file in ["plano", "plan", "vanguard"] {
+    for file in ["plane", "scheme", "vanguard"] {
         let d = design_of(data(file), DesignStyle::Borderless);
         assert!(card_layout(&d.card).0.is_large());
         let e = effective(&d, None);
@@ -214,7 +214,7 @@ fn large_cards_come_out_at_their_size() {
         assert_eq!(r.image.dimensions(), (889, 1270), "{file}");
     }
     assert_eq!(
-        card_layout(&data("partida")).0,
+        card_layout(&data("split")).0,
         CardLayout::Split,
         "Fire // Ice"
     );

@@ -31,8 +31,8 @@ const GRACE_MS: i64 = 24 * 60 * 60 * 1000;
 const DISK_RESERVE: u64 = 200 * 1024 * 1024;
 /// `app_settings` key with the hash of the generic back.
 pub(crate) const BACK_KEY: &str = "generic_back_blob";
-/// The app's own generic back (original design, `scripts/reverso.py`).
-const GENERIC_BACK: &[u8] = include_bytes!("../../assets/reverso-generico.png");
+/// The app's own generic back (original design, `scripts/generic-back.py`).
+const GENERIC_BACK: &[u8] = include_bytes!("../../assets/generic-back.png");
 
 pub struct BlobStore {
     root: PathBuf,

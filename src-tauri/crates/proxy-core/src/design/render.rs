@@ -87,11 +87,11 @@ impl Engine {
 }
 
 const FACTORY_FONTS: &[&[u8]] = &[
-    include_bytes!("../../assets/fuentes/Spectral-Regular.ttf"),
-    include_bytes!("../../assets/fuentes/Spectral-Italic.ttf"),
-    include_bytes!("../../assets/fuentes/Spectral-SemiBold.ttf"),
-    include_bytes!("../../assets/fuentes/Spectral-Bold.ttf"),
-    include_bytes!("../../assets/fuentes/Montserrat-Variable.ttf"),
+    include_bytes!("../../assets/fonts/Spectral-Regular.ttf"),
+    include_bytes!("../../assets/fonts/Spectral-Italic.ttf"),
+    include_bytes!("../../assets/fonts/Spectral-SemiBold.ttf"),
+    include_bytes!("../../assets/fonts/Spectral-Bold.ttf"),
+    include_bytes!("../../assets/fonts/Montserrat-Variable.ttf"),
 ];
 
 /// Noto Color Emoji (COLRv1), for the emoji of any text: the file
@@ -99,7 +99,7 @@ const FACTORY_FONTS: &[&[u8]] = &[
 /// `e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e`, 5,038,236 bytes, SHA-256
 /// `b8e25ea68db82f9e4d0aee921f4420be2be39887bd5c893a2ad98710531f9d0c`.
 /// OFL 1.1 license; see `Noto-COLRv1-LICENSE.txt`.
-pub(crate) const EMOJI_FONT: &[u8] = include_bytes!("../../assets/fuentes/Noto-COLRv1.ttf");
+pub(crate) const EMOJI_FONT: &[u8] = include_bytes!("../../assets/fonts/Noto-COLRv1.ttf");
 
 /// What the render is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

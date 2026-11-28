@@ -24,7 +24,7 @@ decks stay on your device.
 > Tapete was called *Proxy Builder* until version 3.6. Your decks, games and
 > identity carry over unchanged.
 
-![Tapete with a deck loaded](docs/presentacion/en/vista-principal.jpg)
+![Tapete with a deck loaded](docs/screenshots/en/main-view.jpg)
 
 <!-- Vídeo de presentación: sustituir esta línea por el enlace o el reproductor. -->
 
@@ -59,7 +59,7 @@ included):
 - **It never loses a game:** it is saved as you play, and «Play» offers to
   continue it after closing the app.
 
-![A game in progress](docs/presentacion/en/mesa.jpg)
+![A game in progress](docs/screenshots/en/table.jpg)
 
 ### Sparring, dice and coins
 
@@ -97,9 +97,9 @@ included):
 - **Chat, quick notices** («Wait», «I respond», «OK»…) and priority signals,
   with a speech bubble on each player's board, and table sounds.
 
-![Four boards in a grid](docs/presentacion/en/mesa-rejilla.jpg)
+![Four boards in a grid](docs/screenshots/en/table-grid.jpg)
 
-![The chat and the quick notices](docs/presentacion/en/mesa-chat.jpg)
+![The chat and the quick notices](docs/screenshots/en/table-chat.jpg)
 
 ### After the game
 
@@ -126,7 +126,7 @@ included):
    PDF come from the same calculation, down to the millimetre.
 4. **Export the PDF.** Print at 100 %, cut and play.
 
-![The deck's sheets, exactly as they will come out on paper](docs/presentacion/en/hojas.jpg)
+![The deck's sheets, exactly as they will come out on paper](docs/screenshots/en/sheets.jpg)
 
 ---
 
@@ -158,9 +158,9 @@ espacio» (Free up space) deletes the images that no deck uses any more.
 - Select several decks (Ctrl + click, Shift + click, Ctrl + A) to tag them, mark
   them as favourites or delete them together.
 
-![The library](docs/presentacion/en/biblioteca.jpg)
+![The library](docs/screenshots/en/library.jpg)
 
-![The library as a list, grouped by tag](docs/presentacion/en/biblioteca-lista.jpg)
+![The library as a list, grouped by tag](docs/screenshots/en/library-list.jpg)
 
 ---
 
@@ -181,13 +181,13 @@ A full panel with data and prices from Scryfall:
 - **Legality** by format and estimated Commander bracket. The format is detected
   automatically or chosen by hand.
 
-![Statistics summary](docs/presentacion/en/estadisticas-resumen.jpg)
+![Statistics summary](docs/screenshots/en/stats-summary.jpg)
 
-![Probability calculator](docs/presentacion/en/estadisticas-probabilidades.jpg)
+![Probability calculator](docs/screenshots/en/stats-odds.jpg)
 
-![Each card's functions](docs/presentacion/en/estadisticas-funciones.jpg)
+![Each card's functions](docs/screenshots/en/stats-roles.jpg)
 
-![Deck prices](docs/presentacion/en/estadisticas-precios.jpg)
+![Deck prices](docs/screenshots/en/stats-prices.jpg)
 
 ---
 
@@ -213,7 +213,7 @@ materials, effects and interface size.
 «Más temas…» (More themes…) installs any theme from the
 [tweakcn](https://tweakcn.com/community) community by its link, with its fonts.
 
-![Settings](docs/presentacion/en/ajustes.jpg)
+![Settings](docs/screenshots/en/settings.jpg)
 
 ---
 
@@ -223,18 +223,18 @@ materials, effects and interface size.
 language, with the option to show only the high-resolution ones. You can change
 a single copy or all of them at once.
 
-![Choosing a card's printing](docs/presentacion/en/variantes.jpg)
+![Choosing a card's printing](docs/screenshots/en/variants.jpg)
 
 **Search and add cards** by name (with autocomplete) or with Scryfall syntax:
 `t:dragon c:r r:m` finds the red mythic dragons. Double-click and it goes into
 the deck.
 
-![Searching with Scryfall syntax](docs/presentacion/en/anadir-carta.jpg)
+![Searching with Scryfall syntax](docs/screenshots/en/add-card.jpg)
 
 **Browse entire sets**, with all their cards, and load the ones you choose (or
 the whole set) to replace the list or add them to the end.
 
-![The set browser](docs/presentacion/en/explorar-sets.jpg)
+![The set browser](docs/screenshots/en/browse-sets.jpg)
 
 And also:
 
@@ -294,9 +294,9 @@ text:
 
 Designed cards are printed to the PDF from their design, at the export resolution.
 
-![The card editor](docs/presentacion/en/editor-de-cartas.jpg)
+![The card editor](docs/screenshots/en/card-editor.jpg)
 
-![The same card in English](docs/presentacion/en/editor-en-ingles.jpg)
+![The same card in English](docs/screenshots/en/editor-in-english.jpg)
 
 ---
 
@@ -307,7 +307,7 @@ contrast, saturation, warmth, intensity, sharpness, clarity, noise reduction,
 vignette and fade. The view updates instantly and what you see is the same render
 that will go into the PDF.
 
-![Editing a card](docs/presentacion/en/editar-carta.jpg)
+![Editing a card](docs/screenshots/en/edit-card.jpg)
 
 When you're done, decide where the change goes:
 
@@ -318,7 +318,7 @@ When you're done, decide where the change goes:
 - **Apply to all cards**: the colour adjustments to the whole deck (rotation and
   framing stay on the card).
 
-![The four Islands retouched at once](docs/presentacion/en/copias-retocadas.jpg)
+![The four Islands retouched at once](docs/screenshots/en/retouched-copies.jpg)
 
 ---
 
@@ -338,7 +338,7 @@ its real name and edition.
 Here, a freshly uploaded deck of Spanish proxies. Each card is named like its
 file and nothing more:
 
-![Unlinked custom proxies](docs/presentacion/en/vincular-antes.jpg)
+![Unlinked custom proxies](docs/screenshots/en/link-before.jpg)
 
 To recognise them, the app reads each image with **OCR**: the title, the type
 line and the bottom text, where many proxies carry the original name. It searches
@@ -354,17 +354,17 @@ You can link in three ways:
 search starts with the file name and «Detectar con OCR» (Detect with OCR) reads
 the card. Here it gets the exact edition right.
 
-![Linking one card with OCR](docs/presentacion/en/vincular-una.jpg)
+![Linking one card with OCR](docs/screenshots/en/link-one.jpg)
 
 **The selected ones.** Select several with Ctrl or Shift and, with the right
 click, «Vincular las seleccionadas…» (Link selected…). The dialog lets you choose between the selection and the whole deck,
 and between reading only the missing ones or all of them again.
 
-![Linking the selected cards from the menu](docs/presentacion/en/vincular-menu-seleccion.jpg)
+![Linking the selected cards from the menu](docs/screenshots/en/link-selection-menu.jpg)
 
-![Only the selected ones](docs/presentacion/en/vincular-seleccion.jpg)
+![Only the selected ones](docs/screenshots/en/link-selection.jpg)
 
-![Proposals for the selected ones](docs/presentacion/en/vincular-seleccion-resultado.jpg)
+![Proposals for the selected ones](docs/screenshots/en/link-selection-result.jpg)
 
 **The whole deck.** The «Vincular con una carta» (Link to a card) button in the
 left panel reads all the deck's custom images in one go, with a progress bar and
@@ -373,17 +373,17 @@ can be changed in its dropdown or unticked before pressing «Vincular» (Link).
 In this deck it also recognises a proxy with invented art (Rimuru) by its
 original name at the bottom: Jodah, Archmage Eternal.
 
-![Linking the whole deck at once](docs/presentacion/en/vincular-todo-el-deck.jpg)
+![Linking the whole deck at once](docs/screenshots/en/link-whole-deck.jpg)
 
 The result: the same images, now with their real card behind them.
 
-![Linked proxies](docs/presentacion/en/vincular-despues.jpg)
+![Linked proxies](docs/screenshots/en/link-after.jpg)
 
 ---
 
 ## Sheets, as on a workbench
 
-![Each card's menu](docs/presentacion/en/menu-de-carta.jpg)
+![Each card's menu](docs/screenshots/en/card-menu.jpg)
 
 - **Drag** cards to reorder them, or use «Mover antes / después / a la posición…»
   (Move before / after / to position…). Select several with Ctrl or Shift and act
@@ -401,13 +401,13 @@ The result: the same images, now with their real card behind them.
 - **Zoom** with Ctrl + wheel, and the sheets that are out of view don't use up
   memory: decks of hundreds of cards move smoothly.
 
-![Name and edition of each card](docs/presentacion/en/info-de-carta.jpg)
+![Name and edition of each card](docs/screenshots/en/card-info.jpg)
 
 ---
 
 ## A PDF made for home printing
 
-![A sheet from the exported PDF, with cut guides](docs/presentacion/en/pdf-resultado.jpg)
+![A sheet from the exported PDF, with cut guides](docs/screenshots/en/pdf-result.jpg)
 
 - **Quality** at 300, 600 or 900 DPI, in JPEG (with adjustable quality) or PNG.
 - **Paper**: A3, A4, A5, Letter, Legal, Tabloid and photo paper (4×6″, 5×7″,
@@ -433,7 +433,7 @@ The result: the same images, now with their real card behind them.
   or as plain text, downloads it for MTGO, or saves the deck with its images
   (`.pbdeck`).
 
-![Exporting](docs/presentacion/en/exportando.jpg)
+![Exporting](docs/screenshots/en/exporting.jpg)
 
 ### The Tapete stamp
 
@@ -452,7 +452,7 @@ is single-sided, as **interleaved pairs**: both faces in consecutive slots, read
 to go in the same sleeve. Large cards (planes, schemes, Vanguard) go on their own
 sheets at the end, at their size.
 
-![Interleaved double-faced pairs and cut guides](docs/presentacion/en/pares-dfc-y-guias.jpg)
+![Interleaved double-faced pairs and cut guides](docs/screenshots/en/dfc-pairs-and-guides.jpg)
 
 ---
 
@@ -497,9 +497,9 @@ tablet. The game table plays one board at a time, in landscape.
 
 | Deck | Card editor | Library | Game table |
 |---|---|---|---|
-| ![The sheets on a phone](docs/presentacion/en/movil/hojas.jpg) | ![The editor on a phone](docs/presentacion/en/movil/disenar.jpg) | ![The library on a phone](docs/presentacion/en/movil/biblioteca.jpg) | ![Settings on a phone](docs/presentacion/en/movil/ajustes.jpg) |
+| ![The sheets on a phone](docs/screenshots/en/mobile/sheets.jpg) | ![The editor on a phone](docs/screenshots/en/mobile/design.jpg) | ![The library on a phone](docs/screenshots/en/mobile/library.jpg) | ![Settings on a phone](docs/screenshots/en/mobile/settings.jpg) |
 
-![The game table on a phone, in landscape](docs/presentacion/en/movil/mesa.jpg)
+![The game table on a phone, in landscape](docs/screenshots/en/mobile/table.jpg)
 
 Phones and tablets with Android 8 or later and a 64-bit ARM processor (nearly
 every device of the last years). There is no Play Store version: you install the

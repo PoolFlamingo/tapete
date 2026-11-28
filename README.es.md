@@ -24,7 +24,7 @@ decks se quedan en tu equipo.
 > Tapete se llamó *Proxy Builder* hasta la versión 3.6. Tus decks, partidas e
 > identidad siguen igual.
 
-![Tapete con un deck cargado](docs/presentacion/vista-principal.jpg)
+![Tapete con un deck cargado](docs/screenshots/main-view.jpg)
 
 <!-- Vídeo de presentación: sustituir esta línea por el enlace o el reproductor. -->
 
@@ -60,7 +60,7 @@ diseñadas incluidas):
 - **No pierde ninguna partida:** se guarda mientras juegas y «Jugar» ofrece
   seguirla al volver a abrir la app.
 
-![Una partida en marcha](docs/presentacion/mesa.jpg)
+![Una partida en marcha](docs/screenshots/table.jpg)
 
 ### Sparring, dados y monedas
 
@@ -98,9 +98,9 @@ diseñadas incluidas):
 - **Chat, avisos rápidos** («Espera», «Respondo», «OK»…) y señales de
   prioridad, con un bocadillo en el tablero de cada jugador, y sonidos de mesa.
 
-![Cuatro tableros en rejilla](docs/presentacion/mesa-rejilla.jpg)
+![Cuatro tableros en rejilla](docs/screenshots/table-grid.jpg)
 
-![El chat y los avisos rápidos](docs/presentacion/mesa-chat.jpg)
+![El chat y los avisos rápidos](docs/screenshots/table-chat.jpg)
 
 ### Después de la partida
 
@@ -126,7 +126,7 @@ diseñadas incluidas):
    PDF salen del mismo cálculo, al milímetro.
 4. **Exporta el PDF.** Imprime al 100 %, recorta y a jugar.
 
-![Las hojas del deck, tal cual saldrán en papel](docs/presentacion/hojas.jpg)
+![Las hojas del deck, tal cual saldrán en papel](docs/screenshots/sheets.jpg)
 
 ---
 
@@ -159,9 +159,9 @@ espacio» borra las imágenes que ya no usa ningún deck.
 - Varios decks a la vez (Ctrl + clic, Mayús + clic, Ctrl + A) para etiquetarlos,
   marcarlos como favoritos o borrarlos juntos.
 
-![La biblioteca](docs/presentacion/biblioteca.jpg)
+![La biblioteca](docs/screenshots/library.jpg)
 
-![La biblioteca en lista, agrupada por etiqueta](docs/presentacion/biblioteca-lista.jpg)
+![La biblioteca en lista, agrupada por etiqueta](docs/screenshots/library-list.jpg)
 
 ---
 
@@ -184,13 +184,13 @@ Un panel completo con datos y precios de Scryfall:
 - **Legalidad** por formato y bracket estimado de Commander. El formato se
   detecta solo o se elige a mano.
 
-![Resumen de estadísticas](docs/presentacion/estadisticas-resumen.jpg)
+![Resumen de estadísticas](docs/screenshots/stats-summary.jpg)
 
-![Calculadora de probabilidades](docs/presentacion/estadisticas-probabilidades.jpg)
+![Calculadora de probabilidades](docs/screenshots/stats-odds.jpg)
 
-![Funciones de cada carta](docs/presentacion/estadisticas-funciones.jpg)
+![Funciones de cada carta](docs/screenshots/stats-roles.jpg)
 
-![Precios del deck](docs/presentacion/estadisticas-precios.jpg)
+![Precios del deck](docs/screenshots/stats-prices.jpg)
 
 ---
 
@@ -216,7 +216,7 @@ claro u oscuro, más de cuarenta temas de color, tres estilos de superficie
 (plano, relieve y cristal), materiales, efectos y tamaño de la interfaz. «Más temas…» instala cualquier tema de la comunidad de
 [tweakcn](https://tweakcn.com/community) por su enlace, con sus letras.
 
-![Ajustes](docs/presentacion/ajustes.jpg)
+![Ajustes](docs/screenshots/settings.jpg)
 
 ---
 
@@ -226,18 +226,18 @@ claro u oscuro, más de cuarenta temas de color, tres estilos de superficie
 cualquier idioma, con opción de ver solo las de alta resolución. Puedes cambiar
 una sola copia o todas a la vez.
 
-![Elegir la impresión de una carta](docs/presentacion/variantes.jpg)
+![Elegir la impresión de una carta](docs/screenshots/variants.jpg)
 
 **Buscar y añadir cartas** por nombre (con autocompletado) o con la sintaxis de
 Scryfall: `t:dragon c:r r:m` saca los dragones rojos míticos. Doble clic y
 entra en el deck.
 
-![Buscar con la sintaxis de Scryfall](docs/presentacion/anadir-carta.jpg)
+![Buscar con la sintaxis de Scryfall](docs/screenshots/add-card.jpg)
 
 **Explorar sets enteros**, con todas sus cartas, y cargar las que elijas (o el
 set completo) para sustituir la lista o añadirlas al final.
 
-![El explorador de sets](docs/presentacion/explorar-sets.jpg)
+![El explorador de sets](docs/screenshots/browse-sets.jpg)
 
 Y además:
 
@@ -301,9 +301,9 @@ traducidos:
 Las cartas diseñadas se imprimen en el PDF desde el diseño, a la resolución de
 exportación.
 
-![El editor de cartas](docs/presentacion/editor-de-cartas.jpg)
+![El editor de cartas](docs/screenshots/card-editor.jpg)
 
-![La misma carta en inglés](docs/presentacion/editor-en-ingles.jpg)
+![La misma carta en inglés](docs/screenshots/editor-in-english.jpg)
 
 ---
 
@@ -314,7 +314,7 @@ contraste, saturación, calidez, intensidad, nitidez, claridad, reducción de
 ruido, viñeta y desvanecido. La vista se actualiza al instante y lo que ves es
 el mismo render que irá al PDF.
 
-![Editar una carta](docs/presentacion/editar-carta.jpg)
+![Editar una carta](docs/screenshots/edit-card.jpg)
 
 Cuando termines, decide a qué llega el cambio:
 
@@ -325,7 +325,7 @@ Cuando termines, decide a qué llega el cambio:
 - **Aplicar a todas las cartas**: los retoques de color a todo el deck (el giro
   y el encuadre se quedan en la carta).
 
-![Las cuatro Islas retocadas de una vez](docs/presentacion/copias-retocadas.jpg)
+![Las cuatro Islas retocadas de una vez](docs/screenshots/retouched-copies.jpg)
 
 ---
 
@@ -346,7 +346,7 @@ carta muestra su nombre y edición reales.
 Aquí, un deck de proxies en español recién subido. Cada carta se llama como su
 fichero y nada más:
 
-![Proxies propios sin vincular](docs/presentacion/vincular-antes.jpg)
+![Proxies propios sin vincular](docs/screenshots/link-before.jpg)
 
 Para reconocerlas, la app lee cada imagen con **OCR**: el título, la línea de
 tipo y el pie, donde muchos proxies llevan el nombre original. Busca lo leído
@@ -362,18 +362,18 @@ Se puede vincular de tres maneras:
 con el nombre del fichero y «Detectar con OCR» lee la carta. Aquí acierta
 hasta la edición exacta.
 
-![Vincular una carta con OCR](docs/presentacion/vincular-una.jpg)
+![Vincular una carta con OCR](docs/screenshots/link-one.jpg)
 
 **Las seleccionadas.** Selecciona varias con Ctrl o Mayús y, con el clic
 derecho, «Vincular las seleccionadas…». El diálogo deja elegir
 entre la selección y todo el deck, y entre leer solo las que faltan o todas
 otra vez.
 
-![Vincular las seleccionadas desde el menú](docs/presentacion/vincular-menu-seleccion.jpg)
+![Vincular las seleccionadas desde el menú](docs/screenshots/link-selection-menu.jpg)
 
-![Solo las seleccionadas](docs/presentacion/vincular-seleccion.jpg)
+![Solo las seleccionadas](docs/screenshots/link-selection.jpg)
 
-![Propuestas para las seleccionadas](docs/presentacion/vincular-seleccion-resultado.jpg)
+![Propuestas para las seleccionadas](docs/screenshots/link-selection-result.jpg)
 
 **Todo el deck.** El botón «Vincular con una carta» del panel izquierdo lee de
 una vez todas las imágenes propias del deck, con barra de progreso y tiempo
@@ -382,17 +382,17 @@ puede cambiar en su desplegable o desmarcar antes de pulsar «Vincular». En est
 deck también reconoce un proxy con arte inventado (Rimuru) por el nombre
 original de su pie: Jodah, Archmage Eternal.
 
-![Vincular todo el deck de una vez](docs/presentacion/vincular-todo-el-deck.jpg)
+![Vincular todo el deck de una vez](docs/screenshots/link-whole-deck.jpg)
 
 El resultado: las mismas imágenes, ahora con su carta real detrás.
 
-![Proxies vinculados](docs/presentacion/vincular-despues.jpg)
+![Proxies vinculados](docs/screenshots/link-after.jpg)
 
 ---
 
 ## Las hojas, como en una mesa de trabajo
 
-![Menú de cada carta](docs/presentacion/menu-de-carta.jpg)
+![Menú de cada carta](docs/screenshots/card-menu.jpg)
 
 - **Arrastra** las cartas para reordenarlas, o usa «Mover antes / después / a
   la posición…». Selecciona varias con Ctrl o Mayús y actúa sobre todas.
@@ -409,13 +409,13 @@ El resultado: las mismas imágenes, ahora con su carta real detrás.
 - **Zoom** con Ctrl + rueda, y las hojas que no están a la vista no gastan
   memoria: decks de cientos de cartas se mueven con soltura.
 
-![Nombre y edición de cada carta](docs/presentacion/info-de-carta.jpg)
+![Nombre y edición de cada carta](docs/screenshots/card-info.jpg)
 
 ---
 
 ## Un PDF hecho para imprenta casera
 
-![Una hoja del PDF exportado, con guías de corte](docs/presentacion/pdf-resultado.jpg)
+![Una hoja del PDF exportado, con guías de corte](docs/screenshots/pdf-result.jpg)
 
 - **Calidad** a 300, 600 o 900 PPP, en JPEG (con calidad ajustable) o PNG.
 - **Papeles**: A3, A4, A5, Letter, Legal, Tabloid y papel de foto (4×6″,
@@ -442,7 +442,7 @@ El resultado: las mismas imágenes, ahora con su carta real detrás.
   Arena, MTGO o en texto plano, la descargan para MTGO o guardan el deck con sus
   imágenes (`.pbdeck`).
 
-![Exportando](docs/presentacion/exportando.jpg)
+![Exportando](docs/screenshots/exporting.jpg)
 
 ### El sello de Tapete
 
@@ -461,7 +461,7 @@ impresora es de una cara, como **pares intercalados**: las dos caras en
 casillas seguidas, listas para meter en la misma funda. Las cartas grandes
 (planos, planes, Vanguard) van en hojas propias al final, a su medida.
 
-![Pares de doble cara intercalados y guías de corte](docs/presentacion/pares-dfc-y-guias.jpg)
+![Pares de doble cara intercalados y guías de corte](docs/screenshots/dfc-pairs-and-guides.jpg)
 
 ---
 
@@ -509,9 +509,9 @@ tablero a la vez, en horizontal.
 
 | Deck | Editor de cartas | Biblioteca | Ajustes |
 |---|---|---|---|
-| ![Las hojas en el móvil](docs/presentacion/movil/hojas.jpg) | ![El editor en el móvil](docs/presentacion/movil/disenar.jpg) | ![La biblioteca en el móvil](docs/presentacion/movil/biblioteca.jpg) | ![Los ajustes en el móvil](docs/presentacion/movil/ajustes.jpg) |
+| ![Las hojas en el móvil](docs/screenshots/mobile/sheets.jpg) | ![El editor en el móvil](docs/screenshots/mobile/design.jpg) | ![La biblioteca en el móvil](docs/screenshots/mobile/library.jpg) | ![Los ajustes en el móvil](docs/screenshots/mobile/settings.jpg) |
 
-![La mesa de juego en el móvil, en horizontal](docs/presentacion/movil/mesa.jpg)
+![La mesa de juego en el móvil, en horizontal](docs/screenshots/mobile/table.jpg)
 
 Móviles y tabletas con Android 8 o superior y procesador ARM de 64 bits (casi
 todos los de los últimos años). No hay versión en la Play Store: el APK se

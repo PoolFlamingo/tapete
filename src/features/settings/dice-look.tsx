@@ -11,7 +11,7 @@ import {
 	useAppColor,
 	useDiceAppearance,
 } from "@/features/table/dice/appearance";
-import { LiveRoll } from "@/features/table/dice/en-vivo";
+import { LiveRoll } from "@/features/table/dice/live";
 import type { DiceRoll } from "@/features/table/dice/queue";
 import { openForImport } from "@/lib/dialogs";
 

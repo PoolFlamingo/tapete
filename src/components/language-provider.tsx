@@ -19,7 +19,7 @@ import { isLang, type Lang, localeOf } from "@/lib/languages";
  * The dictionary is indexed by the **English source string**: the code is written in English
  * and each language is a translation of that string. If a language lacks an entry, the
  * English one shows, and if that is missing too, the source string as is; there is never an
- * empty gap or a technical key on screen. `pnpm idiomas` checks that none is missing.
+ * empty gap or a technical key on screen. `pnpm i18n` checks that none is missing.
  *
  * A value can be a plural (`{ one, few, many, other }`): the form is chosen by the variable
  * `n`, which must be a number.
@@ -34,7 +34,7 @@ const LANG_KEY = "proxybuilder.lang";
 
 /**
  * Marks a string that is translated LATER, somewhere else, with `t()`. At runtime it does
- * nothing; it exists so that `scripts/idiomas.mjs` sees it when the text lives in a data
+ * nothing; it exists so that `scripts/check-translations.mjs` sees it when the text lives in a data
  * table and is translated far from where it is written.
  */
 export function markForTranslation<T extends string>(source: T): T {

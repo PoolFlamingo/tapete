@@ -639,7 +639,7 @@ fn table(lang: DesignLang) -> Option<&'static TypeTable> {
     })
 }
 
-/// What Scryfall prints in each language (`scripts/tipos-impresos.mjs`): the
+/// What Scryfall prints in each language (`scripts/printed-types.mjs`): the
 /// whole types part ("Legendary Artifact Creature") and each subtype on its own.
 /// It covers every combination of types and supertypes that exists on real
 /// cards and almost all subtypes; the hand-written tables above

@@ -6,10 +6,10 @@
 //   pnpm release major               # 1.0.2 → 2.0.0
 //   pnpm release 1.4.0               # exact version
 //   pnpm release patch --dry         # only checks and shows what it would do
-//   pnpm release patch --publicar    # publishes the draft without asking
-//   pnpm release patch --notas "OCR fixes"           # release text
-//   pnpm release patch --notas-fichero notes.md      # release text (Markdown)
-//   pnpm release patch --sin-notas   # only the usual fixed text
+//   pnpm release patch --publish    # publishes the draft without asking
+//   pnpm release patch --notes "OCR fixes"           # release text
+//   pnpm release patch --notes-file notes.md      # release text (Markdown)
+//   pnpm release patch --no-notes   # only the usual fixed text
 //
 // Without any of the three notes options, it opens the editor ($VISUAL, $EDITOR,
 // nano/vi or notepad) with a template in `tmp/` and the list of commits; empty
@@ -34,17 +34,17 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import {
-	componer,
-	conAndroid,
-	ErrorDeUso,
-	fallosDeRelease,
-	leerArgs,
-	limpiarNotas,
-	nombreApk,
-	notasDelActualizador,
-	plantilla,
-	USO,
-} from "./release-notas.mjs";
+	apkName,
+	cleanNotes,
+	compose,
+	readArgs,
+	releaseFailures,
+	template,
+	USAGE,
+	UsageError,
+	updaterNotes,
+	withAndroid,
+} from "./release-notes.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const BRANCH = "main";
@@ -58,13 +58,13 @@ class Failure extends Error {}
 
 let options;
 try {
-	options = leerArgs(process.argv.slice(2));
+	options = readArgs(process.argv.slice(2));
 } catch (e) {
-	if (!(e instanceof ErrorDeUso)) throw e;
-	console.error(`\n✖ ${e.message}\n${USO}`);
+	if (!(e instanceof UsageError)) throw e;
+	console.error(`\n✖ ${e.message}\n${USAGE}`);
 	process.exit(1);
 }
-const { tipo: bump, dry, publicarYa: publishNow } = options;
+const { bump, dry, publishNow } = options;
 
 function run(cmd, params, { quiet = true } = {}) {
 	try {
@@ -127,7 +127,7 @@ function nextVersion(current, bump) {
 	if (bump === "major") return `${ma + 1}.0.0`;
 	if (bump === "minor") return `${ma}.${mi + 1}.0`;
 	if (bump === "patch") return `${ma}.${mi}.${pa + 1}`;
-	throw new Failure(USO);
+	throw new Failure(USAGE);
 }
 
 function bumpVersion(next) {
@@ -184,29 +184,29 @@ function openEditor(file) {
 	if (r.error || r.status !== 0) throw new Failure(`Could not open the editor "${editor}".`);
 }
 
-// The release notes (without the fixed text), or null with --sin-notas.
+// The release notes (without the fixed text), or null with --no-notes.
 function getNotes(version) {
-	if (options.sinNotas) return null;
+	if (options.noNotes) return null;
 	let text;
-	if (options.notas !== undefined) {
-		text = options.notas;
-	} else if (options.notasFichero !== undefined) {
+	if (options.notes !== undefined) {
+		text = options.notes;
+	} else if (options.notesFile !== undefined) {
 		try {
-			text = readFileSync(resolve(process.cwd(), options.notasFichero), "utf8");
+			text = readFileSync(resolve(process.cwd(), options.notesFile), "utf8");
 		} catch {
-			throw new Failure(`Cannot read ${options.notasFichero}.`);
+			throw new Failure(`Cannot read ${options.notesFile}.`);
 		}
 	} else {
 		const folder = join(ROOT, "tmp");
 		mkdirSync(folder, { recursive: true });
-		const file = join(folder, `release-notas-v${version}.md`);
-		writeFileSync(file, plantilla(version, commitsSinceLastTag()));
+		const file = join(folder, `release-notes-v${version}.md`);
+		writeFileSync(file, template(version, commitsSinceLastTag()));
 		openEditor(file);
 		text = readFileSync(file, "utf8");
 	}
-	const clean = limpiarNotas(text);
+	const clean = cleanNotes(text);
 	if (!clean) {
-		throw new Failure("The notes are empty. Write them or use --sin-notas for the fixed text.");
+		throw new Failure("The notes are empty. Write them or use --no-notes for the fixed text.");
 	}
 	return clean;
 }
@@ -249,13 +249,13 @@ async function waitForRun(workflow, sha, since, extra = [], { tolerateAndroid = 
 		if (tolerateAndroid) {
 			let failures = null;
 			try {
-				failures = fallosDeRelease(
+				failures = releaseFailures(
 					JSON.parse(gh("run", "view", String(id), "--json", "jobs")).jobs,
 				);
 			} catch {
 				failures = null;
 			}
-			if (failures?.android && failures.escritorio.length === 0) {
+			if (failures?.android && failures.desktop.length === 0) {
 				console.warn(
 					"\n  ⚠ Only the «android» job has failed (are the ANDROID_KEY_* secrets missing?)." +
 						"\n  ⚠ Going on WITHOUT the APK: latest.json will not have «android-aarch64» and phones" +
@@ -263,9 +263,9 @@ async function waitForRun(workflow, sha, since, extra = [], { tolerateAndroid = 
 				);
 				return { android: false };
 			}
-			if (failures?.escritorio.length) {
+			if (failures?.desktop.length) {
 				throw new Failure(
-					`"${workflow}" has failed in: ${failures.escritorio.join(", ")}. Check the URL above.`,
+					`"${workflow}" has failed in: ${failures.desktop.join(", ")}. Check the URL above.`,
 				);
 			}
 		}
@@ -281,7 +281,7 @@ function repo() {
 }
 
 async function main() {
-	if (!bump) throw new Failure(USO);
+	if (!bump) throw new Failure(USAGE);
 
 	step("Checks");
 	try {
@@ -359,7 +359,7 @@ async function main() {
 	console.log(`  ${draft.assets.length} files at ${draft.url}`);
 	// The APK and its updater signature (`release.yml`, `android` job):
 	// if the job went well, they have to be there.
-	const apk = nombreApk(next);
+	const apk = apkName(next);
 	for (const name of android ? [apk, `${apk}.sig`] : []) {
 		if (!draft.assets.some((a) => a.name === name)) {
 			throw new Failure(
@@ -374,9 +374,9 @@ async function main() {
 		);
 	}
 	if (notes !== null) {
-		const file = join(ROOT, "tmp", `release-notas-v${next}-final.md`);
+		const file = join(ROOT, "tmp", `release-notes-v${next}-final.md`);
 		mkdirSync(join(ROOT, "tmp"), { recursive: true });
-		writeFileSync(file, componer(notes));
+		writeFileSync(file, compose(notes));
 		gh("release", "edit", tag, "--notes-file", file);
 		console.log("  notes put into the draft");
 	}
@@ -395,10 +395,10 @@ async function main() {
 		"--clobber",
 	);
 	try {
-		const withNotes = notasDelActualizador(read(jsonFile), next, notes);
+		const withNotes = updaterNotes(read(jsonFile), next, notes);
 		if (android) {
 			const apkSignature = read(join(jsonFolder, `${apk}.sig`));
-			writeFileSync(jsonFile, conAndroid(withNotes, next, repo(), apkSignature));
+			writeFileSync(jsonFile, withAndroid(withNotes, next, repo(), apkSignature));
 		} else {
 			writeFileSync(jsonFile, withNotes);
 		}

@@ -1327,7 +1327,7 @@ pub(crate) mod tests {
     /// had, byte for byte but for the names that changed in 4.2.
     #[test]
     fn old_design_rewrites_with_only_new_names() {
-        let json = include_str!("../../tests/compatibilidad/diseno-2.5.9.json").trim();
+        let json = include_str!("../../tests/compatibility/design-2.5.9.json").trim();
         let d: CardDesign = serde_json::from_str(json).unwrap();
         assert_eq!(
             serde_json::to_string(&d).unwrap(),

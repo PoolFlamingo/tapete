@@ -1,0 +1,8 @@
+{
+	"$schema": "../gen/schemas/mobile-schema.json",
+	"identifier": "mobile",
+	"description": "Permissions that only exist on mobile: the camera to read the deck transfer QR (`src/lib/scanner.ts`).",
+	"windows": ["main"],
+	"platforms": ["android", "iOS"],
+	"permissions": ["barcode-scanner:default"]
+}

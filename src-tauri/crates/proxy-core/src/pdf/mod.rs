@@ -28,8 +28,8 @@ pub enum PdfError {
     Cancelled,
 }
 
-/// The font of the labels (Caladea, license in `assets/fuentes`).
-pub(crate) const FONT: &[u8] = include_bytes!("../../assets/fuentes/Caladea-Regular.ttf");
+/// The font of the labels (Caladea, license in `assets/fonts`).
+pub(crate) const FONT: &[u8] = include_bytes!("../../assets/fonts/Caladea-Regular.ttf");
 
 /// `#rrggbb` → (r, g, b). Anything not understood, black.
 pub(crate) fn color_hex(s: &str) -> (u8, u8, u8) {

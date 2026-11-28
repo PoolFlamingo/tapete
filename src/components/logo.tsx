@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * **The Tapete logo**: the hand playing a card over the felt, like the app icon
- * (`src-tauri/icons/icono.svg`) and the web one. On screen the felt takes the primary colour
+ * (`src-tauri/icons/logo.svg`) and the web one. On screen the felt takes the primary colour
  * of the chosen theme (Pablo, 2026-11-10): with the factory green theme it is the icon's
  * green, and with an orange one, orange, so the logo does not clash with the rest. The
  * gradient darkens the primary downwards, like the icon's, and the card is nearly white with

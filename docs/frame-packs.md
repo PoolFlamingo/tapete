@@ -543,7 +543,7 @@ it, and that history is never rewritten, because released apps keep downloading 
 
 ## Checking a pack
 
-`cargo test -p proxy-core --test dorados --test layouts` paints the sample cards with the house pack,
+`cargo test -p proxy-core --test goldens --test layouts` paints the sample cards with the house pack,
 and `--test frame_packs` checks that older packs and renamed ids keep painting the same. To try your
 own, import it in the app and look at the preview of each style: the warnings below it say what is
 missing.

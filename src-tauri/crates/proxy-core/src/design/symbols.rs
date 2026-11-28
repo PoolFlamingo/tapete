@@ -137,11 +137,11 @@ impl Symbols {
         for (c, svg) in [
             (
                 "PINCEL",
-                &include_bytes!("../../assets/iconos/pincel.svg")[..],
+                &include_bytes!("../../assets/icons/brush.svg")[..],
             ),
             (
                 "ESTRELLA",
-                &include_bytes!("../../assets/iconos/estrella.svg")[..],
+                &include_bytes!("../../assets/icons/star.svg")[..],
             ),
         ] {
             if let Ok(a) = usvg::Tree::from_data(svg, &usvg::Options::default()) {

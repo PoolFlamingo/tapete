@@ -897,7 +897,7 @@ mod tests {
             },
         );
         let data: CardData = serde_json::from_str(include_str!(
-            "../../crates/proxy-core/tests/dorados/layouts/datos/transform.json"
+            "../../crates/proxy-core/tests/goldens/layouts/data/transform.json"
         ))
         .unwrap();
         let c = d.cards[0].clone();
@@ -952,7 +952,7 @@ mod tests {
             },
         );
         let data: CardData = serde_json::from_str(include_str!(
-            "../../crates/proxy-core/tests/dorados/layouts/datos/plano.json"
+            "../../crates/proxy-core/tests/goldens/layouts/data/plane.json"
         ))
         .unwrap();
         let c = d.cards[0].clone();

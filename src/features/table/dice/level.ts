@@ -16,7 +16,7 @@ function hasWebGL2(): boolean {
 /**
  * The dice level in use: the one from Settings, or the best the machine can
  * handle. The same on the table (`layer.tsx`), in the Settings sample and in the
- * dice dialog (`en-vivo.tsx`).
+ * dice dialog (`live.tsx`).
  */
 export function effectiveLevel(
 	requested: DiceLevel,

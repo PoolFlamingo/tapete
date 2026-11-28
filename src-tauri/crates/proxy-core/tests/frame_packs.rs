@@ -76,7 +76,7 @@ fn card_data(card: Card) -> CardData {
         _ => None,
     };
     if let Some(file) = file {
-        let path = tests_dir().join(format!("dorados/layouts/datos/{file}.json"));
+        let path = tests_dir().join(format!("goldens/layouts/data/{file}.json"));
         return serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     }
     let (name, type_line, cost, rules, colors, pt, rarity, layout) = match card {
