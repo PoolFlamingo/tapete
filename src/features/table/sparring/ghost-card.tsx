@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import { CardImage } from "../card-image";
 
 /**
- * **La carta del fantasma**, por su nombre: la busca Rust en Scryfall
- * (`table_sparring_card`) y se recuerda en esta sesión. Sin red, el nombre y
- * el coste sobre el reverso.
+ * **The ghost's card**, by its name: Rust looks it up on Scryfall
+ * (`table_sparring_card`) and it is remembered for this session. Without
+ * network, the name and cost over the card back.
  */
 
 const requested = new Map<string, Promise<CardOrigin | null>>();
@@ -33,7 +33,7 @@ export function GhostCardView({
 	nombre: string;
 	ancho: 244 | 488;
 	className?: string;
-	/** Entera, sin recortar (la carta en grande del móvil). */
+	/** Whole, uncropped (the enlarged card on mobile). */
 	contener?: boolean;
 }) {
 	const [origin, setOrigin] = useState<CardOrigin | null>(null);

@@ -1,37 +1,37 @@
 import type { BoardLayout, Rect } from "./board-layout";
 
 /**
- * **Los gestos de la mesa con el dedo**, sin React (el hook y los componentes
- * son finos y viven en `tablero.tsx`). Lo que se mide aquí es lo mismo con el
- * ratón y con el dedo, por los `pointer events`; solo cambian los umbrales.
+ * **The table's finger gestures**, without React (the hook and the components
+ * are thin and live in `board.tsx`). What is measured here is the same with the
+ * mouse and with a finger, through `pointer events`; only the thresholds change.
  */
 
-/** Cuánto se mueve el dedo antes de que sea un arrastre, en px (plan del móvil, B6.0). */
+/** How far the finger moves before it is a drag, in px (mobile plan, B6.0). */
 export const TOUCH_DRAG_THRESHOLD = 8;
-/** Lo mismo con el ratón o el lápiz de una tableta con puntero fino. */
+/** The same with the mouse or the pen of a tablet with a fine pointer. */
 export const MOUSE_DRAG_THRESHOLD = 5;
 
-/** El umbral de arrastre según con qué se toca (`PointerEvent.pointerType`). */
+/** The drag threshold according to what is touching (`PointerEvent.pointerType`). */
 export function thresholdFor(kind: string): number {
 	return kind === "touch" ? TOUCH_DRAG_THRESHOLD : MOUSE_DRAG_THRESHOLD;
 }
 
-/** ¿Se ha movido lo bastante para que sea un arrastre y no un toque? */
+/** Has it moved enough to be a drag and not a tap? */
 export function isDrag(kind: string, dx: number, dy: number): boolean {
 	return Math.hypot(dx, dy) >= thresholdFor(kind);
 }
 
-// ── Doble toque ──────────────────────────────────────────────────────────
+// ── Double tap ──────────────────────────────────────────────────────────
 
-/** Lo que pueden separarse dos toques en el tiempo para ser un doble toque, en ms. */
+/** How far apart in time two taps can be to be a double tap, in ms. */
 export const DOUBLE_TAP_MS = 300;
-/** Y en el espacio, en px. */
+/** And in space, in px. */
 export const DOUBLE_TAP_PX = 30;
 
 export interface DoubleTapDetector {
 	/**
-	 * Apunta un toque sobre `id` y dice si es el segundo de un doble toque.
-	 * Tras un doble toque, el siguiente empieza de cero (tres no son dos dobles).
+	 * Notes a tap on `id` and says whether it is the second of a double tap. After a
+	 * double tap, the next one starts from zero (three are not two doubles).
 	 */
 	toque(id: number, tMs: number, x: number, y: number): boolean;
 	olvidar(): void;
@@ -55,14 +55,14 @@ export function createDoubleTap(ms = DOUBLE_TAP_MS, px = DOUBLE_TAP_PX): DoubleT
 	};
 }
 
-// ── Mover y acercar el tablero con dos dedos ─────────────────────────────
+// ── Moving and zooming the board with two fingers ─────────────────────────────
 
 export type ScreenPoint = { x: number; y: number };
 
 /**
- * Cómo se ve el campo: el zoom `s` (1 = entero) y cuánto se ha corrido
- * (`tx`, `ty`, en px de pantalla, siempre ≤ 0: el campo ampliado nunca deja
- * un hueco al borde).
+ * How the battlefield is seen: the zoom `s` (1 = whole) and how far it has been
+ * panned (`tx`, `ty`, in screen px, always ≤ 0: the enlarged battlefield never
+ * leaves a gap at the edge).
  */
 export type BattlefieldView = { s: number; tx: number; ty: number };
 
@@ -74,7 +74,7 @@ export function isFullView(v: BattlefieldView): boolean {
 	return v.s === 1 && v.tx === 0 && v.ty === 0;
 }
 
-/** Recorta la vista: zoom entre `ZOOM_MIN` y `ZOOM_MAX` y el campo siempre cubriendo `w × h`. */
+/** Clamps the view: zoom between `MIN_ZOOM` and `MAX_ZOOM` and the battlefield always covering `w × h`. */
 export function clampView(v: BattlefieldView, w: number, h: number): BattlefieldView {
 	const s = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, v.s));
 	const tx = Math.max(w - w * s, Math.min(0, v.tx));
@@ -89,10 +89,10 @@ const midpoint = (a: ScreenPoint, b: ScreenPoint): ScreenPoint => ({
 const distance = (a: ScreenPoint, b: ScreenPoint): number => Math.hypot(b.x - a.x, b.y - a.y);
 
 /**
- * La vista tras mover dos dedos: el punto del campo que estaba bajo el medio
- * de los dedos al empezar sigue bajo el medio de los dedos ahora (se acerca o
- * aleja con lo que se separan y se corre con lo que se mueven). Los puntos
- * van relativos a la esquina del campo.
+ * The view after moving two fingers: the battlefield point that was under the
+ * midpoint of the fingers at the start stays under the midpoint of the fingers
+ * now (it zooms in or out with how much they spread and pans with how much they
+ * move). The points are relative to the battlefield's corner.
  */
 export function twoFingerView(
 	initial: { vista: BattlefieldView; a: ScreenPoint; b: ScreenPoint },
@@ -118,9 +118,9 @@ export function twoFingerView(
 }
 
 /**
- * El `transform` de CSS (origen arriba a la izquierda) que lleva lo pintado
- * con la vista `de` a como se vería con la vista `a`: se usa mientras los
- * dedos se mueven, para no repintar todas las cartas en cada fotograma.
+ * The CSS `transform` (origin top left) that takes what is painted with view
+ * `from` to how it would look with view `a`: used while the fingers move, so as
+ * not to repaint all the cards on each frame.
  */
 export function transformBetween(from: BattlefieldView, a: BattlefieldView): string {
 	const k = a.s / from.s;
@@ -128,11 +128,11 @@ export function transformBetween(from: BattlefieldView, a: BattlefieldView): str
 }
 
 /**
- * La disposición del tablero vista con `v`: `campo` pasa a ser el campo
- * ampliado y corrido (todo lo que convierte posiciones del motor a píxeles
- * y al revés sigue valiendo sin saber del zoom), `carta` crece con él y
- * `visible` guarda el hueco que se ve de verdad (donde se suelta algo en el
- * campo y lo que se recorta).
+ * The board layout seen with `v`: `campo` becomes the enlarged and panned
+ * battlefield (everything that converts engine positions to pixels and back
+ * still works without knowing about the zoom), `carta` grows with it and
+ * `visible` keeps the area actually seen (where something is dropped on the
+ * battlefield and what gets clipped).
  */
 export function withView(d: BoardLayout, v: BattlefieldView): BoardLayout {
 	if (isFullView(v)) return d;
@@ -150,22 +150,22 @@ export function withView(d: BoardLayout, v: BattlefieldView): BoardLayout {
 	};
 }
 
-// ── El clic que llega al soltar tras abrir un menú ───────────────────────
+// ── The click that arrives on release after opening a menu ───────────────────────
 
 export interface ClickAfterMenuFilter {
-	/** Se abrió un menú contextual (clic derecho o pulsación larga). */
+	/** A context menu was opened (right click or long press). */
 	menu(): void;
-	/** Empieza otro toque o pulsación: el siguiente clic ya es suyo. */
+	/** Another tap or press begins: the next click is its own. */
 	bajar(): void;
-	/** Llega un clic: `true` si hay que descartarlo (es el que cierra la pulsación larga). */
+	/** A click arrives: `true` if it must be discarded (it is the one closing the long press). */
 	clic(): boolean;
 }
 
 /**
- * Mantener el dedo sobre algo que también hace algo al tocarlo (la biblioteca
- * roba, una miniatura cambia de tablero, un `−` resta) abre el menú pero, al
- * soltar, llega además el clic. Ese clic no se quiere: se descarta el primero
- * que llega tras abrir un menú sin otro toque de por medio.
+ * Holding the finger on something that also does something when tapped (the
+ * library draws, a miniature switches boards, a `−` subtracts) opens the menu
+ * but, on release, the click arrives too. That click is unwanted: the first one
+ * to arrive after opening a menu without another tap in between is discarded.
  */
 export function createClickAfterMenuFilter(): ClickAfterMenuFilter {
 	let pending = false;

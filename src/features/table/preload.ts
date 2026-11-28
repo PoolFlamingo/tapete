@@ -4,15 +4,15 @@ import { type TableWidth, tableUrl } from "@/lib/image-url";
 import { useUi } from "@/stores/ui-store";
 import { visibleFace } from "./card-image";
 
-/** Lo más que se espera a las imágenes antes de enseñar la mesa, en ms. */
+/** The longest the images are waited for before showing the table, in ms. */
 export const PRELOAD_WAIT_MS = 1500;
-/** El ancho de la mano y las zonas, y el de las miniaturas. */
+/** The width of the hand and zones, and that of the miniatures. */
 const FIXED_WIDTHS: TableWidth[] = [244, 146];
 
 /**
- * Las URLs de lo que se ve nada más abrir la mesa: las caras de las cartas
- * a la vista (campo, mano, lo de arriba de cada zona), los reversos y los
- * tapetes, a los anchos que pide el tablero. Pura, para probarla.
+ * The URLs of what is visible right on opening the table: the faces of the
+ * visible cards (battlefield, hand, the top of each zone), the backs and the
+ * playmats, at the widths the board requests. Pure, for testing.
  */
 export function urlsToPreload(v: TableView, quality: TableWidth): string[] {
 	const refs: ImageRef[] = [];
@@ -35,9 +35,9 @@ export function urlsToPreload(v: TableView, quality: TableWidth): string[] {
 }
 
 /**
- * Carga y decodifica las imágenes de la primera vista antes de enseñar la
- * mesa (así no aparecen carta a carta), como mucho `ESPERA_PRECARGA_MS`: lo
- * que no llegue a tiempo sigue cargando y entra luego.
+ * Loads and decodes the first view's images before showing the table (so they do
+ * not appear card by card), for at most `PRELOAD_WAIT_MS`: what does not arrive
+ * in time keeps loading and comes in later.
  */
 export function preload(v: TableView): Promise<void> {
 	const urls = urlsToPreload(v, useUi.getState().mesa.calidad);

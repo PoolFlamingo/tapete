@@ -8,25 +8,25 @@ import { useLibrary } from "@/features/library/store";
 import { MAX_NAME_LENGTH, useName } from "../name";
 import type { Preparation } from "./net-dialog";
 
-/** El valor del selector de listas para jugar con el deck entero (Radix no admite «»). */
+/** The game list selector's value for the whole deck (Radix does not accept ""). */
 const WHOLE_DECK = "*";
-/** Lo que se espera a que se pare de escribir para contar el nombre a los demás, en ms. */
+/** How long to wait for typing to stop before telling the others the name, in ms. */
 const NAME_WAIT_MS = 300;
 
 const NO_DECKS: never[] = [];
 
-/** Lo que se aplica cuando se cambia el deck o la lista desde la sala. */
+/** What is applied when the deck or list is changed from the room. */
 export type AppliedChoice = { deckId: string; lista: string | null; formato: Format };
 
 /**
- * **Lo que cada uno elige en la sala de espera**: cómo se llama y, si juega,
- * con qué deck y qué lista para jugar, igual que en una partida local. El
- * cambio llega a los demás al momento: el nombre al dejar de escribir y el
- * deck en cuanto se ha preparado (`aplicar`). Lo que ya traía la entrada
- * (nombre, deck y lista) se queda como está hasta que se toque algo aquí.
+ * **What each one chooses in the waiting room**: what they are called and, if
+ * playing, with which deck and which game list, as in a local game. The change
+ * reaches the others right away: the name when typing stops and the deck as soon
+ * as it has been prepared (`aplicar`). What the entry already brought (name,
+ * deck and list) stays as it is until something is touched here.
  *
- * El deck y la lista elegidos viven en la entrada de «Jugar» (`preparar`): el
- * selector de aquí es el mismo que el de allí, no una copia.
+ * The chosen deck and list live in the "Play" entry (`preparar`): the selector
+ * here is the same as the one there, not a copy.
  */
 export function RoomChoice({
 	preparar: prepare,
@@ -35,9 +35,9 @@ export function RoomChoice({
 	aplicar: apply,
 }: {
 	preparar: Preparation;
-	/** Solo mira: no elige deck. */
+	/** Only watching: does not choose a deck. */
 	juega: boolean;
-	/** Cambia el nombre con el que se ve a esta app en la sala (`null`: no se puede aquí). */
+	/** Changes the name this app is seen with in the room (`null`: not possible here). */
 	alNombre: ((name: string) => void) | null;
 	aplicar: (e: AppliedChoice) => void;
 }) {
@@ -46,7 +46,7 @@ export function RoomChoice({
 	const put = useName((s) => s.poner);
 	const decks = useLibrary((s) => s.decks) ?? NO_DECKS;
 
-	// El nombre: a los demás les llega al dejar de escribir.
+	// The name: it reaches the others when typing stops.
 	const reported = useRef(name.trim());
 	useEffect(() => {
 		const clean = name.trim();
@@ -58,8 +58,8 @@ export function RoomChoice({
 		return () => window.clearTimeout(id);
 	}, [name, onName]);
 
-	// El deck y la lista: se aplican cuando la persona los toca aquí, con las
-	// listas del deck ya leídas (si no, saldrían dos cambios seguidos).
+	// The deck and list: applied when the person touches them here, with the deck's
+	// lists already read (otherwise, two changes in a row would go out).
 	const touched = useRef(false);
 	const applied = useRef("");
 	const { deckId, lista: list, sinLista: noList, listo: ready, formato: format } = prepare;

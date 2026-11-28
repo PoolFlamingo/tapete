@@ -2,17 +2,17 @@ import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 import { type BoardLayout, posToPx } from "./board-layout";
 
-/** Las cartas adjuntas asoman por arriba a la izquierda de su carta. */
+/** The attached cards peek out at the top left of their card. */
 export const PEEK = 0.22;
 
 export type FieldSpot = { x: number; y: number; z?: number };
 
 /**
- * **Dónde se pinta cada carta del campo**, en píxeles (el centro): las que
- * tienen posición propia, donde dice el motor, y las adjuntas o amontonadas
- * (`adjuntaA`, `agrupadaBajo`) junto a su carta, asomando por arriba a la
- * izquierda. Lo usan el campo y el arrastre, para que lo adjunto se mueva
- * con su carta con la misma geometría. `hijas`: las de cada carta, en orden.
+ * **Where each battlefield card is painted**, in pixels (the center): those with
+ * their own position, where the engine says, and the attached or stacked ones
+ * (`adjuntaA`, `agrupadaBajo`) next to their card, peeking out at the top left.
+ * The battlefield and dragging use it, so that what is attached moves with its
+ * card with the same geometry. `hijas`: those of each card, in order.
  */
 export function battlefieldSpots(
 	ids: readonly CardId[],
@@ -49,17 +49,18 @@ export function battlefieldSpots(
 }
 
 /**
- * Lo que acompaña a `llevadas` al arrastrarlas: sus adjuntas y amontonadas
- * (las que ya van entre las llevadas no cuentan).
+ * What goes along with `carried` when dragging them: their attached and stacked
+ * cards (those already among the carried ones do not count).
  */
 export function followers(carried: readonly CardId[], childIds: Map<CardId, CardId[]>): CardId[] {
 	return carried.flatMap((id) => childIds.get(id) ?? []).filter((h) => !carried.includes(h));
 }
 
 /**
- * `ids` más lo que cuelga de ellas desde el campo de otro (el aura de otro
- * jugador sobre mi criatura, mi equipo sobre una criatura que ahora controla
- * otro): se pinta junto a su carta, que es donde está, y no en su campo.
+ * `ids` plus what hangs from them from someone else's battlefield (another
+ * player's aura on my creature, my equipment on a creature someone else now
+ * controls): it is painted next to its card, which is where it is, and not on
+ * their battlefield.
  */
 export function withOthersCards(
 	ids: readonly CardId[],

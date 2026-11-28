@@ -4,22 +4,22 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import { safeDelta } from "../commander-damage";
 
 /**
- * **Las cuentas de la pantalla de vida del móvil.** Cada objetivo (un jugador
- * o el fantasma del solitario) y cada cosa que se le cuenta (vida, veneno,
- * daño de un comandante) acaba en la misma `Accion` que mandan hoy los
- * marcadores del tablero; aquí solo se juntan los toques (un solo evento por
- * rachas, como `VidaJugador`) y se reparte lo mismo a varios objetivos.
+ * **The logic of the mobile life screen.** Each target (a player or the
+ * solitaire ghost) and each thing counted for it (life, poison, damage from a
+ * commander) ends up in the same `Action` the board counters send today; here
+ * taps are only batched (a single event per burst, like `PlayerLife`) and the
+ * same is spread over several targets.
  */
 
 export type LifeTarget =
 	| { tipo: "jugador"; id: PlayerId }
 	| { tipo: "fantasma" }
-	/** Uno de los otros fantasmas, por su sitio en `fantasmasExtra`. */
+	/** One of the other ghosts, by its place in `fantasmasExtra`. */
 	| { tipo: "otroFantasma"; i: number };
 
 /**
- * El nombre de un fantasma: «Fantasma» si es el único y, si hay varios, con su
- * número. `otro`: su sitio en `fantasmasExtra` (`null`, el primero).
+ * A ghost's name: "Ghost" if it is the only one and, if there are several, with
+ * its number. `other`: its place in `fantasmasExtra` (`null`, the first).
  */
 export function ghostName(
 	t: (source: string, vars?: Record<string, string | number>) => string,
@@ -30,7 +30,7 @@ export function ghostName(
 	return t("Ghost {i}", { i: other === null ? 1 : other + 2 });
 }
 
-/** Qué se está contando. */
+/** What is being counted. */
 export type StatKind =
 	| { que: "vida" }
 	| { que: "veneno" }
@@ -42,16 +42,16 @@ function targetKey(o: LifeTarget): string {
 	return o.tipo === "fantasma" ? "f" : o.tipo === "otroFantasma" ? `f${o.i}` : `j${o.id}`;
 }
 
-/** La clave de un objetivo con una cuenta (donde se juntan los toques). */
+/** The key of a target with a count (where taps are batched). */
 export function keyFor(o: LifeTarget, c: StatKind): string {
 	const who = targetKey(o);
 	return c.que === "comandante" ? `${who}:c${c.comandante}` : `${who}:${c.que}`;
 }
 
 /**
- * La `Accion` de sumar `delta` a `cuenta` de `o`. `actual`: lo que ya tiene (el
- * daño de comandante nunca baja de 0: se manda lo que quita de verdad).
- * `null` si no hay nada que mandar.
+ * The `Action` of adding `delta` to `c` of `o`. `current`: what it already has
+ * (commander damage never goes below 0: what is actually removed is sent).
+ * `null` if there is nothing to send.
  */
 export function actionFor(o: LifeTarget, c: StatKind, delta: number, current = 0): Action | null {
 	if (delta === 0) return null;
@@ -81,22 +81,22 @@ export function actionFor(o: LifeTarget, c: StatKind, delta: number, current = 0
 		: { que: "danoComandante", jugador: o.id, comandante: c.comandante, delta: d };
 }
 
-/** Cuánto suma un toque y cuánto una pulsación larga. */
+/** How much a tap adds and how much a long press. */
 export const TAP_STEP = 1;
 export const LONG_STEP = 10;
-/** Lo que hay que mantener el botón para que sume de 10 en 10, y cada cuánto repite, en ms. */
+/** How long the button must be held for it to add 10 at a time, and how often it repeats, in ms. */
 export const HOLD_MS = 500;
 export const REPEAT_MS = 350;
 
 export interface HoldRepeater {
-	/** El dedo baja: si se mantiene, `alMantener` salta pronto y luego se repite. */
+	/** Finger down: if held, `onHold` fires soon and then repeats. */
 	bajar(): void;
-	/** El dedo sube. Devuelve `true` si fue un toque (no se mantuvo lo bastante). */
+	/** Finger up. Returns `true` if it was a tap (not held long enough). */
 	subir(): boolean;
 	cancelar(): void;
 }
 
-/** Mantener pulsado un botón de ±: un toque suma 1 y mantenido suma 10, repetido. */
+/** Holding a ± button: a tap adds 1 and held adds 10, repeatedly. */
 export function createHoldRepeater(
 	onHold: () => void,
 	ms = HOLD_MS,
@@ -136,14 +136,14 @@ export function createHoldRepeater(
 }
 
 /**
- * Junta los toques de cada clave y manda la suma cuando dejan de llegar
- * durante `ms` (un solo evento en el registro por racha, como el marcador del
- * tablero). `pendiente` dice lo que va sin mandar, para enseñarlo.
+ * Batches each key's taps and sends the sum when they stop arriving for `ms` (a
+ * single log event per burst, like the board counter). `pendiente` says what is
+ * still unsent, to show it.
  */
 export interface Accumulator {
 	sumar(key: string, delta: number): void;
 	pendiente(key: string): number;
-	/** Manda ya lo que haya (al cerrar la pantalla). */
+	/** Sends right away whatever there is (when closing the screen). */
 	vaciar(): void;
 }
 
@@ -181,18 +181,18 @@ export function createAccumulator(
 	};
 }
 
-/** Los objetivos que quedan tras tocar uno: se suma o se quita, y siempre queda al menos uno. */
+/** The targets left after tapping one: added or removed, and at least one always remains. */
 export function toggleTarget(selected: LifeTarget[], o: LifeTarget): LifeTarget[] {
 	const isIncluded = selected.some((x) => sameTarget(x, o));
 	if (!isIncluded) return [...selected, o];
 	return selected.length > 1 ? selected.filter((x) => !sameTarget(x, o)) : selected;
 }
 
-/** Lo justo de un jugador y de los equipos para la vida compartida (2HG). */
+/** Just what is needed of a player and of the teams for shared life (2HG). */
 type PlayerWithLife = { id: PlayerId; vida: number; equipo: number | null };
 type TeamWithLife = { id: number; vidaCompartida?: number | null };
 
-/** El equipo de `j` si comparte la vida (`null` si no). */
+/** `j`'s team if it shares life (`null` otherwise). */
 function sharedTeam(
 	j: PlayerWithLife,
 	teams: readonly TeamWithLife[] | undefined,
@@ -202,16 +202,16 @@ function sharedTeam(
 	return e && e.vidaCompartida != null ? e : null;
 }
 
-/** La vida que cuenta de un jugador: la del equipo si la comparten. */
+/** A player's counted life: the team's if they share it. */
 export function lifeOf(j: PlayerWithLife, teams: readonly TeamWithLife[] | undefined): number {
 	return sharedTeam(j, teams)?.vidaCompartida ?? j.vida;
 }
 
 /**
- * Quién recibe de verdad un cambio de `c` sobre `o`. Con vida compartida, el
- * equipo es **un solo objetivo** (el compañero de asiento más bajo): elegir a
- * los dos no la cambia dos veces y los dos enseñan lo mismo sin mandar. Lo
- * demás (veneno, daño de comandante) es de cada jugador.
+ * Who really receives a change of `c` on `o`. With shared life, the team is **a
+ * single target** (the teammate with the lowest seat): choosing both does not
+ * change it twice and both show the same unsent amount. The rest (poison,
+ * commander damage) is per player.
  */
 export function countedTarget(
 	o: LifeTarget,
@@ -228,7 +228,7 @@ export function countedTarget(
 	return { tipo: "jugador", id: Math.min(...ids) };
 }
 
-/** Los objetivos elegidos sin repetir ninguno de verdad (`objetivoQueCuenta`). */
+/** The chosen targets without any real repeats (`countedTarget`). */
 export function countedTargets(
 	selected: readonly LifeTarget[],
 	c: StatKind,

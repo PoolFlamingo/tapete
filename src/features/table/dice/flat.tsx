@@ -8,14 +8,14 @@ import { coinHit, dieHit, shakeDice, tossCoin } from "./sounds";
 import { CHAOS, HEADS, PLANESWALK, TAILS } from "./symbols";
 
 /**
- * **Los dados en 2D**, lo más sencillo: la silueta de cada dado girando un
- * momento mientras cambian los números, y al parar el del motor. Para equipos
- * sin WebGL ni soltura con el CSS 3D, o para quien lo prefiera (Ajustes).
+ * **The 2D dice**, the simplest: each die's silhouette spinning for a moment
+ * while the numbers change, and on stopping the engine's one. For machines
+ * without WebGL or without smooth CSS 3D, or for whoever prefers it (Settings).
  */
 
 const DURATION = 900;
 
-/** La silueta de cada dado (en una caja de 100 × 100). */
+/** The silhouette of each die (in a 100 × 100 box). */
 const SILHOUETTES: Record<number, string> = {
 	4: "50,8 94,86 6,86",
 	6: "12,12 88,12 88,88 12,88",
@@ -36,7 +36,7 @@ function FlatPiece({
 	estilo: DiceStyle;
 	fondo: string;
 	valor: React.ReactNode;
-	/** Más pequeña: la del cartel del resultado. */
+	/** Smaller: the one in the result banner. */
 	pequena?: boolean;
 }) {
 	const id = useId();
@@ -108,7 +108,7 @@ function FlatSymbol({
 	);
 }
 
-/** Lo que enseña una pieza (al final, el resultado; mientras gira, otro al azar). */
+/** What a piece shows (at the end, the result; while spinning, another at random). */
 function face(p: RollPiece, r: () => number, final: boolean, e: DiceStyle): React.ReactNode {
 	if (p.forma === "moneda") {
 		const metal = METALS[e.moneda];
@@ -135,8 +135,8 @@ function face(p: RollPiece, r: () => number, final: boolean, e: DiceStyle): Reac
 }
 
 /**
- * Una pieza quieta con su resultado: la misma que se tira en la mesa (en 2D),
- * para el cartel del resultado y el diálogo de los dados.
+ * A still piece with its result: the same one rolled on the table (in 2D), for
+ * the result banner and the dice dialog.
  */
 export function StillPiece({
 	p,
@@ -166,7 +166,7 @@ export function FlatDice({
 }: {
 	tirada: DiceRoll;
 	estilo: DiceStyle;
-	/** El fondo de las caras (`data:` URL de `texturas.urlFondo`). */
+	/** The faces' background (`data:` URL from `textures.backgroundUrl`). */
 	fondo: string;
 	alAcabar: () => void;
 }) {
@@ -194,7 +194,7 @@ export function FlatDice({
 				{ duration: DURATION, delay: i * 40, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" },
 			),
 		);
-		// Mientras gira, los números cambian y suenan en la mano; al parar, cada uno cae.
+		// While spinning, the numbers change and rattle in the hand; on stopping, each one falls.
 		const id = window.setInterval(() => setStep((n) => n + 1), 70);
 		const coins = roll.piezas.every((p) => p.forma === "moneda");
 		if (coins) tossCoin();

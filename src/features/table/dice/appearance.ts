@@ -9,10 +9,10 @@ import { useNet } from "@/stores/net-store";
 import { useTable } from "@/stores/table-store";
 
 /**
- * **El aspecto de los dados y la moneda** de quien juega (Ajustes > Mesa).
- * Lo guarda Rust (`mesa/dados.rs`, con la imagen propia en el almacén de
- * blobs); aquí se lee una vez y se convierte en el `Estilo` que pintan los
- * tres niveles. Solo es pintura: el resultado lo decide el motor.
+ * **The look of the player's dice and coin** (Settings > Table). Rust stores it
+ * (`table/dice.rs`, with the custom image in the blob store); here it is read once
+ * and turned into the `DiceStyle` that the three levels paint. It is only paint:
+ * the engine decides the result.
  */
 
 export const FACTORY_APPEARANCE: DiceLook = {
@@ -27,7 +27,7 @@ type State = {
 	vista: DiceLookView | null;
 	cargar: () => Promise<void>;
 	poner: (a: DiceLook) => Promise<void>;
-	/** Una imagen del equipo (o ninguna, con `null`). */
+	/** An image from the computer (or none, with `null`). */
 	ponerImagen: (path: string | null) => Promise<void>;
 };
 
@@ -47,19 +47,19 @@ export const useDiceAppearance = create<State>((set) => ({
 	ponerImagen: async (path) => set({ vista: await call("table_dice_image", { path: path }) }),
 }));
 
-/** Lo que necesita cada nivel para pintar una tirada. */
+/** What each level needs to paint a roll. */
 export type DiceStyle = {
 	color: string;
 	numeros: string;
-	/** El trazo que rodea los números para que se lean sobre cualquier fondo. */
+	/** The stroke around the numbers so that they read on any background. */
 	contorno: string;
 	acabado: DiceFinish;
-	/** La imagen propia (`data:` URL), que tapa el color y el acabado. */
+	/** The custom image (`data:` URL), which covers the color and the finish. */
 	imagen: string | null;
 	moneda: Metal;
 };
 
-/** Claro u oscuro (luminancia relativa aproximada de un `#rrggbb`). */
+/** Light or dark (approximate relative luminance of a `#rrggbb`). */
 export function isLight(hex: string): boolean {
 	const n = Number.parseInt(hex.slice(1, 7), 16);
 	if (Number.isNaN(n)) return true;
@@ -69,10 +69,10 @@ export function isLight(hex: string): boolean {
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
 }
 
-/** Si no se puede leer el color del tema (sin lienzo), este violeta. */
+/** If the theme color cannot be read (no canvas), this violet. */
 const FALLBACK_COLOR = "#7c3aed";
 
-/** El `--primary` del tema de ahora como `#rrggbb` (a través de un lienzo: vale `oklch(…)`). */
+/** The current theme's `--primary` as `#rrggbb` (through a canvas: `oklch(…)` works). */
 function readAppColor(): string {
 	if (typeof document === "undefined") return FALLBACK_COLOR;
 	const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -94,7 +94,7 @@ function readAppColor(): string {
 
 let cachedAppColor: string | null = null;
 
-/** El tema se cambia en `<html>` (`data-theme`, la clase `dark`, variables en `style`). */
+/** The theme is changed on `<html>` (`data-theme`, the `dark` class, variables in `style`). */
 function followTheme(notice: () => void): () => void {
 	const o = new MutationObserver(() => {
 		cachedAppColor = null;
@@ -108,9 +108,9 @@ function followTheme(notice: () => void): () => void {
 }
 
 /**
- * **Tu color** para los dados con «Del color del jugador»: el de la app (el
- * primario del tema). Es el que enseña la muestra de Ajustes y el de tus
- * tiradas en solitario y en red, sea cual sea tu asiento.
+ * **Your color** for the dice with "In the player's color": the app's (the
+ * theme's primary). It is the one the Settings sample shows and that of your
+ * rolls in solitaire and over the network, whatever your seat.
  */
 export function useAppColor(): string {
 	return useSyncExternalStore(followTheme, () => {
@@ -120,11 +120,11 @@ export function useAppColor(): string {
 }
 
 /**
- * Con qué color y si con mi aspecto se pintan las piezas que tiró `actor`.
- * Las mías llevan lo de Ajustes (y, «del color del jugador», el de la app)
- * en solitario y en red; en una partida local de varios no, porque todos
- * juegan en esta pantalla: cada uno tira con el aspecto de fábrica y el color
- * de su asiento, para que se vea quién tiró.
+ * With which color and whether with my look the pieces rolled by `actor` are
+ * painted. Mine carry what is in Settings (and, "in the player's color", the
+ * app's) in solitaire and over the network; in a local multiplayer game they do
+ * not, because everyone plays on this screen: each one rolls with the factory
+ * look and the color of their seat, so that it shows who rolled.
  */
 export function useRoller(actor: number | null): { color: string; mia: boolean } {
 	const fromSeat = useTable((s) =>
@@ -139,9 +139,9 @@ export function useRoller(actor: number | null): { color: string; mia: boolean }
 }
 
 /**
- * El estilo de una tirada: con el aspecto de quien juega si es suya
- * (`useQuienTira`), y si no, el de fábrica con el color de quien tiró.
- * (En línea, cada jugador mandará el suyo.)
+ * The style of a roll: with the player's look if it is theirs (`useRoller`),
+ * and otherwise, the factory one with the color of whoever rolled.
+ * (Online, each player will send their own.)
  */
 export function styleFor(
 	view: DiceLookView | null,
@@ -159,12 +159,12 @@ export function styleFor(
 	};
 }
 
-/** La clave de un estilo (para no repintar su fondo). */
+/** A style's key (so as not to repaint its background). */
 export function styleKey(e: DiceStyle): string {
 	return `${e.color}|${e.acabado}|${e.imagen ? e.imagen.length + e.imagen.slice(-32) : ""}`;
 }
 
-/** Los colores de cada metal de la moneda. */
+/** The colors of each coin metal. */
 export const METALS: Record<
 	Metal,
 	{ claro: string; oscuro: string; borde: string; canto: string; simbolo: string; trazo: string }

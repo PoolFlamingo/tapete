@@ -9,9 +9,9 @@ import { useTable } from "@/stores/table-store";
 import * as op from "../operations";
 
 /**
- * **«Pasar turno»** del móvil: un botón redondo arriba a la derecha, solo en
- * mi turno (no en el mulligan, ni mirando, ni en una repetición). Es el mismo
- * `Accion::PasarTurno` de siempre.
+ * **"Pass turn"** on mobile: a round button at the top right, only on my turn
+ * (not during the mulligan, nor spectating, nor in a replay). It is the same
+ * `Action::PassTurn` as always.
  */
 export function PassTurnButton() {
 	const { t } = useLang();
@@ -25,7 +25,7 @@ export function PassTurnButton() {
 			size="icon"
 			onClick={() => void op.passTurn()}
 			aria-label={t("Pass turn")}
-			// Del alto de la barra de arriba (que es compacta): más grande se comía el campo.
+			// The height of the top bar (which is compact): larger, it ate into the battlefield.
 			className="absolute top-1 right-1 z-[7200] size-11 rounded-full shadow-xl"
 			data-tutorial="mesa-pasar"
 		>
@@ -35,10 +35,10 @@ export function PassTurnButton() {
 }
 
 /**
- * **«Gira el teléfono»**: la mesa se juega en horizontal. En vertical sale un
- * aviso encima, que se quita con un toque; la orientación no se bloquea (el
- * resto de la app sí va en vertical). Durante el mulligan no sale: la mano inicial se
- * ve bien de pie.
+ * **"Rotate your phone"**: the table is played in landscape. In portrait a
+ * notice appears on top, dismissed with a tap; the orientation is not locked
+ * (the rest of the app does work in portrait). It does not appear during the
+ * mulligan: the opening hand looks fine upright.
  */
 export function RotateNotice() {
 	const { t } = useLang();

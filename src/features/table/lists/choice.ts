@@ -3,25 +3,24 @@ import type { ListCard } from "@/bindings/ListCard";
 import type { ListWarning } from "@/bindings/ListWarning";
 
 /**
- * **Elegir las cartas de una lista para jugar**, sin reglas: lo que se pinta
- * y se pulsa en el editor. Las reglas (tamaño, copias, identidad) las
- * comprueba Rust (`mesa::lista::comprobar`); aquí solo se ayuda a no
- * equivocarse: en singleton, elegir una variante de diseño quita las otras
- * de la misma carta.
+ * **Choosing the cards of a game list**, without rules: what is painted and
+ * clicked in the editor. The rules (size, copies, identity) are checked by Rust
+ * (`mesa::list::check`); here it only helps avoid mistakes: in singleton,
+ * choosing a design variant removes the others of the same card.
  */
 export type ListChoice = Pick<GameList, "comandantes" | "cartas">;
 
-/** Lo que se elige al crear una lista: las copias sin marca (ni variante, ni opcional, ni banquillo). */
+/** What is chosen when creating a list: the unmarked copies (no variant, optional or sideboard). */
 export function defaultChoice(all: ListCard[]): ListChoice {
 	return { comandantes: [], cartas: all.filter((c) => !c.marca).map((c) => c.id) };
 }
 
-/** Las copias que lleva la lista (comandantes incluidos). */
+/** The copies the list holds (commanders included). */
 export function countCards(e: ListChoice): number {
 	return e.comandantes.length + e.cartas.length;
 }
 
-/** Elige o quita una copia. */
+/** Chooses or removes a copy. */
 export function toggleCard(
 	e: ListChoice,
 	c: ListCard,
@@ -29,7 +28,7 @@ export function toggleCard(
 	singleton: boolean,
 ): ListChoice {
 	if (e.cartas.includes(c.id)) return { ...e, cartas: e.cartas.filter((x) => x !== c.id) };
-	// Una sola copia por carta: fuera las otras variantes (y el comandante, si era él).
+	// A single copy per card: out with the other variants (and the commander, if it was that one).
 	const siblings =
 		singleton && !c.sinLimite
 			? new Set(all.filter((x) => x.nombre === c.nombre && x.id !== c.id).map((x) => x.id))
@@ -41,9 +40,9 @@ export function toggleCard(
 }
 
 /**
- * Elige o quita un comandante (hasta dos: compañeros o trasfondo). Al
- * elegirlo sale de las demás cartas, con sus otras variantes; con dos ya
- * elegidos, el nuevo reemplaza al segundo.
+ * Chooses or removes a commander (up to two: partners or background). When
+ * chosen it leaves the other cards, with its other variants; with two already
+ * chosen, the new one replaces the second.
  */
 export function toggleCommander(e: ListChoice, c: ListCard, all: ListCard[]): ListChoice {
 	if (e.comandantes.includes(c.id))
@@ -56,7 +55,7 @@ export function toggleCommander(e: ListChoice, c: ListCard, all: ListCard[]): Li
 	};
 }
 
-/** Deja `k` copias elegidas de una carta sin límite (las básicas): las primeras. */
+/** Leaves `k` chosen copies of a card without limit (the basics): the first ones. */
 export function withCopies(e: ListChoice, group: ListCard[], k: number): ListChoice {
 	const ids = new Set(group.map((c) => c.id));
 	const n = Math.max(0, Math.min(k, group.length));
@@ -66,7 +65,7 @@ export function withCopies(e: ListChoice, group: ListCard[], k: number): ListCho
 	};
 }
 
-/** Si algún aviso impide jugar (lo mismo que `AvisoLista::impide` en Rust). */
+/** Whether any warning prevents playing (the same as `ListWarning::prevents` in Rust). */
 export function blocksStart(a: ListWarning): boolean {
 	return (
 		a.tipo === "tamano" ||

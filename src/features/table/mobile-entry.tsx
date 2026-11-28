@@ -19,15 +19,15 @@ import {
 import { cn } from "@/lib/utils";
 import { MAX_NAME_LENGTH } from "./name";
 
-/** El valor del selector de listas para jugar con el deck entero (Radix no admite «»). */
+/** The game list selector's value for the whole deck (Radix does not accept ""). */
 export const WHOLE_DECK = "*";
 
 /**
- * **El panel de empezar de «Jugar» en el móvil**: lo justo para empezar,
- * siempre a la vista (abajo de pie, a la derecha de lado) para que los decks
- * se queden con el resto de la pantalla. El formato y la lista van aquí; lo
- * demás (nombre, vidas, mulligan, ayudas, sparring, tapete) en la hoja
- * «Opciones», que es la misma lista de campos que en el escritorio.
+ * **The start panel of "Play" on mobile**: just enough to start, always in view
+ * (at the bottom upright, on the right sideways) so that the decks keep the rest
+ * of the screen. The format and the list go here; the rest (name, life,
+ * mulligan, assists, sparring, playmat) in the "Options" sheet, which is the
+ * same list of fields as on desktop.
  */
 export function MobileStartPanel({
 	lado: side,
@@ -50,9 +50,9 @@ export function MobileStartPanel({
 	onAbiertas: onOpenChange,
 	botones: buttons,
 }: {
-	/** De lado (el móvil en horizontal): una columna a la derecha con scroll propio. */
+	/** Sideways (the phone in landscape): a column on the right with its own scroll. */
 	lado: boolean;
-	/** Lo que va arriba del todo (volver a una partida en red). */
+	/** What goes at the very top (returning to an online game). */
 	extra?: ReactNode;
 	guardada: { texto: string; seguir: () => void; descartar: () => void; ocupado: boolean } | null;
 	nombre: string;
@@ -60,7 +60,7 @@ export function MobileStartPanel({
 	formato: Format;
 	formatos: { valor: Format; etiqueta: string }[];
 	onFormato: (f: Format) => void;
-	/** Las listas del deck elegido (`null`: sin deck o aún no han llegado). */
+	/** The chosen deck's lists (`null`: no deck or they have not arrived yet). */
 	listas: DeckGameLists | null;
 	listaId: string | null;
 	onLista: (id: string | null) => void;
@@ -68,11 +68,11 @@ export function MobileStartPanel({
 	sinLista: boolean;
 	onNuevaLista: () => void;
 	onEditarLista: () => void;
-	/** Los campos de la hoja «Opciones». */
+	/** The fields of the "Options" sheet. */
 	opciones: ReactNode;
 	abiertas: boolean;
 	onAbiertas: (v: boolean) => void;
-	/** Los botones de empezar. */
+	/** The start buttons. */
 	botones: ReactNode;
 }) {
 	const { t } = useLang();
@@ -111,7 +111,7 @@ export function MobileStartPanel({
 						etiqueta={t("Format")}
 					/>
 				</div>
-				{/* De lado va en su propia fila: hay alto de sobra y el nombre se lee entero. */}
+				{/* Sideways it goes in its own row: there is height to spare and the name reads in full. */}
 				<div className={cn("flex min-w-0 flex-[5] basis-0", side && "order-last basis-full")}>
 					{!lists ? (
 						<Dropdown valor="" onChange={() => {}} opciones={[]} etiqueta="" desactivado />
@@ -125,8 +125,8 @@ export function MobileStartPanel({
 							valor={listId ?? WHOLE_DECK}
 							onChange={(v) => onList(v === WHOLE_DECK ? null : v)}
 							etiqueta={t("Game list")}
-							// Crear y editar listas, al final del propio desplegable: sin otro
-							// botón al lado, la lista elegida cabe entera.
+							// Creating and editing lists, at the end of the dropdown itself: without another
+							// button beside it, the chosen list fits whole.
 							acciones={[
 								{
 									valor: ":nueva",
@@ -189,7 +189,7 @@ export function MobileStartPanel({
 		>
 			{extra}
 			{side ? (
-				// De lado no hay alto para todo: los campos se desplazan y los botones no.
+				// Sideways there is no height for everything: the fields scroll and the buttons do not.
 				<ScrollArea className="-mx-2 min-h-0 flex-1">
 					<div className="px-2">{fields}</div>
 				</ScrollArea>
@@ -213,7 +213,7 @@ export function MobileStartPanel({
 	);
 }
 
-/** Un desplegable a todo el ancho de su casilla y de la altura de un dedo. */
+/** A dropdown spanning its whole cell and a finger's height. */
 function Dropdown({
 	valor: value,
 	onChange,
@@ -227,7 +227,7 @@ function Dropdown({
 	opciones: { valor: string; etiqueta: string }[];
 	etiqueta: string;
 	desactivado?: boolean;
-	/** Filas que hacen algo en vez de elegirse (el valor no cambia). */
+	/** Rows that do something instead of being chosen (the value does not change). */
 	acciones?: { valor: string; etiqueta: string; icono: string; hacer: () => void }[];
 }) {
 	const choose = (v: string) => {

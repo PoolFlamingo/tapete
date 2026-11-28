@@ -4,14 +4,15 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { PlayerView } from "@/bindings/PlayerView";
 
 /**
- * Lo poco que decide la pantalla de la tabla de daño de comandante: qué
- * columnas tiene y qué se pide al motor. Cuánto vale cada cosa lo cuenta
- * `crates/mesa` (`DanoComandante` baja la vida; `Lanzamientos`, el impuesto).
+ * The little that the screen decides about the commander damage table: which
+ * columns it has and what is asked of the engine. How much each thing is worth
+ * is counted by `crates/mesa` (`CommanderDamage` lowers life; `CastCount`, the
+ * tax).
  */
 
 export type CommanderInfo = { id: CardId; nombre: string; dueno: PlayerId };
 
-/** Los comandantes que se ven en la mesa, por dueño y luego por carta. */
+/** The commanders visible on the table, by owner and then by card. */
 export function commandersOf(
 	cards: Record<number, Pick<CardView, "id" | "dueno" | "origen">>,
 ): CommanderInfo[] {
@@ -24,24 +25,24 @@ export function commandersOf(
 }
 
 /**
- * Lo que se le manda al motor al sumar `delta` a un daño de `actual`: nunca
- * más de lo que hay que quitar (el motor devolvería vida de más).
+ * What is sent to the engine when adding `delta` to a damage of `current`: never
+ * more than there is to remove (the engine would give back extra life).
  */
 export function safeDelta(current: number, delta: number): number {
 	return Math.max(delta, -current) || 0;
 }
 
-/** El daño más alto que ha recibido de un solo comandante. */
+/** The highest damage received from a single commander. */
 export function maxDamage(j: Pick<PlayerView, "danoComandante">): number {
 	return Math.max(0, ...Object.values(j.danoComandante));
 }
 
-/** ¿Ha recibido el daño que mata de un mismo comandante? */
+/** Has it received lethal damage from one same commander? */
 export function isLethal(j: Pick<PlayerView, "danoComandante">, limit: number): boolean {
 	return maxDamage(j) >= limit;
 }
 
-/** El impuesto de lanzar un comandante otra vez: 2 por cada vez, salvo si no lo lleva. */
+/** The tax for casting a commander again: 2 per time, unless it does not carry it. */
 export function taxOf(
 	owner: Pick<PlayerView, "lanzamientos" | "sinCosteExtra"> | undefined,
 	commander: CardId,

@@ -6,18 +6,19 @@ import { useUi } from "@/stores/ui-store";
 import { createLimiter } from "./limiter";
 
 /**
- * **Lo que esta pantalla cuenta en vivo a los demás** (E7): el cursor y la
- * carta que se arrastra (con el tablero en el que se mueve, porque se puede
- * estar mirando el de otro), y los avisos con aro. Va por `table_ghost` y
- * `table_signal`; Rust lo manda por datagramas y no pasa por el motor.
+ * **What this screen tells the others live** (E7): the cursor and the card being
+ * dragged (with the board it moves on, because you may be viewing someone
+ * else's), and the ring pings. It goes through `table_ghost` and
+ * `table_signal`; Rust sends it as datagrams and it does not go through the
+ * engine.
  *
- * Solo en red y solo quien juega; el espectador no manda nada. Se puede
- * apagar en Ajustes > Mesa (entonces tampoco se ve lo de los demás).
+ * Only over the network and only whoever plays; the spectator sends nothing. It
+ * can be turned off in Settings > Table (then the others' is not seen either).
  */
-const dragLimiter = createLimiter(50); // 20 por segundo
-const cursorLimiter = createLimiter(100); // 10 por segundo
+const dragLimiter = createLimiter(50); // 20 per second
+const cursorLimiter = createLimiter(100); // 10 per second
 
-/** Si esta pantalla manda movimiento en vivo ahora. */
+/** Whether this screen sends live movement now. */
 export function sendsLive(): boolean {
 	const netRole = useNet.getState().papel;
 	return (
@@ -29,12 +30,12 @@ function flush(board: PlayerId, card: CardId | null, others: CardId[], x: number
 	void call("table_ghost", { board: board, card: card, more: others, x, y }).catch(() => {});
 }
 
-/** Cuántas cartas de un arrastre de varias se cuentan (`MAX_MAS` + la primera, en Rust). */
+/** How many cards of a multi-card drag are counted (`MAX_MORE` + the first, in Rust). */
 export const MAX_DRAGGED = 9;
 
 /**
- * Las cartas arrastradas pasan por `pos` (0–10.000); `cartas[0]` es la que se
- * lleva el puntero. `fuerza`: sin esperar al ritmo.
+ * The dragged cards pass through `pos` (0–10,000); `cartas[0]` is the one the
+ * pointer carries. `force`: without waiting for the rate.
  */
 export function sendDrag(
 	board: PlayerId,
@@ -47,13 +48,13 @@ export function sendDrag(
 	flush(board, first, others, pos.x, pos.y);
 }
 
-/** El cursor está sobre `pos`; sin carta (`fuerza` al soltar lo arrastrado). */
+/** The cursor is over `pos`; without a card (`force` when releasing what was dragged). */
 export function cursor(board: PlayerId, pos: { x: number; y: number }, force = false) {
 	if (!sendsLive() || !cursorLimiter(force)) return;
 	flush(board, null, [], pos.x, pos.y);
 }
 
-/** Avisa a todos con un aro sobre una carta o un jugador (2 s). */
+/** Pings everyone with a ring on a card or a player (2 s). */
 export function sendPing(card: CardId | null, a: PlayerId | null) {
 	if (useNet.getState().papel === null || useNet.getState().papel === "espectador") return;
 	void call("table_signal", { card: card, a }).catch(() => {});

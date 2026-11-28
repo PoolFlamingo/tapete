@@ -19,15 +19,15 @@ import { handHiddenByTurn, othersBattlefield } from "../privacy";
 import { useScreen } from "../screen";
 import { groupHand, type HandGroup, type HandGrouping, MAX_COST } from "./hand-logic";
 
-/** Cómo se agrupó la mano la última vez (se recuerda mientras dure la app). */
+/** How the hand was grouped last time (remembered for as long as the app lasts). */
 let savedGrouping: HandGrouping = "tipo";
 
 /**
- * **La mano entera del móvil** (plan de la mesa, B5.10): todas las cartas a
- * pantalla completa, agrupadas por tipo o por coste. Tocar una la elige y la
- * lee en grande; mantenerla pulsada (o su «⋯») abre su menú de siempre; abajo,
- * lo que más se hace con la elegida (jugarla, descartarla). Es solo otra
- * forma de ver la mano: lo que se hace con ella lo manda a Rust como siempre.
+ * **The whole hand on mobile** (table plan, B5.10): all the cards full screen,
+ * grouped by type or by cost. Tapping one chooses it and reads it enlarged;
+ * holding it (or its "⋯") opens its usual menu; at the bottom, what is most done
+ * with the chosen one (play it, discard it). It is just another way of seeing
+ * the hand: what is done with it is sent to Rust as always.
  */
 export function FullHand() {
 	const isOpen = useScreen((s) => s.capa === "mano");
@@ -40,9 +40,9 @@ export function FullHand() {
 
 function HandContent() {
 	const { t } = useLang();
-	// Siempre la mano propia, aunque se mire otro tablero (con «Enfocar al
-	// jugador activo» la vista salta al rival en su turno). El espectador no
-	// tiene mano: la del tablero que mira.
+	// Always your own hand, even when viewing another board (with "Focus the active
+	// player" the view jumps to the opponent on their turn). The spectator has no hand:
+	// that of the board being viewed.
 	const me = useTable((s) => s.yo ?? boardOf(s));
 	const ids = useTable(useShallow((s) => cardsIn(s, zoneOf(me, "mano"))));
 	const cards = useTable((s) => s.cartas);
@@ -169,7 +169,7 @@ function groupTitle(g: HandGroup, t: (s: string, v?: Record<string, string | num
 		: t("Cost {n}", { n: g.clave });
 }
 
-/** Una carta de la mano: un toque la elige y la lee; mantenerla abre su menú. */
+/** A card in the hand: a tap chooses and reads it; holding it opens its menu. */
 function HandCardTile({ id }: { id: CardId }) {
 	const c = useTable((s) => s.cartas[id]);
 	const chosen = useTable((s) => s.seleccion.length === 1 && s.seleccion[0] === id);
@@ -191,7 +191,7 @@ function HandCardTile({ id }: { id: CardId }) {
 	);
 }
 
-/** Lo que más se hace con la carta elegida de la mano, a mano. */
+/** What is most done with the chosen hand card, at hand. */
 function SelectedCardActions({ id }: { id: CardId }) {
 	const { t } = useLang();
 	const c = useTable((s) => s.cartas[id]);

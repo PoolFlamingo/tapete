@@ -25,7 +25,7 @@ import { useScreen } from "./screen";
 
 const NOBODY = "nadie";
 
-/** El motivo, con la cifra que lo causa (la que ve la mesa del jugador). */
+/** The cause, with the figure behind it (the one the player's table sees). */
 function useReason() {
 	const { t } = useLang();
 	const players = useTable((s) => s.jugadores);
@@ -45,13 +45,12 @@ function useReason() {
 }
 
 /**
- * **La muerte, confirmada por quien muere** (G8). Rust avisa de que alguien
- * llegó a 0 vidas, al límite de veneno o al de un comandante
- * (`VistaJugador.fueraDeJuego`) y esa persona confirma «¿Estás fuera?» (y por
- * quién). En una partida local, quien juega confirma por cada asiento. Para
- * los demás, en red, es un aviso que no bloquea: pasados 15 s sin respuesta,
- * cualquiera puede apuntar su muerte. Con la ayuda «Avisar a 0 vidas» apagada,
- * no hay nada de esto.
+ * **Death, confirmed by whoever dies** (G8). Rust reports that someone reached 0
+ * life, the poison limit or a commander's (`PlayerView.fueraDeJuego`) and that
+ * person confirms "Are you out?" (and by whom). In a local game, the player
+ * confirms for each seat. For the others, over the network, it is a non-blocking
+ * notice: after 15 s without an answer, anyone can record their death. With the
+ * "Warn at 0 life" assist turned off, none of this happens.
  */
 export function Eliminations() {
 	const notify = useTable((s) => s.opciones?.ayudas.avisarVidaCero ?? false);
@@ -83,7 +82,7 @@ function ConfirmElimination() {
 	const active = useTable((s) => s.general?.turno.activo ?? 0);
 	const me = useTable((s) => s.yo ?? 0);
 	const last = useDamageSource((s) => s.ultimo);
-	// «Sigo en juego»: no se vuelve a preguntar por lo mismo (hasta que cambie el motivo).
+	// "I'm still in": the same thing is not asked again (until the cause changes).
 	const [dismissed, setDismissed] = useState<Record<number, string>>({});
 	const [chosen, setChosen] = useState<{ jugador: PlayerId; por: PlayerId | null } | null>(null);
 
@@ -177,8 +176,9 @@ function ConfirmElimination() {
 }
 
 /**
- * En red, los avisos de los otros: al llegar un jugador a un límite sale un
- * aviso y, a los 15 s sin que él lo confirme, el aviso ofrece apuntarlo.
+ * Over the network, the others' notices: when a player reaches a limit a notice
+ * appears and, after 15 s without their confirmation, the notice offers to
+ * record it.
  */
 function OthersNotices() {
 	const { t } = useLang();
@@ -258,15 +258,15 @@ function OthersNotices() {
 }
 
 /**
- * Cuando solo queda uno en pie (o un equipo), propone terminar la partida con
- * él ya marcado como ganador. Una vez por cada vez que ocurre; si se deshace
- * la muerte, el aviso se va.
+ * When only one remains standing (or one team), proposes ending the game with
+ * them already marked as winner. Once each time it happens; if the death is
+ * undone, the notice goes away.
  */
 function LastStanding() {
 	const { t } = useLang();
 	const seats = useTable(useShallow((s) => s.asientos));
 	const players = useTable((s) => s.jugadores);
-	// Terminar la partida de todos es del anfitrión (y de la partida local).
+	// Ending everyone's game is up to the host (and the local game).
 	const canManage = useNet((s) => s.papel === null || s.papel === "anfitrion");
 	const notified = useRef<string>("");
 	useEffect(() => {

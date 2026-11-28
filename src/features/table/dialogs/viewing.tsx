@@ -22,16 +22,16 @@ import { type TableDialog, useScreen } from "../screen";
 type PileKind = "arriba" | "abajo" | "cementerio" | "exilio";
 
 /**
- * **Mirar, escrutar y vigilar** (`capturas/pablo/15`): las cartas que se
- * miran (las que Rust ha enseñado al jugador) se reparten entre arriba (en
- * orden), abajo, cementerio y exilio, y se confirma con `Ordenar`. Cerrar sin
- * confirmar las deja donde estaban (y se olvidan).
+ * **Look, scry and surveil** (`capturas/pablo/15`): the cards being looked at
+ * (those Rust has shown the player) are split between top (in order), bottom,
+ * graveyard and exile, and confirmed with `Reorder`. Closing without confirming
+ * leaves them where they were (and they are forgotten).
  */
 export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }) {
 	const { t } = useLang();
 	const library = useTable((s) => s.zonas[`${d.de}:biblioteca`]);
 	const cards = useTable((s) => s.cartas);
-	// Las miradas, en su orden en la biblioteca (de arriba abajo).
+	// The looked-at ones, in their order in the library (top to bottom).
 	const lookedAt = useMemo(
 		() =>
 			(library?.visibles ?? [])

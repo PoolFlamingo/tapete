@@ -5,24 +5,24 @@ import { call } from "@/lib/ipc";
 import { useTable } from "@/stores/table-store";
 
 /**
- * **El encuentro** (al mejor de 1, 3 o 5) y el banquillo entre partidas. Las
- * cuentas las hace Rust (`mesa::encuentro`); aquí solo se agrupan las cartas
- * por nombre para elegir cuántas cambiar y se comprueba que salgan tantas
- * como entran antes de mandarlo.
+ * **The match** (best of 1, 3 or 5) and the sideboard between games. The
+ * counting is done by Rust (`mesa::matches`); here the cards are only grouped by
+ * name to choose how many to swap, and it is checked that as many go out as come
+ * in before sending it.
  */
 
-/** Las copias de una misma carta (mismo nombre), con el id de cada una. */
+/** The copies of a same card (same name), with each one's id. */
 export type CardGroup = { nombre: string; ids: string[] };
 
-/** Cuántas copias de cada carta (por nombre) se cambian. */
+/** How many copies of each card (by name) are swapped. */
 export type NameCounts = Record<string, number>;
 
-/** Lo que un jugador cambia: lo que sale del mazo y lo que entra del banquillo. */
+/** What a player swaps: what leaves the deck and what comes in from the sideboard. */
 export type PlayerSideboarding = { sale: NameCounts; entra: NameCounts };
 
 export const NO_SIDEBOARDING: PlayerSideboarding = { sale: {}, entra: {} };
 
-/** Junta las cartas de igual nombre, en el orden en que llegan. */
+/** Groups cards of the same name, in the order they arrive. */
 export function group(cards: SideboardCard[]): CardGroup[] {
 	const by = new Map<string, CardGroup>();
 	for (const c of cards) {
@@ -33,7 +33,7 @@ export function group(cards: SideboardCard[]): CardGroup[] {
 	return [...by.values()];
 }
 
-/** Cambia en `delta` las copias de `nombre`, sin salirse de 0 a `max`. */
+/** Changes the copies of `name` by `delta`, without leaving 0 to `max`. */
 export function adjust(counts: NameCounts, name: string, delta: number, max: number): NameCounts {
 	const n = Math.max(0, Math.min(max, (counts[name] ?? 0) + delta));
 	const { [name]: _, ...rest } = counts;
@@ -44,12 +44,12 @@ export function total(counts: NameCounts): number {
 	return Object.values(counts).reduce((a, n) => a + n, 0);
 }
 
-/** Los ids de las copias que se cambian: las primeras de cada grupo. */
+/** The ids of the copies being swapped: the first ones of each group. */
 export function idsFor(groups: CardGroup[], counts: NameCounts): string[] {
 	return groups.flatMap((g) => g.ids.slice(0, counts[g.nombre] ?? 0));
 }
 
-/** Salen tantas cartas como entran (Rust vuelve a comprobarlo). */
+/** As many cards go out as come in (Rust checks it again). */
 export function isValidSideboarding(c: PlayerSideboarding): boolean {
 	return total(c.sale) === total(c.entra);
 }
@@ -58,7 +58,7 @@ export function hasSideboardChange(c: PlayerSideboarding): boolean {
 	return total(c.sale) > 0 || total(c.entra) > 0;
 }
 
-/** Cómo va la partida y el encuentro, al día: cambia al terminar y al empezar la siguiente partida. */
+/** How the game and match are going, up to date: it changes when the game ends and the next starts. */
 export function useMatch(): MatchView | null {
 	const end = useTable((s) => s.general?.fin ?? null);
 	const [v, setV] = useState<MatchView | null>(null);

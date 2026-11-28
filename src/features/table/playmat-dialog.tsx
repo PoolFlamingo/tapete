@@ -18,9 +18,9 @@ import { call } from "@/lib/ipc";
 import { useScreen } from "./screen";
 
 /**
- * **El tapete de un deck**: una imagen del equipo o la ilustración de una
- * carta de Scryfall, con un velo para que se lean las cartas. Gratis y del
- * usuario (va al almacén de imágenes). Sin tapete propio, sale el general.
+ * **A deck's playmat**: an image from the computer or the art of a Scryfall
+ * card, with a veil so that the cards read. Free and the user's (it goes into
+ * the image store). Without its own playmat, the general one shows.
  */
 export function PlaymatDialog({
 	abierto: isOpen,
@@ -31,8 +31,8 @@ export function PlaymatDialog({
 	abierto: boolean;
 	onCerrar: () => void;
 	deckId: string | null;
-	/** Con la partida abierta, el tapete nuevo se lleva a ella para que lo vean
-	 *  los demás (`table_playmat_in_game`: si el del deck que juego no cambió, nada). */
+	/** With the game open, the new playmat is taken into it so that the others
+	 *  see it (`table_playmat_in_game`: if that of the deck I play did not change, nothing). */
 	enPartida?: boolean;
 }) {
 	const { t, mensaje: errorMessage } = useLang();

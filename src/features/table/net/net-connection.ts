@@ -21,10 +21,10 @@ import {
 import { markDragged } from "../flip";
 
 /**
- * **La partida en red desde la pantalla** (código directo, Fase E): crear
- * una y dar el código, unirse con uno, empezar y salir. Rust avisa por
- * `red://aviso` de la sala, de que empieza y de la conexión; aquí se
- * escucha desde el primer uso hasta que se cierra la app.
+ * **The online game from the screen** (direct code, Phase E): create one and
+ * give the code, join with one, start and leave. Rust reports through
+ * `red://aviso` about the room, that it is starting and the connection; here it
+ * is listened to from first use until the app closes.
  */
 let listening: Promise<UnlistenFn> | null = null;
 
@@ -33,14 +33,14 @@ export function startListening(): Promise<UnlistenFn> {
 	return listening;
 }
 
-/** Lo que dura «volviendo» tras volver de segundo plano, en ms. */
+/** How long "coming back" lasts after returning from the background, in ms. */
 export const REJOIN_MS = 20_000;
 
 /**
- * Al volver de segundo plano (Android congela la app y corta sus conexiones),
- * la partida en red se reconecta sola. Hasta que lo haga, la pantalla lo
- * cuenta como «reconectando» y no como una conexión perdida, y se pone al día
- * con lo que tenga Rust. Se escucha una vez, desde que se abre la pestaña.
+ * On returning from the background (Android freezes the app and cuts its
+ * connections), the online game reconnects by itself. Until it does, the screen
+ * reports it as "reconnecting" and not as a lost connection, and catches up with
+ * what Rust has. It is listened to once, from when the tab is opened.
  */
 let rejoinListener: Promise<UnlistenFn> | null = null;
 
@@ -87,7 +87,7 @@ function onNetNotice(a: NetNotice) {
 							nombre: useTable.getState().jugadores[a.jugador]?.nombre ?? "?",
 						}),
 			);
-			// El papel (y el código, si ahora es el anfitrión) cambian.
+			// The role (and the code, if it is now the host) change.
 			void refreshNet();
 			break;
 		case "mayoria":
@@ -107,14 +107,14 @@ function onNetNotice(a: NetNotice) {
 		case "fantasma":
 			if (useUi.getState().mesa.movimientoEnVivo) {
 				const cards = a.carta === null ? [] : [a.carta, ...a.mas];
-				// Dónde está ahora cada una: si ya se movió, no se oculta su sitio de antes.
+				// Where each one is now: if it already moved, its previous place is not hidden.
 				const table = useTable.getState().cartas;
 				const origins: Record<number, Origin> = {};
 				for (const id of cards) {
 					const c = table[id];
 					if (c) origins[id] = originOf(c);
 				}
-				// Ya se vieron ir a su sitio: al llegar el movimiento no se animan otra vez.
+				// They were already seen going to their place: when the move arrives they are not animated again.
 				markDragged(cards);
 				useLive
 					.getState()
@@ -142,24 +142,24 @@ function onNetNotice(a: NetNotice) {
 	}
 }
 
-/** Pone la pantalla al día con lo que tiene Rust (al abrir la pestaña). */
+/** Updates the screen with what Rust has (on opening the tab). */
 export async function refreshNet() {
 	try {
 		const e = await call("net_state");
 		useNet.getState().poner({
 			papel: e.papel,
 			codigo: e.codigo,
-			// El invitado sabe de la sala por los avisos (Rust no la guarda).
+			// The guest learns about the room from the notices (Rust does not keep it).
 			...(e.papel === "anfitrion" || e.papel === null ? { sala: e.sala } : {}),
 			empezada: e.empezada,
 		});
 		if (e.papel) await startListening();
 	} catch {
-		/* sin red */
+		/* no network */
 	}
 }
 
-/** Abre una partida en red y deja el código a la vista. */
+/** Opens an online game and leaves the code in view. */
 export async function createGame(nickname: string, deck: string | null): Promise<boolean> {
 	await startListening();
 	try {
@@ -172,16 +172,16 @@ export async function createGame(nickname: string, deck: string | null): Promise
 	}
 }
 
-/** Cambia cómo se llama esta app en la sala de espera (los demás lo ven al momento). */
+/** Changes what this app is called in the waiting room (the others see it right away). */
 export async function changeNickname(nickname: string) {
 	try {
 		await call("net_nickname", { nickname: nickname });
 	} catch {
-		/* ya no está en la sala */
+		/* no longer in the room */
 	}
 }
 
-/** El anfitrión cambia el deck con el que se le ve en la sala. */
+/** The host changes the deck they are seen with in the room. */
 export async function changeHostDeck(deckId: string): Promise<boolean> {
 	try {
 		await call("net_host_deck", { deckId });
@@ -192,7 +192,7 @@ export async function changeHostDeck(deckId: string): Promise<boolean> {
 	}
 }
 
-/** Un invitado cambia el deck (y la lista) con el que juega: lo prepara y se lo manda al anfitrión. */
+/** A guest changes the deck (and list) they play with: prepares it and sends it to the host. */
 export function changeGuestDeck(
 	deckId: string,
 	list: string | null,
@@ -204,7 +204,7 @@ export function changeGuestDeck(
 	);
 }
 
-/** Se une con un código (prepara antes el deck, con su progreso). */
+/** Joins with a code (preparing the deck first, with its progress). */
 export async function joinGame(request: JoinRequest): Promise<boolean> {
 	await startListening();
 	const ok = await withProgress(
@@ -216,8 +216,8 @@ export async function joinGame(request: JoinRequest): Promise<boolean> {
 }
 
 /**
- * Vuelve a la partida en red de la que se cayó (`red/vuelta.rs`): desde la
- * entrada o con la mesa abierta tras perder la conexión.
+ * Returns to the online game it dropped from (`net/rejoin.rs`): from the entry
+ * or with the table open after losing the connection.
  */
 export async function rejoinNet(): Promise<boolean> {
 	await startListening();
@@ -226,14 +226,14 @@ export async function rejoinNet(): Promise<boolean> {
 		async () => true,
 	);
 	if (ok) {
-		// Con la mesa abierta no llega «empezada»: la conexión vuelve sin más.
+		// With the table open "started" does not arrive: the connection just comes back.
 		useNet.getState().poner({ conexion: "conectada", intento: 0, candidato: null });
 		await refreshNet();
 	}
 	return ok;
 }
 
-/** El anfitrión empieza con los de la sala; `invitados` son sus ids (`EnSala.id`) por asiento. */
+/** The host starts with those in the room; `invited` are their ids (`RoomMember.id`) by seat. */
 export async function startNetGame(config: TableConfig, invited: number[]): Promise<boolean> {
 	const ok = await withRoulette(config, () =>
 		withProgress(() => call("net_start", { config, guests: invited })),
@@ -242,12 +242,12 @@ export async function startNetGame(config: TableConfig, invited: number[]): Prom
 	return ok;
 }
 
-/** Sale de la partida en red (en la sala; en la mesa, con `salir`). */
+/** Leaves the online game (in the room; at the table, with `leave`). */
 export async function leaveNet() {
 	try {
 		await call("net_leave");
 	} catch {
-		/* ya no estaba */
+		/* already gone */
 	}
 	useNet.getState().olvidar();
 	useLive.getState().limpiar();

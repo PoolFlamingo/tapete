@@ -3,11 +3,11 @@ import type { PlayerView } from "@/bindings/PlayerView";
 import type { Variants } from "@/bindings/Variants";
 
 /**
- * Lo poco de equipos que decide la pantalla: avisar de un ataque a un
- * compañero. Quién es oponente de quién lo decide `crates/mesa`.
+ * The little about teams that the screen decides: warning of an attack on a
+ * teammate. Who is whose opponent is decided by `crates/mesa`.
  */
 
-/** ¿Tienen el mismo equipo? Sin equipo, nunca. */
+/** Do they have the same team? Without a team, never. */
 export function areTeammates(
 	players: Record<number, Pick<PlayerView, "equipo"> | undefined>,
 	a: PlayerId,
@@ -18,14 +18,14 @@ export function areTeammates(
 	return teamOfA !== null && teamOfA === (players[b]?.equipo ?? null);
 }
 
-/** Si la partida deja atacarse entre compañeros (sin equipos, todos son rivales). */
+/** Whether the game lets teammates attack each other (without teams, all are opponents). */
 export function hasFriendlyFire(variants: Variants | null): boolean {
 	const e = variants?.equipos;
 	if (!e || e.tipo === "ninguno") return true;
 	return e.tipo === "equipos" && e.fuegoAmigo;
 }
 
-/** ¿Atacar de `a` a `b` merece un aviso? Es un compañero y el fuego amigo está apagado. */
+/** Does attacking from `a` to `b` deserve a warning? It is a teammate and friendly fire is off. */
 export function attacksTeammate(
 	players: Record<number, Pick<PlayerView, "equipo"> | undefined>,
 	variants: Variants | null,

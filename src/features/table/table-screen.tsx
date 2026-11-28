@@ -46,21 +46,21 @@ import { TurnNotice } from "./turn";
 import { useFollowTurn } from "./viewing";
 
 /**
- * **La pestaña «Jugar»**: la entrada (elegir deck y opciones) o, con una
- * partida abierta, la mesa. Al salir de la pestaña la partida sigue abierta
- * (y se guarda); al volver, se retoma tal cual.
+ * **The "Play" tab**: the entry (choose deck and options) or, with a game open,
+ * the table. On leaving the tab the game stays open (and is saved); on return,
+ * it is resumed as it was.
  */
 export function TableScreen() {
 	const isActive = useTable((s) => s.activa);
 	const [checked, setChecked] = useState(false);
 	const [deckIds, setDeckIds] = useState<string[]>([]);
 
-	// Las muestras de sonido se cargan al abrir la pestaña, no al primer golpe.
+	// The sound samples are loaded on opening the tab, not on the first hit.
 	useEffect(() => {
 		try {
 			preloadSamples();
 		} catch {
-			// Sin dispositivo de audio no hay muestras y suena la sintetizada.
+			// Without an audio device there are no samples and the synthesized one plays.
 		}
 	}, []);
 
@@ -100,30 +100,30 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 	useCommunicationShortcuts();
 	const onMobile = useMobileTable();
 	const barHidden = useUi((s) => s.mesa.barraOculta);
-	// Al esconderla, la barra sube y sale por arriba mientras baja la pestaña; al sacarla, al revés.
+	// When hiding it, the bar goes up and out the top while the tab comes down; when showing it, the reverse.
 	const bar = useExitTransition(!barHidden);
 	const tab = useExitTransition(barHidden);
 	const [askLeave, setAskLeave] = useState(false);
 	const [askRestart, setAskRestart] = useState(false);
 	const [askEdit, setAskEdit] = useState(false);
-	// Siendo anfitrión: si al salir la partida sigue con otro jugador.
+	// As host: whether on leaving the game continues with another player.
 	const [canHandOver, setCanHandOver] = useState(false);
-	// Los decks de la partida, por asiento (el estado se leyó antes de empezar y puede venir vacío).
+	// The game's decks, by seat (the state was read before starting and may come empty).
 	const [ids, setIds] = useState(deckIds);
 	useEffect(() => {
 		if (deckIds.length > 0) return setIds(deckIds);
 		void call("table_state").then((e) => setIds(e.deckIds));
 	}, [deckIds]);
-	// El deck de quien juega ahora (para editarlo y para su tapete).
+	// The deck of whoever is playing now (to edit it and for its playmat).
 	const seats = useTable((s) => s.asientos);
 	const realMe = useTable((s) => s.yo);
-	// En red solo se sabe el propio (el de los demás llega vacío): el de mi asiento.
+	// Over the network only your own is known (the others' arrive empty): my seat's.
 	const deckId2 = ids[Math.max(0, seats.indexOf(realMe ?? -1))] || ids[0] || null;
 
-	// El botón «atrás» de Android: lo de arriba (diálogos, menús, la mano, la vida, el
-	// registro) lo cierra `lib/atras.ts` solo, por ser capas de Radix; antes de salir se
-	// quita lo que se está leyendo o eligiendo, y por fin se pregunta si salir de la
-	// partida (queda guardada), como el botón de la barra.
+	// Android's "back" button: what is on top (dialogs, menus, the hand, life, the
+	// log) is closed by `lib/back.ts` on its own, being Radix layers; before leaving,
+	// what is being read or chosen is removed, and finally it asks whether to leave the
+	// game (it stays saved), like the bar button.
 	const leaveOnBack = () => {
 		if (replaying) return void leaveReplay();
 		if (netRole === "anfitrion") {
@@ -158,16 +158,16 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 		[],
 	);
 
-	// Mantener el dedo sobre algo que también hace algo al tocarlo abre su menú; el clic que
-	// llega al soltar no se quiere (robaría una carta, cambiaría de tablero…).
+	// Holding the finger on something that also does something when tapped opens its menu; the
+	// click arriving on release is unwanted (it would draw a card, switch boards…).
 	useEffect(() => {
 		const filter = createClickAfterMenuFilter();
-		// Con el ratón no hay clic tras el clic derecho: solo se filtra lo del dedo.
+		// With the mouse there is no click after a right click: only the finger's is filtered.
 		let byTouch = false;
 		const handleMenu = () => {
 			if (!byTouch) return;
 			filter.menu();
-			// La carta que se leía en grande taparía el menú.
+			// The card being read enlarged would cover the menu.
 			useTable.getState().setSobre(null);
 			useScreen.getState().setFantasma(null);
 		};
@@ -180,7 +180,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			e.stopPropagation();
 			e.preventDefault();
 		};
-		// touch: solo se oye cuándo sale un menú (clic derecho o pulsación larga) para descartar el clic de al soltar.
+		// touch: it only listens for when a menu appears (right click or long press) to discard the release click.
 		window.addEventListener("contextmenu", handleMenu, true);
 		window.addEventListener("pointerdown", onDown, true);
 		window.addEventListener("click", handleClick, true);
@@ -307,7 +307,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 	);
 }
 
-/** Entrar bajando desde arriba y salir subiendo, para la barra y su pestaña. */
+/** Entering from above downward and leaving upward, for the bar and its tab. */
 function topAnimation(e: ReturnType<typeof useExitTransition>): string {
 	if (e.saliendo) {
 		return "pointer-events-none animate-out fade-out slide-out-to-top-[150%] fill-mode-forwards duration-200";

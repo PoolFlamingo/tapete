@@ -10,22 +10,22 @@ import { useTable } from "@/stores/table-store";
 import { requestView } from "./connection";
 
 /**
- * **«Originales en mi idioma»** (E9) desde la pantalla. Por cada jugador se
- * puede pedir ver sus cartas de Scryfall con la impresión en el idioma de la
- * interfaz (o la inglesa) en vez de sus proxies. Rust busca cada impresión y
- * baja sus imágenes (`table_originals`, perezoso y a su ritmo) y avisa de
- * cada una por `mesa://originales`; aquí se cambian las caras de las cartas
- * de ese jugador en el store. Es solo de esta pantalla.
+ * **"Originals in my language"** (E9) from the screen. For each player you can
+ * ask to see their Scryfall cards with the printing in the interface language
+ * (or the English one) instead of their proxies. Rust looks up each printing and
+ * downloads its images (`table_originals`, lazy and at its own pace) and reports
+ * each one through `mesa://originales`; here the faces of that player's cards
+ * are swapped in the store. It is only for this screen.
  */
 
-/** El idioma de cartas que Rust usará: los idiomas sin cartas impresas piden inglés. */
+/** The card language Rust will use: languages without printed cards ask for English. */
 export function cardLanguage(): string {
 	const l = readLanguage();
 	return datosDeIdioma(l).impresas ? l : "en";
 }
 
 let listening = false;
-/** Lo que ya se pidió a Rust en este idioma (para no repetirlo en cada parche). */
+/** What has already been requested from Rust in this language (not to repeat it on each patch). */
 const requested = new Set<string>();
 
 function startListening() {
@@ -38,7 +38,7 @@ function startListening() {
 	});
 }
 
-/** Pide a Rust las que faltan de los jugadores en este modo: primero el campo, luego la mano y el resto. */
+/** Asks Rust for the missing ones of the players in this mode: first battlefield, then hand and the rest. */
 export function requestOriginals() {
 	const o = useOriginals.getState();
 	const language = cardLanguage();
@@ -66,7 +66,7 @@ export function requestOriginals() {
 	});
 }
 
-/** Cambia el modo de un jugador: sus cartas pasan a los originales o vuelven a como las tiene. */
+/** Changes a player's mode: their cards switch to the originals or go back to how they have them. */
 export function toggleOriginals(player: PlayerId) {
 	startListening();
 	const o = useOriginals.getState();
@@ -76,12 +76,12 @@ export function toggleOriginals(player: PlayerId) {
 		requestOriginals();
 		useTable.getState().reaplicarOriginales();
 	} else {
-		// Las caras de antes las tiene Rust: se pide la vista entera.
+		// Rust has the previous faces: the whole view is requested.
 		void requestView();
 	}
 }
 
-/** Mientras la mesa está abierta, lo que llega de nuevo de esos jugadores también se pide. */
+/** While the table is open, whatever newly arrives from those players is requested too. */
 export function useUpToDateOriginals() {
 	const version = useTable((s) => s.version);
 	const has = useOriginals(
@@ -95,10 +95,10 @@ export function useUpToDateOriginals() {
 }
 
 /**
- * En una repetición, las cartas cuya imagen propia no llegó a esta app antes de
- * guardarse la partida (las de un rival que nunca salieron) se ven con su
- * original de Scryfall en vez de con un reverso. Las que no tienen vínculo se
- * quedan como están.
+ * In a replay, the cards whose own image did not reach this app before the game
+ * was saved (those of an opponent that never came out) are seen with their
+ * Scryfall original instead of a card back. Those without a link stay as they
+ * are.
  */
 export async function originalsWithoutImage() {
 	try {
@@ -109,6 +109,6 @@ export async function originalsWithoutImage() {
 		requestOriginals();
 		useTable.getState().reaplicarOriginales();
 	} catch {
-		// Sin esto se ven como antes: el reverso con el nombre.
+		// Without this they look as before: the back with the name.
 	}
 }

@@ -7,10 +7,10 @@ import { AGAINST_ARCHENEMY_COLOR, PLAYER_COLORS, TEAM_COLORS } from "./colors";
 import { factoryOptions } from "./factory-options";
 
 /**
- * **La configuración de una partida local** a partir de lo que se rellena en
- * el diálogo: los asientos, el formato y cómo se juega por equipos. Es solo
- * armar el `ConfigMesa`; las reglas (quién es oponente de quién, la vida del
- * equipo) las aplica `crates/mesa`.
+ * **The configuration of a local game** from what is filled in the dialog: the
+ * seats, the format and how team play works. It only assembles the
+ * `TableConfig`; the rules (who is whose opponent, the team's life) are applied
+ * by `crates/mesa`.
  */
 
 export type LocalTeamMode = "ninguno" | "equipos" | "dosCabezas" | "archienemigo";
@@ -18,9 +18,9 @@ export type LocalTeamMode = "ninguno" | "equipos" | "dosCabezas" | "archienemigo
 export type LocalSeat = {
 	nombre: string;
 	deckId: string;
-	/** El equipo (0 a `MAX_EQUIPOS - 1`), o `null` si va por su cuenta. */
+	/** The team (0 to `MAX_TEAMS - 1`), or `null` if on their own. */
 	equipo: number | null;
-	/** La lista para jugar del deck, si se juega solo una parte. */
+	/** The deck's game list, if only a part is played. */
 	lista?: string;
 };
 
@@ -29,22 +29,22 @@ export type LocalSettings = {
 	modo: LocalTeamMode;
 	fuegoAmigo: boolean;
 	vidaCompartida: boolean;
-	/** Con equipos, los compañeros se ven la mano sin pedirla (de fábrica sí). */
+	/** With teams, teammates see each other's hand without asking (by default yes). */
 	manoDelCompanero: boolean;
-	/** El asiento del archienemigo (con `modo: "archienemigo"`). */
+	/** The archenemy's seat (with `modo: "archienemigo"`). */
 	archienemigo: number;
-	/** Planechase: un mazo común de planos con el dado planar. */
+	/** Planechase: a shared deck of planes with the planar die. */
 	planechase: boolean;
-	/** Partidas del encuentro: 1 (una suelta), 3 o 5. */
+	/** Games in the match: 1 (a single one), 3 or 5. */
 	alMejorDe: BestOf;
-	/** El asiento que empieza, o `null` para sortearlo. */
+	/** The seat that starts, or `null` to draw it. */
 	primero: number | null;
 };
 
-/** Las duraciones de un encuentro (`mesa::encuentro::DURACIONES`). */
+/** The lengths of a match (`mesa::matches::DURATIONS`). */
 export type BestOf = 1 | 3 | 5;
 
-/** Los formatos con banquillo entre partidas. */
+/** The formats with a sideboard between games. */
 export function hasSideboard(f: Format): boolean {
 	return f === "constructed" || f === "limited";
 }
@@ -61,12 +61,12 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	primero: null,
 };
 
-/** Los jugadores que caben en una mesa. */
+/** The players that fit at a table. */
 export const MAX_PLAYERS = 10;
-/** Los equipos que se pueden hacer (con 10 jugadores, parejas). */
+/** The teams that can be made (with 10 players, pairs). */
 export const MAX_TEAMS = TEAM_COLORS.length;
 
-/** Lo que impide empezar con estos equipos, si algo. */
+/** What prevents starting with these teams, if anything. */
 export type TeamsProblem = "sinCompaneros" | "dosCabezasPares";
 
 export function teamsProblem(
@@ -86,14 +86,14 @@ export function teamsProblem(
 	return null;
 }
 
-/** El asiento del archienemigo, dentro de los que hay. */
+/** The archenemy's seat, within the existing ones. */
 export function archenemySeat(a: LocalSettings, players: number): number {
 	return Math.max(0, Math.min(a.archienemigo, players - 1));
 }
 
 export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants {
 	return {
-		// Archenemy es «todos contra uno»: los demás van en un equipo sin fuego amigo.
+		// Archenemy is "all against one": the others go in a team without friendly fire.
 		equipos:
 			a.modo === "equipos" || a.modo === "archienemigo"
 				? { tipo: "equipos", fuegoAmigo: a.modo === "equipos" && a.fuegoAmigo }
@@ -106,12 +106,12 @@ export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants 
 	};
 }
 
-/** El nombre de un equipo; lo pone la pantalla traducido (`Equipo {n}`). */
+/** A team's name; the screen supplies it translated (`Team {n}`). */
 export type TeamNamer = (n: number) => string;
 
 /**
- * Los equipos que hay: los que tienen a alguien, con su color y, si se pide,
- * la vida compartida. En «Dos Cabezas» los monta el motor (parejas por asiento).
+ * The existing teams: those that have someone, with their color and, if asked,
+ * shared life. In "Two-Headed Giant" the engine sets them up (pairs by seat).
  */
 export function teamsOf(
 	seats: Pick<LocalSeat, "equipo">[],
@@ -135,7 +135,7 @@ export function teamsOf(
 		}));
 }
 
-/** El `ConfigMesa` de la partida local. */
+/** The local game's `TableConfig`. */
 export function buildConfig(
 	seats: LocalSeat[],
 	a: LocalSettings,
@@ -168,19 +168,19 @@ export function buildConfig(
 		intensidad: "apagado",
 		equipos: teamsOf(seats, a, options.vidaInicial, name, heroes),
 		primero: a.primero !== null && a.primero < seats.length ? a.primero : undefined,
-		// Un encuentro necesita rival y un formato con banquillo.
+		// A match needs an opponent and a format with a sideboard.
 		alMejorDe:
 			a.alMejorDe > 1 && seats.length >= 2 && hasSideboard(a.formato) ? a.alMejorDe : undefined,
 	};
 }
 
 /**
- * **El orden de los asientos.** Se juega por asientos, de uno al siguiente,
- * así que quién se sienta junto a quién importa (y en Dos Cabezas las parejas
- * son los asientos contiguos). Un orden es una lista `orden[nuevo] = viejo`.
+ * **The seat order.** Play goes by seats, from one to the next, so who sits next
+ * to whom matters (and in Two-Headed Giant the pairs are adjacent seats). An
+ * order is a list `order[new] = old`.
  */
 
-/** El orden que resulta de llevar el asiento `de` a la posición `a`. */
+/** The order resulting from taking seat `from` to position `a`. */
 export function orderAfterMove(n: number, from: number, a: number): number[] {
 	const order = Array.from({ length: n }, (_, i) => i);
 	if (from < 0 || from >= n) return order;
@@ -190,10 +190,10 @@ export function orderAfterMove(n: number, from: number, a: number): number[] {
 }
 
 /**
- * El orden tras subir (`-1`) o bajar (`+1`) el asiento `i` un puesto, para los
- * botones de las filas (con el dedo no siempre se arrastra bien). `null` si no
- * se puede: ya está en el borde o lo llevaría antes de `primero` (en red, el
- * anfitrión se queda en el asiento 0 y `primero` vale 1).
+ * The order after moving seat `i` up (`-1`) or down (`+1`) one place, for the
+ * row buttons (dragging with a finger does not always go well). `null` if it
+ * cannot: it is already at the edge or it would take it before `first` (over the
+ * network, the host stays in seat 0 and `first` is 1).
  */
 export function orderAfterShift(n: number, i: number, delta: -1 | 1, first = 0): number[] | null {
 	const a = i + delta;
@@ -201,7 +201,7 @@ export function orderAfterShift(n: number, i: number, delta: -1 | 1, first = 0):
 	return orderAfterMove(n, i, a);
 }
 
-/** Un orden cualquiera (Fisher–Yates; `azar` da un número de 0 a 1). */
+/** Any order (Fisher–Yates; `random` gives a number from 0 to 1). */
 export function randomOrder(n: number, random: () => number = Math.random): number[] {
 	const order = Array.from({ length: n }, (_, i) => i);
 	for (let i = n - 1; i > 0; i--) {
@@ -216,8 +216,8 @@ export function applyOrder<T>(list: T[], order: number[]): T[] {
 }
 
 /**
- * Los ajustes tras reordenar: el asiento que empieza y el del archienemigo
- * siguen siendo los mismos jugadores, ahora en otro sitio.
+ * The settings after reordering: the starting seat and the archenemy's are still
+ * the same players, now in another place.
  */
 export function settingsAfterReorder(a: LocalSettings, order: number[]): LocalSettings {
 	const next = (oldIndex: number) => Math.max(0, order.indexOf(oldIndex));
@@ -228,7 +228,7 @@ export function settingsAfterReorder(a: LocalSettings, order: number[]): LocalSe
 	};
 }
 
-/** Los ajustes tras quitar el asiento `i`. */
+/** The settings after removing seat `i`. */
 export function settingsAfterRemove(a: LocalSettings, i: number): LocalSettings {
 	const shiftDown = (v: number) => (v > i ? v - 1 : v);
 	return {

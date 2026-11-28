@@ -28,25 +28,25 @@ import { PlayerMarks } from "./player-marks";
 import { askNumber, useScreen } from "./screen";
 import { useMobileTable } from "./table-format";
 
-/** Los «−» y «+» de la vida con el dedo (44 px) y en el móvil (~39 px: dos marcadores de
- * 44 px se comían el campo de un teléfono de lado). */
+/** The life "−" and "+" with a finger (44 px) and on mobile (~39 px: two 44 px
+ * counters ate into the battlefield of a phone held sideways). */
 export const PLUS_MINUS_TOUCH = "[[data-tactil]_&]:min-h-11 [[data-tactil]_&]:min-w-11";
 export const PLUS_MINUS_MOBILE = "min-h-9 min-w-9";
 
-/** Lo que se espera a que paren los clics de vida para mandarlos juntos, en ms. */
+/** How long to wait for the life clicks to stop before sending them together, in ms. */
 const BATCH_MS = 700;
 
 /**
- * **La vida de un jugador** (`capturas/pablo/05`): clic en − y + (o la
- * rueda) suma; los clics seguidos se juntan en un solo evento y se enseña
- * la suma («40 + 2 = 42»). Con su menú: daño, veneno, comandante,
- * contadores, designaciones, revelar la mano y conceder. Junto a ella, el
- * botón de pasar el turno y los contadores que se hayan elegido.
+ * **A player's life** (`capturas/pablo/05`): clicking − and + (or the wheel)
+ * adds; consecutive clicks are batched into a single event and the sum is shown
+ * ("40 + 2 = 42"). With its menu: damage, poison, commander, counters,
+ * designations, reveal the hand and concede. Beside it, the pass turn button and
+ * the chosen counters.
  *
- * `ajena`: la de otro jugador, sobre su tablero cuando se le mira (en red);
- * sin el botón de pasar el turno ni lo que solo hace uno mismo (drenar,
- * revelar la mano, terminar). `conNombre`: con su nombre delante, para que
- * se sepa de quién es.
+ * `ajena`: another player's, over their board when viewing them (over the
+ * network); without the pass turn button or what only oneself does (drain,
+ * reveal the hand, end). `conNombre`: with their name in front, so that it is
+ * known whose it is.
  */
 export function PlayerLife({
 	jugador: player,
@@ -65,9 +65,9 @@ export function PlayerLife({
 		j?.equipo != null ? s.general?.equipos.find((e) => e.id === j.equipo) : undefined,
 	);
 	const trackers = useUi((s) => s.mesa.trackers);
-	// En el móvil, «Pasar turno» es el botón redondo de arriba (`movil/controles.tsx`).
+	// On mobile, "Pass turn" is the round button at the top (`mobile/controls.tsx`).
 	const mobile = useMobileTable();
-	// Quien solo mira ve la vida y los contadores, sin −/+ ni menú: no puede cambiarlos.
+	// Whoever is only watching sees life and counters, without −/+ or menu: they cannot change them.
 	const viewOnly = useNet((s) => s.papel === "espectador");
 	const [pending, setPending] = useState(0);
 	const timer = useRef<number | null>(null);
@@ -163,7 +163,7 @@ export function PlayerLife({
 				)}
 				<PlayerMenu jugador={player} ajena={isOthers}>
 					<div
-						// Ahí apuntan las flechas que me atacan (`flechas.tsx`).
+						// The arrows attacking me point there (`arrows.tsx`).
 						data-vida-de={player}
 						className={cn(
 							"flex items-center gap-1 rounded-full border border-white/15 bg-black/60 text-white shadow-lg backdrop-blur-md",
@@ -189,7 +189,7 @@ export function PlayerLife({
 								"flex flex-col items-center leading-none",
 								mobile ? "min-w-9" : "min-w-12",
 							)}
-							// En el móvil, tocar el número abre la pantalla de vida (con veneno y comandante).
+							// On mobile, tapping the number opens the life screen (with poison and commander).
 							onClick={() => mobile && useScreen.getState().setCapa("vida")}
 						>
 							<span className={cn("font-bold tabular-nums", mobile ? "text-xl" : "text-2xl")}>
@@ -237,7 +237,7 @@ function PlayerMenu({
 	);
 	const trackers = useUi((s) => s.mesa.trackers);
 	const originals = useOriginals((s) => s.modos[player] === true);
-	// Terminar la partida de todos es del anfitrión (como en la barra).
+	// Ending everyone's game is up to the host (as in the bar).
 	const canManage = useNet((s) => s.papel === null || s.papel === "anfitrion");
 	if (!j) return <>{children}</>;
 	const toggleTracker = (kind: string) =>
@@ -398,10 +398,10 @@ function PlayerMenu({
 }
 
 /**
- * Lo de la vida de un jugador en un menú contextual: daño, ganar vidas (y lo
- * que se pase entre medias, `children`) y veneno. Lo usan su marcador de vida
- * y su miniatura (`tablero-mini.tsx`), así el daño va siempre a quien se
- * señala y no a quien mira.
+ * A player's life actions in a context menu: damage, gain life (and whatever is
+ * passed in between, `children`) and poison. Their life counter and miniature
+ * (`mini-board.tsx`) use it, so the damage always goes to whoever is pointed at
+ * and not to the viewer.
  */
 export function LifeOptions({
 	jugador: player,

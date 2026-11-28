@@ -16,12 +16,12 @@ import { useMobileTable } from "./table-format";
 import { TopLayer } from "./top-layer";
 
 /**
- * **La vista grande** al pasar el ratón por una carta (`capturas/pablo/13`),
- * a un lado de la mesa, con el **panel de estado**: contadores, fuerza y
- * resistencia con de dónde sale cada bono, palabras clave, etiquetas y
- * quién la controla. Las de dos caras enseñan las dos. Si la carta señalada
- * está en la mitad derecha de la pantalla, la vista grande sale a la
- * izquierda para no taparla; el lado se decide al empezar a señalarla.
+ * **The large view** when hovering over a card (`capturas/pablo/13`), to one
+ * side of the table, with the **status panel**: counters, power and toughness
+ * with where each bonus comes from, keywords, labels and who controls it.
+ * Double-faced cards show both. If the pointed card is in the right half of the
+ * screen, the large view comes out on the left so as not to cover it; the side
+ * is decided when you start pointing at it.
  */
 export function LargeView() {
 	const { t } = useLang();
@@ -36,15 +36,15 @@ export function LargeView() {
 	const panel = useUi((s) => s.mesa.panelEstado);
 	useCloseOnOutsideTap(isTouch && id !== null, closeEnlarged);
 	const sidePanel = useScreen((s) => s.panel !== null) && !mobile;
-	// Dónde está el puntero: el lado se decide con la última posición conocida
-	// al señalar una carta nueva (no en cada movimiento, para que no salte).
+	// Where the pointer is: the side is decided with the last known position when
+	// pointing at a new card (not on every move, so that it does not jump).
 	const lastX = useRef(0);
 	useEffect(() => {
 		const handleMove = (e: PointerEvent) => {
 			lastX.current = e.clientX;
 		};
 		window.addEventListener("pointermove", handleMove, { passive: true });
-		// Con el dedo no hay movimiento sin tocar: la última posición es donde se tocó.
+		// With a finger there is no movement without touching: the last position is where it was touched.
 		window.addEventListener("pointerdown", handleMove, { passive: true, capture: true });
 		return () => {
 			window.removeEventListener("pointermove", handleMove);
@@ -53,13 +53,13 @@ export function LargeView() {
 	}, []);
 	const onLeft = useMemo(() => id !== null && lastX.current > window.innerWidth / 2, [id]);
 	if (id === null || !c || isDragging) return null;
-	// Boca abajo y mía: la veo (es mía).
+	// Face down and mine: I see it (it is mine).
 	const faces = c.origen ? c.origen.caras : [];
 	const pt = ptOf(c);
 	const counters = Object.entries(c.contadores);
 	const isDoubleFaced = faces.length > 1 && !c.bocaAbajo;
-	// Lo que el ratón lee en los avisos de la carta (no se endereza, fuera de fase, notas): con
-	// el dedo no hay tooltip, así que también se lee aquí. Con el ratón, como siempre.
+	// What the mouse reads in the card's notices (does not untap, phased out, notes): with a
+	// finger there is no tooltip, so it is also read here. With the mouse, as always.
 	const notes = isTouch ? allNotes.filter((n) => n.carta === c.id) : NONE;
 	const doesNotUntap = isTouch && c.noEndereza;
 	const phasedOut = isTouch && c.faseFuera;
@@ -75,7 +75,7 @@ export function LargeView() {
 			c.controlador !== c.dueno ||
 			c.devolverA !== null ||
 			c.habilidad);
-	// Con el dedo, en una pantalla baja la carta tiene que caber de arriba abajo.
+	// With a finger, on a short screen the card has to fit top to bottom.
 	const width = isTouch
 		? enlargedWidth(widthSetting, window.innerHeight, hasPanel ? 120 : 0)
 		: widthSetting;
@@ -162,7 +162,7 @@ export function LargeView() {
 		</div>
 	) : null;
 	if (mobile) {
-		// En el móvil: la carta entera, sin recortar, y la X fuera de ella (`lectura-movil.tsx`).
+		// On mobile: the whole card, uncropped, and the X outside it (`mobile-enlarged-card.tsx`).
 		return (
 			<TopLayer>
 				<MobileEnlargedCard
@@ -188,7 +188,7 @@ export function LargeView() {
 				className={`pointer-events-none absolute top-14 z-[8000] flex flex-col gap-2 ${onLeft ? "left-3" : "right-3"}`}
 				style={{
 					width: isDoubleFaced ? width * 2 + 8 : width,
-					// Con el panel lateral abierto, la carta se pone a su izquierda.
+					// With the side panel open, the card goes to its left.
 					...(sidePanel && !onLeft ? { right: PANEL_WIDTH + 20 } : {}),
 				}}
 			>
@@ -201,7 +201,7 @@ export function LargeView() {
 							onClick={closeEnlarged}
 							aria-label={t("Close")}
 							data-lee-cierra=""
-							// Sin el mínimo táctil (2,5 rem) tapaba la esquina del título.
+							// Without the touch minimum (2.5 rem) it covered the corner of the title.
 							className="pointer-events-auto absolute -top-2 -left-2 z-10 !min-h-8 !min-w-8 rounded-full shadow-lg"
 						>
 							<Icon icon="lucide:x" className="size-4" />
@@ -210,8 +210,8 @@ export function LargeView() {
 					{images.map((image, i) => (
 						<div
 							key={i}
-							// Con el dedo (tableta), tocarla la cierra y el toque no pasa a lo de debajo;
-							// con el ratón no recoge nada (se lee al pasar por encima).
+							// With a finger (tablet), tapping it closes it and the tap does not pass to what is
+							// underneath; with the mouse it catches nothing (it is read by hovering).
 							{...(isTouch
 								? {
 										"data-lee-cierra": "",

@@ -3,12 +3,12 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { Table } from "@/stores/table-store";
 
 /**
- * 🔒 En una partida **local** (varios jugadores en el mismo equipo) todos
- * miran la misma pantalla: la mano de quien no tiene el turno no se enseña
- * (salen sus reversos), para que nadie vea lo que no debe. Con el mulligan en
- * marcha sí, porque cada uno tiene que ver su mano para decidir. En red cada
- * uno solo ve la suya, así que no hace falta. Quien responde fuera de su
- * turno (un instantáneo) la destapa con la cortina (`mostrada`).
+ * 🔒 In a **local** game (several players on the same machine) everyone looks at
+ * the same screen: the hand of whoever does not have the turn is not shown (its
+ * backs come out), so that nobody sees what they should not. With the mulligan
+ * in progress it is, because each one has to see their hand to decide. Over the
+ * network each one only sees their own, so it is not needed. Whoever responds
+ * outside their turn (an instant) uncovers it with the curtain (`shown`).
  */
 export function handHiddenByTurn(
 	m: Pick<Table, "general" | "asientos">,
@@ -23,8 +23,8 @@ export function handHiddenByTurn(
 }
 
 /**
- * Quién puede responder ahora en una partida local: los que no tienen el
- * turno y siguen en juego, en el orden de la mesa a partir del que juega.
+ * Who can respond now in a local game: those without the turn and still in the
+ * game, in table order starting from the one playing.
  */
 export function whoResponds(m: Pick<Table, "general" | "asientos" | "jugadores">): PlayerId[] {
 	const active = m.general?.turno.activo;
@@ -40,10 +40,10 @@ export function whoResponds(m: Pick<Table, "general" | "asientos" | "jugadores">
 }
 
 /**
- * El deck cuyo tapete se lee de los ajustes para el tablero de `jugador`: el
- * de su asiento, si se sabe. En red solo se sabe el propio (Rust deja vacío el
- * de los demás: el anfitrión y cada invitado, el suyo). Sin él, vale el tapete
- * que la partida preparó para ese jugador, no el mío.
+ * The deck whose playmat is read from the settings for `player`'s board: that of
+ * their seat, if known. Over the network only your own is known (Rust leaves the
+ * others' empty: the host and each guest, their own). Without it, the playmat
+ * the game prepared for that player applies, not mine.
  */
 export function boardDeck(deckIds: string[], seats: PlayerId[], player: PlayerId): string | null {
 	const i = seats.indexOf(player);
@@ -51,9 +51,9 @@ export function boardDeck(deckIds: string[], seats: PlayerId[], player: PlayerId
 }
 
 /**
- * A quién pasa a mirar el atajo de responder: desde el del turno, al primero que
- * puede responder; de uno que responde, al siguiente y, tras el último, de
- * vuelta al del turno. Así con varios jugadores se llega a cualquiera.
+ * Who the respond shortcut switches to viewing: from the turn player, to the
+ * first who can respond; from one responder, to the next and, after the last,
+ * back to the turn player. This way with several players you reach any of them.
  */
 export function nextToRespond(
 	m: Pick<Table, "general" | "asientos" | "jugadores" | "yo">,
@@ -65,10 +65,10 @@ export function nextToRespond(
 }
 
 /**
- * Una carta del campo que no controlo, con el campo de los demás protegido
- * (`Opciones.campoAjenoProtegido`, en red): Rust no deja tocarla, así que la
- * pantalla ni la arrastra ni ofrece lo que se rechazaría. Solo se mira o se
- * toma el control.
+ * A battlefield card I do not control, with the others' battlefield protected
+ * (`Options.campoAjenoProtegido`, over the network): Rust does not let you touch
+ * it, so the screen neither drags it nor offers what would be rejected. You only
+ * look or take control.
  */
 export function othersBattlefield(
 	m: Pick<Table, "opciones" | "yo">,
@@ -85,10 +85,11 @@ export function othersBattlefield(
 const PUBLIC_ZONES = new Set(["campo", "cementerio", "exilio", "mando", "planesEnMarcha"]);
 
 /**
- * ¿Puede `m.yo` enseñar o volver a tapar esta carta? La misma regla que
- * `resolver::la_ensena` del motor: la de una mano, biblioteca o banquillo, su
- * dueño; la boca abajo del campo, quien la controla; la boca abajo del exilio,
- * su dueño. Haberla visto no deja pasársela a otros ni taparla.
+ * Can `m.yo` show or cover this card again? The same rule as the engine's
+ * `resolve::shows_it`: one in a hand, library or sideboard, its owner; a
+ * face-down one on the battlefield, whoever controls it; a face-down one in
+ * exile, its owner. Having seen it does not allow passing it on to others or
+ * covering it.
  */
 export function showsIt(
 	m: Pick<Table, "opciones" | "yo">,

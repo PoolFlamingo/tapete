@@ -26,58 +26,59 @@ import { askNumber, useScreen } from "./screen";
 import { useMobileTable } from "./table-format";
 import { chooseGhost } from "./targeting";
 
-/** Lo que se espera a que paren los clics de vida para mandarlos juntos, en ms. */
+/** How long to wait for the life clicks to stop before sending them together, in ms. */
 const BATCH_MS = 700;
 
-/** Atributo del marcador del fantasma: ahí apuntan las flechas que le llegan (`flechas.tsx`). */
+/** Attribute of the ghost's counter: the arrows aimed at it arrive there (`arrows.tsx`). */
 export const GHOST_ATTRIBUTE = "data-vida-fantasma";
 
-/** Cuántos rivales imaginados puede haber (`MAX_FANTASMAS` de `mesa::modelo`). */
+/** How many imagined opponents there can be (`MAX_GHOSTS` of `mesa::model`). */
 const MAX_GHOSTS = 9;
 
 /**
- * **Los rivales imaginados del solitario**, uno debajo de otro y cada uno con su
- * vida; si no caben, sigue otra columna a la izquierda. Solo son marcadores:
- * el sparring no los mira, así que tener más no trae más reacciones.
+ * **The imagined opponents of solitaire**, one below another and each with its
+ * life; if they do not fit, another column continues on the left. They are only
+ * counters: the sparring does not look at them, so having more brings no more
+ * reactions.
  */
 export function GhostLifePanel() {
 	const f = useTable((s) => s.general?.fantasma ?? null);
 	const others = useTable((s) => s.general?.fantasmasExtra ?? NONE);
 	const show = useUi((s) => s.mesa.fantasma);
-	// En el móvil baja un poco (arriba a la derecha está «Pasar turno») y es más pequeña.
+	// On mobile it goes a bit lower (top right is "Pass turn") and is smaller.
 	const mobile = useMobileTable();
 	if (!f?.visible || !show) return null;
 	const top = mobile ? 52 : 56;
 	return (
 		<div
-			// Con `wrap-reverse` el eje cruzado va al revés: `items-start` los pega a la derecha.
+			// With `wrap-reverse` the cross axis is reversed: `items-start` sticks them to the right.
 			className="pointer-events-none absolute flex flex-col flex-wrap-reverse content-start items-start gap-1"
 			style={{
 				right: mobile ? 8 : 12,
 				top: top,
 				zIndex: 5500,
-				// Sin llegar a mi marcador de vida, abajo a la derecha.
+				// Without reaching my life counter, at the bottom right.
 				maxHeight: `calc(100% - ${top + BOTTOM_HEIGHT}px)`,
 			}}
 		>
 			<StatTracker f={f} otro={null} otros={others.length} />
 			{others.map((x, i) => (
-				// Se señalan por su sitio: al quitar uno, los de detrás pasan a ocupar el suyo.
+				// They are identified by their place: when one is removed, those behind take over its place.
 				<StatTracker key={i} f={x} otro={i} otros={others.length} />
 			))}
 		</div>
 	);
 }
 
-/** Lo que dejan libre abajo: mi vida, las zonas y la mano. */
+/** What they leave free at the bottom: my life, the zones and the hand. */
 const BOTTOM_HEIGHT = 165;
 
 /**
- * La vida de un rival imaginado, como la de un jugador más: − y + (o la rueda)
- * se juntan en un solo evento, y su menú tiene daño, ganar vidas, veneno y daño
- * de comandante. Con una flecha en marcha, pulsarlo lo hace el objetivo. Se pone
- * en rojo cuando estaría fuera (vida, veneno o un comandante); quién gana lo
- * decide la persona.
+ * An imagined opponent's life, like another player's: − and + (or the wheel) are
+ * batched into a single event, and its menu has damage, gain life, poison and
+ * commander damage. With an arrow in progress, clicking it makes it the target.
+ * It turns red when it would be out (life, poison or a commander); who wins is
+ * decided by the person.
  */
 function StatTracker({
 	f,
@@ -99,8 +100,8 @@ function StatTracker({
 		[cards],
 	);
 	const mobile = useMobileTable();
-	// En el móvil, con varios, una ficha pequeña: si no, taparían el campo. Tocarla abre
-	// la pantalla de vida, donde está cada uno con sus cuentas (y mantenerla, su menú).
+	// On mobile, with several, a small chip: otherwise they would cover the battlefield. Tapping
+	// it opens the life screen, where each one is with its counts (and holding it, its menu).
 	const compact = mobile && others > 0;
 	const [pending, setPending] = useState(0);
 	const timer = useRef<number | null>(null);
@@ -138,7 +139,7 @@ function StatTracker({
 					isTargeting && "cursor-crosshair ring-2 ring-primary",
 					!isTargeting && out && "ring-2 ring-rose-500",
 				)}
-				// Con una flecha en marcha, el clic es para apuntarle (no para − ni +).
+				// With an arrow in progress, the click is to aim at it (not for − or +).
 				onClickCapture={(e) => {
 					if (chooseGhost(t, other)) {
 						e.preventDefault();
@@ -231,7 +232,7 @@ function StatTracker({
 	);
 }
 
-/** Las acciones de sumar a un fantasma: el primero y los demás van por variantes distintas. */
+/** The actions for adding to a ghost: the first and the others go through different variants. */
 function lifeAction(other: number | null, delta: number): Action {
 	return other === null
 		? { que: "vidaFantasma", delta }

@@ -3,21 +3,21 @@ import { audio as audioMesa, envelope, hasFreeSlot, random } from "../audio";
 import { playSample, SAMPLES } from "../samples";
 
 /**
- * **Los sonidos de los dados y la moneda**: el golpe de un dado y el agitarlos
- * son muestras reales (`muestras.ts`); si aún no están cargadas, suena un
- * chasquido de ruido filtrado con un «toc» del cuerpo. La moneda sigue
- * sintetizada con la Web Audio API (sin ficheros): unos parciales metálicos
- * que se apagan. Cada golpe es un poco distinto, y en el 3D suenan cuando y con la
- * fuerza con la que chocan los dados en la física. El azar del sonido no es
- * el de la partida (`Math.random`): no decide nada.
+ * **The dice and coin sounds**: a die's hit and the shaking are real samples
+ * (`samples.ts`); if they are not loaded yet, a filtered noise click with a
+ * "knock" of the body plays. The coin is still synthesized with the Web Audio
+ * API (without files): a few metallic partials that fade out. Each hit is a bit
+ * different, and in 3D they sound when and with the force with which the dice
+ * collide in the physics. The sound's randomness is not the game's
+ * (`Math.random`): it decides nothing.
  *
- * Suenan con «Sonido de los dados y las monedas» encendido y el volumen de
- * Ajustes > Mesa, y no con la ventana oculta.
+ * They play with "Dice and coin sounds" on and the volume from
+ * Settings > Table, and not with the window hidden.
  */
 
 const audio = (): Audio | null => audioMesa((m) => m.sonidoDados);
 
-/** El golpe de un dado contra la mesa u otro dado; `fuerza` de 0 a 1. */
+/** A die hitting the table or another die; `force` from 0 to 1. */
 export function dieHit(force: number, delay = 0) {
 	const a = audio();
 	if (!a || !hasFreeSlot(a.ctx)) return;
@@ -30,7 +30,7 @@ export function dieHit(force: number, delay = 0) {
 	) {
 		return;
 	}
-	// El chasquido de la resina.
+	// The click of the resin.
 	const source = ctx.createBufferSource();
 	source.buffer = noise;
 	source.playbackRate.value = random(0.85, 1.2);
@@ -42,7 +42,7 @@ export function dieHit(force: number, delay = 0) {
 	source.connect(bandFilter).connect(e1).connect(output);
 	source.start(t);
 	source.stop(t + 0.12);
-	// El «toc» del cuerpo del dado.
+	// The "knock" of the die's body.
 	const oscillator = ctx.createOscillator();
 	oscillator.type = "triangle";
 	oscillator.frequency.setValueAtTime(random(780, 1250), t);
@@ -51,7 +51,7 @@ export function dieHit(force: number, delay = 0) {
 	oscillator.connect(e2).connect(output);
 	oscillator.start(t);
 	oscillator.stop(t + 0.06);
-	// Y algo de la mesa, grave y corto.
+	// And something of the table, low and short.
 	const table = ctx.createBufferSource();
 	table.buffer = noise;
 	const lowFilter = ctx.createBiquadFilter();
@@ -63,7 +63,7 @@ export function dieHit(force: number, delay = 0) {
 	table.stop(t + 0.1);
 }
 
-/** Una moneda que choca y suena; `fuerza` de 0 a 1. */
+/** A coin that hits and rings; `force` from 0 to 1. */
 export function coinHit(force: number, delay = 0) {
 	const a = audio();
 	if (!a || !hasFreeSlot(a.ctx)) return;
@@ -96,18 +96,18 @@ export function coinHit(force: number, delay = 0) {
 	click.stop(t + 0.04);
 }
 
-/** El pulgar que lanza la moneda: un «ting» corto. */
+/** The thumb flipping the coin: a short "ting". */
 export function tossCoin(delay = 0) {
 	coinHit(0.45, delay);
 }
 
-/** Los dados en la mano antes de soltarlos (para los niveles sin física). */
+/** The dice in the hand before being released (for the levels without physics). */
 export function shakeDice(count: number, duration = 0.45) {
 	const a = audio();
 	if (!a) return;
 	const length = Math.max(0.4, duration);
 	const t = a.ctx.currentTime;
-	// Un trozo de la muestra de dados agitándose en la mano.
+	// A piece of the sample of dice shaking in the hand.
 	if (playSample(a, SAMPLES.agitarDados, { t, volumen: 0.55, desde: random(0, 0.2), dura: length }))
 		return;
 	const n = Math.min(10, 3 + count * 2);

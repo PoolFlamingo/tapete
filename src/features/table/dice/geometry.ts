@@ -1,31 +1,31 @@
 /**
- * **La geometría de los dados**, pura (sin three ni el DOM): vértices,
- * caras, normales y el número de cada cara. La usan los tres niveles de
- * dados (three.js con física, CSS 3D y 2D) y la física.
+ * **The dice geometry**, pure (without three or the DOM): vertices, faces,
+ * normals and each face's number. It is used by the three dice levels (three.js
+ * with physics, CSS 3D and 2D) and by the physics.
  *
- * El resultado lo decide el motor (Rust) antes de lanzar. La física solo dice
- * qué cara quedó arriba; luego se **cambian los números** de las caras para
- * que esa lleve el del motor (`conResultado`). Así todas las pantallas
- * enseñan el mismo número aunque la física rebote algo distinto.
+ * The engine (Rust) decides the result before rolling. The physics only says
+ * which face ended up on top; then the **face numbers are swapped** so that it
+ * carries the engine's (`withResult`). This way every screen shows the same
+ * number even if the physics bounces somewhat differently.
  *
- * Sin `Math.sin`/`Math.cos` en lo que decide la tirada (las semillas y los
- * empujes, en `azar.ts`): las geometrías sí los usan, pero dan lo mismo en
- * todas partes porque solo dependen de constantes.
+ * No `Math.sin`/`Math.cos` in what decides the roll (the seeds and the pushes,
+ * in `random.ts`): the geometries do use them, but they give the same everywhere
+ * because they only depend on constants.
  */
 
 export type V3 = [number, number, number];
 
-/** Los dados que se pintan (el d100 son dos d10: decenas y unidades). */
+/** The dice that are painted (the d100 is two d10: tens and units). */
 export type DieType = 4 | 6 | 8 | 10 | 12 | 20;
 
 export type Geometry = {
 	tipo: DieType;
 	vertices: V3[];
-	/** Índices de los vértices de cada cara, en sentido antihorario visto desde fuera. */
+	/** Indices of each face's vertices, counterclockwise as seen from outside. */
 	caras: number[][];
-	/** La normal de cada cara, hacia fuera y unitaria. */
+	/** Each face's normal, outward and of unit length. */
 	normales: V3[];
-	/** El número de cada cara (en el d4, el de la cara que queda **abajo**). */
+	/** Each face's number (on the d4, that of the face that ends up at the **bottom**). */
 	valores: number[];
 };
 
@@ -43,13 +43,13 @@ export const cross = (a: V3, b: V3): V3 => [
 export const length = (a: V3) => Math.sqrt(dot(a, a));
 export const normalize = (a: V3): V3 => scale(a, 1 / (length(a) || 1));
 
-/** El centro de una cara. */
+/** The center of a face. */
 export function center(g: Geometry, face: number): V3 {
 	const vs = g.caras[face].map((i) => g.vertices[i]);
 	return scale(vs.reduce(sum, [0, 0, 0] as V3), 1 / vs.length);
 }
 
-/** Ordena los vértices de una cara en sentido antihorario alrededor de su normal. */
+/** Sorts a face's vertices counterclockwise around its normal. */
 function sortFace(vertices: V3[], idx: number[], n: V3): number[] {
 	const c = scale(idx.map((i) => vertices[i]).reduce(sum, [0, 0, 0] as V3), 1 / idx.length);
 	const u = normalize(subtract(vertices[idx[0]], c));
@@ -61,7 +61,7 @@ function sortFace(vertices: V3[], idx: number[], n: V3): number[] {
 	});
 }
 
-/** Un poliedro de un dado regular: cada cara, los vértices más lejanos en su dirección. */
+/** A polyhedron of a regular die: each face, the vertices furthest in its direction. */
 function polyhedron(kind: DieType, vertices: V3[], directions: V3[]): Geometry {
 	const normals = directions.map(normalize);
 	const faces = normals.map((n) => {
@@ -79,15 +79,15 @@ function polyhedron(kind: DieType, vertices: V3[], directions: V3[]): Geometry {
 	};
 }
 
-/** Todos los dados del mismo tamaño: el vértice más lejano, a 0,62 del centro. */
+/** All dice the same size: the furthest vertex, at 0.62 from the center. */
 function scaleVertices(vertices: V3[]): V3[] {
 	const r = Math.max(...vertices.map(length));
 	return vertices.map((v) => scale(v, 0.62 / r));
 }
 
 /**
- * Los números, como en los dados de verdad: caras opuestas suman `n + 1`.
- * Sin cara opuesta (el d4), en orden.
+ * The numbers, as on real dice: opposite faces add up to `n + 1`. Without an
+ * opposite face (the d4), in order.
  */
 function numberFaces(normals: V3[]): number[] {
 	const n = normals.length;
@@ -110,7 +110,7 @@ function d4(): Geometry {
 		[-1, 1, -1],
 		[1, -1, -1],
 	];
-	// Cada cara mira al lado contrario de su vértice opuesto.
+	// Each face looks to the side opposite its opposite vertex.
 	return polyhedron(
 		4,
 		v,
@@ -169,8 +169,8 @@ function dodecahedron(): V3[] {
 }
 
 /**
- * El d12 y el d20 son duales: las caras de uno miran a los vértices del
- * otro, con las coordenadas en el orden que toque (se prueban los seis).
+ * The d12 and the d20 are duals: the faces of one look at the vertices of the
+ * other, with the coordinates in whatever order applies (all six are tried).
  */
 function dual(kind: DieType, vertices: V3[], other: V3[], sides: number): Geometry {
 	const rotations = [
@@ -191,9 +191,9 @@ const d12 = (): Geometry => dual(12, dodecahedron(), icosahedron(), 5);
 const d20 = (): Geometry => dual(20, icosahedron(), dodecahedron(), 3);
 
 /**
- * El d10: trapezoedro pentagonal. Diez vértices en un anillo, alternando
- * arriba y abajo (`b`), y dos puntas a altura `h`. Para que cada cometa sea
- * plana, `h = b (1 + cos 36°) / (1 − cos 36°)`.
+ * The d10: pentagonal trapezohedron. Ten vertices on a ring, alternating up and
+ * down (`b`), and two tips at height `h`. For each kite to be flat,
+ * `h = b (1 + cos 36°) / (1 − cos 36°)`.
  */
 function d10(): Geometry {
 	const cos36 = Math.cos(Math.PI / 5);
@@ -222,7 +222,7 @@ function d10(): Geometry {
 		return n;
 	});
 	const sorted = faces.map((face, i) => sortFace(vertices, face, normals[i]));
-	// 0–9: caras opuestas suman 9 (como los de verdad).
+	// 0–9: opposite faces add up to 9 (like real ones).
 	const values = numberFaces(normals).map((v) => v - 1);
 	return {
 		tipo: 10,
@@ -235,7 +235,7 @@ function d10(): Geometry {
 
 const BUILT = new Map<DieType, Geometry>();
 
-/** La geometría de un dado (la misma cada vez: no se toca). */
+/** A die's geometry (the same every time: not to be touched). */
 export function geometry(kind: DieType): Geometry {
 	let g = BUILT.get(kind);
 	if (!g) {
@@ -245,13 +245,13 @@ export function geometry(kind: DieType): Geometry {
 	return g;
 }
 
-/** El d4 se lee por la cara de abajo; los demás, por la de arriba. */
+/** The d4 is read from the bottom face; the others, from the top one. */
 export const isReadAtBottom = (kind: DieType) => kind === 4;
 
 /**
- * La cara que se lee con el dado girado por `rotar` (de local a mundo):
- * la que más mira hacia arriba (+Y), o hacia abajo en el d4. Devuelve
- * también cuánto mira (1 = plana; menos de 0,9, el dado se quedó de canto).
+ * The face that is read with the die rotated by `rotate` (from local to world):
+ * the one facing up the most (+Y), or down on the d4. Also returns how much it
+ * faces (1 = flat; below 0.9, the die ended up on edge).
  */
 export function readFace(g: Geometry, rotate: (v: V3) => V3): { cara: number; plana: number } {
 	let best = 0;
@@ -268,8 +268,8 @@ export function readFace(g: Geometry, rotate: (v: V3) => V3): { cara: number; pl
 }
 
 /**
- * Los números con los que hay que pintar el dado para que `cara` (la que
- * quedó arriba) muestre `valor`: se intercambia con la cara que lo tenía.
+ * The numbers the die has to be painted with so that `face` (the one that ended
+ * up on top) shows `value`: it is swapped with the face that had it.
  */
 export function withResult(g: Geometry, face: number, value: number): number[] {
 	const values = [...g.valores];
@@ -280,8 +280,8 @@ export function withResult(g: Geometry, face: number, value: number): number[] {
 }
 
 /**
- * En el d4, el número de cada esquina de una cara: el de la cara opuesta a
- * ese vértice (la que queda abajo cuando el vértice apunta arriba).
+ * On the d4, the number of each corner of a face: that of the face opposite that
+ * vertex (the one that ends up at the bottom when the vertex points up).
  */
 export function d4Corners(g: Geometry, values: number[], face: number): number[] {
 	return g.caras[face].map((v) => {
@@ -291,10 +291,10 @@ export function d4Corners(g: Geometry, values: number[], face: number): number[]
 }
 
 /**
- * El ángulo de cada esquina de una cara del d4, en radianes y en sentido
- * horario desde «arriba», contando desde la primera esquina (que queda en 0).
- * Se saca de los puntos de la cara: sus vértices van en sentido antihorario,
- * así que cada esquina está 120° **antes** que la anterior, no después.
+ * The angle of each corner of a d4 face, in radians and clockwise from "up",
+ * counting from the first corner (which stays at 0). It is taken from the face's
+ * points: its vertices go counterclockwise, so each corner is 120° **before**
+ * the previous one, not after.
  */
 export function cornerAngles(points: [number, number][]): number[] {
 	const [x0, y0] = points[0];
@@ -302,15 +302,15 @@ export function cornerAngles(points: [number, number][]): number[] {
 	return points.map(([x, y]) => Math.atan2(x, y) - base);
 }
 
-/** Una matriz 3×3 por filas. */
+/** A 3×3 matrix by rows. */
 export type M3 = [number, number, number, number, number, number, number, number, number];
 
 /**
- * El giro con el que la cara `cara` queda **de frente** a quien mira (+z) y su
- * «arriba» hacia arriba (+y), con `ladeo` radianes de giro sobre la vista.
- * Es la pose final de los dados en CSS 3D. El d4 se lee por la cara de abajo:
- * se le da la vuelta, para que quien mira vea la punta contraria a esa cara
- * (con su número repetido en las tres caras que la rodean).
+ * The rotation that leaves face `face` **head-on** to the viewer (+z) with its
+ * "up" pointing up (+y), with `lean` radians of rotation about the view. It is
+ * the final pose of the CSS 3D dice. The d4 is read from the bottom face: it is
+ * turned around, so that the viewer sees the tip opposite that face (with its
+ * number repeated on the three faces around it).
  */
 export function faceRotation(g: Geometry, face: number, lean: number): M3 {
 	const { w, u, n } = facePlane(g, face);
@@ -327,21 +327,21 @@ export function faceRotation(g: Geometry, face: number, lean: number): M3 {
 	return r;
 }
 
-/** Lo que se escribe en una cara (el d10 de decenas lleva «00», «10»…). */
+/** What is written on a face (the tens d10 carries "00", "10"…). */
 export function faceText(kind: DieType, value: number, tens = false): string {
-	// El 6 y el 9 llevan punto, como en los dados de verdad, para no confundirlos
-	// (también el 60 y el 90 del d10 de decenas).
+	// 6 and 9 carry a dot, as on real dice, so as not to confuse them
+	// (also the tens d10's 60 and 90).
 	const dot = (value === 6 || value === 9) && (tens || kind >= 8) ? "." : "";
 	return tens ? `${value}0${dot}` : `${value}${dot}`;
 }
 
-/** Los dados que se pintan para una tirada de `caras` con `valor` (el d100, dos d10). */
+/** The dice painted for a roll of `faces` with `value` (the d100, two d10). */
 export function diceForRoll(
 	faces: number,
 	value: number,
 ): { tipo: DieType; valor: number; decenas?: boolean }[] {
 	if (faces === 100) {
-		// 100 = «00» y «0»; si no, decenas y unidades.
+		// 100 = "00" and "0"; otherwise, tens and units.
 		const v = value % 100;
 		return [
 			{ tipo: 10, valor: Math.floor(v / 10), decenas: true },
@@ -350,21 +350,21 @@ export function diceForRoll(
 	}
 	if (faces === 10) return [{ tipo: 10, valor: value % 10 }];
 	const kind = ([4, 6, 8, 12, 20] as const).find((t) => t === faces);
-	// Un dado sin modelo (d3, d2…): se pinta un d6 con el número del motor.
+	// A die without a model (d3, d2…): a d6 is painted with the engine's number.
 	return [{ tipo: kind ?? 6, valor: kind ? value : Math.min(6, Math.max(1, value)) }];
 }
 
 /**
- * Una cara en su propio plano: el centro `c`, los ejes `u` (hacia el medio de
- * la primera arista: «arriba» del número) y `w` (`u × n`, «derecha») y sus
- * vértices en esas coordenadas, con `radio` el más lejano.
+ * A face in its own plane: the center `c`, the axes `u` (towards the middle of
+ * the first edge: the number's "up") and `w` (`u × n`, "right") and its vertices
+ * in those coordinates, with `radio` the furthest one.
  */
 export function facePlane(g: Geometry, i: number) {
 	const c = center(g, i);
 	const n = g.normales[i];
 	const [a, b] = g.caras[i].map((k) => g.vertices[k]);
 	const u = normalize(subtract(scale(sum(a, b), 0.5), c));
-	// w = u × n: con u «arriba» y n hacia quien mira, w queda a la derecha.
+	// w = u × n: with u "up" and n towards the viewer, w ends up on the right.
 	const w = cross(u, n);
 	const points = g.caras[i].map((k) => {
 		const p = subtract(g.vertices[k], c);

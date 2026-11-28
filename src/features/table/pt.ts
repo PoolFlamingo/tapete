@@ -1,6 +1,6 @@
 import type { CardView } from "@/bindings/CardView";
 
-/** Un número de fuerza o resistencia impreso («2», «*», «1+*»). */
+/** A printed power or toughness number ("2", "*", "1+*"). */
 function toNumber(s: string | null | undefined): number | null {
 	if (s == null) return null;
 	const n = Number.parseInt(s, 10);
@@ -10,9 +10,9 @@ function toNumber(s: string | null | undefined): number | null {
 const PT_COUNTER_PATTERN = /^~?([+-])(\d+)\/([+-])(\d+)$/;
 
 /**
- * Lo que suman los contadores de fuerza y resistencia de una carta: cada
- * `+X/+Y` o `-X/-Y` (+1/+1, +2/+2, -0/-1…), también temporal (`~`), por su cantidad. Los demás tipos
- * no cuentan.
+ * What a card's power and toughness counters add up to: each `+X/+Y` or `-X/-Y`
+ * (+1/+1, +2/+2, -0/-1…), temporary ones too (`~`), by its amount. The other
+ * kinds do not count.
  */
 export function counterBonus(counters: Record<string, number>): [number, number] {
 	let f = 0;
@@ -27,10 +27,11 @@ export function counterBonus(counters: Record<string, number>): [number, number]
 }
 
 /**
- * La fuerza y resistencia que enseña la carta en el campo: la impresa con
- * los contadores de fuerza y resistencia (+1/+1, −1/−1, +2/+2…), las filas «otros» y «hasta fin de turno»; la fija lo
- * tapa todo. `null` si la carta no tiene F/R ni nada que la cambie.
- * `cambiada`: si no es la impresa (se pinta resaltada).
+ * The power and toughness the card shows on the battlefield: the printed one
+ * with the power and toughness counters (+1/+1, −1/−1, +2/+2…), the "other" and
+ * "until end of turn" rows; the fixed one overrides everything. `null` if the
+ * card has no P/T nor anything that changes it. `cambiada`: whether it is not
+ * the printed one (it is painted highlighted).
  */
 export function ptOf(c: CardView): { f: number; r: number; cambiada: boolean } | null {
 	const base = { f: toNumber(c.origen?.info.fuerza), r: toNumber(c.origen?.info.resistencia) };

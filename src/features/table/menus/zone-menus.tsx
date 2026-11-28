@@ -35,7 +35,7 @@ function ShortcutHint({
 	return keyName ? <ContextMenuShortcut>{keyName}</ContextMenuShortcut> : null;
 }
 
-/** El menú de la biblioteca (`capturas/pablo/10–11`, `14`). */
+/** The library menu (`capturas/pablo/10–11`, `14`). */
 export function LibraryMenu({
 	jugador: player,
 	children,
@@ -47,9 +47,9 @@ export function LibraryMenu({
 	const me = useTable((s) => s.yo ?? 0);
 	const name = useTable((s) => s.jugadores[player]?.nombre ?? "");
 	const revealed = useTable((s) => s.jugadores[player]?.deArribaRevelada ?? false);
-	// La de arriba está boca arriba por una revelación (no por jugar así): se puede desrevelar.
+	// The top card is face up because of a reveal (not because of playing that way): it can be unrevealed.
 	const isTopSeen = useTable((s) => revealedTopCard(s, player)?.revelada ?? false);
-	// En la biblioteca de otro, lo que se hace es por él (o lo mira quien juega).
+	// In someone else's library, what is done is on their behalf (or the player looks at it).
 	const isOthers = player !== me;
 	const viewOnly = useNet((s) => s.papel === "espectador");
 	if (viewOnly) return <>{children}</>;
@@ -130,7 +130,7 @@ export function LibraryMenu({
 					{t("Surveil…")}
 					<ShortcutHint contexto="biblioteca" nombre="Surveil" />
 				</ContextMenuItem>
-				{/* Revelar y lanzar es de quien lanza: siempre sobre la biblioteca propia. */}
+				{/* Reveal and cast belongs to the caster: always on your own library. */}
 				{!isOthers && (
 					<>
 						<ContextMenuItem
@@ -160,14 +160,14 @@ export function LibraryMenu({
 					<Icon icon="lucide:eye" />
 					{t("Reveal the top card")}
 				</ContextMenuItem>
-				{/* Solo su dueño deja de revelarla: lo que otro enseña no se lo tapa nadie. */}
+				{/* Only its owner stops revealing it: nobody covers what someone else shows. */}
 				{isTopSeen && !isOthers && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { que: "ocultarArriba", n: 1 })}>
 						<Icon icon="lucide:eye-off" />
 						{t("Stop revealing the top card")}
 					</ContextMenuItem>
 				)}
-				{/* En la de otro, ponerlo sí (Lantern of Insight); quitarlo es de su dueño. */}
+				{/* On someone else's, setting it yes (Lantern of Insight); removing it is up to its owner. */}
 				{(!isOthers || !revealed) && (
 					<ContextMenuItem
 						onSelect={() => op.performFor(player, { que: "deArribaRevelada", si: !revealed })}
@@ -193,7 +193,7 @@ export function LibraryMenu({
 	);
 }
 
-/** El menú de cementerio, exilio, mando o banquillo: verlo y lo de todas a la vez. */
+/** The graveyard, exile, command or sideboard menu: view it and actions on all at once. */
 export function ZoneMenu({
 	zona: zone,
 	jugador: player,
@@ -283,21 +283,21 @@ export function ZoneMenu({
 	);
 }
 
-/** El menú del campo vacío (`capturas/pablo/18`). */
+/** The empty battlefield menu (`capturas/pablo/18`). */
 export function BattlefieldMenu({
 	jugador: player,
 	children,
 	posicion: position,
 }: {
-	/** De quién es el campo (el que se mira). */
+	/** Whose battlefield it is (the one being viewed). */
 	jugador: PlayerId;
 	children: ReactNode;
-	/** Dónde se abrió el menú, en posición del motor (para la bolita). */
+	/** Where the menu was opened, as an engine position (for the marker). */
 	posicion: () => { x: number; y: number };
 }) {
 	const { t } = useLang();
 	const viewOnly = useNet((s) => s.papel === "espectador");
-	// El campo protegido de otro (en red): ni enderezarlo ni ordenarlo (el motor lo rechaza).
+	// Someone else's protected battlefield (over the network): neither untap nor arrange it (the engine rejects it).
 	const closed = useTable(
 		(s) =>
 			s.opciones?.campoAjenoProtegido === true && s.yo !== player && !s.opciones.todosTocanTodo,
@@ -393,10 +393,10 @@ export function BattlefieldMenu({
 }
 
 /**
- * **El menú de la mano de otro jugador**: mirarla (Peek, Thoughtseize: sus
- * cartas se ven boca arriba en su sitio y, como se ven, se pueden mover, p. ej.
- * al cementerio), hacer que descarte al azar o entera, que la enseñe a todos
- * (Telepathy) o que robe. Queda todo en el registro.
+ * **The menu of another player's hand**: look at it (Peek, Thoughtseize: its
+ * cards are seen face up in their place and, being seen, can be moved, e.g. to
+ * the graveyard), make them discard at random or entirely, have them show it to
+ * everyone (Telepathy) or draw. It all ends up in the log.
  */
 export function OtherHandMenu({
 	jugador: player,
@@ -422,7 +422,7 @@ export function OtherHandMenu({
 					{looking ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
 					{looking ? t("Stop looking at their hand") : t("Look at their hand")}
 				</ContextMenuItem>
-				{/* Que la enseñe, sí (Telepathy); dejar de enseñarla es suyo (el motor lo rechaza). */}
+				{/* Having them show it, yes (Telepathy); ceasing to show it is theirs (the engine rejects it). */}
 				{!revealed && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { que: "revelarMano", si: true })}>
 						<Icon icon="lucide:eye" />

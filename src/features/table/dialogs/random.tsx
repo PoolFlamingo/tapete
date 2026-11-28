@@ -17,9 +17,9 @@ import { useScreen } from "../screen";
 const DICE = [4, 6, 8, 10, 12, 20] as const;
 
 /**
- * **Dados y monedas** (`capturas/pablo/01.jpg`): monedas (hasta perder, con
- * pulgares de Krark), tiradas rápidas, N dados de X, d100 y el dado
- * planar. El resultado lo decide Rust y sale aquí y en el registro.
+ * **Dice and coins** (`capturas/pablo/01.jpg`): coins (until losing, with
+ * Krark's thumbs), quick rolls, N X-sided dice, d100 and the planar die. The
+ * result is decided by Rust and shows here and in the log.
  */
 export function RandomDialog() {
 	const { t } = useLang();
@@ -27,7 +27,7 @@ export function RandomDialog() {
 	const [faces, setFaces] = useState<number>(6);
 	const [thumbs, setThumbs] = useState(0);
 	const [untilLoss, setUntilLoss] = useState(false);
-	// El último evento de azar (con quién tiró, para pintar sus dados).
+	// The last random event (with who rolled, to paint their dice).
 	const last = useTable((s) => {
 		for (let i = s.registro.length - 1; i >= 0; i--) {
 			const ev = s.registro[i];
@@ -36,7 +36,7 @@ export function RandomDialog() {
 		}
 		return null;
 	});
-	// Al tirar se cierra: la tirada y su resultado salen sobre la mesa (`dados/capa.tsx`).
+	// Rolling closes it: the roll and its result show over the table (`dice/layer.tsx`).
 	const launch = (a: Parameters<typeof perform>[0]) =>
 		void perform(a).then((ok) => ok && useScreen.getState().abrir(null));
 	const rollDice = (dice: [number, number][]) => launch({ que: "tirarDados", dados: dice });
@@ -121,10 +121,10 @@ export function RandomDialog() {
 }
 
 /**
- * La última tirada, como cae en la mesa (`TiradaEnVivo`: 3D con física y
- * sombras, la misma caída que en la partida porque la física va por la
- * semilla) y, debajo, lo que no se ve en las piezas: la suma o la cara del
- * dado planar.
+ * The last roll, as it falls on the table (`LiveRoll`: 3D with physics and
+ * shadows, the same fall as in the game because the physics goes by the seed)
+ * and, underneath, what is not visible on the pieces: the sum or the face of the
+ * planar die.
  */
 function LastRoll({ ultimo: last }: { ultimo: Event | null }) {
 	const { t } = useLang();

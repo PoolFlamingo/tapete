@@ -5,14 +5,14 @@ import { generator, rotate } from "../random";
 
 const TYPES: DieType[] = [4, 6, 8, 10, 12, 20];
 
-/** La cara que se lee al final de la grabación, mirando el último cuadro. */
+/** The face read at the end of the recording, looking at the last frame. */
 function lastRotation(rot: Float32Array): number[] {
 	const n = rot.length / 4 - 1;
 	return [rot[n * 4], rot[n * 4 + 1], rot[n * 4 + 2], rot[n * 4 + 3]];
 }
 
-describe("física de los dados (Rapier determinista)", () => {
-	it("la misma semilla da la misma animación", async () => {
+describe("dice physics (deterministic Rapier)", () => {
+	it("the same seed gives the same animation", async () => {
 		const pieces: DicePiece[] = [
 			{ forma: "dado", tipo: 20 },
 			{ forma: "dado", tipo: 6 },
@@ -27,7 +27,7 @@ describe("física de los dados (Rapier determinista)", () => {
 		expect(a.golpes).toEqual(b.golpes);
 	});
 
-	it("graba los golpes de cada pieza, en orden y con fuerza de 0 a 1", async () => {
+	it("records the hits of each piece, in order and with a force from 0 to 1", async () => {
 		const g = await simulate(
 			[{ forma: "dado", tipo: 6 }, { forma: "dado", tipo: 20 }, { forma: "moneda" }],
 			99,
@@ -41,7 +41,7 @@ describe("física de los dados (Rapier determinista)", () => {
 		});
 	});
 
-	it("300 tiradas: se paran a tiempo, no salen de la mesa y la cara es la del motor", async () => {
+	it("300 rolls: they stop in time, do not leave the table and the face is the engine's", async () => {
 		const r = generator(7);
 		for (let i = 0; i < 300; i++) {
 			const count = 1 + Math.floor(r() * 4);
@@ -60,7 +60,7 @@ describe("física de los dados (Rapier determinista)", () => {
 				const q = lastRotation(g.piezas[k].rot);
 				const { cara: face } = readFace(geo, (v: V3) => rotate(q, v));
 				expect(face).toBe(g.finales[k].cara);
-				// El valor que pide el motor, en la cara que quedó para leer.
+				// The value the engine asks for, on the face that ended up to be read.
 				const value = geo.valores[Math.floor(r() * geo.valores.length)];
 				expect(withResult(geo, face, value)[face]).toBe(value);
 			});

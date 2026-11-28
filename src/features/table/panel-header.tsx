@@ -2,9 +2,9 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 
 /**
- * La cabecera de un panel de la mesa (plano activo, planes): título y subtítulo.
- * En el móvil, donde el panel tapa medio campo, es un botón que lo pliega a
- * solo esta línea (`plegado`); en escritorio, texto sin más.
+ * The header of a table panel (active plane, schemes): title and subtitle. On
+ * mobile, where the panel covers half the battlefield, it is a button that folds
+ * it to just this line (`plegado`); on desktop, plain text.
  */
 export function PanelHeader({
 	titulo: title,

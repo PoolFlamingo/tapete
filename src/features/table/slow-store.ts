@@ -3,13 +3,14 @@ import { useTable } from "@/stores/table-store";
 
 type TableStoreState = ReturnType<typeof useTable.getState>;
 
-/** Cada cuántos ms se mira la mesa para las miniaturas (10 por segundo). */
+/** Every how many ms the table is checked for the miniatures (10 per second). */
 export const MINIATURE_MS = 100;
 
 /**
- * Como `useMesa(selector)`, pero muestreado: mira la mesa como mucho cada
- * `ms` y solo repinta si lo elegido cambió de verdad según `igual`. Es lo que
- * usan las miniaturas, para que 9 tableros pequeños no frenen el grande.
+ * Like `useTable(selector)`, but sampled: it checks the table at most every `ms`
+ * and only repaints if what was selected really changed according to `equals`.
+ * It is what the miniatures use, so that 9 small boards do not slow down the big
+ * one.
  */
 export function useSlowTable<T>(
 	selector: (m: TableStoreState) => T,
@@ -33,7 +34,7 @@ export function useSlowTable<T>(
 	return value;
 }
 
-/** Dos listas iguales elemento a elemento (por identidad). */
+/** Two lists equal element by element (by identity). */
 export function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 	return a === b || (a.length === b.length && a.every((x, i) => Object.is(x, b[i])));
 }

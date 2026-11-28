@@ -6,21 +6,21 @@ import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
 import * as op from "./operations";
 
-/** Lo que duran los botones del principio del turno, en ms. */
+/** How long the start-of-turn buttons last, in ms. */
 const VISIBLE_MS = 10_000;
 
 type TurnButton = "enderezar" | "robar" | "rad";
 
 /**
- * **Las ayudas de la mesa en pantalla** (no son reglas):
+ * **The on-screen table assists** (they are not rules):
  *
- * - al empezar mi turno, si las ayudas de enderezar o robar están apagadas,
- *   salen sus botones (en ese orden) durante 10 s; con contadores de rad,
- *   también el recordatorio de moler;
- * - el monarca tiene siempre a mano su «Robar».
+ * - at the start of my turn, if the untap or draw assists are off, their buttons
+ *   appear (in that order) for 10 s; with rad counters, also the reminder to
+ *   mill;
+ * - the monarch always has their "Draw" at hand.
  *
- * Los avisos de vida a 0, veneno y comandante los da `muerte.tsx`, con lo
- * que dice Rust (`fueraDeJuego`).
+ * The warnings for 0 life, poison and commander are given by `death.tsx`, with
+ * what Rust says (`fueraDeJuego`).
  */
 export function TurnAssists() {
 	const { t } = useLang();

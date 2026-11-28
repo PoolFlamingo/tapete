@@ -31,7 +31,7 @@ import { useMobileTable } from "./table-format";
 import { TurnChip } from "./turn";
 import { useFollowSetting } from "./viewing";
 
-/** Minutos y segundos desde `desde` (ms). */
+/** Minutes and seconds since `start` (ms). */
 export function stopwatch(start: number, now: number): string {
 	const s = Math.max(0, Math.floor((now - start) / 1000));
 	const m = Math.floor(s / 60);
@@ -52,7 +52,7 @@ function ControlButton({
 	children: React.ReactNode;
 	activo?: boolean;
 	deshabilitado?: boolean;
-	/** Un número en una esquina (los mensajes sin leer). */
+	/** A number in a corner (the unread messages). */
 	insignia?: number;
 	className?: string;
 }) {
@@ -64,7 +64,7 @@ function ControlButton({
 				onClick={onClick}
 				aria-label={help}
 				disabled={isDisabled}
-				// `relative`: la insignia de los no leídos va en su esquina, no en la de la barra.
+				// `relative`: the unread badge goes in its corner, not in the bar's.
 				className={cn("relative text-white hover:bg-white/10 hover:text-white", className)}
 			>
 				{children}
@@ -79,10 +79,9 @@ function ControlButton({
 }
 
 /**
- * **La barra de la mesa** (`capturas/pablo/00.jpg`): turno y ronda con su
- * reloj, pausa, deshacer y rehacer, azar, fichas, registro, tapete, atajos,
- * el sparring (en solitario) y lo de la partida (reiniciar, terminar, editar
- * el deck, salir).
+ * **The table bar** (`capturas/pablo/00.jpg`): turn and round with their clock,
+ * pause, undo and redo, random, tokens, log, playmat, shortcuts, the sparring
+ * (in solitaire) and the game things (restart, end, edit the deck, leave).
  */
 export function TableBar(props: BarProps) {
 	const mobile = useMobileTable();
@@ -90,7 +89,7 @@ export function TableBar(props: BarProps) {
 }
 
 type BarProps = {
-	/** Para animar su entrada y salida al esconderla (`mesa-screen.tsx`). */
+	/** To animate its entrance and exit when hiding it (`table-screen.tsx`). */
 	className?: string;
 	onSalir: () => void;
 	onEditarDeck: () => void;
@@ -108,8 +107,8 @@ function DesktopBar({
 	const paused = useTable((s) => s.general?.pausada ?? false);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
 	const commander = useTable((s) => s.formato === "commander");
-	// El turno cuenta desde la hora del anfitrión: aquí se corrige con el
-	// desfase que mide Rust (0 en solitario y en el propio anfitrión).
+	// The turn counts from the host's time: here it is corrected with the offset
+	// Rust measures (0 in solitaire and on the host itself).
 	const offset = useNet((s) => s.desfaseMs);
 	const [now, setNow] = useState(Date.now() + offset);
 	useEffect(() => {
@@ -126,8 +125,8 @@ function DesktopBar({
 	const noteCount = useTable((s) => s.general?.notas.length ?? 0);
 	const dayNight = useTable((s) => s.general?.designaciones.diaNoche ?? null);
 	const several = useTable((s) => s.asientos.length > 1);
-	// En red: el sparring no va, reiniciar y terminar son del anfitrión, y
-	// quien mira no toca nada de la partida.
+	// Over the network: no sparring, restart and end belong to the host, and
+	// whoever is watching touches nothing of the game.
 	const netRole = useNet((s) => s.papel);
 	const online = netRole !== null;
 	const canManage = netRole === null || netRole === "anfitrion";
@@ -135,7 +134,7 @@ function DesktopBar({
 	const spectators = useNet(
 		useShallow((s) => s.sala.filter((x) => x.rol === "espectador").map((x) => x.apodo)),
 	);
-	// En Android (también en una tableta) la app ya va siempre a pantalla completa.
+	// On Android (also on a tablet) the app is already always full screen.
 	const onAndroid = useIsMobile();
 	const [follow, setFollow] = useFollowSetting();
 
@@ -268,7 +267,7 @@ function DesktopBar({
 			<ControlButton ayuda={t("Table settings")} onClick={() => open({ tipo: "ajustes" })}>
 				<Icon icon="lucide:settings-2" className="size-4" />
 			</ControlButton>
-			{/* Con el dedo no hay teclado: el botón de los atajos no se enseña. */}
+			{/* With a finger there is no keyboard: the shortcuts button is not shown. */}
 			<ControlButton
 				ayuda={t("Keyboard shortcuts (?)")}
 				onClick={() => open({ tipo: "atajos" })}
@@ -323,8 +322,8 @@ function hideBar(on: boolean) {
 }
 
 /**
- * Con la barra escondida, una pestaña pequeña arriba en el centro la vuelve a
- * sacar (en el móvil, pegada a la izquierda como la barra de pie).
+ * With the bar hidden, a small tab at the top center brings it back (on mobile,
+ * stuck to the left like the upright bar).
  */
 export function BarTab({ className }: { className?: string }) {
 	const { t } = useLang();
@@ -351,13 +350,13 @@ export function BarTab({ className }: { className?: string }) {
 }
 
 /**
- * Los botones de la barra del móvil: algo más pequeños que el mínimo táctil general
- * (2,5 rem, `index.css`), que con la barra de un teléfono de lado se comía el tablero.
- * Con `!` porque la regla de `index.css` pesa más que una clase.
+ * The mobile bar buttons: somewhat smaller than the general touch minimum
+ * (2.5 rem, `index.css`), which with the bar of a phone held sideways ate into the board.
+ * With `!` because the `index.css` rule weighs more than a class.
  */
 const MOBILE_BUTTON = "size-9 !min-h-9 !min-w-9";
 
-/** Lo que enseña la barra del móvil: el turno y los botones de lo que más se usa; el resto, en «⋯». */
+/** What the mobile bar shows: the turn and the most used buttons; the rest, in "⋯". */
 function MobileBar({
 	className,
 	onSalir: onLeave,
@@ -393,14 +392,14 @@ function MobileBar({
 		useShallow((s) => s.sala.filter((x) => x.rol === "espectador").map((x) => x.apodo)),
 	);
 	const onAndroid = useIsMobile();
-	// De pie (~390 dp de ancho) la barra va en una sola fila pegada a la izquierda, hasta
-	// «Pasar turno»: la mano, la vida, el registro y el chat pasan al menú «⋯».
+	// Upright (~390 dp wide) the bar goes in a single row stuck to the left, up to
+	// "Pass turn": the hand, life, log and chat move to the "⋯" menu.
 	const { horizontal } = useFormFactor();
 	return (
 		<div
-			// Compacta: en un teléfono de lado (~390 dp de alto) lo importante es el tablero. Los
-			// botones bajan a ~37 px (`BOTON_MOVIL`) y deja sitio a los lados para la barra de
-			// jugadores y «Pasar turno».
+			// Compact: on a phone sideways (~390 dp high) what matters is the board. The
+			// buttons come down to ~37 px (`MOBILE_BUTTON`) and it leaves room on the sides for the
+			// player bar and "Pass turn".
 			className={cn(
 				"absolute top-1 z-[7000] flex items-center gap-0 rounded-xl border border-white/10 bg-black/60 px-0.5 text-white shadow-lg backdrop-blur-md",
 				horizontal
@@ -413,7 +412,7 @@ function MobileBar({
 			<ControlButton className={MOBILE_BUTTON} ayuda={t("Leave the table")} onClick={onLeave}>
 				<Icon icon="lucide:log-out" className="size-[1.125rem]" />
 			</ControlButton>
-			{/* En dos líneas: de quién es el turno no cabe al lado del número sin quitarle sitio a los botones. */}
+			{/* In two lines: whose turn it is does not fit beside the number without taking room from the buttons. */}
 			<span className="flex min-w-16 flex-col justify-center gap-px px-1.5 leading-tight">
 				<TurnChip compacto />
 				<span
@@ -517,7 +516,7 @@ function MobileBar({
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" className="z-[9000] w-64 text-xs">
-					{/* De pie no caben en la barra: van aquí. */}
+					{/* Upright they do not fit in the bar: they go here. */}
 					{!horizontal && (
 						<>
 							{plays && (

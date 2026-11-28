@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useUi } from "@/stores/ui-store";
 
-/** Lo que duran las entradas y salidas de las barras de la mesa, en ms (`duration-200`). */
+/** How long the entrances and exits of the table bars last, in ms (`duration-200`). */
 export const EXIT_DURATION = 200;
 
 /**
- * **Montar con salida animada.** Algo que se esconde sigue montado lo que dura
- * su animación de salida (`saliendo`) y después se quita. `animar` solo es
- * cierto tras un cambio: lo que ya estaba al abrir la mesa no entra animado.
- * Con «Reducir animaciones» se quita al momento y sin animación.
+ * **Mount with an animated exit.** Something that is hidden stays mounted for as
+ * long as its exit animation lasts (`saliendo`) and is then removed. `animar` is
+ * only true after a change: what was already there when opening the table does
+ * not come in animated. With "Reduce animations" it is removed at once and
+ * without animation.
  */
 export function useExitTransition(visible: boolean): {
 	montado: boolean;

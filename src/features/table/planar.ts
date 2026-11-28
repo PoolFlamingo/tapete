@@ -2,13 +2,14 @@ import type { Change } from "@/bindings/Change";
 import type { Event } from "@/bindings/Event";
 
 /**
- * Lo poco de Planechase y Archenemy que decide la pantalla. El dado, el
- * Planeswalk y los planes los resuelve `crates/mesa`.
+ * The little of Planechase and Archenemy that the screen decides. The die, the
+ * Planeswalk and the schemes are resolved by `crates/mesa`.
  */
 
 /**
- * ¿Salió Planeswalk en el dado y aún no se ha hecho? Se mira hacia atrás en
- * el registro: lo primero que aparece, un Planeswalk (ya hecho) o una tirada.
+ * Did the die roll Planeswalk and it has not been done yet? It looks back
+ * through the log: whichever appears first, a Planeswalk (already done) or a
+ * roll.
  */
 export function pendingPlaneswalk(log: Pick<Event, "cambio">[]): boolean {
 	for (let i = log.length - 1; i >= 0; i--) {
@@ -20,7 +21,7 @@ export function pendingPlaneswalk(log: Pick<Event, "cambio">[]): boolean {
 	return false;
 }
 
-/** ¿Es este jugador el archienemigo de la partida? */
+/** Is this player the game's archenemy? */
 export function isArchenemy(archenemy: number | null | undefined, player: number | null): boolean {
 	return archenemy != null && player === archenemy;
 }

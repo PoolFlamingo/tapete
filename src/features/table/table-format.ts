@@ -1,10 +1,10 @@
 import { useFormFactor } from "@/lib/form-factor";
 
 /**
- * **¿Es la mesa de un móvil?** Un teléfono, de pie o de lado (914 × 411 dp):
- * `useFormato` ya lo dice por el lado corto (`formato.ts`, regla `sw600dp`).
- * En la mesa significa un tablero a la vez, la barra de asientos, la mano y la
- * vida a pantalla completa y los diálogos también a pantalla completa.
+ * **Is it a phone's table?** A phone, upright or sideways (914 × 411 dp):
+ * `useFormFactor` already says so by the short side (`form-factor.ts`,
+ * `sw600dp` rule). On the table it means one board at a time, the seat bar, the
+ * hand and life full screen, and dialogs full screen too.
  */
 export function useMobileTable(): boolean {
 	return useFormFactor().tamano === "movil";

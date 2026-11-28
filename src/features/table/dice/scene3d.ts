@@ -8,31 +8,31 @@ import { CHAOS, HEADS, PLANESWALK, TAILS } from "./symbols";
 import { BACKGROUND_SIZE, faceSlice } from "./textures";
 
 /**
- * **Los dados en 3D** (three.js + Rapier): una escena transparente encima
- * del tablero. Cada tirada se simula entera (`fisica.ts`), se pintan los
- * números con el resultado del motor en la cara que quedó arriba y se
- * reproduce la grabación. Este módulo se carga aparte (`import()`), solo al
- * tirar con el 3D activo. El aspecto (`Estilo`) pone el fondo de las caras,
- * el color de los números, el material y el metal de la moneda.
+ * **The 3D dice** (three.js + Rapier): a transparent scene over the board. Each
+ * roll is simulated entirely (`physics.ts`), the numbers are painted with the
+ * engine's result on the face that ended up on top and the recording is played
+ * back. This module is loaded separately (`import()`), only when rolling with 3D
+ * active. The look (`DiceStyle`) sets the faces' background, the number color,
+ * the material and the coin metal.
  */
 
-/** Cómo se pintan los números y símbolos. */
+/** How numbers and symbols are painted. */
 type Ink = { relleno: string; trazo: string };
 
-/** Lo que suena: cada golpe de la física, cuando ocurre. */
+/** What makes sound: each physics hit, when it happens. */
 export type ImpactHandler = (coin: boolean, force: number) => void;
 
-/** Píxeles de la textura por cara. */
+/** Texture pixels per face. */
 const CELL = 128;
 
 type Paintable =
 	| { texto: string }
 	| { simbolo: string }
-	/** `angulos`: dónde está cada esquina, desde la primera (que va arriba). */
+	/** `angulos`: where each corner is, from the first one (which goes at the top). */
 	| { esquinas: string[]; angulos?: number[] }
 	| null;
 
-/** Pinta lo de una cara en el centro de una celda (con «arriba» hacia +y de la cara). */
+/** Paints a face's content in the center of a cell (with "up" towards the face's +y). */
 function paint(
 	ctx: CanvasRenderingContext2D,
 	cx: number,
@@ -66,7 +66,7 @@ function paint(
 		ctx.stroke(p);
 		ctx.fill(p);
 	} else {
-		// d4: un número junto a cada esquina, mirando hacia ella.
+		// d4: a number next to each corner, facing it.
 		thing.esquinas.forEach((t, i) => {
 			const a = thing.angulos?.[i] ?? 0;
 			ctx.save();
@@ -84,7 +84,7 @@ function paint(
 	ctx.restore();
 }
 
-/** Lo que va en la cara `i` de una pieza. */
+/** What goes on face `i` of a piece. */
 function faceContent(p: RollPiece, values: number[], i: number): Paintable {
 	if (p.forma === "planar") {
 		return values[i] === 1 ? { simbolo: PLANESWALK } : values[i] === 6 ? { simbolo: CHAOS } : null;
@@ -96,7 +96,7 @@ function faceContent(p: RollPiece, values: number[], i: number): Paintable {
 	return { texto: faceText(p.tipo, values[i], p.decenas) };
 }
 
-/** El material de cada acabado (el color y el dibujo van en la textura). */
+/** The material of each finish (the color and pattern go in the texture). */
 function material(e: DiceStyle, tex: THREE.Texture): THREE.Material {
 	const common = { map: tex, flatShading: true };
 	switch (e.imagen ? "liso" : e.acabado) {
@@ -119,7 +119,7 @@ function material(e: DiceStyle, tex: THREE.Texture): THREE.Material {
 	}
 }
 
-/** La malla de un dado: cada cara con su trozo de textura (números ya cambiados). */
+/** A die's mesh: each face with its piece of texture (numbers already swapped). */
 function dieMesh(
 	p: RollPiece,
 	face: number,
@@ -153,7 +153,7 @@ function dieMesh(
 			1 - (row + 0.5 - y * k) / rows,
 		];
 		const vs = g.caras[i];
-		// En abanico desde el primer vértice.
+		// Fanned from the first vertex.
 		for (let j = 1; j + 1 < vs.length; j++) {
 			for (const idx of [0, j, j + 1]) {
 				pos.push(...g.vertices[vs[idx]]);
@@ -161,8 +161,8 @@ function dieMesh(
 			}
 		}
 		if (ctx) {
-			// En el d4 las esquinas van hacia cada vértice: se gira la celda para que
-			// la primera esquina quede arriba del todo.
+			// On the d4 the corners point towards each vertex: the cell is rotated so that
+			// the first corner ends up at the very top.
 			const cx = (col + 0.5) * CELL;
 			const cy = (row + 0.5) * CELL;
 			const [fx, fy, fl] = faceSlice(e, i);
@@ -210,7 +210,7 @@ function dieMesh(
 	return m;
 }
 
-/** La moneda: un cilindro con la corona y la cruz; arriba, lo que diga el motor. */
+/** The coin: a cylinder with heads and tails; on top, whatever the engine says. */
 function coinMesh(face: boolean, sideUp: boolean, e: DiceStyle): THREE.Mesh {
 	const metal = METALS[e.moneda];
 	const capFace = (symbol: string) => {
@@ -232,7 +232,7 @@ function coinMesh(face: boolean, sideUp: boolean, e: DiceStyle): THREE.Mesh {
 		t.colorSpace = THREE.SRGBColorSpace;
 		return new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.6 });
 	};
-	// La tapa de arriba del cilindro es el lado A: lleva el resultado si quedó arriba.
+	// The cylinder's top cap is side A: it carries the result if it ended up on top.
 	const top = sideUp === face ? HEADS : TAILS;
 	const bottom = top === HEADS ? TAILS : HEADS;
 	const edge = new THREE.MeshStandardMaterial({
@@ -249,19 +249,19 @@ function coinMesh(face: boolean, sideUp: boolean, e: DiceStyle): THREE.Mesh {
 }
 
 /**
- * Qué encuadra la cámara: la mesa entera de la física (la capa de la
- * partida) o solo donde quedan las piezas de cada tirada (una caja pequeña:
- * la muestra de Ajustes y el diálogo de los dados), para que se vean grandes.
+ * What the camera frames: the whole physics tray (the game's layer) or only
+ * where each roll's pieces end up (a small box: the Settings sample and the dice
+ * dialog), so that they look big.
  */
 export type Framing = "mesa" | "piezas";
 
-/** Lo que se ve alrededor de las piezas paradas, y lo mínimo que se ve (en unidades de la física). */
+/** What is visible around the stopped pieces, and the minimum visible (in physics units). */
 const PIECES_MARGIN = 1.6;
 const MIN_PIECES_EXTENT = 4.5;
 
 type TrayArea = { cx: number; cz: number; ancho: number; fondo: number };
 
-/** Donde quedan paradas las piezas, con margen y un mínimo (una sola no sale enorme). */
+/** Where the pieces stop, with margin and a minimum (a single one does not come out huge). */
 function piecesArea(g: Recording): TrayArea {
 	const k = g.cuadros - 1;
 	const xs = g.piezas.map((p) => p.pos[k * 3]);
@@ -314,17 +314,17 @@ export class DiceScene {
 		this.medir();
 	}
 
-	/** Ajusta la cámara para que la mesa de la física llene el lienzo. */
+	/** Adjusts the camera so that the physics tray fills the canvas. */
 	medir() {
 		const w = this.surface.clientWidth || 1;
 		const h = this.surface.clientHeight || 1;
 		this.renderer.setSize(w, h, false);
 		const aspect = w / h;
 		const z = this.zona;
-		// La cámara, inclinada como siempre, mirando al centro de la zona.
+		// The camera, tilted as always, looking at the center of the area.
 		this.camara.position.set(z.cx, 14, 8 + z.cz);
 		this.camara.lookAt(z.cx, 0, 0.3 + z.cz);
-		// Lo que ocupa la zona vista desde la cámara inclinada.
+		// What the area takes up as seen from the tilted camera.
 		const tilt = Math.cos(Math.atan2(8, 14));
 		const halfHeight = Math.max((z.fondo * tilt) / 2 + 0.6, (z.ancho / 2 + 0.6) / aspect);
 		const halfWidth = halfHeight * aspect;
@@ -349,7 +349,7 @@ export class DiceScene {
 		this.piezas = [];
 	}
 
-	/** Simula y reproduce una tirada; se resuelve al pararse los dados. */
+	/** Simulates and plays a roll; resolves when the dice stop. */
 	async tirar(
 		t: DiceRoll,
 		style: DiceStyle,
@@ -385,17 +385,17 @@ export class DiceScene {
 					recording.cuadros - 1,
 					Math.floor(((performance.now() - initial) / 1000) * HZ),
 				);
-				// Los golpes de la física hasta este cuadro, al sonido.
+				// The physics hits up to this frame, to the sound.
 				while (
 					soundsPlayed < recording.golpes.length &&
 					recording.golpes[soundsPlayed].cuadro <= k
 				) {
 					const g = recording.golpes[soundsPlayed++];
-					// Un sonido que falla no para la animación (si no, nunca acaba).
+					// A failing sound does not stop the animation (otherwise it never ends).
 					try {
 						onImpact?.(t.piezas[g.pieza]?.forma === "moneda", g.fuerza);
 					} catch {
-						/* sin sonido */
+						/* without sound */
 					}
 				}
 				recording.piezas.forEach((g, i) => {
@@ -411,7 +411,7 @@ export class DiceScene {
 		});
 	}
 
-	/** Quita las piezas de la mesa. */
+	/** Removes the pieces from the table. */
 	recoger() {
 		this.pedido++;
 		this.limpiar();

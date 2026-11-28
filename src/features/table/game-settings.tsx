@@ -17,13 +17,12 @@ import {
 } from "./local-config";
 
 /**
- * **Los ajustes de una partida con varios jugadores** que comparten la
- * partida local y la sala de espera en red: cuántas partidas, cómo se juega
- * por equipos y quién empieza. Los asientos (con su nombre y su deck) los
- * pone cada diálogo, que no tienen lo mismo.
+ * **The settings of a multiplayer game** shared by the local game and the online
+ * waiting room: how many games, how team play works and who starts. Each dialog
+ * sets the seats (with their name and deck), which do not have the same things.
  */
 
-/** Cómo se llama un asiento en las listas de elegir (nombre, o «Jugador n»). */
+/** What a seat is called in the choice lists (name, or "Player n"). */
 export type SeatNamer = (i: number) => string;
 
 export function GameSettings({
@@ -36,7 +35,7 @@ export function GameSettings({
 	ajustes: LocalSettings;
 	onChange: (c: Partial<LocalSettings>) => void;
 	formato: Format;
-	/** Cuántos asientos hay. */
+	/** How many seats there are. */
 	asientos: number;
 	nombreDeAsiento: SeatNamer;
 }) {
@@ -132,7 +131,7 @@ export function GameSettings({
 	);
 }
 
-/** «Empieza»: al azar o un asiento. */
+/** "Starts": at random or a seat. */
 export function StartingPlayerRow({
 	ajustes: settings,
 	onChange,
@@ -162,7 +161,7 @@ export function StartingPlayerRow({
 	);
 }
 
-/** Lo que impide empezar con estos equipos, dicho en una frase (o nada). */
+/** What prevents starting with these teams, said in one sentence (or nothing). */
 export function TeamsWarning({
 	asientos: seats,
 	modo: mode,
@@ -182,7 +181,7 @@ export function TeamsWarning({
 	);
 }
 
-/** El equipo de un asiento, con su color. */
+/** A seat's team, with its color. */
 export function TeamSelector({
 	equipo: team,
 	onChange,
@@ -214,10 +213,10 @@ export function TeamSelector({
 }
 
 /**
- * Una fila de asiento que se arrastra por su asa y acepta que otra caiga
- * encima: la que se suelta ocupa su sitio y las demás se corren. Con el dedo
- * lleva además los botones de subir y bajar (`alMover` dice si se puede; los
- * da `ordenTrasPasar`).
+ * A seat row that is dragged by its handle and accepts another being dropped on
+ * it: the dropped one takes its place and the others shift. With a finger it
+ * also has the up and down buttons (`alMover` says whether it can; they are
+ * given by `orderAfterShift`).
  */
 export function SortableRow({
 	i,
@@ -254,7 +253,7 @@ export function SortableRow({
 			>
 				<Icon icon="lucide:grip-vertical" className="size-3.5" />
 			</button>
-			{/* Con muchas cosas en la fila (en un móvil), lo que no cabe pasa a la línea de abajo. */}
+			{/* With many things in the row (on a phone), what does not fit goes to the line below. */}
 			<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{children}</div>
 			{onMove && (
 				<span className="hidden shrink-0 [[data-tactil]_&]:flex">

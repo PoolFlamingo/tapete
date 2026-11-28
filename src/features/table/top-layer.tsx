@@ -2,14 +2,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /**
- * **Una capa por encima de los modales.** La mesa es un contexto de apilado
- * propio (`isolate`), así que nada de lo que lleva dentro, por alto que sea su
- * `z-index`, pasa por encima de un diálogo (que va por portal a `body`, `z-50`).
- * Las vistas grandes de las cartas tienen que poder leerse con un modal
- * abierto: se pintan en un portal, en una capa fija que cubre justo el hueco
- * de la mesa (se mide el elemento que las contiene), de modo que sus hijos
- * siguen colocándose con `absolute` como si estuvieran dentro de ella. La capa
- * no recibe el puntero.
+ * **A layer above the modals.** The table is its own stacking context
+ * (`isolate`), so nothing inside it, however high its `z-index`, goes above a
+ * dialog (which goes by portal to `body`, `z-50`). The large card views have to
+ * be readable with a modal open: they are painted in a portal, in a fixed layer
+ * covering just the table's area (the element containing them is measured), so
+ * that their children are still positioned with `absolute` as if they were
+ * inside it. The layer receives no pointer.
  */
 export function TopLayer({ children }: { children: React.ReactNode }) {
 	const marker = useRef<HTMLSpanElement>(null);

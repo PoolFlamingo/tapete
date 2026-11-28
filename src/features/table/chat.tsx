@@ -33,10 +33,10 @@ import { useScreen } from "./screen";
 import { SHORTCUTS } from "./shortcuts";
 
 /**
- * **El chat de la mesa** (H5): mensajes de hasta 500 caracteres y avisos de
- * un clic (Espera, Respondo, OK…). Todo es `Accion::Chat` / `Accion::Aviso`
- * del motor, así que sale en el registro y en la repetición; silenciar a
- * alguien lo oculta solo para mí (`chat-store`).
+ * **The table chat** (H5): messages of up to 500 characters and one-click quick
+ * messages (Wait, Responding, OK…). It is all the engine's `Action::Chat` /
+ * `Action::QuickNotice`, so it appears in the log and in the replay; muting
+ * someone hides them only for me (`chat-store`).
  */
 export function ChatPanel() {
 	const { t, lang } = useLang();
@@ -50,8 +50,8 @@ export function ChatPanel() {
 	const [text, setText] = useState("");
 	const final = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
-	/** Dónde estaba el cursor al dejar el campo: sin el foco, el WebView de
-	 *  Android lo lleva al final al cambiar el texto. */
+	/** Where the cursor was when leaving the field: without focus, Android's
+	 *  WebView moves it to the end when the text changes. */
 	const cursor = useRef<{ inicio: number | null; fin: number | null } | null>(null);
 	const messages = useMemo(() => chatMessages(log, muted), [log, muted]);
 	const timeLabel = useMemo(
@@ -60,9 +60,9 @@ export function ChatPanel() {
 	);
 	const canWrite = me !== null && !replaying;
 
-	// Al abrir el panel (o con Enter) el cursor va al campo; lo nuevo, al final.
+	// When opening the panel (or with Enter) the cursor goes to the field; the newest, at the end.
 	useEffect(() => {
-		// Tras el clic en la pestaña, que se queda con el foco si no se espera.
+		// After the click on the tab, which keeps the focus if we do not wait.
 		const f = requestAnimationFrame(() => inputRef.current?.focus());
 		useChat.getState().marcarLeido();
 		return () => cancelAnimationFrame(f);
@@ -76,7 +76,7 @@ export function ChatPanel() {
 		if (!clean || !canWrite) return;
 		void perform({ que: "chat", texto: clean }).then((ok) => ok && setText(""));
 	};
-	/** El emoji va donde estaba el cursor (o sustituye lo seleccionado). */
+	/** The emoji goes where the cursor was (or replaces the selection). */
 	const insertEmoji = (emoji: string) => {
 		const el = inputRef.current;
 		const hadFocus = el !== null && document.activeElement === el;
@@ -90,7 +90,7 @@ export function ChatPanel() {
 		requestAnimationFrame(() => {
 			const c = inputRef.current;
 			if (!c) return;
-			// En el móvil no se devuelve el foco: abriría el teclado encima.
+			// On mobile the focus is not returned: it would open the keyboard on top.
 			if (!currentFormFactor().tactil) c.focus();
 			c.setSelectionRange(r.cursor, r.cursor);
 		});
@@ -232,7 +232,7 @@ export function ChatPanel() {
 	);
 }
 
-/** El bocadillo con lo último que dijo un jugador (unos segundos). */
+/** The speech bubble with the last thing a player said (a few seconds). */
 export function ChatBubble({
 	jugador: player,
 	className,
@@ -256,8 +256,8 @@ export function ChatBubble({
 }
 
 /**
- * Los bocadillos de quienes no tienen su miniatura a la vista (la del tablero
- * grande y todos si se ve «un solo tablero»): una pila arriba a la izquierda.
+ * The speech bubbles of those whose miniature is not visible (the big board's
+ * one and all of them if "one board only" is shown): a stack at the top left.
  */
 export function FloatingChatBubbles() {
 	const { config } = useBoardLayout();
@@ -297,7 +297,7 @@ const PING_ICONS: Record<Signal, string> = {
 	ausente: "lucide:user-x",
 };
 
-/** La señal de prioridad de un jugador, junto a su nombre o su vida. */
+/** A player's priority signal, next to their name or life. */
 export function PingBadge({
 	jugador: player,
 	className,
@@ -327,9 +327,9 @@ export function PingBadge({
 }
 
 /**
- * Los atajos de avisos (Alt+1…6) y señales (Ctrl+Mayús+1…4; Enter para
- * escribir lo maneja el tablero). Van por el código físico de la tecla: con
- * Mayús o Alt la tecla de un dígito cambia de símbolo.
+ * The shortcuts for quick messages (Alt+1…6) and signals (Ctrl+Shift+1…4; Enter
+ * to type is handled by the board). They go by the key's physical code: with
+ * Shift or Alt a digit key changes symbol.
  */
 export function useCommunicationShortcuts() {
 	useEffect(() => {

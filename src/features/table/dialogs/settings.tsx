@@ -16,10 +16,11 @@ import { useScreen } from "../screen";
 const close = () => useScreen.getState().abrir(null);
 
 /**
- * **Ajustes de la mesa a media partida**: los mismos de Ajustes > Mesa
- * (`settings/mesa.tsx`, que se aplican al momento) y el tapete, sin salir de
- * la partida. El tapete se lleva a la partida (`table_playmat_in_game`) y los
- * demás jugadores lo reciben como un evento más; el resto es de cada pantalla.
+ * **Table settings mid-game**: the same as in Settings > Table
+ * (`settings/table.tsx`, which apply immediately) and the playmat, without
+ * leaving the game. The playmat is taken into the game
+ * (`table_playmat_in_game`) and the other players receive it as one more event;
+ * the rest is per screen.
  */
 export function TableSettingsDialog() {
 	const { t } = useLang();

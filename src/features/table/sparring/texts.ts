@@ -5,9 +5,9 @@ import type { SparringReaction } from "@/bindings/SparringReaction";
 import { markForTranslation } from "@/components/language-provider";
 
 /**
- * **El sparring en palabras.** Rust explica cada reacción con claves y
- * parámetros (`Explicacion`, `mesa::sparring::reacciones`); aquí se
- * escriben con `t()`. Los números llegan ya como texto («72», «1.4»).
+ * **The sparring in words.** Rust explains each reaction with keys and
+ * parameters (`Explanation`, `mesa::sparring::reactions`); here they are written
+ * with `t()`. The numbers arrive already as text ("72", "1.4").
  */
 
 type T = (source: string, vars?: Record<string, string | number>) => string;
@@ -23,7 +23,7 @@ export function intensityName(i: Intensity, t: T): string {
 	return t(INTENSITIES.find((x) => x.valor === i)?.nombre ?? "Off");
 }
 
-/** Lo que hace la reacción, como título («Exilia tu Metallic Mimic»). */
+/** What the reaction does, as a title ("Exiles your Metallic Mimic"). */
 export function title(r: SparringReaction, target: string, t: T): string {
 	const n = r.objetivo.length;
 	switch (r.tipo) {
@@ -38,7 +38,7 @@ export function title(r: SparringReaction, target: string, t: T): string {
 		case "sacrificio":
 			return t("Forces you to sacrifice a creature");
 		case "barrer":
-			// Un barrido de daño: solo caen las que no lo aguantan.
+			// A damage wipe: only those that cannot take it fall.
 			if (r.porQue.params.dano !== undefined) {
 				return t("{dano} damage to each creature: {n} die", { dano: r.porQue.params.dano, n });
 			}
@@ -48,7 +48,7 @@ export function title(r: SparringReaction, target: string, t: T): string {
 	}
 }
 
-/** «¿Por qué ahora?». */
+/** "Why now?". */
 export function why(e: Explanation, t: T): string {
 	const p = e.params;
 	switch (e.clave) {
@@ -62,7 +62,7 @@ export function why(e: Explanation, t: T): string {
 				"Round {ronda} is at {ritmo}% of the board wipe peak, and you have {n} creatures on the battlefield.",
 				{ ...p, n: Number(p.criaturas ?? 0) },
 			);
-			// Las de resistencia `*` no las toca: las resuelve el jugador.
+			// Those with `*` toughness are not touched: the player resolves them.
 			const toHand = Number(p.aMano ?? 0);
 			return toHand > 0
 				? `${base} ${t("{n} creatures with unknown toughness: you decide whether they die.", { n: toHand })}`
@@ -84,7 +84,7 @@ const SPREAD: Record<ReactionKind, string> = {
 	sacrificio: markForTranslation("Forced sacrifices are {pct}% of all interaction"),
 };
 
-/** Una línea de «Ver el porqué». */
+/** A "See why" line. */
 export function baseLine(e: Explanation, t: T): string {
 	const p = e.params;
 	switch (e.clave) {
@@ -117,7 +117,7 @@ export function baseLine(e: Explanation, t: T): string {
 	}
 }
 
-/** El resumen de una reacción en el panel («Quitó Metallic Mimic»). */
+/** A reaction's summary in the panel ("Removed Metallic Mimic"). */
 export function summary(r: SparringReaction, target: string, t: T): string {
 	switch (r.tipo) {
 		case "eliminar":
@@ -133,7 +133,7 @@ export function summary(r: SparringReaction, target: string, t: T): string {
 	}
 }
 
-/** La línea del registro de la partida. */
+/** The game log line. */
 export function logLine(r: SparringReaction, target: string, t: T, card = r.carta.nombre): string {
 	const vars = { carta: card, objetivo: target };
 	switch (r.tipo) {

@@ -1,32 +1,32 @@
 import { type RefObject, useEffect, useRef } from "react";
 
 /**
- * **El efecto 3D de la mesa** (Ajustes > Mesa > «Efecto 3D», apagado de
- * fábrica): la carta que se arrastra se levanta del tapete y se inclina con
- * el movimiento, como una carta que se sostiene, y baja al soltarla. Es solo
- * de pantalla: Rust y el motor no saben nada de él.
+ * **The table's 3D effect** (Settings > Table > "3D effect", off by default):
+ * the card being dragged lifts off the playmat and tilts with the movement, like
+ * a card being held, and comes down when released. It is screen-only: Rust and
+ * the engine know nothing about it.
  *
- * La inclinación se escribe en variables CSS del contenedor (`--rx`, `--ry`,
- * `--alto`) en cada fotograma, sin pasar por React: el arrastre ya repinta lo
- * suyo con cada movimiento del puntero y esto no debe añadir más.
+ * The tilt is written into CSS variables of the container (`--rx`, `--ry`,
+ * `--alto`) on each frame, without going through React: dragging already
+ * repaints its own things with each pointer move and this must not add more.
  */
 
-/** Cuánto se nota el efecto (Ajustes > Mesa > «Profundidad del efecto 3D»). */
+/** How noticeable the effect is (Settings > Table > "3D effect depth"). */
 export type Intensity3d = "suave" | "media" | "intensa" | "extrema";
 
-/** Lo que cambia cada nivel de profundidad. */
+/** What each depth level changes. */
 export type Preset3d = {
-	/** Distancia de la perspectiva, en px: cuanto menor, más se deforma al inclinarse. */
+	/** Perspective distance, in px: the smaller, the more it distorts when tilting. */
 	perspectiva: number;
-	/** Lo más que se inclina la carta arrastrada, en grados. */
+	/** The most the dragged card tilts, in degrees. */
 	inclinacion: number;
-	/** Grados por cada px/s de velocidad. */
+	/** Degrees per px/s of speed. */
 	porVelocidad: number;
-	/** Lo que crece al cogerla (0,07 = un 7 %). */
+	/** How much it grows when picked up (0.07 = 7 %). */
 	escala: number;
-	/** Multiplica la longitud y el difuminado de las sombras. */
+	/** Multiplies the length and blur of the shadows. */
 	sombra: number;
-	/** Lo que se echa hacia atrás la mano, en grados. */
+	/** How far back the hand leans, in degrees. */
 	mano: number;
 };
 
@@ -67,13 +67,13 @@ export const PRESETS_3D: Record<Intensity3d, Preset3d> = {
 
 export const INTENSITIES_3D: Intensity3d[] = ["suave", "media", "intensa", "extrema"];
 
-/** Lo que se levanta al cogerla (1 = la escala y la sombra enteras del preset). */
+/** How much it lifts when picked up (1 = the preset's full scale and shadow). */
 export const HELD_LIFT = 1;
 
 /**
- * La inclinación que corresponde a una velocidad (px/s): hacia donde se mueve,
- * el borde de delante baja y el de detrás sube (gira sobre el punto por donde
- * se coge). Con el tope del preset, para que no se vuelva de canto.
+ * The tilt corresponding to a speed (px/s): towards where it moves, the leading
+ * edge goes down and the trailing one goes up (it rotates around the point where
+ * it is held). Capped by the preset, so that it does not turn edge-on.
  */
 export function tiltFor(
 	vx: number,
@@ -81,11 +81,11 @@ export function tiltFor(
 	p: Preset3d = PRESETS_3D.media,
 ): { rx: number; ry: number } {
 	const cap = (v: number) => Math.max(-p.inclinacion, Math.min(p.inclinacion, v));
-	// `+ 0` convierte el -0 de una velocidad nula en 0.
+	// `+ 0` turns the -0 of a zero speed into 0.
 	return { rx: cap(-vy * p.porVelocidad) + 0, ry: cap(vx * p.porVelocidad) + 0 };
 }
 
-/** Un paso del muelle: se acerca una fracción a su objetivo en cada fotograma. */
+/** A spring step: it gets a fraction closer to its target on each frame. */
 export function approach(current: number, target: number, fraction = 0.22): number {
 	const n = current + (target - current) * fraction;
 	return Math.abs(target - n) < 0.01 ? target : n;
@@ -105,9 +105,10 @@ type State = {
 };
 
 /**
- * Anima la inclinación y la altura de lo que se arrastra en `ref`, que sigue al
- * punto `x`, `y`. `cogida`: aún en la mano (al soltarla baja al tapete). Sin
- * `activo` no hace nada (el efecto apagado o «Reducir animaciones»).
+ * Animates the tilt and height of what is dragged in `ref`, which follows the
+ * point `x`, `y`. `held`: still in the hand (on release it comes down to the
+ * playmat). Without `active` it does nothing (the effect off or "Reduce
+ * animations").
  */
 export function useTilt(
 	ref: RefObject<HTMLElement | null>,
@@ -134,8 +135,8 @@ export function useTilt(
 		if (!active) return;
 		const s = e.current;
 		const now = performance.now();
-		// Los eventos del puntero pueden llegar juntos: un tiempo mínimo evita
-		// velocidades enormes por dividir entre casi nada.
+		// Pointer events can arrive together: a minimum time avoids huge speeds from
+		// dividing by almost nothing.
 		const dt = Math.max(12, now - s.t) / 1000;
 		s.vx = s.vx * 0.5 + ((x - s.x) / dt) * 0.5;
 		s.vy = s.vy * 0.5 + ((y - s.y) / dt) * 0.5;
@@ -150,7 +151,7 @@ export function useTilt(
 			el0.style.setProperty("--p3d-sombra", String(preset.sombra));
 		}
 		const step = () => {
-			// Parado, la velocidad se va apagando y la carta se endereza.
+			// Standing still, the speed fades out and the card straightens.
 			s.vx *= 0.82;
 			s.vy *= 0.82;
 			const target = s.cogida ? tiltFor(s.vx, s.vy, preset) : { rx: 0, ry: 0 };
@@ -183,10 +184,10 @@ export function useTilt(
 }
 
 /**
- * El estilo (con `rounded-carta`) de una carta que se arrastra con el efecto: perspectiva, la
- * inclinación y la escala del contenedor (`useInclinacion`, con las variables del
- * preset `--p3d-*`) y una sombra que se aleja y se difumina cuanto más alta va,
- * desplazada al lado contrario de la inclinación (la luz viene de arriba).
+ * The style (with `rounded-carta`) of a card dragged with the effect: perspective, the
+ * container's tilt and scale (`useTilt`, with the preset's `--p3d-*` variables)
+ * and a shadow that moves away and blurs the higher it goes, shifted to the
+ * opposite side of the tilt (the light comes from above).
  */
 export const LIFTED_STYLE: React.CSSProperties = {
 	transform:
@@ -197,8 +198,8 @@ export const LIFTED_STYLE: React.CSSProperties = {
 };
 
 /**
- * Las variables de la mano con el efecto (`MANO_3D` en `carta-mesa.tsx`): la
- * perspectiva, lo que se echa hacia atrás y la sombra del preset.
+ * The hand's variables with the effect (`HAND_3D` in `table-card.tsx`): the
+ * perspective, how far back it leans and the preset's shadow.
  */
 export function handVars(p: Preset3d): React.CSSProperties {
 	return {

@@ -9,11 +9,11 @@ import { useTable } from "@/stores/table-store";
 import { commandersOf } from "./commander-damage";
 
 /**
- * **Lo que lleva encima un jugador**, a la vista: veneno, el daño de cada
- * comandante, monarca, iniciativa, bendición de la ciudad y, con varios
- * jugadores, la bandera de quien empezó (de ahí se cuentan las rondas). Rojo lo
- * que ya llega al límite (el motor solo avisa; quién queda fuera lo confirma la
- * persona). `pequeno`: la cabecera de las miniaturas.
+ * **What a player carries**, in view: poison, each commander's damage, monarch,
+ * initiative, city's blessing and, with several players, the flag of whoever
+ * started (rounds are counted from there). In red what already reaches the limit
+ * (the engine only warns; who is out is confirmed by the person). `pequeno`: the
+ * miniatures' header.
  */
 export function PlayerMarks({
 	jugador: player,

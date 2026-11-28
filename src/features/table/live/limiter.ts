@@ -1,7 +1,7 @@
 /**
- * **Un límite de ritmo** para lo que se manda en vivo: deja pasar una
- * llamada como mucho cada `cadaMs`. `fuerza` pasa siempre (el último punto
- * de un arrastre no debe perderse) y cuenta como la última.
+ * **A rate limit** for what is sent live: lets through at most one call every
+ * `everyMs`. `force` always passes (the last point of a drag must not be lost)
+ * and counts as the last one.
  */
 export function createLimiter(everyMs: number, timer: () => number = () => performance.now()) {
 	let last = Number.NEGATIVE_INFINITY;

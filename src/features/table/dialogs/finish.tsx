@@ -34,16 +34,16 @@ export const WIN_METHODS: { valor: WinMethod; nombre: string }[] = [
 ];
 
 /**
- * **Terminar la partida** (`capturas/pablo/21.jpg`, sin valoraciones): quién
- * sigue en pie y quién quedó fuera, quién ganó (o varios: empate o un
- * equipo) y cómo. Terminar es definitivo; después, «Otra partida» o salir.
+ * **Ending the game** (`capturas/pablo/21.jpg`, without ratings): who is still
+ * standing and who is out, who won (or several: a draw or a team) and how.
+ * Ending is final; afterwards, "Another game" or leaving.
  */
 export function FinishDialog() {
 	const { t } = useLang();
 	const seats = useTable((s) => s.asientos);
 	const players = useTable((s) => s.jugadores);
 	const isSolo = seats.length === 1;
-	// Si solo queda uno en pie (o un equipo), se propone como ganador.
+	// If only one remains standing (or one team), it is proposed as the winner.
 	const [winners, setWinners] = useState<PlayerId[]>(() =>
 		isSolo
 			? [seats[0] ?? 0]
@@ -54,8 +54,8 @@ export function FinishDialog() {
 	);
 	const [how, setHow] = useState<WinMethod>("combate");
 	const [note, setNote] = useState("");
-	// Un teléfono de lado (~390 dp de alto): «cómo» y la nota en una fila y los botones
-	// también, para que «Terminar» se vea sin desplazar.
+	// A phone held sideways (~390 dp high): "how" and the note in one row and the
+	// buttons too, so that "End" is visible without scrolling.
 	const { tamano: sizePercent, horizontal } = useFormFactor();
 	const sideways = sizePercent === "movil" && horizontal;
 	const close = () => useScreen.getState().abrir(null);
@@ -129,7 +129,7 @@ export function FinishDialog() {
 						className={cn("h-8 text-xs", sideways && "w-1/2")}
 					/>
 				</div>
-				{/* Con `!`: `DialogoAdaptable` apila el pie en el móvil con una regla que pesa más. */}
+				{/* With `!`: `AdaptiveDialog` stacks the footer on mobile with a heavier rule. */}
 				<DialogFooter className={cn(sideways && "!flex-row [&>*]:flex-1")}>
 					<Button variant="outline" onClick={close}>
 						{t("Cancel")}

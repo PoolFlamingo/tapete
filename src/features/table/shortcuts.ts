@@ -8,19 +8,18 @@ import { useScreen } from "./screen";
 import { toggleResponse } from "./viewing";
 
 /**
- * **Los atajos de teclado de la mesa**, en una sola tabla (la de Playgroup,
- * `inventario-playgroup.md` §17). Cada uno vale en un contexto: con el ratón
- * sobre una carta (o con cartas elegidas), sobre la biblioteca o en toda la
- * mesa. Los menús enseñan la tecla a la derecha de cada opción; `?` abre la
- * lista entera. El test comprueba que no se repite ninguna tecla en el mismo
- * contexto.
+ * **The table's keyboard shortcuts**, in a single table (Playgroup's,
+ * `inventario-playgroup.md` §17). Each applies in a context: with the mouse over
+ * a card (or with cards chosen), over the library or on the whole table. The
+ * menus show the key to the right of each option; `?` opens the whole list. The
+ * test checks that no key is repeated in the same context.
  */
 
 export type ShortcutContext = "carta" | "biblioteca" | "mesa";
 
 export type Shortcut = {
 	contexto: ShortcutContext;
-	/** Como se escribe en `KeyboardEvent.key` (con `Mayús+` o `Ctrl+` delante). */
+	/** As written in `KeyboardEvent.key` (with `Mayús+` or `Ctrl+` in front). */
 	tecla: string;
 	nombre: string;
 	hacer: (card: CardId | null) => void;
@@ -30,11 +29,11 @@ const withCard = (f: (id: CardId) => unknown) => (id: CardId | null) => {
 	if (id !== null) void f(id);
 };
 
-/** De quién es la biblioteca bajo el ratón: la del tablero grande. */
+/** Whose library is under the mouse: the big board's. */
 const libraryOwner = () => boardOf(useTable.getState());
 
 export const SHORTCUTS: Shortcut[] = [
-	// ── Carta (bajo el ratón o elegida) ──
+	// ── Card (under the mouse or chosen) ──
 	{
 		contexto: "carta",
 		tecla: "t",
@@ -157,8 +156,8 @@ export const SHORTCUTS: Shortcut[] = [
 		nombre: markForTranslation("Take one from the pile"),
 		hacer: withCard((id) => op.takeFromPile(id)),
 	},
-	// ── Biblioteca (con el ratón encima: la del tablero grande, que en red puede
-	// ser la de otro, como en su menú) ──
+	// ── Library (with the mouse over it: the big board's, which over the network may
+	// be someone else's, as in its menu) ──
 	{
 		contexto: "biblioteca",
 		tecla: "d",
@@ -225,7 +224,7 @@ export const SHORTCUTS: Shortcut[] = [
 		nombre: markForTranslation("Look at the top card"),
 		hacer: () => op.look("mirar", "arriba", libraryOwner()),
 	},
-	// ── Toda la mesa ──
+	// ── Whole table ──
 	{
 		contexto: "mesa",
 		tecla: "u",
@@ -266,7 +265,7 @@ export const SHORTCUTS: Shortcut[] = [
 			m.seleccionar(m.zonas[`${me}:campo`]?.cartas ?? []);
 		},
 	},
-	// ── Chat, avisos y señales (los maneja `chat.tsx`: tecla por código físico) ──
+	// ── Chat, quick messages and signals (handled by `chat.tsx`: key by physical code) ──
 	{
 		contexto: "mesa",
 		tecla: "Enter",
@@ -318,17 +317,17 @@ export const SHORTCUTS: Shortcut[] = [
 	},
 ];
 
-/** Cómo se escribe la tecla de un evento en la tabla. */
+/** How an event's key is written in the table. */
 export function keyOf(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey">): string {
 	const letter = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 	const mods =
 		(e.ctrlKey || e.metaKey ? "Ctrl+" : "") +
 		(e.shiftKey && e.key.length === 1 && /[a-z]/i.test(e.key) ? "Mayús+" : "");
-	// Mayús con letra se escribe con la letra en mayúscula.
+	// Shift with a letter is written with the uppercase letter.
 	return mods.includes("Mayús+") ? `${mods}${letter.toUpperCase()}` : `${mods}${letter}`;
 }
 
-/** La tecla de una acción para enseñarla en un menú. */
+/** An action's key to show it in a menu. */
 export function shortcutKeyFor(context: ShortcutContext, name: string): string | undefined {
 	const a = SHORTCUTS.find((x) => x.contexto === context && x.nombre === name);
 	return a ? prettyKey(a.tecla) : undefined;
@@ -339,9 +338,9 @@ export function prettyKey(keyName: string): string {
 }
 
 /**
- * El atajo de una tecla: primero el de la carta (si hay una bajo el ratón o
- * elegida), luego el de la biblioteca (con el ratón encima) y luego el de la
- * mesa. 1–9 sobre la biblioteca roba esas.
+ * A key's shortcut: first the card's (if there is one under the mouse or
+ * chosen), then the library's (with the mouse over it) and then the table's.
+ * 1–9 over the library draws that many.
  */
 export function shortcutFor(
 	keyName: string,

@@ -1,30 +1,31 @@
 import type { TableView } from "@/bindings/TableView";
 
-/** Un jugador en la ruleta. */
+/** A player on the roulette. */
 export type Sector = { id: number; nombre: string; color: string };
 
-/** Cuánto gira mientras se prepara la mesa, en grados por segundo. */
+/** How fast it spins while the table is being prepared, in degrees per second. */
 export const SPIN_SPEED = 480;
-/** La forma del frenado: cuanto más alta, más tarda en pararse del todo. */
+/** The shape of the braking: the higher, the longer it takes to stop completely. */
 const CURVE = 2.4;
-/** Hasta dónde del centro del sector puede quedarse la aguja (no siempre en el centro). */
+/** How far from the sector's center the needle may end up (not always at the center). */
 const SLACK = 0.35;
 
-/** Cómo frena: de `desde` a `objetivo` en `ms`. */
+/** How it brakes: from `desde` to `objetivo` in `ms`. */
 export type Braking = { desde: number; objetivo: number; ms: number };
 
 const modulo = (x: number, m: number) => ((x % m) + m) % m;
 
-/** El centro de un sector, en grados desde arriba y en el sentido de las agujas. */
+/** A sector's center, in degrees from the top and clockwise. */
 export function sectorCenter(i: number, n: number): number {
 	return ((i + 0.5) * 360) / n;
 }
 
 /**
- * El frenado que deja el sector `ganador` bajo la aguja (arriba). Da entre una y
- * dos vueltas más, y la duración sale de la velocidad a la que venía: así la
- * rueda no pega un tirón al pasar de girar a frenar. `azar` (0 a 1) solo mueve
- * la aguja dentro del sector: quién gana lo ha decidido ya Rust.
+ * The braking that leaves sector `winner` under the needle (top). It gives
+ * between one and two more turns, and the duration comes from the speed it had:
+ * this way the wheel does not jerk when going from spinning to braking. `random`
+ * (0 to 1) only moves the needle within the sector: who wins has already been
+ * decided by Rust.
  */
 export function braking(angle: number, winner: number, n: number, random: number): Braking {
 	const width = 360 / n;
@@ -37,19 +38,19 @@ export function braking(angle: number, winner: number, n: number, random: number
 	};
 }
 
-/** El ángulo a los `ms` de empezar a frenar. */
+/** The angle `ms` after starting to brake. */
 export function brakingAngle(f: Braking, ms: number): number {
 	if (ms >= f.ms) return f.objetivo;
 	const remaining = 1 - Math.max(0, ms) / f.ms;
 	return f.desde + (f.objetivo - f.desde) * (1 - remaining ** CURVE);
 }
 
-/** Qué sector queda bajo la aguja con la rueda girada `angulo` grados. */
+/** Which sector is under the needle with the wheel rotated `angle` degrees. */
 export function sectorUnderNeedle(angle: number, n: number): number {
 	return Math.floor(modulo(-angle, 360) / (360 / n));
 }
 
-/** El trazado SVG de un sector, con centro en (0, 0). */
+/** A sector's SVG path, centered at (0, 0). */
 export function sectorPath(i: number, n: number, r: number): string {
 	const point = (degrees: number) => {
 		const a = (degrees * Math.PI) / 180;
@@ -61,10 +62,10 @@ export function sectorPath(i: number, n: number, r: number): string {
 }
 
 /**
- * El nombre, cortado para que quepa en `maxEm` (el ancho de un radio de la
- * ruleta). Una letra latina o cirílica ocupa cerca de media `em`; una de japonés,
- * coreano o chino, una entera. Se cuenta por caracteres, no por unidades de
- * UTF-16, para no partir un emoji.
+ * The name, cut to fit in `maxEm` (the width of a radius of the roulette). A
+ * Latin or Cyrillic letter takes about half an `em`; a Japanese, Korean or
+ * Chinese one, a whole one. It counts by characters, not by UTF-16 units, so as
+ * not to split an emoji.
  */
 export function truncateName(name: string, maxEm: number): string {
 	const letters = Array.from(name);
@@ -77,9 +78,9 @@ export function truncateName(name: string, maxEm: number): string {
 }
 
 /**
- * ¿Es una partida de varios recién abierta, sin que nadie haya decidido su mano?
- * Lo que no lo sea (retomar una a medias, volver a una en marcha) ya tiene
- * decidido quién empezó, y no hay nada que sortear.
+ * Is it a freshly opened multiplayer game, with nobody having decided on their
+ * hand yet? Anything else (resuming one halfway, returning to one in progress)
+ * has already decided who started, and there is nothing to draw.
  */
 export function isGameNotStarted(v: Pick<TableView, "jugadores" | "general">): boolean {
 	return (

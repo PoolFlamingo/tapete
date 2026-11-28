@@ -40,7 +40,7 @@ import { prettyKey, SHORTCUTS } from "../shortcuts";
 
 const close = () => useScreen.getState().abrir(null);
 
-/** Pide un número (moler N, robar N, daño…). */
+/** Asks for a number (mill N, draw N, damage…). */
 export function NumberDialog({ d }: { d: Extract<TableDialog, { tipo: "numero" }> }) {
 	const { t } = useLang();
 	const [text, setText] = useState(String(d.inicial));
@@ -79,7 +79,7 @@ export function NumberDialog({ d }: { d: Extract<TableDialog, { tipo: "numero" }
 	);
 }
 
-/** Pide un texto (habilidad a la pila). */
+/** Asks for a text (ability to the stack). */
 export function TextDialog({ d }: { d: Extract<TableDialog, { tipo: "texto" }> }) {
 	const { t } = useLang();
 	const [text, setText] = useState("");
@@ -115,7 +115,7 @@ export function TextDialog({ d }: { d: Extract<TableDialog, { tipo: "texto" }> }
 	);
 }
 
-/** Añadir un contador: el tipo (de la lista o escrito) y cuántos. */
+/** Add a counter: the kind (from the list or typed) and how many. */
 export function CounterDialog({
 	cartas: cards,
 	temporal: initialTemporary = false,
@@ -124,10 +124,10 @@ export function CounterDialog({
 	temporal?: boolean;
 }) {
 	const { t, lang } = useLang();
-	// Lo que se añade (`tipo`) y lo que se escribe para buscar (`texto`) son cosas
-	// distintas: el buscador empieza vacío y enseña todo el catálogo; escribir
-	// ahí también deja un tipo propio (vacío: hay que elegir uno), y pulsar un
-	// botón elige ese tipo sin tocar el buscador.
+	// What is added (`tipo`) and what is typed to search (`texto`) are different
+	// things: the search box starts empty and shows the whole catalog; typing there
+	// also leaves a custom kind (empty: one has to be chosen), and pressing a button
+	// chooses that kind without touching the search box.
 	const [kind, setKind] = useState("+1/+1");
 	const [text, setText] = useState("");
 	const [n, setN] = useState(1);
@@ -135,13 +135,13 @@ export function CounterDialog({
 	const custom = useUi((s) => s.mesa.contadoresPropios);
 	const favorites = useUi((s) => s.mesa.contadoresFavoritos);
 	const setTableSettings = useUi((s) => s.setMesa);
-	// Lo escrito que coincide con uno del catálogo («escudo») es ese, no uno propio.
+	// Typed text that matches one in the catalog ("shield") is that one, not a custom one.
 	const chosen = typedKind(kind, t);
 	const isFavorite = chosen !== "" && favorites.includes(chosen);
 	const isCustom = custom.includes(chosen);
 	const ok = () => {
 		close();
-		// Uno escrito a mano que no es del catálogo se recuerda, temporal o no.
+		// One typed by hand that is not in the catalog is remembered, temporary or not.
 		const added = rememberCustom(custom, chosen);
 		if (added !== custom) setTableSettings({ contadoresPropios: added });
 		void perform({
@@ -277,10 +277,10 @@ export function CounterDialog({
 type CounterRow = { tipo: string; n: number; clave: boolean };
 
 /**
- * **Editar los contadores de una carta** sin quitarlos y volverlos a poner:
- * cambiar la cantidad (con los botones o escribiéndola), quitarlos, y pasarlos
- * de permanentes a temporales (se pierden al terminar el turno) y al revés.
- * Salen en dos grupos; los de palabra clave van sin cantidad.
+ * **Edit a card's counters** without removing and adding them again: change the
+ * amount (with the buttons or by typing it), remove them, and turn them from
+ * permanent into temporary (lost at the end of the turn) and back. They appear
+ * in two groups; the keyword ones have no amount.
  */
 export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 	const { t } = useLang();
@@ -305,7 +305,7 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 		perform({ que: "fijarContador", carta: card, tipo: kind, valor: value });
 	const key = (word: string, on: boolean) =>
 		perform({ que: "contadorClave", cartas: [card], palabra: word, si: on });
-	// Se pone el nuevo antes de quitar el viejo: si algo falla, no se pierde nada.
+	// The new one is set before removing the old one: if something fails, nothing is lost.
 	const toggle = async (f: CounterRow) => {
 		const next = withTemporary(f.tipo, !isTemporary(f.tipo));
 		if (f.clave) {
@@ -404,7 +404,7 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 	);
 }
 
-/** Las filas de fuerza y resistencia de una carta (`capturas/playgroup`, §2.2). */
+/** The power and toughness rows of a card (`capturas/playgroup`, §2.2). */
 export function PtDialog({ carta: card }: { carta: CardId }) {
 	const { t } = useLang();
 	const c = useTable((s) => s.cartas[card]);
@@ -562,7 +562,7 @@ export function LabelDialog({ carta: card }: { carta: CardId }) {
 	);
 }
 
-/** «Inspeccionar»: la carta en grande y su texto de reglas. */
+/** "Inspect": the card in large and its rules text. */
 export function InspectDialog() {
 	const { t, mensaje: errorMessage } = useLang();
 	const id = useTable((s) => s.inspeccion);
@@ -657,7 +657,7 @@ export function ShortcutsDialog() {
 	);
 }
 
-/** Lo que se recuerda de Ajustes > Mesa para no pintar la vida del fantasma. */
+/** What is remembered from Settings > Table so as not to paint the ghost's life. */
 export function useShowGhost() {
 	return useUi((s) => s.mesa.fantasma);
 }

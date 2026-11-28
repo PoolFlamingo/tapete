@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * **Cómo funciona el sparring** (`capturas/playgroup/84-sparring-cutthroat.jpg`):
- * sale la primera vez que se enciende (con «Empezar el sparring») y desde
- * «Cómo funciona» del panel.
+ * **How the sparring works** (`capturas/playgroup/84-sparring-cutthroat.jpg`):
+ * shown the first time it is turned on (with "Start sparring") and from "How it
+ * works" in the panel.
  */
 export function HowItWorks({
 	abierto: isOpen,

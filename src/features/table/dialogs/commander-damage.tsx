@@ -16,15 +16,15 @@ import { useScreen } from "../screen";
 const close = () => useScreen.getState().abrir(null);
 
 /**
- * **La tabla de daño de comandante**: quién ha recibido cuánto de cada
- * comandante de la mesa (las filas son los jugadores y las columnas, los
- * comandantes), y bajo cada comandante las veces que se ha lanzado y su
- * impuesto. Es solo apuntar: la vida la baja el motor con cada punto.
+ * **The commander damage table**: who has taken how much from each commander on
+ * the table (the rows are the players and the columns, the commanders), and
+ * under each commander the number of times it has been cast and its tax. It is
+ * only bookkeeping: the engine lowers life with each point.
  */
 export function CommanderDamageDialog() {
 	const { t } = useLang();
 	const cards = useTable((s) => s.cartas);
-	// `comandantesDe` hace objetos nuevos: se calcula aparte del selector.
+	// `commandersOf` makes new objects: computed apart from the selector.
 	const commanders = useMemo(() => commandersOf(cards), [cards]);
 	const seats = useTable(useShallow((s) => s.asientos));
 	const limit = useTable((s) => s.opciones?.limiteComandante ?? 21);
@@ -149,8 +149,8 @@ function DamageCell({
 	const { t } = useLang();
 	const damage = useTable((s) => s.jugadores[player]?.danoComandante[commander.id] ?? 0);
 	const name = useTable((s) => s.jugadores[player]?.nombre ?? "");
-	// Un comandante no le hace daño de comandante a su dueño: la celda se apaga
-	// (solo se puede quitar lo que ya hubiera, por si se apuntó de más).
+	// A commander does not deal commander damage to its owner: the cell is disabled
+	// (you can only remove what was already there, in case too much was noted).
 	const own = commander.dueno === player;
 	const handleMove = (delta: number) =>
 		void perform({

@@ -3,19 +3,20 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 
-/** Cuánto se queda el aviso a la vista, en ms (hay que tener tiempo de decidir). */
+/** How long the notice stays visible, in ms (there has to be time to decide). */
 const BONUS_NOTICE_MS = 20_000;
 
 /**
- * **El aviso del bono de un equipo o un aura** al adjuntarlo: una tarjeta con
- * el bono en grande, qué equipo es y a qué criatura, y dos botones. Es más
- * llamativo que un aviso corriente a propósito: es una decisión de quien
- * juega (el motor no suma el bono solo) y se pasaba por alto.
+ * **The notice of the bonus from an equipment or aura** when attaching it: a
+ * card with the bonus in large, which equipment it is and to which creature, and
+ * two buttons. It is deliberately more striking than an ordinary notice: it is
+ * a decision of the player (the engine does not add the bonus by itself) and it
+ * used to be overlooked.
  */
 export function notifyBonus(o: {
 	equipo: string;
 	criatura: string;
-	/** Ya con signo: «+2/+2». */
+	/** Already signed: "+2/+2". */
 	bono: string;
 	alSumar: () => void;
 }) {

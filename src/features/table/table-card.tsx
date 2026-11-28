@@ -22,31 +22,31 @@ import { useScreen } from "./screen";
 export type PressHandler = (e: React.PointerEvent, c: CardView) => void;
 
 /**
- * El efecto 3D en la mano (Ajustes > Mesa > «Efecto 3D»): la carta, echada hacia
- * atrás sobre su borde de abajo como si se sostuviera sobre la mesa, con su
- * sombra en el tapete. Clases enteras para Tailwind; la profundidad sale de las
- * variables del preset (`varsMano` en `profundidad.ts`).
+ * The 3D effect on the hand (Settings > Table > "3D effect"): the card, leaning
+ * back on its bottom edge as if held over the table, with its shadow on the
+ * playmat. Whole classes for Tailwind; the depth comes from the preset's
+ * variables (`handVars` in `depth.ts`).
  */
 export const HAND_3D =
 	"origin-bottom [transform:perspective(var(--mano-persp,550px))_rotateX(var(--mano-giro,14deg))] [box-shadow:0_calc(var(--mano-sombra,1)*16px)_calc(var(--mano-sombra,1)*18px)_-6px_rgba(0,0,0,0.7)]";
-/** Al señalarla, se endereza y sube hacia quien mira; la sombra se aleja. */
+/** When pointed at, it straightens and rises towards the viewer; the shadow moves away. */
 const HAND_3D_HOVER =
 	"group-hover:[transform:perspective(var(--mano-persp,550px))_rotateX(0deg)_translateY(-38%)_translateZ(calc(var(--mano-sombra,1)*40px))_scale(1.12)] group-hover:[box-shadow:0_calc(var(--mano-sombra,1)*34px)_calc(var(--mano-sombra,1)*38px)_-8px_rgba(0,0,0,0.6)]";
 
 /**
- * El ancho de imagen de una carta del campo que mide `w` px: el mismo para la
- * carta y para su copia arrastrada (otro ancho es otra URL, otra carga y un
- * parpadeo al soltar).
+ * The image width of a battlefield card measuring `w` px: the same for the card
+ * and for its dragged copy (another width is another URL, another load and a
+ * flicker on release).
  */
 export function cardImageWidth(w: number, quality: 146 | 244 | 488): 146 | 244 | 488 {
 	return quality === 488 || w > 200 ? 488 : w > 120 ? 244 : quality;
 }
 
 /**
- * **Una carta en la mesa**, en su sitio (`x`, `y`: el centro en píxeles del
- * tablero). La imagen va al ancho que diga Ajustes > Mesa; girada, boca
- * abajo (con el dorso), con sus insignias y su menú. Se repinta solo si
- * cambia ella (`memo` y el selector de su id en el store).
+ * **A card on the table**, in its place (`x`, `y`: the center in board pixels).
+ * The image goes at the width Settings > Table says; tapped, face down (with the
+ * back), with its badges and its menu. It repaints only if it changes (`memo`
+ * and the selector of its id in the store).
  */
 export const TableCardView = memo(function TableCardView({
 	id,
@@ -67,45 +67,45 @@ export const TableCardView = memo(function TableCardView({
 	y: number;
 	w: number;
 	h: number;
-	/** Giro extra (el abanico de la mano), en grados. */
+	/** Extra rotation (the hand fan), in degrees. */
 	giro?: number;
 	z?: number;
 	alPulsar: PressHandler;
 	alDobleClic?: (c: CardView) => void;
 	insignias?: boolean;
-	/** Se levanta al pasar el ratón (la mano). */
+	/** Lifts on hover (the hand). */
 	levantar?: boolean;
-	/** Con el efecto 3D (la mano): perspectiva y sombra, y al levantarse sube hacia quien mira. */
+	/** With the 3D effect (the hand): perspective and shadow, and on lifting it rises towards the viewer. */
 	profundidad?: boolean;
 }) {
 	const c = useTable((s) => s.cartas[id]);
 	const me = useTable((s) => s.yo);
 	const chosen = useTable((s) => s.seleccion.includes(id));
-	// La única elegida lleva el botón «⋯» del menú (con el dedo no hay clic derecho).
+	// The only chosen one carries the menu's "⋯" button (with a finger there is no right click).
 	const isOnlySelected = useTable((s) => s.seleccion.length === 1 && s.seleccion[0] === id);
 	const { tactil: isTouch } = useFormFactor();
-	// Con el dedo, leer en grande es un toque (lo gestiona `tablero.tsx`); entrar y salir, del ratón.
+	// With a finger, reading enlarged is a tap (handled by `board.tsx`); entering and leaving, mouse.
 	const enlarge = useEnlarge(id, false);
 	const pointerKind = useRef("mouse");
 	const quality = useUi((s) => s.mesa.calidad);
 	const reduceMotion = useNoAnimations();
-	// En una repetición, lo que dura deslizarse al punto nuevo (0: ahora mismo, sin animar).
+	// In a replay, how long sliding to the new point lasts (0: right now, without animation).
 	const isReplay = useReplay((s) => s.activa !== null);
 	const replayAnimationMs = useReplay((s) => s.animarMs);
 	const jumps = useReplay((s) => s.saltos);
 	const shadows = useUi((s) => s.mesa.sombras);
 	const preset3d = useUi((s) => PRESETS_3D[s.mesa.intensidad3d] ?? PRESETS_3D.media);
-	// Mientras se lleva en la mano. Ya soltada, la oculta `enVueloAjeno` hasta que llega.
+	// While carried in the hand. Once dropped, `othersInFlight` hides it until it arrives.
 	const isDragging = useScreen(
 		(s) => !s.arrastre?.soltado && (s.arrastre?.ids.includes(id) ?? false),
 	);
-	// Va con una arrastrada (adjunta o amontonada): se ve en el arrastre hasta que
-	// su carta llega, y entonces se coloca junto a ella sin deslizarse.
+	// It goes with a dragged one (attached or stacked): it is seen in the drag until
+	// its card arrives, and then it is placed next to it without sliding.
 	const accompanies = useScreen((s) => s.arrastre?.con.includes(id) ?? false);
-	// Acaba de soltarse (aquí o por otro): aterriza sin deslizarse desde donde estaba.
+	// Just dropped (here or by someone else): it lands without sliding from where it was.
 	const lands = useLive((s) => s.soltadas[id] !== undefined) || accompanies;
-	// Otro la arrastra (o se acaba de soltar y aún no llega su movimiento):
-	// no se pinta en su sitio de antes, se ve el arrastre y nada más.
+	// Someone else is dragging it (or it was just dropped and its move has not arrived):
+	// it is not painted in its previous place, the drag is seen and nothing else.
 	const othersInFlight = useLive((s) =>
 		isInFlight(s, id, () => {
 			const c = useTable.getState().cartas[id];
@@ -133,28 +133,28 @@ export const TableCardView = memo(function TableCardView({
 					pointerKind.current = e.pointerType;
 					onPress(e, c);
 				}}
-				// El doble toque lo detecta `tablero.tsx`; el `dblclick` del dedo no es fiable.
+				// The double tap is detected by `board.tsx`; the finger's `dblclick` is not reliable.
 				onDoubleClick={() => hasHover(pointerKind.current) && onDoubleClick?.(c)}
 				{...enlarge}
 				className={cn(
 					"group absolute top-0 left-0 cursor-grab touch-none",
 					!reduceMotion && !lands && !resizing && "transition-[transform] duration-150 ease-out",
-					// Arrastrada (por mí o por otro): no queda su sitio de antes.
+					// Dragged (by me or someone else): its previous place does not remain.
 					(isDragging || accompanies || othersInFlight) && "pointer-events-none opacity-0",
 				)}
 				style={{
 					width: w,
 					height: h,
-					// Con el dedo, la única elegida sube por encima de sus vecinas: su «⋯» sobresale
-					// y, tapado por la de al lado (el abanico de la mano), el toque leería esa otra.
-					// +1000 la deja aún bajo la cortina de la mano (5000) y lo de encima de la mesa.
+					// With a finger, the only chosen one rises above its neighbors: its "⋯" sticks out
+					// and, covered by the one beside (the hand fan), the tap would read that other one.
+					// +1000 still leaves it below the hand curtain (5000) and what is above the table.
 					zIndex: (z ?? c.z) + (isOnlySelected && isTouch ? 1000 : 0),
 					transform: `translate(${x - w / 2}px, ${y - h / 2}px)`,
 					...(depth ? handVars(preset3d) : null),
 				}}
 			>
-				{/* El giro va aparte del sitio: girar siempre se anima, aunque la carta
-				    acabe de soltarse y su sitio aterrice sin deslizarse. */}
+				{/* The rotation goes apart from the place: tapping is always animated, even if the card
+					    was just dropped and its place lands without sliding. */}
 				<div
 					className={cn(
 						"size-full",
@@ -194,8 +194,8 @@ export const TableCardView = memo(function TableCardView({
 						/>
 						{badges &&
 							(c.girada ? (
-								// Girada, las insignias van derechas sobre la caja apaisada
-								// que se ve, para que se lean.
+								// Tapped, the badges go upright over the visible landscape box, so that they can
+								// be read.
 								<div
 									className="pointer-events-none absolute top-1/2 left-1/2"
 									style={{
@@ -228,9 +228,9 @@ export const TableCardView = memo(function TableCardView({
 });
 
 /**
- * El botón «⋯» de la carta elegida: abre su menú, como el clic derecho o
- * mantenerla pulsada. Solo se ve con el dedo (`[data-tactil]`). Es pequeño en
- * la carta pero su zona táctil mide 44 px.
+ * The chosen card's "⋯" button: opens its menu, like right click or holding it.
+ * It is only visible with a finger (`[data-tactil]`). It is small on the card
+ * but its touch area measures 44 px.
  */
 function CardMenuButton({ carta: card }: { carta: React.RefObject<HTMLDivElement | null> }) {
 	const { t } = useLang();

@@ -26,7 +26,7 @@ import { useMobileTable } from "./table-format";
 
 const close = () => useScreen.getState().abrir(null);
 
-/** Cambia una nota propia sin tocar lo demás. */
+/** Changes one of your own notes without touching the rest. */
 function edit(n: Note, changes: Partial<Pick<Note, "texto" | "temporal" | "privada">>) {
 	return perform({
 		que: "editarNota",
@@ -38,12 +38,12 @@ function edit(n: Note, changes: Partial<Pick<Note, "texto" | "temporal" | "priva
 	});
 }
 
-/** Empieza a elegir la carta del campo a la que se ata esta nota (el siguiente clic). */
+/** Starts choosing the battlefield card this note is attached to (the next click). */
 export function attachNote(note: number) {
 	useScreen.getState().setModo({ tipo: "nota", nota: note });
 }
 
-/** Suelta de su carta todas mis notas atadas a ella. */
+/** Detaches from their card all my notes attached to it. */
 export function detachNotesFrom(card: CardId) {
 	const m = useTable.getState();
 	for (const n of m.general?.notas ?? []) {
@@ -53,9 +53,10 @@ export function detachNotesFrom(card: CardId) {
 }
 
 /**
- * **Escribir o cambiar una nota** desde la mesa: suelta (clic derecho en el
- * campo vacío) o ya atada a una carta (clic derecho en la carta). Con el texto
- * van si es temporal (se borra al pasar el turno) y si es privada.
+ * **Writing or changing a note** from the table: loose (right click on the empty
+ * battlefield) or already attached to a card (right click on the card). With the
+ * text go whether it is temporary (deleted when the turn passes) and whether it
+ * is private.
  */
 export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; nota?: Note }) {
 	const { t } = useLang();
@@ -132,10 +133,11 @@ export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; 
 }
 
 /**
- * **Las notas sueltas sobre la mesa**, arriba a la izquierda del campo, como
- * pósits del color de su autor. Las mías se atan a una carta con un clic (y
- * luego el clic en la carta) y tienen su menú; las atadas a una carta se ven
- * en la carta (`insignias.tsx`). Escape cancela el modo de atar (`atajos.ts`).
+ * **The loose notes on the table**, at the top left of the battlefield, as
+ * sticky notes in their author's color. Mine attach to a card with one click
+ * (and then the click on the card) and have their menu; those attached to a card
+ * are seen on the card (`badges.tsx`). Escape cancels the attach mode
+ * (`shortcuts.ts`).
  */
 export function LooseNotes() {
 	const { t } = useLang();
@@ -146,8 +148,8 @@ export function LooseNotes() {
 	const players = useTable((s) => s.jugadores);
 	const replaying = useReplay((s) => s.activa !== null);
 	const attachingNote = useScreen((s) => (s.modo?.tipo === "nota" ? s.modo.nota : null));
-	// En el móvil la izquierda es de la barra de jugadores y de la pila: van a la derecha,
-	// bajo «Pasar turno», más estrechas y plegables a una pastilla (tapan el campo).
+	// On mobile the left belongs to the player bar and the stack: they go on the right,
+	// under "Pass turn", narrower and foldable into a pill (they cover the battlefield).
 	const mobile = useMobileTable();
 	const [areCollapsed, setAreCollapsed] = useState(false);
 	if (notes.length === 0) return null;
@@ -219,7 +221,7 @@ export function LooseNotes() {
 	);
 }
 
-/** El menú de una nota mía: editarla, atarla, temporal o fija, privada o pública, borrarla. */
+/** The menu of a note of mine: edit it, attach it, temporary or fixed, private or public, delete it. */
 function NoteMenu({ nota: note }: { nota: Note }) {
 	const { t } = useLang();
 	return (
@@ -267,8 +269,8 @@ function NoteMenu({ nota: note }: { nota: Note }) {
 }
 
 /**
- * Lo de las notas en el menú de una carta del campo: escribir una atada a
- * ella y, de las mías que lleva, editarlas o soltarlas.
+ * The notes part of a battlefield card's menu: write one attached to it and, of
+ * mine on it, edit or detach them.
  */
 export function CardMenuNotes({ carta: card }: { carta: CardId }) {
 	const { t } = useLang();

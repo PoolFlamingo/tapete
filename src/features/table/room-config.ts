@@ -1,16 +1,16 @@
 import type { RoomMember } from "@/bindings/RoomMember";
 
 /**
- * **Los asientos de la sala de espera en red.** El anfitrión (id 0) siempre
- * es el primer asiento; los invitados con deck se sientan por orden de llegada
- * y el anfitrión puede cambiarlos de sitio. Los que miran no se sientan, ni
- * los que aún no han mandado su deck (se quedan fuera al empezar).
+ * **The online waiting room's seats.** The host (id 0) is always the first seat;
+ * guests with a deck sit in arrival order and the host can move them around.
+ * Spectators do not sit, nor do those who have not sent their deck yet (they are
+ * left out on start).
  */
 
-/** El id del anfitrión en la sala. */
+/** The host's id in the room. */
 export const HOST_ID = 0;
 
-/** Los que se sentarían ahora: el anfitrión y los jugadores con deck. */
+/** Those who would sit now: the host and the players with a deck. */
 export function seatedIds(room: RoomMember[]): number[] {
 	return room
 		.filter((j) => j.id === HOST_ID || (j.rol === "jugador" && j.deck !== null))
@@ -18,10 +18,10 @@ export function seatedIds(room: RoomMember[]): number[] {
 }
 
 /**
- * El orden de asientos de antes, puesto al día con quienes hay ahora: se
- * quedan los que siguen (en su sitio), los nuevos van al final y el
- * anfitrión, el primero. `quitados` son las posiciones de antes de los que
- * se fueron, de mayor a menor (para ajustar «quien empieza» y el archienemigo).
+ * The previous seat order, updated with who is there now: those still present
+ * stay (in their place), new ones go at the end and the host, first. `quitados`
+ * are the previous positions of those who left, highest to lowest (to adjust
+ * "who starts" and the archenemy).
  */
 export function syncSeats(
 	previous: number[],
@@ -35,7 +35,7 @@ export function syncSeats(
 	const staying = previous.filter((id) => has.has(id));
 	const added = now.filter((id) => !staying.includes(id));
 	const ids = [...staying, ...added];
-	// El anfitrión, delante.
+	// The host, in front.
 	const withoutHost = ids.filter((id) => id !== HOST_ID);
 	return {
 		ids: ids.includes(HOST_ID) ? [HOST_ID, ...withoutHost] : withoutHost,
@@ -43,7 +43,7 @@ export function syncSeats(
 	};
 }
 
-/** ¿Es el mismo orden? (Para no volver a pintar sin cambios.) */
+/** Is it the same order? (So as not to repaint without changes.) */
 export function sameOrder(a: number[], b: number[]): boolean {
 	return a.length === b.length && a.every((x, i) => x === b[i]);
 }

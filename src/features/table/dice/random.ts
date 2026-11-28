@@ -1,12 +1,12 @@
 /**
- * **El azar de la animación**, a partir de la `semillaAnimacion` del evento
- * (la pone el motor): dónde entra cada dado, con qué empuje y qué giro. Sin
- * `Math.sin`/`Math.cos` ni `Math.random`: solo sumas y productos, para que
- * las mismas cifras salgan igual en todas las vistas web y Rapier (el build
- * determinista) dé la misma animación.
+ * **The animation's randomness**, from the event's `semillaAnimacion` (set by
+ * the engine): where each die comes in, with what push and what spin. Without
+ * `Math.sin`/`Math.cos` or `Math.random`: only sums and products, so that the
+ * same figures come out in every web view and Rapier (the deterministic build)
+ * gives the same animation.
  */
 
-/** mulberry32: un generador de 32 bits, pequeño y rápido. */
+/** mulberry32: a small, fast 32-bit generator. */
 export function generator(seed: number): () => number {
 	let s = seed >>> 0;
 	return () => {
@@ -18,12 +18,12 @@ export function generator(seed: number): () => number {
 	};
 }
 
-/** Un número entre `a` y `b`. */
+/** A number between `a` and `b`. */
 export const between = (r: () => number, a: number, b: number) => a + (b - a) * r();
 
 /**
- * Un giro al azar (cuaternión unitario `[x, y, z, w]`): cuatro números
- * entre −1 y 1 dentro de la bola unidad, normalizados (sin trigonometría).
+ * A random rotation (unit quaternion `[x, y, z, w]`): four numbers between −1
+ * and 1 inside the unit ball, normalized (without trigonometry).
  */
 export function randomRotation(r: () => number): [number, number, number, number] {
 	for (let i = 0; i < 64; i++) {
@@ -37,7 +37,7 @@ export function randomRotation(r: () => number): [number, number, number, number
 	return [0, 0, 0, 1];
 }
 
-/** Gira el vector `v` con el cuaternión `q` (`[x, y, z, w]`). */
+/** Rotates vector `v` by quaternion `q` (`[x, y, z, w]`). */
 export function rotate(
 	q: ArrayLike<number>,
 	v: readonly [number, number, number],

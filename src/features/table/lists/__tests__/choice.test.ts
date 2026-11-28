@@ -32,12 +32,12 @@ const all = [
 	card("x", "Brainstorm", { marca: "opcional" }),
 ];
 
-describe("elegir una lista para jugar", () => {
-	it("de fábrica, las copias sin marca", () => {
+describe("choosing a game list", () => {
+	it("by default, the unmarked copies", () => {
 		expect(defaultChoice(all)).toEqual({ comandantes: [], cartas: ["k1", "o1", "f1", "f2"] });
 	});
 
-	it("en singleton, una variante quita la otra; las básicas no", () => {
+	it("in singleton, one variant removes the other; basics do not", () => {
 		let e = defaultChoice(all);
 		e = toggleCard(e, all[3], all, true);
 		expect(e.cartas).toEqual(["k1", "f1", "f2", "o2"]);
@@ -48,20 +48,20 @@ describe("elegir una lista para jugar", () => {
 		expect(toggleCard(e, all[5], all, true).cartas).toContain("f1");
 	});
 
-	it("el comandante es una variante concreta y sale de las demás cartas", () => {
+	it("the commander is a specific variant and leaves the other cards", () => {
 		let e = defaultChoice(all);
 		e = toggleCommander(e, all[1], all);
 		expect(e.comandantes).toEqual(["k2"]);
 		expect(e.cartas).not.toContain("k1");
 		expect(countCards(e)).toBe(4);
-		// Otra variante del mismo comandante lo reemplaza.
+		// Another variant of the same commander replaces it.
 		e = toggleCommander(e, all[0], all);
 		expect(e.comandantes).toEqual(["k1"]);
-		// Elegirlo como carta lo quita de comandante.
+		// Choosing it as a card removes it as commander.
 		expect(toggleCard(e, all[1], all, true).comandantes).toEqual([]);
 	});
 
-	it("las básicas se eligen por número", () => {
+	it("basics are chosen by number", () => {
 		const forests = all.filter((c) => c.nombre === "Forest");
 		const e = withCopies({ comandantes: [], cartas: ["o1", "f2"] }, forests, 1);
 		expect(e.cartas).toEqual(["o1", "f1"]);
@@ -69,7 +69,7 @@ describe("elegir una lista para jugar", () => {
 		expect(withCopies(e, forests, -1).cartas).toEqual(["o1"]);
 	});
 
-	it("qué avisos impiden jugar", () => {
+	it("which warnings prevent playing", () => {
 		expect(blocksStart({ tipo: "sinComandante" })).toBe(true);
 		expect(blocksStart({ tipo: "fueraDeIdentidad", nombre: "Shock" })).toBe(false);
 	});

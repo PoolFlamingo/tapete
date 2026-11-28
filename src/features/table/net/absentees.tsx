@@ -11,11 +11,11 @@ import { nextAlive, SKIP_WAIT_MS, secondsAbsent } from "../death-logic";
 import { useMobileTable } from "../table-format";
 
 /**
- * **Quien se ha ido de la partida** (G8, en red): un aviso con quién falta.
- * Si es a quien le toca jugar, a los 30 s el siguiente jugador ve «Saltar el
- * turno de X» y los demás, quién puede hacerlo. Con la partida en el
- * mulligan, el anfitrión se queda por él con su mano pasado un minuto (lo
- * hace Rust; aquí solo se cuenta).
+ * **Whoever has left the game** (G8, over the network): a notice with who is
+ * missing. If it is their turn to play, after 30 s the next player sees "Skip
+ * X's turn" and the others, who can do it. With the game in the mulligan, after
+ * a minute the host keeps for them with their hand (Rust does it; here it is
+ * only counted).
  */
 export function Absentees() {
 	const { t } = useLang();
@@ -29,7 +29,7 @@ export function Absentees() {
 	const mulligan = useTable((s) => s.general?.mulligan != null);
 	const end = useTable((s) => s.general?.fin != null);
 	const [now, setNow] = useState(() => Date.now());
-	// Cada aviso se pliega a una pastilla (tapa el campo y quien se fue puede tardar en volver).
+	// Each notice folds into a pill (it covers the battlefield and whoever left may take a while to return).
 	const [collapsedIds, setCollapsedIds] = useState<number[]>([]);
 	useEffect(() => {
 		if (absentees.length === 0) return;
@@ -38,8 +38,8 @@ export function Absentees() {
 	}, [absentees.length]);
 	const rows = absentees.filter((a) => players[a.jugador] && players[a.jugador]?.eliminado == null);
 	if (netRole === null || end || rows.length === 0) return null;
-	// Lo salta el siguiente que sigue en la partida y conectado (si el de después
-	// también se fue, nadie podría).
+	// The next one still in the game and connected skips it (if the one after also
+	// left, nobody could).
 	const living = seats.filter(
 		(id) => players[id]?.eliminado == null && !absentees.some((a) => a.jugador === id),
 	);
@@ -48,7 +48,7 @@ export function Absentees() {
 		<div
 			className={cn(
 				"absolute right-3 z-[7500] flex max-w-72 flex-col gap-1.5",
-				// En el móvil, «Pasar turno» ocupa la esquina de arriba a la derecha.
+				// On mobile, "Pass turn" takes the top right corner.
 				mobile ? "top-[4.5rem]" : "top-14",
 			)}
 		>
@@ -57,7 +57,7 @@ export function Absentees() {
 				const secs = secondsAbsent(a.haceMs, a.visto, now);
 				const isTheirTurn = a.jugador === active && !mulligan;
 				const canSkip = isTheirTurn && secs * 1000 >= SKIP_WAIT_MS;
-				// Si me toca saltar su turno, el aviso se abre aunque estuviera plegado.
+				// If it is my job to skip their turn, the notice opens even if it was folded.
 				const canSkipToMe = canSkip && next === me && netRole !== "espectador";
 				if (collapsedIds.includes(a.jugador) && !canSkipToMe) {
 					return (

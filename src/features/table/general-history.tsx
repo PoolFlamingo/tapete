@@ -30,15 +30,15 @@ import {
 } from "./history-logic";
 import { viewHistoryReplay } from "./replay";
 
-/** Cuántas partidas se piden cada vez. */
+/** How many games are requested each time. */
 const PAGE_SIZE = 100;
 
 /**
- * **El historial general** (J1): todas las partidas terminadas, de todos los
- * decks, con el deck y la lista para jugar que llevó cada asiento (las N
- * cartas elegidas cuando el deck tiene más de las que caben). Se filtra por
- * texto, resultado y formato; desde aquí se ve la repetición o se borra la
- * partida. Rust pagina; los filtros se aplican a lo ya cargado.
+ * **The general history** (J1): all finished games, from all decks, with the
+ * deck and game list each seat brought (the N cards chosen when the deck has
+ * more than fit). It is filtered by text, result and format; from here you can
+ * watch the replay or delete the game. Rust paginates; the filters apply to what
+ * is already loaded.
  */
 export function GeneralHistoryDialog({
 	abierto: isOpen,
@@ -67,7 +67,7 @@ export function GeneralHistoryDialog({
 				setTotal(h.total);
 				setWins(h.victorias);
 			} catch (e) {
-				// La primera página, en su sitio (con «Reintentar»); las demás, aviso.
+				// The first page, in its place (with "Retry"); the others, a notice.
 				if (start === 0) setError(e);
 				else toast.error(errorMessage(e));
 			} finally {
@@ -276,7 +276,7 @@ function HistoryRow({
 	);
 }
 
-/** Un asiento: quién, con qué deck y con qué lista (si no fue el deck entero). */
+/** A seat: who, with which deck and with which list (if it was not the whole deck). */
 function HistorySeat({ j, solo }: { j: HistoryPlayer; solo: boolean }) {
 	const { t } = useLang();
 	return (

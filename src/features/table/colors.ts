@@ -1,6 +1,6 @@
 import { markForTranslation } from "@/components/language-provider";
 
-/** Los 16 colores de resaltar y de las bolitas (`Bolita.color`, `Carta.resaltada`). */
+/** The 16 colors for highlighting and for the markers (`Marker.color`, `Card.highlighted`). */
 export const COLORS = [
 	"#ef4444",
 	"#f97316",
@@ -21,9 +21,8 @@ export const COLORS = [
 ] as const;
 
 /**
- * Los 16 colores de las etiquetas (`Etiqueta.color`). Los 7 primeros son los de
- * siempre y no cambian de sitio: las partidas y repeticiones guardadas los
- * nombran por su número.
+ * The 16 label colors (`Label.color`). The first 7 are the usual ones and do not
+ * change place: saved games and replays name them by their number.
  */
 export const LABEL_COLORS = [
 	"#ef4444",
@@ -44,7 +43,7 @@ export const LABEL_COLORS = [
 	"#1e293b",
 ] as const;
 
-/** Los colores de los jugadores (el primero, el de la app). */
+/** The player colors (the first one, the app's). */
 export const PLAYER_COLORS = [
 	"#e11d48",
 	"#2563eb",
@@ -58,13 +57,13 @@ export const PLAYER_COLORS = [
 	"#65a30d",
 ] as const;
 
-/** Los colores de los equipos (hasta 5: con 10 jugadores, parejas). */
+/** The team colors (up to 5: with 10 players, pairs). */
 export const TEAM_COLORS = ["#f43f5e", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7"] as const;
 
-/** El equipo que se enfrenta al archienemigo: gris, para que no se confunda con ningún jugador. */
+/** The team facing the archenemy: gray, so that it is not confused with any player. */
 export const AGAINST_ARCHENEMY_COLOR = "#94a3b8";
 
-/** Los contadores de carta más usados, con su nombre (el tipo es el inglés de las reglas). */
+/** The most used card counters, with their name (the kind is the rules' English one). */
 export const CARD_COUNTERS: { tipo: string; nombre: string }[] = [
 	{ tipo: "+1/+1", nombre: "+1/+1" },
 	{ tipo: "-1/-1", nombre: "-1/-1" },
@@ -79,9 +78,9 @@ export const CARD_COUNTERS: { tipo: string; nombre: string }[] = [
 ];
 
 /**
- * Los contadores de fuerza y resistencia que existen en cartas reales (además
- * de +1/+1 y −1/−1, que van en los habituales). `ptDe` suma cualquier `+X/+Y`,
- * esté o no aquí: este es solo el catálogo del diálogo.
+ * The power and toughness counters that exist on real cards (besides +1/+1 and
+ * −1/−1, which are among the common ones). `ptOf` adds any `+X/+Y`, whether it
+ * is here or not: this is only the dialog's catalog.
  */
 export const PT_COUNTERS = [
 	"+1/+0",
@@ -97,12 +96,12 @@ export const PT_COUNTERS = [
 ] as const;
 
 /**
- * El resto de tipos de contador de cartas reales (sacados del texto de reglas
- * de Scryfall, sin los de jugador ni los de habilidad). El `tipo` es el nombre
- * de las reglas en inglés (lo que guarda la partida, igual para todos los
- * jugadores) y el `nombre`, el oficial en español, que cada idioma traduce con
- * el de las cartas impresas; el que no se imprimió nunca en un idioma sale con
- * el nombre inglés. El diálogo deja escribir cualquier otro tipo.
+ * The rest of the counter kinds from real cards (taken from Scryfall's rules
+ * text, without the player or ability ones). `tipo` is the rules name in English
+ * (what the game stores, the same for all players) and `nombre`, the English
+ * name that each language translates with that of the printed cards; one that
+ * was never printed in a language shows the English name. The dialog lets you
+ * type any other kind.
  */
 export const OTHER_COUNTERS: { tipo: string; nombre: string }[] = [
 	{ tipo: "acorn", nombre: markForTranslation("Acorn") },
@@ -308,8 +307,8 @@ export const OTHER_COUNTERS: { tipo: string; nombre: string }[] = [
 ];
 
 /**
- * Las palabras clave que se pueden poner como contador (también temporales:
- * `~Flying`). Igual que los tipos, el nombre inglés es el que guarda la partida.
+ * The keywords that can be placed as a counter (also temporary ones:
+ * `~Flying`). Like the kinds, the English name is what the game stores.
  */
 export const KEYWORDS: { tipo: string; nombre: string }[] = [
 	{ tipo: "Flying", nombre: markForTranslation("Flying") },
@@ -331,7 +330,7 @@ export const KEYWORDS: { tipo: string; nombre: string }[] = [
 	{ tipo: "Shroud", nombre: markForTranslation("Shroud") },
 ];
 
-/** Los contadores de jugador («trackers»), con su nombre. */
+/** The player counters ("trackers"), with their name. */
 export const PLAYER_COUNTERS: { tipo: string; nombre: string }[] = [
 	{ tipo: "energy", nombre: markForTranslation("Energy") },
 	{ tipo: "experience", nombre: markForTranslation("Experience") },

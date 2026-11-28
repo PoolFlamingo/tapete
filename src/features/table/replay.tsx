@@ -24,13 +24,13 @@ import {
 } from "./replay-logic";
 
 /**
- * **La repetición de una partida terminada** (H3): la mesa en «solo mirar»
- * con una línea de tiempo. Rust (`mesa/repeticion.rs`) calcula la partida de
- * cada punto; aquí solo se elige a dónde ir, a qué ritmo y como quién se mira.
+ * **The replay of a finished game** (H3): the table in "view only" with a
+ * timeline. Rust (`table/replay.rs`) computes the game at each point; here you
+ * only choose where to go, at what pace and as whom you watch.
  */
 const EVERYTHING = "todo";
 
-/** Abre una partida del historial y va a la mesa a verla. */
+/** Opens a game from the history and goes to the table to watch it. */
 export async function viewHistoryReplay(id: string): Promise<boolean> {
 	try {
 		const v = await call("replay_open", { id });
@@ -45,7 +45,7 @@ export async function viewHistoryReplay(id: string): Promise<boolean> {
 	}
 }
 
-/** Repite la partida que acaba de terminar, sin salir de la mesa. */
+/** Replays the game that just finished, without leaving the table. */
 export async function viewCurrentReplay(): Promise<boolean> {
 	try {
 		useReplay.getState().poner(await call("replay_current"));
@@ -68,7 +68,7 @@ export async function leaveReplay() {
 	if (fromHistory) useTable.getState().cerrar();
 }
 
-/** La barra de abajo: tiempo, reproducir, saltos, velocidad y «ver como». */
+/** The bottom bar: time, play, jumps, speed and "view as". */
 export function ReplayBar() {
 	const { t } = useLang();
 	const rep = useReplay((s) => s.activa);
@@ -77,7 +77,7 @@ export function ReplayBar() {
 	const seats = useTable((s) => s.asientos);
 	const [playing, setPlaying] = useState(false);
 	const [speed, setSpeed] = useState(1);
-	// Se pide solo el último destino mientras se arrastra: no se encolan.
+	// Only the last destination is requested while dragging: they are not queued.
 	const requested = useRef<{ pos: number; como: number | null } | null>(null);
 	const inProgress = useRef(false);
 	const currentSpeed = useRef(speed);
@@ -92,14 +92,14 @@ export function ReplayBar() {
 				while (requested.current) {
 					const p = requested.current;
 					requested.current = null;
-					// Antes de pedirlo: la vista llega por el canal y las cartas ya tienen
-					// que saber si se deslizan hasta su sitio nuevo y cuánto.
+					// Before requesting it: the view arrives through the channel and the cards already
+					// need to know whether they slide to their new place and for how long.
 					const now = useReplay.getState();
 					const ms =
 						p.como === (now.activa?.como ?? null)
 							? moveDuration(now.activa?.pos ?? p.pos, p.pos, currentSpeed.current)
 							: 0;
-					// Un salto no se desliza: lo de antes no es de donde vienen las cartas.
+					// A jump does not slide: what came before is not where the cards come from.
 					if (ms === 0) forgetPositions();
 					now.animar(ms);
 					put(await call("replay_seek", { pos: p.pos, asPlayer: p.como }));
@@ -118,7 +118,7 @@ export function ReplayBar() {
 	const total = rep?.total ?? 0;
 	const how = rep?.como ?? null;
 
-	// Reproducir: el siguiente evento llega tras el hueco real, acotado y acelerado.
+	// Playing: the next event arrives after the real gap, clamped and sped up.
 	useEffect(() => {
 		if (!playing || !rep) return;
 		if (pos >= total) {
@@ -130,12 +130,12 @@ export function ReplayBar() {
 		return () => window.clearTimeout(id);
 	}, [playing, rep, pos, total, speed, how, goTo]);
 
-	// Atajos: espacio, flechas, Inicio y Fin.
+	// Shortcuts: space, arrows, Home and End.
 	useEffect(() => {
 		const handleKey = (e: KeyboardEvent) => {
 			const t = e.target as HTMLElement | null;
 			if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-			// Un botón o el deslizador con el foco ya responden a esas teclas: no dos veces.
+			// A button or the slider with focus already respond to those keys: not twice.
 			if (t?.closest("button, [role='slider']")) return;
 			if (e.code === "Space") setPlaying((r) => !r);
 			else if (e.code === "ArrowRight") void goTo(Math.min(total, pos + 1), how);

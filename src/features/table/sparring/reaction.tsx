@@ -24,7 +24,7 @@ function ShortcutHint({ children }: { children: React.ReactNode }) {
 	);
 }
 
-/** La carta del aviso: al pasar el ratón por ella (o al tocarla) sale en grande (`VistaFantasma`). */
+/** The notice's card: hovering over it (or tapping it) shows it large (`GhostPreview`). */
 function PointableCard({
 	nombre: name,
 	pequena: small = false,
@@ -41,11 +41,11 @@ function PointableCard({
 }
 
 /**
- * **La reacción del fantasma** (`capturas/playgroup/90-spar-prompt-4.jpg`):
- * qué hace y con qué carta, «¿Por qué ahora?», «Ver el porqué» y las tres
- * respuestas (Intro, A, Esc). Mientras espera respuesta, los atajos de la
- * mesa no van (es un `role="dialog"`). En un sacrificio, «Resolverla» pide
- * antes qué criatura se sacrifica.
+ * **The ghost's reaction** (`capturas/playgroup/90-spar-prompt-4.jpg`): what it
+ * does and with which card, "Why now?", "See why" and the three answers (Enter,
+ * A, Esc). While it awaits an answer, the table shortcuts do not work (it is a
+ * `role="dialog"`). In a sacrifice, "Resolve it" first asks which creature is
+ * sacrificed.
  */
 export function PendingReaction() {
 	const { t } = useLang();
@@ -87,7 +87,7 @@ export function PendingReaction() {
 			if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) {
 				return;
 			}
-			// Otro diálogo encima (el de «Cómo funciona»): ese manda.
+			// Another dialog on top (the "How it works" one): that one rules.
 			if (document.querySelectorAll('[role="dialog"]').length > 1) return;
 			const k = keys.current;
 			const keyName = e.key.toLowerCase();
@@ -138,9 +138,9 @@ export function PendingReaction() {
 	);
 
 	if (mobile) {
-		// En el móvil, compacto: la carta en pequeño (al tocarla sale en grande), el porqué
-		// plegado y las tres respuestas en una fila. De lado va arriba, entre la barra de
-		// jugadores (7,5 rem) y la vida del fantasma (13,5 rem); de pie, a lo ancho bajo esa vida.
+		// On mobile, compact: the card small (tapping it shows it large), the reason
+		// folded and the three answers in a row. Sideways it goes at the top, between the player
+		// bar (7.5 rem) and the ghost's life (13.5 rem); upright, across the width under that life.
 		return (
 			<div
 				role="dialog"

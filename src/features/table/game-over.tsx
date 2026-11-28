@@ -16,7 +16,7 @@ import { useMatch } from "./matches";
 import { viewCurrentReplay } from "./replay";
 import { SideboardDialog } from "./sideboard-dialog";
 
-/** El resumen de la partida (puestos, rondas, duración), pedido a Rust al terminar. */
+/** The game summary (places, rounds, duration), requested from Rust on ending. */
 export function useSummary(): GameSummary | null {
 	const end = useTable((s) => s.general?.fin ?? null);
 	const [r, setR] = useState<GameSummary | null>(null);
@@ -34,8 +34,8 @@ export function useSummary(): GameSummary | null {
 }
 
 /**
- * **Al terminar** (`capturas/pablo/21`): quién ganó y cómo, cómo quedó cada
- * uno (y quién lo eliminó), cuánto duró, y otra partida o salir.
+ * **On ending** (`capturas/pablo/21`): who won and how, how each one ended up
+ * (and who eliminated them), how long it lasted, and another game or leave.
  */
 export function GameOver() {
 	const { t } = useLang();
@@ -44,15 +44,15 @@ export function GameOver() {
 	const seats = useTable(useShallow((s) => s.asientos));
 	const currentMatch = useMatch();
 	const summary = useSummary();
-	// En red, la siguiente partida del encuentro la abre el anfitrión; el
-	// invitado solo cambia su banquillo.
+	// Over the network, the host opens the match's next game; the guest only
+	// changes their sideboard.
 	const isGuest = useNet((s) => s.papel) === "jugador";
 	const [hidden, setHidden] = useState(false);
 	const [sideboard, setSideboard] = useState(false);
 	useEffect(() => {
 		if (end) setHidden(false);
 	}, [end]);
-	// Escape lo aparta para ver la mesa (como «Ver la mesa»).
+	// Escape sets it aside to see the table (like "View table").
 	useEffect(() => {
 		if (!end || hidden) return;
 		const keyName = (e: KeyboardEvent) => e.key === "Escape" && setHidden(true);
@@ -60,7 +60,7 @@ export function GameOver() {
 		return () => window.removeEventListener("keydown", keyName);
 	}, [end, hidden]);
 	if (!end) return null;
-	// Apartado: un botón para volver al resultado (y a «Otra partida»).
+	// Set aside: a button to return to the result (and to "Another game").
 	if (hidden && !sideboard)
 		return (
 			<div className="absolute bottom-3 left-1/2 z-[8800] -translate-x-1/2">
@@ -87,7 +87,7 @@ export function GameOver() {
 						: t("{quien} won", { quien: winners.join(", ") })}
 				</h2>
 				<p className="text-xs text-muted-foreground">{t(how)}</p>
-				{/* Con muchos jugadores y la pantalla baja (un móvil de lado), el resumen se desplaza. */}
+				{/* With many players and a short screen (a phone sideways), the summary scrolls. */}
 				<ScrollArea className="min-h-0 w-full" viewportClassName="max-h-[55dvh]">
 					<div className="flex flex-col items-center gap-2.5 p-0.5">
 						{end.nota && <p className="text-xs">{end.nota}</p>}
@@ -183,7 +183,7 @@ export function GameOver() {
 									{t("Next game")}
 								</Button>
 							))
-						: // Otra partida la empieza el anfitrión (Rust no se la hace a un invitado).
+						: // Another game is started by the host (Rust does not do it for a guest).
 							!isGuest && (
 								<Button onClick={() => void perform({ que: "reiniciar" })}>
 									<Icon icon="lucide:rotate-ccw" className="size-4" />

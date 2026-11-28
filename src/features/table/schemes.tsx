@@ -12,10 +12,10 @@ import { isArchenemy } from "./planar";
 import { useMobileTable } from "./table-format";
 
 /**
- * **Los planes del archienemigo** (Archenemy): cuántos le quedan en el mazo,
- * los que tiene en marcha y los botones de ponerlo en marcha y abandonarlo,
- * que son solo suyos. Al empezar su turno, un aviso le recuerda poner uno
- * en marcha.
+ * **The archenemy's schemes** (Archenemy): how many are left in the deck, those
+ * set in motion and the buttons to set one in motion and abandon it, which are
+ * theirs only. At the start of their turn, a notice reminds them to set one in
+ * motion.
  */
 export function SchemesPanel() {
 	const archenemy = useTable((s) => s.variantes?.archenemy ?? null);
@@ -86,8 +86,8 @@ function SchemeCard({ id, mio: mine }: { id: number; mio: boolean }) {
 			<button
 				type="button"
 				className="aspect-[88/63] w-20 shrink-0 overflow-hidden rounded border border-white/15"
-				// Con el dedo, el toque solo inspecciona (que ya la enseña): leer en grande es
-				// del ratón, al pasar por encima.
+				// With a finger, the tap only inspects (which already shows it): reading enlarged is
+				// for the mouse, on hover.
 				{...enlargeHandlers(id, false)}
 				onClick={() => useTable.getState().inspeccionar(id)}
 				aria-label={c.origen?.nombre ?? t("Scheme")}

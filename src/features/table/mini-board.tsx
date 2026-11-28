@@ -43,13 +43,13 @@ import { MINIATURE_MS, sameList, useSlowTable } from "./slow-store";
 import { chooseCard, choosePlayer } from "./targeting";
 import { viewPlayer } from "./viewing";
 
-/** Cada cuántos ms se mira la mesa para las miniaturas durante una repetición. */
+/** Every how many ms the table is checked for the miniatures during a replay. */
 const REPLAY_MS = 30;
 
 /**
- * Una carta de una miniatura. En una repetición se **desliza** hasta su sitio
- * nuevo (también de una zona a otra), igual que en el tablero grande, a la
- * escala de la miniatura; fuera de ella, es un `span` sin más.
+ * A card of a miniature. In a replay it **slides** to its new place (also from
+ * one zone to another), as on the big board, at the miniature's scale; outside
+ * it, it is a plain `span`.
  */
 function Sliding({
 	carta: card,
@@ -59,9 +59,9 @@ function Sliding({
 	...rest
 }: {
 	carta: CardId;
-	/** De qué escala es: el sitio de una miniatura no vale para otra de otro tamaño. */
+	/** Which scale it is: a miniature's place is no use for another of a different size. */
 	ambito: string;
-	/** Cambia cuando la carta cambia de sitio. */
+	/** Changes when the card changes place. */
 	sitio: string;
 } & ComponentProps<"span">) {
 	const ref = useRef<HTMLSpanElement>(null);
@@ -77,21 +77,21 @@ function Sliding({
 	return (
 		<span
 			ref={ref}
-			// Girar también se anima en la otra mesa, igual que en la propia.
+			// Tapping is also animated on the other table, as on your own.
 			className={cn(!reduceMotion && "transition-[transform] duration-150 ease-out", className)}
 			{...rest}
 		/>
 	);
 }
 
-/** Alto de la cabecera (nombre y vida) de una miniatura, en px. */
+/** Height of a miniature's header (name and life), in px. */
 const HEADER = 20;
-/** Por debajo de este alto, la miniatura no pinta el campo, solo los números. */
+/** Below this height, the miniature does not paint the battlefield, only the numbers. */
 const MIN_HEIGHT_WITH_BATTLEFIELD = 64;
 /**
- * A partir de este ancho y alto la otra mesa se pinta **a la misma escala que
- * la propia** (`LecturaGrande`): en «dos tableros» cada uno ocupa media
- * pantalla y no tiene sentido enseñar cartas de 40 px.
+ * From this width and height the other table is painted **at the same scale as
+ * your own** (`LargeReading`): in "two boards" each takes half the screen and
+ * showing 40 px cards makes no sense.
  */
 const LARGE_WIDTH = 420;
 const LARGE_HEIGHT = 340;
@@ -100,12 +100,12 @@ type MiniData = {
 	j: PlayerView | undefined;
 	campo: CardView[];
 	mano: number;
-	/** Las cartas de la mano que este mirador ve (la de un compañero); el resto, reversos. */
+	/** The hand cards this viewer sees (a teammate's); the rest, backs. */
 	manoVista: CardView[];
 	biblioteca: number;
-	/** La de arriba, si está boca arriba (revelada). */
+	/** The top one, if it is face up (revealed). */
 	arribaBiblioteca: CardView | null;
-	/** La de arriba de cada zona a la vista (la última de la lista) y cuántas hay. */
+	/** The top card of each visible zone (the last in the list) and how many there are. */
 	cementerio: MiniTop;
 	exilio: MiniTop;
 	mando: MiniTop;
@@ -115,7 +115,7 @@ type MiniData = {
 
 type MiniTop = { carta: CardView | null; n: number };
 
-/** Lo que enseña la miniatura de `jugador`, sacado de la mesa. */
+/** What `player`'s miniature shows, taken from the table. */
 export function miniData(
 	m: Pick<ReturnType<typeof useTable.getState>, "jugadores" | "zonas" | "cartas" | "general">,
 	player: PlayerId,
@@ -158,7 +158,7 @@ function sameTop(a: MiniTop, b: MiniTop): boolean {
 	return a.carta === b.carta && a.n === b.n;
 }
 
-/** Dos lecturas de la misma miniatura que se pintarían igual. */
+/** Two reads of the same miniature that would paint the same. */
 export function sameMiniData(a: MiniData, b: MiniData): boolean {
 	return (
 		a.j === b.j &&
@@ -176,11 +176,11 @@ export function sameMiniData(a: MiniData, b: MiniData): boolean {
 }
 
 /**
- * **El tablero de otro jugador, en pequeño**: su nombre y vida, cuántas cartas
- * tiene en la mano y la biblioteca y, debajo, su campo a escala. No se puede
- * tocar nada: pulsarlo pasa a mirar a ese jugador. Se pone al día como mucho
- * 10 veces por segundo y sin animaciones, para que 9 miniaturas no frenen el
- * tablero grande.
+ * **Another player's board, small**: their name and life, how many cards they
+ * have in hand and the library and, underneath, their battlefield to scale.
+ * Nothing can be touched: clicking it switches to viewing that player. It is
+ * updated at most 10 times per second and without animations, so that 9
+ * miniatures do not slow down the big board.
  */
 export const MiniBoard = memo(function MiniBoard({
 	jugador: player,
@@ -192,8 +192,8 @@ export const MiniBoard = memo(function MiniBoard({
 	h: number;
 }) {
 	const { t } = useLang();
-	// En una repetición se mira la mesa casi al momento: el deslizamiento de las
-	// cartas empieza con el paso, no hasta 100 ms después.
+	// In a replay the table is checked almost at once: the cards' slide starts with
+	// the step, not up to 100 ms later.
 	const replaying = useReplay((s) => s.activa !== null);
 	const d = useSlowTable(
 		(m) => miniData(m, player),
@@ -205,9 +205,9 @@ export const MiniBoard = memo(function MiniBoard({
 	const pinged = useLive((s) => s.senales.some((x) => x.a === player));
 	const originals = useOriginals((s) => s.modos[player]);
 	const mode = useScreen((s) => s.modo);
-	// Cuántas flechas de ataque le apuntan (a él o a sus cartas).
+	// How many attack arrows point at them (them or their cards).
 	const attackers = useTable((s) => attackersOf(s.general?.flechas ?? NONE, s.cartas, player));
-	// Con algo en la pila y el turno de quien miro, esta mesa puede responder.
+	// With something on the stack and the turn of whom I am viewing, this table can respond.
 	const respondable = useTable(
 		(s) =>
 			!online &&
@@ -232,13 +232,13 @@ export const MiniBoard = memo(function MiniBoard({
 				<button
 					type="button"
 					onClick={(e) => {
-						// Eligiendo objetivo: la flecha va a este jugador (adjuntar pide una carta,
-						// y pulsar el fondo no cambia de mesa a mitad de elegir).
+						// Choosing a target: the arrow goes to this player (attaching asks for a card,
+						// and clicking the background does not switch tables halfway through choosing).
 						if (mode) {
 							choosePlayer(player, t);
 							return;
 						}
-						// Alt + clic: un aro de aviso sobre el jugador, en todas las pantallas.
+						// Alt + click: a ping ring on the player, on every screen.
 						if (e.altKey && online) sendPing(null, player);
 						else void viewPlayer(player);
 					}}
@@ -332,7 +332,7 @@ export const MiniBoard = memo(function MiniBoard({
 						!large &&
 						d.campo.map((c) => {
 							if (!c.pos || c.adjuntaA !== null || c.agrupadaBajo !== null) return null;
-							// Si alguien la está arrastrando, se ve el arrastre y no su sitio de antes.
+							// If someone is dragging it, the drag is seen and not its previous place.
 							if (isInFlight(useLive.getState(), c.id, () => originOf(c))) return null;
 							const p = posToPx(battlefield, c.pos);
 							return (
@@ -378,7 +378,7 @@ export const MiniBoard = memo(function MiniBoard({
 	);
 });
 
-/** Lo que se ve de una carta de la mano de una miniatura: su cara, o el reverso. */
+/** What is seen of a card in a miniature's hand: its face, or the back. */
 function HandFace({
 	carta: card,
 	dorso: cardBack,
@@ -390,30 +390,30 @@ function HandFace({
 	return cardBack ? <CardImage imagen={cardBack} ancho={146} /> : <GenericCardBack />;
 }
 
-/** La transición con la que un reverso de la mano se recoloca en el abanico (en una repetición). */
+/** The transition with which a hand's card back is repositioned in the fan (in a replay). */
 function fanTransition(ms: number): string | undefined {
 	return ms > 0
 		? `left ${ms}ms ease-in-out, top ${ms}ms ease-in-out, transform ${ms}ms ease-in-out`
 		: undefined;
 }
 
-/** Tope de reversos que se dibujan en la franja de la mano de una miniatura. */
+/** Cap on the backs drawn in a miniature's hand strip. */
 const MAX_MINI_HAND = 20;
 
 /**
- * La mano de un jugador en pequeño, abajo de su miniatura: **siempre se ve**,
- * con el reverso del deck de ese jugador (el elegido o el genérico) aunque la
- * carta sea de doble cara, para que nadie sepa qué tiene. Solo las cartas que
- * este mirador puede ver de verdad (la mano de un compañero de equipo) salen
- * boca arriba; esas las decide el motor.
+ * A player's hand, small, at the bottom of their miniature: **always visible**,
+ * with the back of that player's deck (the chosen or the generic one) even if
+ * the card is double-faced, so that nobody knows what they hold. Only the cards
+ * this viewer can really see (a teammate's hand) come out face up; the engine
+ * decides those.
  */
 function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: number }) {
 	const n = Math.min(d.mano, MAX_MINI_HAND);
 	const cw = Math.max(12, Math.min(width, 30));
 	const ch = (cw * 88) / 63;
 	const band = ch * 0.62;
-	// El mismo abanico que la mano grande, a escala: el arco y el giro se
-	// reducen con el tamaño de la carta para que se note sin torcerla mucho.
+	// The same fan as the big hand, to scale: the arc and the rotation shrink with the
+	// card size so that it shows without bending it much.
 	const scale = ch / 90;
 	const pos = fan({ x: 0, y: 0, w: w - 8, h: ch }, n, { w: cw, h: ch }).map((p) => ({
 		x: p.x + 4,
@@ -430,7 +430,7 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 			data-mano={areOpen ? "abierta" : "oculta"}
 		>
 			{Array.from({ length: n }, (_, i) => {
-				// De la mano abierta, las que se ven; si faltan, reversos.
+				// Of the open hand, the visible ones; if any are missing, backs.
 				const c = d.manoVista[i];
 				const style = {
 					left: (pos[i]?.x ?? 0) - cw / 2,
@@ -440,8 +440,8 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 					transform: `rotate(${pos[i]?.giro ?? 0}deg)`,
 				};
 				const classes = "absolute block overflow-hidden rounded-[2px]";
-				// Las que se ven llevan su id y se deslizan desde donde estaban; los
-				// reversos solo recolocan el abanico.
+				// The visible ones carry their id and slide from where they were; the backs only
+				// reposition the fan.
 				return c ? (
 					<Sliding
 						key={c.id}
@@ -468,11 +468,11 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 }
 
 /**
- * Las zonas de un jugador en pequeño, como en el tablero grande: el mando, la
- * biblioteca (con su reverso) y el cementerio y el exilio con la carta de
- * arriba boca arriba (si se ve), cada una con cuántas tiene. En una
- * miniatura ancha van en fila abajo a la derecha, con su nombre, como en tu
- * tablero; en una estrecha, en columna a la derecha.
+ * A player's zones, small, as on the big board: the command, the library (with
+ * its back) and the graveyard and exile with the top card face up (if visible),
+ * each with how many it has. In a wide miniature they go in a row at the bottom
+ * right, with their name, as on your board; in a narrow one, in a column on the
+ * right.
  */
 function MiniZones({
 	d,
@@ -486,7 +486,7 @@ function MiniZones({
 	ancho: number;
 }) {
 	const { t } = useLang();
-	// Mientras una carta se desliza hasta una zona, no se recorta por su marco.
+	// While a card slides to a zone, it is not clipped by its frame.
 	const sliding = useSlide() > 0;
 	const zones: {
 		clave: string;
@@ -511,7 +511,7 @@ function MiniZones({
 	if (inRow) {
 		th = Math.min(maxHeight, (h - HEADER) * 0.3);
 	} else {
-		// Lo que queda entre la cabecera y la franja de la mano.
+		// What remains between the header and the hand strip.
 		const handCardWidth = Math.max(12, Math.min(width, 30));
 		const band = d.mano > 0 ? ((handCardWidth * 88) / 63) * 0.62 + 4 : 0;
 		const gap = h - HEADER - band - 6;
@@ -574,20 +574,21 @@ function MiniZones({
 	);
 }
 
-/** ¿El clic viene de un dedo? */
+/** Does the click come from a finger? */
 function isTap(e: React.MouseEvent): boolean {
 	return (e.nativeEvent as PointerEvent).pointerType === "touch";
 }
 
-/** Desde este ancho, las zonas de una miniatura van en fila (como en tu tablero). */
+/** From this width, a miniature's zones go in a row (as on your board). */
 const ZONES_ROW = 400;
 
 /**
- * **La otra mesa, a la escala de la propia** (solo se mira): el campo con las
- * cartas del mismo tamaño que en el tablero grande (`disponer`, `puestosDelCampo`:
- * la misma geometría), con sus contadores y su fuerza y resistencia, la mano
- * en abanico (siempre sus reversos, salvo lo que este mirador puede ver), y
- * las zonas con la carta de arriba. Pulsarla pasa a mirar a ese jugador.
+ * **The other table, at the scale of your own** (view only): the battlefield
+ * with cards the same size as on the big board (`layoutBoard`,
+ * `battlefieldSpots`: the same geometry), with their counters and power and
+ * toughness, the hand in a fan (always its backs, except what this viewer can
+ * see), and the zones with the top card. Clicking it switches to viewing that
+ * player.
  */
 function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 	const { t } = useLang();
@@ -605,7 +606,7 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 		cards,
 		layout,
 	);
-	// La mano: reversos, y boca arriba las que este mirador ve de verdad.
+	// The hand: backs, and face up the ones this viewer really sees.
 	const n = Math.min(d.mano, 30);
 	const pos = fan(layout.mano, n, layout.cartaPequena);
 	const zones: {
@@ -647,9 +648,9 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 							zIndex: p.z ?? c.z,
 						}}
 						onClick={(e) => {
-							// Con una flecha o un adjuntar en marcha, la carta es el objetivo.
+							// With an arrow or an attach in progress, the card is the target.
 							if (chooseCard(c, t)) e.stopPropagation();
-							// Con el dedo, tocar una carta de esta mesa grande la lee (no cambia de mesa).
+							// With a finger, tapping a card of this big table reads it (does not switch tables).
 							else if (isTap(e)) e.stopPropagation();
 						}}
 						{...enlargeHandlers(c.id)}

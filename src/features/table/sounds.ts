@@ -4,12 +4,12 @@ import { type Audio, audio as audioMesa, envelope, hasFreeSlot, random } from ".
 import { playSample, SAMPLES } from "./samples";
 
 /**
- * **Los sonidos de la mesa** (H6): barajar, robar, girar, jugar al campo,
- * mover (muestras de `muestras/`, con el sonido sintetizado de respaldo) y
- * pasar el turno, «es tu turno», mensajes y el fantasma del sparring
- * (sintetizados con Web Audio, sin ficheros). Qué suena con
- * cada evento lo decide `sonidoDeEvento` (puro, con test); cada tipo tiene su
- * interruptor en Ajustes > Mesa. Los sonidos de los dados, en `dados/`.
+ * **The table sounds** (H6): shuffle, draw, tap, play to the battlefield, move
+ * (samples from `samples/`, with the synthesized sound as backup) and passing
+ * the turn, "your turn", messages and the sparring ghost (synthesized with Web
+ * Audio, without files). Which sound goes with each event is decided by
+ * `eventSound` (pure, with a test); each kind has its switch in Settings >
+ * Table. The dice sounds, in `dice/`.
  */
 export type TableSound =
 	| "barajar"
@@ -22,7 +22,7 @@ export type TableSound =
 	| "chat"
 	| "sparring";
 
-/** A qué interruptor de Ajustes > Mesa pertenece cada sonido. */
+/** Which Settings > Table switch each sound belongs to. */
 export const SOUND_GROUP: Record<TableSound, "cartas" | "turno" | "chat"> = {
 	barajar: "cartas",
 	robar: "cartas",
@@ -36,9 +36,9 @@ export const SOUND_GROUP: Record<TableSound, "cartas" | "turno" | "chat"> = {
 };
 
 /**
- * El sonido de un evento nuevo, si lo tiene. `yo` es quien juega aquí y
- * `activo` el jugador al que le toca ya tras el evento: pasar el turno suena
- * distinto si llega a mí.
+ * The sound of a new event, if it has one. `me` is whoever plays here and
+ * `active` the player whose turn it is already after the event: passing the turn
+ * sounds different if it comes to me.
  */
 export function eventSound(
 	ev: Event,
@@ -49,7 +49,7 @@ export function eventSound(
 	if (c.tipo === "sparring") return "sparring";
 	if (c.tipo === "restaurar") return c.deshecho === null ? "barajar" : null;
 	if (c.tipo !== "accion") return null;
-	// Lo hecho por otro jugador suena como lo que se hizo.
+	// What was done by another player sounds like what was done.
 	const a = c.accion.que === "porJugador" ? c.accion.accion : c.accion;
 	switch (a.que) {
 		case "robar":
@@ -73,7 +73,7 @@ export function eventSound(
 			return me !== null && active === me ? "tuTurno" : "turno";
 		case "chat":
 		case "aviso":
-			// Lo que escribo yo no me avisa a mí.
+			// What I write does not notify me.
 			return ev.actor.tipo === "jugador" && ev.actor.id === me ? null : "chat";
 		default:
 			return null;
@@ -85,7 +85,7 @@ const audio = (group: "cartas" | "turno" | "chat"): Audio | null =>
 		group === "cartas" ? m.sonidoCartas : group === "turno" ? m.sonidoTurno : m.sonidoChat,
 	);
 
-/** Una nota con envolvente de campana: sube rápido y se apaga. */
+/** A note with a bell envelope: rises quickly and fades. */
 function tone(
 	a: Audio,
 	t: number,
@@ -102,7 +102,7 @@ function tone(
 	o.stop(t + duration + 0.05);
 }
 
-/** Un chasquido de papel: ruido filtrado en banda. */
+/** A paper click: band-pass filtered noise. */
 function paperSound(a: Audio, t: number, hz: number, q: number, peak: number, duration: number) {
 	const f = a.ctx.createBufferSource();
 	f.buffer = a.ruido;
@@ -118,7 +118,7 @@ function paperSound(a: Audio, t: number, hz: number, q: number, peak: number, du
 	f.stop(t + duration + 0.03);
 }
 
-/** Un golpe grave y corto (una carta sobre la mesa). */
+/** A short, low thud (a card on the table). */
 function hit(a: Audio, t: number, hz: number, peak: number) {
 	const o = a.ctx.createOscillator();
 	o.type = "sine";
@@ -129,12 +129,12 @@ function hit(a: Audio, t: number, hz: number, peak: number) {
 	o.stop(t + 0.1);
 }
 
-/** Suena un sonido de la mesa (si su interruptor está encendido y hay hueco). */
+/** Plays a table sound (if its switch is on and there is room). */
 export function playSound(s: TableSound) {
 	try {
 		playWithoutNet(s);
 	} catch {
-		// Sin dispositivo de audio no suena y ya está: nunca rompe la partida.
+		// Without an audio device it just does not sound: it never breaks the game.
 	}
 }
 
@@ -142,7 +142,7 @@ function playWithoutNet(s: TableSound) {
 	const a = audio(SOUND_GROUP[s]);
 	if (!a || !hasFreeSlot(a.ctx)) return;
 	const t = a.ctx.currentTime;
-	// Las de cartas, con muestras reales; si aún no están listas, suena la sintetizada.
+	// The card ones, with real samples; if they are not ready yet, the synthesized one plays.
 	if (s === "barajar" && playSample(a, SAMPLES.barajar, { t, volumen: 0.8 })) return;
 	if (s === "robar" && playSample(a, SAMPLES.robar, { t, volumen: 0.7 })) return;
 	if (s === "girar" && playSample(a, SAMPLES.girar, { t, volumen: 0.6 })) return;
@@ -150,7 +150,7 @@ function playWithoutNet(s: TableSound) {
 	if (s === "mover" && playSample(a, SAMPLES.mover, { t, volumen: 0.45 })) return;
 	switch (s) {
 		case "barajar":
-			// Un abanico de chasquidos que se aceleran, como las cartas al juntarse.
+			// A fan of accelerating clicks, like cards coming together.
 			for (let i = 0; i < 14; i++) {
 				paperSound(a, t + (i / 14) ** 0.8 * 0.5, random(2600, 4200), 1.4, random(0.12, 0.22), 0.04);
 			}

@@ -1,26 +1,26 @@
 import { CARD_COUNTERS, KEYWORDS, OTHER_COUNTERS, PLAYER_COUNTERS, PT_COUNTERS } from "./colors";
 
 /**
- * Los contadores **temporales**: un tipo que empieza por `~` se pierde al
- * terminar el turno (lo borra el motor, `mesa::modelo::PREFIJO_TEMPORAL`).
- * Vale para los contadores y para los de palabra clave, así que la pantalla
- * siempre pinta el nombre sin el prefijo y con el reloj.
+ * **Temporary** counters: a kind that starts with `~` is lost at the end of the
+ * turn (the engine deletes it, `mesa::model::TEMP_PREFIX`). It applies to
+ * counters and to keyword ones, so the screen always paints the name without the
+ * prefix and with the clock.
  */
 export const TEMP_PREFIX = "~";
 
 export const isTemporary = (kind: string) => kind.startsWith(TEMP_PREFIX);
 
-/** El tipo sin el prefijo de temporal. */
+/** The kind without the temporary prefix. */
 export const withoutTemporary = (kind: string) => (isTemporary(kind) ? kind.slice(1) : kind);
 
-/** El tipo como temporal (`si`) o como permanente. */
+/** The kind as temporary (`on`) or as permanent. */
 export const withTemporary = (kind: string, on: boolean) =>
 	on ? `${TEMP_PREFIX}${withoutTemporary(kind)}` : withoutTemporary(kind);
 
-/** Los contadores de maná de una carta (`mana-W`…): los mismos tipos que los de jugador. */
+/** A card's mana counters (`mana-W`…): the same kinds as the player ones. */
 export const MANA_COUNTERS = PLAYER_COUNTERS.filter((c) => c.tipo.startsWith("mana-"));
 
-/** Los colores con los que se pintan las bolitas de maná. */
+/** The colors the mana markers are painted with. */
 export const MANA_COLORS: Record<string, string> = {
 	W: "#fef3c7",
 	U: "#38bdf8",
@@ -30,7 +30,7 @@ export const MANA_COLORS: Record<string, string> = {
 	C: "#a8a29e",
 };
 
-/** La letra del maná de un tipo (`mana-R` → `R`), o `null` si no es de maná. */
+/** The mana letter of a kind (`mana-R` → `R`), or `null` if it is not mana. */
 export function manaOf(kind: string): string | null {
 	const m = /^mana-([WUBRGC])$/.exec(withoutTemporary(kind));
 	return m?.[1] ?? null;
@@ -44,9 +44,8 @@ const KNOWN = new Map(
 );
 
 /**
- * El nombre que se enseña de un tipo de contador o de palabra clave (sin el
- * prefijo de temporal): el traducido si está en el catálogo y, si lo escribió
- * el jugador, tal cual.
+ * The name shown for a counter or keyword kind (without the temporary prefix):
+ * the translated one if it is in the catalog and, if the player typed it, as is.
  */
 export function counterName(kind: string, t: (s: string) => string): string {
 	const base = withoutTemporary(kind);
@@ -54,18 +53,18 @@ export function counterName(kind: string, t: (s: string) => string): string {
 	return name ? t(name) : base;
 }
 
-/** El nombre de un tipo para el registro de la partida: el temporal lo dice. */
+/** The name of a kind for the game log: a temporary one says so. */
 export function logName(kind: string, t: (s: string) => string): string {
 	const name = counterName(kind, t);
 	return isTemporary(kind) ? `${name} (${t("Temporary").toLowerCase()})` : name;
 }
 
-/** Cuántos contadores propios se recuerdan (los más recientes). */
+/** How many custom counters are remembered (the most recent). */
 export const MAX_CUSTOM = 40;
 
 /**
- * Los contadores de carta del catálogo, los que ofrece «Añadir contador» (sin
- * las palabras clave, que son otra cosa: escribir «Volar» no es la palabra clave).
+ * The catalog's card counters, the ones "Add counter" offers (without the
+ * keywords, which are something else: typing "Flying" is not the keyword).
  */
 const CARD_COUNTER_NAMES = new Map(
 	[
@@ -76,16 +75,17 @@ const CARD_COUNTER_NAMES = new Map(
 	].map((c) => [c.tipo, c.nombre]),
 );
 
-/** Si un tipo (sin el prefijo de temporal) es de los contadores de carta del catálogo. */
+/** Whether a kind (without the temporary prefix) is one of the catalog's card counters. */
 export const isFromCatalog = (kind: string) => CARD_COUNTER_NAMES.has(withoutTemporary(kind));
 
 const equals = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
 /**
- * El tipo de lo que se escribe a mano: si coincide (sin mirar mayúsculas) con
- * el tipo o con el nombre traducido de uno del catálogo, ese; si no, el texto
- * tal cual. Así escribir «Escudo» pone el contador `shield`, que se traduce y
- * se pinta como los demás, y no uno propio que se llama igual.
+ * The kind of what is typed by hand: if it matches (ignoring case) the kind or
+ * the translated name of one in the catalog, that one; otherwise, the text as
+ * is. This way typing "Shield" (or its translated name) places the `shield`
+ * counter, which is translated and painted like the others, and not a custom one
+ * with the same name.
  */
 export function typedKind(text: string, t: (s: string) => string): string {
 	const clean = text.trim();
@@ -97,9 +97,9 @@ export function typedKind(text: string, t: (s: string) => string): string {
 }
 
 /**
- * La lista de contadores propios tras usar `tipo`: si no es del catálogo, va
- * el primero (sin repetirse, sin mirar mayúsculas, y sin el prefijo de
- * temporal, que es un interruptor aparte). Devuelve la misma lista si no cambia.
+ * The list of custom counters after using `kind`: if it is not in the catalog,
+ * it goes first (without repeats, ignoring case, and without the temporary
+ * prefix, which is a separate switch). Returns the same list if nothing changes.
  */
 export function rememberCustom(list: string[], kind: string): string[] {
 	const base = withoutTemporary(kind).trim();
@@ -108,7 +108,7 @@ export function rememberCustom(list: string[], kind: string): string[] {
 	return [base, ...list.filter((x) => !equals(x, base))].slice(0, MAX_CUSTOM);
 }
 
-/** Pone o quita `tipo` (sin el prefijo de temporal) de los favoritos. */
+/** Adds or removes `kind` (without the temporary prefix) from the favorites. */
 export function toggleFavorite(list: string[], kind: string): string[] {
 	const base = withoutTemporary(kind).trim();
 	if (!base) return list;

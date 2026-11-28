@@ -22,22 +22,23 @@ import { respondAs, returnToTurn } from "./viewing";
 const STYLE = "h-7 gap-1 px-2 text-xs text-white hover:bg-white/10 hover:text-white";
 
 /**
- * **Responder fuera de tu turno** (una partida local de varios, en la barra):
- * con el turno de otro, «Responder» pasa a mirar como el que responde, con
- * su mano tapada hasta que la destape; mientras tanto, «Volver a …» devuelve
- * al jugador del turno. No cambia nada de la partida: es solo qué jugador
- * mira la pantalla (el motor ya deja hacer con lo propio cuando se quiera).
+ * **Responding outside your turn** (a local multiplayer game, in the bar): on
+ * someone else's turn, "Respond" switches to viewing as the responder, with
+ * their hand covered until they uncover it; meanwhile, "Back to …" returns to
+ * the turn player. Nothing in the game changes: it is only which player the
+ * screen is viewing (the engine already lets you act with your own whenever you
+ * want).
  */
 export function RespondButton({
 	compacto: compact = false,
 	className,
 }: {
 	compacto?: boolean;
-	/** En la barra del móvil, su tamaño (`BOTON_MOVIL`): el mínimo táctil la haría más alta. */
+	/** In the mobile bar, its size (`MOBILE_BUTTON`): the touch minimum would make it taller. */
 	className?: string;
 }) {
 	const { t } = useLang();
-	// De pie, en el móvil, la frase entera no cabe en la barra: solo el icono, y su nombre al mantenerlo.
+	// Upright, on mobile, the whole phrase does not fit in the bar: only the icon, and its name on holding.
 	const propsFor = (text: string) => (compact ? { "aria-label": text } : {});
 	const text = (phrase: string) => (compact ? null : phrase);
 	const online = useNet((s) => s.papel !== null);
@@ -71,7 +72,7 @@ export function RespondButton({
 				</WithTooltip>
 			);
 		}
-		// Con más de un jugador que responde: volver al turno o saltar a otro.
+		// With more than one responder: return to the turn or jump to another.
 		return (
 			<DropdownMenu>
 				<WithTooltip content={t("Switch the responding player (Shift+R)")}>
@@ -144,7 +145,7 @@ export function RespondButton({
 	);
 }
 
-/** Una entrada del menú: responder como este jugador, con el punto de su color. */
+/** A menu entry: respond as this player, with the dot of their color. */
 function PlayerItem({ id }: { id: PlayerId }) {
 	const name = useTable((s) => s.jugadores[id]?.nombre ?? "");
 	const color = useTable((s) => s.jugadores[id]?.color);

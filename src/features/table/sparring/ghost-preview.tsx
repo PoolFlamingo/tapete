@@ -13,12 +13,11 @@ import { TopLayer } from "../top-layer";
 import { GhostCardView } from "./ghost-card";
 
 /**
- * **La carta del fantasma en grande.** Las cartas del fantasma no están en la
- * mesa (no tienen `IdCarta`), así que no pasan por `VistaGrande`: se señalan
- * por su nombre (`usePantalla.fantasma`) desde el aviso de la reacción, el
- * registro y la lista del botón del fantasma, y esta vista las enseña al
- * tamaño de la vista grande de Ajustes, al mismo lado que aquella y por
- * encima del aviso.
+ * **The ghost's card, large.** The ghost's cards are not on the table (they have
+ * no `CardId`), so they do not go through `LargeView`: they are pointed at by
+ * their name (`useScreen`, `fantasma`) from the reaction notice, the log and the
+ * ghost button's list, and this view shows them at the size of the large view
+ * from Settings, on the same side as that one and above the notice.
  */
 export function GhostPreview() {
 	const name = useScreen((s) => s.fantasma);
@@ -53,7 +52,7 @@ export function GhostPreview() {
 				}}
 			>
 				<div
-					// Con el dedo, tocarla la cierra sin que el toque pase a lo de debajo.
+					// With a finger, tapping it closes it without the tap passing to what is underneath.
 					{...(isTouch
 						? {
 								"data-lee-cierra": "",
@@ -94,9 +93,9 @@ function closeGhost() {
 }
 
 /**
- * Los manejadores para señalar la carta de un fantasma por su nombre. Si lo
- * señalado desaparece (la reacción se resuelve) sin soltar el puntero, la vista
- * se quita sola.
+ * The handlers to point at a ghost's card by its name. If what is pointed at
+ * disappears (the reaction resolves) without releasing the pointer, the view
+ * removes itself.
  */
 export function useGhostCardHover(name: string) {
 	useEffect(
@@ -106,7 +105,7 @@ export function useGhostCardHover(name: string) {
 		[name],
 	);
 	return {
-		// touch: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
+		// touch: a tap (`onPointerUp` with a finger); entering and leaving are for the mouse.
 		onPointerEnter: (e: PointerEvent) => applyEnlarge(name, "entra", e.pointerType),
 		onPointerLeave: (e: PointerEvent) => applyEnlarge(name, "sale", e.pointerType),
 		onPointerUp: (e: PointerEvent) => applyEnlarge(name, "toque", e.pointerType),

@@ -47,17 +47,17 @@ import {
 } from "./local-config";
 import { seatButtons } from "./seat-buttons";
 
-/** El valor del selector de listas para jugar con el deck entero (Radix no admite «»). */
+/** The game list selector's value for the whole deck (Radix does not accept ""). */
 const WHOLE_DECK = "*";
 
-/** El deck pasa del tamaño del formato: hay que elegir una lista (como `Construccion::pide_lista`). */
+/** The deck exceeds the format's size: a list must be chosen (like `DeckRules::requires_list`). */
 const requiresList = (l: DeckGameLists | undefined, format: Format) =>
 	format === "commander" && (l?.cuentan ?? 0) > 100;
 
 /**
- * **Partida local** (Fase G): de 2 a 10 jugadores en este mismo equipo, cada
- * uno con un deck de la biblioteca. Quien mira es quien juega: los chips de
- * jugador de la mesa pasan de un tablero a otro, con su mano a la vista.
+ * **Local game** (Phase G): 2 to 10 players on this same machine, each with a
+ * deck from the library. Whoever is viewing is whoever plays: the table's player
+ * chips switch from one board to another, with its hand in view.
  */
 export function LocalGameDialog({
 	abierto: isOpen,
@@ -70,18 +70,18 @@ export function LocalGameDialog({
 	onCerrar: () => void;
 	decks: DeckSummary[];
 	deckInicial: string | null;
-	/** Hay una partida a medias: empezar otra la pierde, así que se pregunta. */
+	/** There is a game halfway: starting another loses it, so we ask. */
 	hayGuardada?: boolean;
 }) {
 	const { t, mensaje: errorMessage } = useLang();
 	const [settings, setSettings] = useState<LocalSettings>(DEFAULT_LOCAL_SETTINGS);
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
-	// Las listas para jugar de cada deck que se sienta a la mesa, y la que se edita.
+	// The game lists of each deck sitting at the table, and the one being edited.
 	const [lists, setLists] = useState<Record<string, DeckGameLists>>({});
 	const [editing, setEditing] = useState<{ asiento: number; lista: GameList | null } | null>(null);
 
-	// Al abrir: dos asientos con el deck que hubiera elegido en la entrada.
+	// On opening: two seats with the deck chosen at the entry, if any.
 	useEffect(() => {
 		if (!isOpen) return;
 		const d = initialDeck ?? decks[0]?.id ?? "";
@@ -91,7 +91,7 @@ export function LocalGameDialog({
 		]);
 	}, [isOpen, initialDeck, decks, t]);
 
-	// Se leen las listas de cada deck elegido (una vez por deck).
+	// The lists of each chosen deck are read (once per deck).
 	useEffect(() => {
 		if (!isOpen) return;
 		for (const id of new Set(seats.map((a) => a.deckId))) {
@@ -102,7 +102,7 @@ export function LocalGameDialog({
 		}
 	}, [isOpen, seats, lists]);
 
-	// Un deck que pasa del tamaño del formato empieza con su primera lista (se puede cambiar).
+	// A deck exceeding the format's size starts with its first list (it can be changed).
 	useEffect(() => {
 		setSeats((a) => {
 			let handleChange = false;
@@ -121,7 +121,7 @@ export function LocalGameDialog({
 	const change = (i: number, c: Partial<LocalSeat>) =>
 		setSeats((a) => a.map((x, k) => (k === i ? { ...x, ...c } : x)));
 	const changeSettings = (c: Partial<LocalSettings>) => setSettings((a) => ({ ...a, ...c }));
-	/** Cambia el orden de los asientos; quien empieza y el archienemigo se quedan con su jugador. */
+	/** Changes the seat order; the starting player and the archenemy stay with their player. */
 	const reorder = (order: number[]) => {
 		setSeats((a) => applyOrder(a, order));
 		setSettings((a) => settingsAfterReorder(a, order));
@@ -146,7 +146,7 @@ export function LocalGameDialog({
 	const byTeams = settings.modo === "equipos";
 
 	const [replace, setReplace] = useState(false);
-	// Por qué no se puede empezar (el botón lo dice al pasar por encima).
+	// Why it cannot start (the button says so on hover).
 	const whyNot =
 		seats.length < 2
 			? t("At least 2 players are needed.")
@@ -180,7 +180,7 @@ export function LocalGameDialog({
 						)}
 					</DialogDescription>
 				</DialogHeader>
-				{/* Todo lo de en medio se desplaza: los botones, siempre a la vista. */}
+				{/* Everything in between scrolls: the buttons, always in view. */}
 				<DialogCuerpo>
 					<div className="flex flex-col gap-2.5">
 						<Row etiqueta={t("Format")}>
@@ -361,7 +361,7 @@ export function LocalGameDialog({
 					</div>
 				</DialogCuerpo>
 				<DialogFooter>
-					{/* Con el dedo no hay tooltip: el porqué de «Empezar» desactivado se lee aquí. */}
+					{/* With a finger there is no tooltip: why "Start" is disabled is read here. */}
 					{!complete && whyNot && (
 						<p className="hidden text-xs text-muted-foreground [[data-tactil]_&]:block">{whyNot}</p>
 					)}
@@ -369,7 +369,7 @@ export function LocalGameDialog({
 						{t("Cancel")}
 					</Button>
 					<WithTooltip content={complete ? null : whyNot}>
-						{/* El `span`: un botón desactivado no avisa al pasar por encima. */}
+						{/* The `span`: a disabled button does not notify on hover. */}
 						<span className="[[data-formato=movil]_&]:flex [[data-formato=movil]_&>button]:flex-1">
 							<Button
 								className="[[data-formato=movil]_&]:flex-1"
@@ -401,9 +401,9 @@ export function LocalGameDialog({
 }
 
 /**
- * La lista para jugar de un asiento: la de la lista de este deck o el deck
- * entero (si no pasa del tamaño del formato), y un botón para crear o editar
- * la elegida. Cada jugador tiene la suya.
+ * A seat's game list: that of this deck's list or the whole deck (if it does not
+ * exceed the format's size), and a button to create or edit the chosen one. Each
+ * player has their own.
  */
 function SeatGameList({
 	lista: list,

@@ -10,13 +10,13 @@ import { logLine } from "./sparring/texts";
 type T = (source: string, vars?: Record<string, string | number>) => string;
 
 /**
- * **El registro en palabras**: cada evento llega como dato (`Cambio`) y aquí
- * se escribe con `t()` en el idioma de la interfaz. Rust nunca escribe
- * prosa. Lo oculto se escribe según quien mira: «roba 2 cartas», nunca
- * cuáles; una carta que no se ve es «una carta».
+ * **The log in words**: each event arrives as data (`Change`) and here it is
+ * written with `t()` in the interface language. Rust never writes prose. What is
+ * hidden is written according to who is viewing: "draws 2 cards", never which; a
+ * card that is not visible is "a card".
  */
 
-/** Las acciones y su frase (con `{quien}` y lo demás). */
+/** The actions and their phrase (with `{quien}` and the rest). */
 export const PHRASES: Record<Action["que"], string> = {
 	mover: markForTranslation("{quien} moves {cartas} {destino}"),
 	girar: markForTranslation("{quien} taps or untaps {cartas}"),
@@ -132,7 +132,7 @@ export const PHRASES: Record<Action["que"], string> = {
 	rehacer: markForTranslation("{quien} redoes"),
 };
 
-/** Las que cuentan cartas, con una sola (la fuente española no tiene plural). */
+/** The ones that count cards, with just one (the source language has no plural). */
 const SINGULAR_PHRASES: Partial<Record<Action["que"], string>> = {
 	robar: markForTranslation("{quien} draws a card"),
 	moler: markForTranslation("{quien} mills a card"),
@@ -158,11 +158,11 @@ const DESTINATIONS: Record<string, string> = {
 	planoActivo: markForTranslation("to the active plane"),
 };
 
-/** Marcas que envuelven el nombre de una carta cuando se pide el texto en piezas. */
+/** Marks that wrap a card's name when the text is requested in parts. */
 const OPEN_MARK = "\u0001";
 const MIDDLE_MARK = "\u0002";
 const CLOSE_MARK = "\u0003";
-/** Las de una carta del fantasma, que no está en la mesa y se señala por su nombre. */
+/** Those of a ghost's card, which is not on the table and is pointed out by its name. */
 const OPEN_GHOST_MARK = "\u0004";
 const CLOSE_GHOST_MARK = "\u0005";
 
@@ -177,10 +177,10 @@ function cardNames(m: Pick<Table, "cartas">, ids: CardId[], t: T, markup: boolea
 	return ids.map((id) => cardName(m, id, t, markup)).join(", ");
 }
 
-/** Una pieza de una frase del registro: texto suelto o el nombre de una carta que se puede ver. */
+/** A part of a log phrase: loose text or the name of a card that can be seen. */
 export type TextPart = string | { carta: CardId; nombre: string } | { fantasma: string };
 
-/** Parte un texto escrito con `marcar` en sus piezas (los nombres de carta, aparte). */
+/** Splits a text written with `markup` into its parts (the card names apart). */
 export function textParts(text: string): TextPart[] {
 	const pieces: TextPart[] = [];
 	let rest = text;
@@ -214,7 +214,7 @@ function destination(d: Destination, t: T): string {
 	return t(DESTINATIONS[d.zona.zona] ?? "");
 }
 
-/** La frase de un evento (vista de quien mira ahora). */
+/** The phrase of an event (view of whoever is looking now). */
 export function eventText(
 	ev: Event,
 	m: Pick<Table, "cartas" | "jugadores">,
@@ -262,7 +262,7 @@ export function eventText(
 	}
 	const a = c.accion;
 	if (a.que === "porJugador") {
-		// «Bob roba 2 cartas (lo hace Ana)».
+		// "Bob draws 2 cards (done by Ana)".
 		const inner: Event = {
 			...ev,
 			actor: { tipo: "jugador", id: a.jugador },
@@ -326,7 +326,7 @@ export function eventText(
 			? t("{quien} attacks {objetivo} with {de}", { quien: who, objetivo: target, de: from })
 			: t("{quien} targets {objetivo} with {de}", { quien: who, objetivo: target, de: from });
 	}
-	// El primer fantasma es el 1; `fantasma` cuenta desde el segundo.
+	// The first ghost is 1; `fantasma` counts from the second one.
 	if ("fantasma" in a && typeof a.fantasma === "number") vars.i = a.fantasma + 2;
 	if ("delta" in a && typeof a.delta === "number")
 		vars.delta = a.delta > 0 ? `+${a.delta}` : a.delta;

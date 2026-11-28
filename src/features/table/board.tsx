@@ -52,26 +52,26 @@ import { useMobileTable } from "./table-format";
 import { LooseNotes } from "./table-notes";
 import { chooseCard } from "./targeting";
 
-/** Cuánto se mantiene pulsada una carta con el ratón para abrir su menú (si está activado), en ms. */
+/** How long a card is held with the mouse to open its menu (if enabled), in ms. */
 const LONG_CLICK_MS = 500;
-/** Las zonas que se abren con un doble clic (o doble toque). */
+/** The zones that open with a double click (or double tap). */
 const OPENABLE_ZONES: Zone[] = ["cementerio", "exilio", "mando", "banquillo"];
-/** Sin cartas conocidas en una zona oculta (una referencia estable para el store). */
+/** No known cards in a hidden zone (a stable reference for the store). */
 const NO_VISIBLE: [number, CardId][] = [];
 
 /**
- * **El tablero del jugador** (`capturas/pablo/00.jpg`): el tapete de fondo,
- * el campo libre, la mano en abanico abajo y las zonas a la derecha. Lleva
- * también el arrastre (eventos de puntero propios: la mesa es posición
- * libre con animación entre zonas, no listas ordenadas), el recuadro de
- * selección y los atajos de teclado.
+ * **The player's board** (`capturas/pablo/00.jpg`): the playmat in the
+ * background, the free battlefield, the hand in a fan below and the zones on
+ * the right. It also handles dragging (its own pointer events: the table is
+ * free positioning with animation between zones, not sorted lists), the
+ * selection box and the keyboard shortcuts.
  *
- * **Con el dedo** (plan del móvil, M3.9): un gesto por elemento. Sobre una
- * carta, moverse más de 8 px la arrastra, mantenerla quieta 500 ms abre su
- * menú, un toque la lee en grande y dos toques son el doble clic. En un hueco
- * del campo, un dedo hace el recuadro. Dos dedos mueven el campo y lo
- * acercan (`gestos.ts`): mientras se mueven solo se transforma la capa del
- * campo y al soltar se recoloca todo con el zoom nuevo.
+ * **With a finger** (mobile plan, M3.9): one gesture per element. On a card,
+ * moving more than 8 px drags it, holding it still for 500 ms opens its menu,
+ * a tap reads it enlarged and two taps are the double click. On an empty spot of
+ * the battlefield, one finger draws the box. Two fingers move the battlefield
+ * and zoom it (`gestures.ts`): while moving only the battlefield layer is
+ * transformed and on release everything is repositioned with the new zoom.
  */
 export function Board({ deckId }: { deckId: string | null }) {
 	const { t } = useLang();
@@ -85,17 +85,17 @@ export function Board({ deckId }: { deckId: string | null }) {
 	const { tactil: isTouch } = useFormFactor();
 	const mobile = useMobileTable();
 	const [selectionBox, setSelectionBox] = useState<Rect | null>(null);
-	// El zoom y el corrimiento del campo (solo con dos dedos), y si hay un gesto en marcha.
+	// The battlefield's zoom and pan (only with two fingers), and whether a gesture is in progress.
 	const [view, setView] = useState<BattlefieldView>(FULL_VIEW);
 	const [liveGesture, setLiveGesture] = useState(false);
 	const battlefieldLayer = useRef<HTMLDivElement>(null);
-	// Los dedos que tocan ahora (por id de puntero) y lo que cancela el gesto de uno solo.
+	// The fingers touching now (by pointer id) and what cancels a single-finger gesture.
 	const fingers = useRef(new Map<number, ScreenPoint>());
 	const cancelGesture = useRef<(() => void) | null>(null);
 	const doubleTap = useRef(createDoubleTap());
 
-	// Medido antes del primer pintado: sin él, el primer fotograma reparte las
-	// cartas en un tablero de 0×0 y todas entran deslizándose desde la esquina.
+	// Measured before the first paint: without it, the first frame lays out the cards
+	// on a 0×0 board and they all slide in from the corner.
 	useLayoutEffect(() => {
 		const el = stage.current;
 		if (!el) return;
@@ -120,7 +120,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 		() => layoutBoard(size.w, size.h, sizePercent, hasSideboard, mobile),
 		[size.w, size.h, sizePercent, hasSideboard, mobile],
 	);
-	// Con zoom, `campo` es el campo ampliado y `visible` lo que se ve (`gestos.ts`).
+	// With zoom, `campo` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
 	const layout = useMemo(() => withView(base, view), [base, view]);
 	const layoutRef = useRef(layout);
 	layoutRef.current = layout;
@@ -129,23 +129,23 @@ export function Board({ deckId }: { deckId: string | null }) {
 	const viewRef = useRef(view);
 	viewRef.current = view;
 
-	// Otro tablero, otro campo: se vuelve a verlo entero. Y si cambia de tamaño, no deja huecos.
+	// Another board, another battlefield: show all of it again. And if its size changes, leave no gaps.
 	useEffect(() => setView(FULL_VIEW), [me]);
 	useEffect(() => {
 		setView((v) => (isFullView(v) ? v : clampView(v, base.campo.w, base.campo.h)));
 	}, [base.campo.w, base.campo.h]);
-	// La vista nueva ya está pintada: fuera el transform provisional del gesto.
+	// The new view is already painted: remove the gesture's temporary transform.
 	useLayoutEffect(() => {
 		if (battlefieldLayer.current) battlefieldLayer.current.style.transform = "";
 	}, [view]);
 
-	/** El punto del puntero relativo al tablero. */
+	/** The pointer's point relative to the board. */
 	const point = useCallback((e: { clientX: number; clientY: number }) => {
 		const r = stage.current?.getBoundingClientRect();
 		return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
 	}, []);
 
-	// ── Dos dedos: mover y acercar el campo ──
+	// ── Two fingers: move and zoom the battlefield ──
 	useEffect(() => {
 		const el = stage.current;
 		if (!el) return;
@@ -161,7 +161,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			const r = el.getBoundingClientRect();
 			fingers.current.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
 			if (fingers.current.size !== 2 || gesture) return;
-			// El segundo dedo anula lo que hiciera el primero sobre una carta o el campo.
+			// The second finger cancels whatever the first was doing on a card or the battlefield.
 			cancelGesture.current?.();
 			const [[ia, a], [ib, b]] = [...fingers.current];
 			if (ia === undefined || ib === undefined || !a || !b) return;
@@ -192,7 +192,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			if (!gesture?.ids.includes(e.pointerId)) return;
 			const next = gesture.nueva;
 			gesture = null;
-			// Las cartas se recolocan de golpe en su sitio nuevo, sin deslizarse.
+			// The cards are repositioned to their new place at once, without sliding.
 			const p = useScreen.getState();
 			p.setRedimensionando(true);
 			window.setTimeout(() => useScreen.getState().setRedimensionando(false), 200);
@@ -217,31 +217,31 @@ export function Board({ deckId }: { deckId: string | null }) {
 		else if (c.zona.tipo === "de" && c.zona.zona === "mano") {
 			void moveCards([c.id], destination("campo", positions.arriba, c.dueno));
 		} else if (c.zona.tipo === "de" && OPENABLE_ZONES.includes(c.zona.zona)) {
-			// Con el dedo no hay doble clic en la zona: dos toques en su carta de arriba la abren.
+			// With a finger there is no double click on the zone: two taps on its top card open it.
 			useScreen.getState().abrir({ tipo: "zona", jugador: c.zona.jugador, zona: c.zona.zona });
 		}
 	}, []);
 
-	// ── Pulsar y arrastrar una carta ──
+	// ── Pressing and dragging a card ──
 	const onPress: PressHandler = useCallback(
 		(e, c) => {
 			if (e.button !== 0) return;
 			e.stopPropagation();
-			// Con dos dedos no se toca ninguna carta: es mover el campo.
+			// With two fingers no card is touched: it is moving the battlefield.
 			if (e.pointerType === "touch" && fingers.current.size > 1) return;
 			const m = useTable.getState();
-			// Alt + clic: un aro de aviso sobre la carta, en todas las pantallas (en red).
+			// Alt + click: a ping ring on the card, on every screen (over the network).
 			if (e.altKey) {
 				vivo.sendPing(c.id, null);
 				return;
 			}
-			// Elegir objetivo (adjuntar, flecha).
+			// Choosing a target (attach, arrow).
 			if (chooseCard(c, t)) return;
 			if (e.ctrlKey || e.metaKey || e.shiftKey) {
 				m.alternar(c.id);
 				return;
 			}
-			// La que se pulsa va la primera: es la que se lleva el puntero.
+			// The pressed one goes first: it is the one the pointer carries.
 			const ids = m.seleccion.includes(c.id)
 				? [c.id, ...m.seleccion.filter((x) => x !== c.id)]
 				: [c.id];
@@ -249,10 +249,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 			const onBattlefield = c.zona.tipo === "de" && c.zona.zona === "campo";
 			const p0 = point(e);
 			const kind = e.pointerType;
-			// El lápiz tiene «encima» y doble clic nativo (`carta-mesa.tsx`): va como el ratón.
+			// The pen has "hover" and native double click (`table-card.tsx`): it behaves like the mouse.
 			const byTouch = !hasHover(kind);
 			let started = false;
-			// Lo adjunto a lo que se lleva (equipos, auras, montones) se lleva con ello.
+			// What is attached to what is being carried (equipment, auras, stacks) goes with it.
 			let together: CardId[] = [];
 			const element = e.currentTarget;
 			const openMenu = (x: number, y: number) =>
@@ -264,7 +264,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 						clientY: y,
 					}),
 				);
-			// Con el dedo: quieto 500 ms (sin moverse más de 8 px) abre el menú.
+			// With a finger: still for 500 ms (without moving more than 8 px) opens the menu.
 			let isLongPress = false;
 			let last = p0;
 			const detector = byTouch
@@ -279,14 +279,14 @@ export function Board({ deckId }: { deckId: string | null }) {
 					)
 				: null;
 			detector?.empezar(e.clientX, e.clientY);
-			// Con el ratón, mantener pulsado (Ajustes > Mesa) abre el menú de la carta.
+			// With the mouse, holding (Settings > Table) opens the card's menu.
 			let holdTimer: number | undefined;
 			if (!byTouch && useUi.getState().mesa.clicSostenido) {
 				const { clientX, clientY } = e;
 				holdTimer = window.setTimeout(() => {
 					window.removeEventListener("pointermove", handlePointerMove);
 					window.removeEventListener("pointerup", handlePointerUp);
-					// Soltar el botón no elige la opción que quede debajo del menú.
+					// Releasing the button does not choose the option that ends up under the menu.
 					const swallow = (ev: Event) => {
 						ev.stopPropagation();
 						ev.preventDefault();
@@ -304,7 +304,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 				window.removeEventListener("pointercancel", cancel);
 				cancelGesture.current = null;
 			};
-			// Un segundo dedo, o que el sistema se quede con el gesto: se deja todo como estaba.
+			// A second finger, or the system taking over the gesture: everything is left as it was.
 			const cancel = () => {
 				finish();
 				if (!started) return;
@@ -318,8 +318,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 			cancelGesture.current = cancel;
 			const handlePointerMove = (ev: PointerEvent) => {
 				detector?.mover(ev.clientX, ev.clientY);
-				if (useNet.getState().papel === "espectador") return; // no se arrastra
-				if (othersBattlefield(useTable.getState(), c)) return; // ni lo que no controlo
+				if (useNet.getState().papel === "espectador") return; // is not dragged
+				if (othersBattlefield(useTable.getState(), c)) return; // nor what I do not control
 				const p = point(ev);
 				last = p;
 				if (!started && !exceedsThreshold(p.x - p0.x, p.y - p0.y, kind)) return;
@@ -332,7 +332,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 				started = true;
 				detector?.cancelar();
 				window.clearTimeout(holdTimer);
-				// En red, los demás ven la carta moverse (20 por segundo).
+				// Over the network, the others see the card move (20 per second).
 				vivo.sendDrag(
 					boardOf(useTable.getState()),
 					ids,
@@ -357,8 +357,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 				const wasCarrying = useScreen.getState().arrastre;
 				useScreen.getState().setArrastre(null);
 				if (!started) {
-					// Un toque (no una pulsación larga, que ya abrió el menú): la lee en
-					// grande y, dos seguidos, es el doble clic.
+					// A tap (not a long press, which already opened the menu): reads it enlarged
+					// and, two in a row, is the double click.
 					if (byTouch && !isLongPress) {
 						useTable.getState().setSobre(c.id);
 						if (doubleTap.current.toque(c.id, performance.now(), ev.clientX, ev.clientY)) {
@@ -367,11 +367,11 @@ export function Board({ deckId }: { deckId: string | null }) {
 					}
 					return;
 				}
-				// La carta deja de verse en vuelo; queda el cursor.
+				// The card is no longer shown in flight; the cursor remains.
 				const f = point(ev);
 				vivo.cursor(boardOf(useTable.getState()), pxToPos(layoutRef.current.campo, f.x, f.y), true);
-				// Dónde estaban, para no pintarlas ahí mientras llega el movimiento ni
-				// animarlas otra vez desde allí: la carta se mueve y acaba donde toca.
+				// Where they were, so as not to paint them there while the move arrives nor animate
+				// them again from there: the card moves and ends up where it should.
 				const before = useTable.getState().cartas;
 				const origins: Record<number, Origin> = {};
 				for (const id of ids) {
@@ -382,8 +382,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 				if (destination) {
 					markDragged([...ids, ...together]);
 					useLive.getState().soltar(origins, performance.now());
-					// Sigue pintada donde se soltó hasta que llega a su sitio: ni
-					// desaparece un momento ni aparece en el de antes.
+					// It stays painted where it was dropped until it reaches its place: it neither
+					// disappears for a moment nor appears in the previous one.
 					if (wasCarrying) {
 						useScreen.getState().setArrastre({
 							...wasCarrying,
@@ -402,7 +402,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 		[point, t, onDoubleClick],
 	);
 
-	// ── Recuadro de selección en el campo vacío ──
+	// ── Selection box on the empty battlefield ──
 	const onBattlefieldPress = (e: React.PointerEvent) => {
 		if (e.button !== 0) return;
 		if (e.pointerType === "touch" && fingers.current.size > 1) return;
@@ -429,7 +429,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			cancelGesture.current = null;
 			setSelectionBox(null);
 		};
-		// Un segundo dedo (es mover el campo) o el sistema se queda con el gesto.
+		// A second finger (it is moving the battlefield) or the system taking over the gesture.
 		const cancel = () => finish();
 		cancelGesture.current = cancel;
 		const handlePointerUp = (ev: PointerEvent) => {
@@ -456,7 +456,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 		window.addEventListener("pointercancel", cancel);
 	};
 
-	// ── El cursor, para que los demás lo vean (en red) ──
+	// ── The cursor, so the others see it (over the network) ──
 	useEffect(() => {
 		const el = stage.current;
 		if (!el) return;
@@ -473,23 +473,23 @@ export function Board({ deckId }: { deckId: string | null }) {
 		return () => el.removeEventListener("pointermove", onMove);
 	}, []);
 
-	// ── Atajos de teclado ──
+	// ── Keyboard shortcuts ──
 	useEffect(() => {
 		const handleKey = (e: KeyboardEvent) => {
 			const el = e.target as HTMLElement | null;
 			if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) {
 				return;
 			}
-			if (e.altKey) return; // Alt+dígito son los avisos (`chat.tsx`)
-			if (useNet.getState().papel === "espectador") return; // quien mira no juega
+			if (e.altKey) return; // Alt+digit are the quick messages (`chat.tsx`)
+			if (useNet.getState().papel === "espectador") return; // whoever is watching does not play
 			if (useScreen.getState().dialogo || document.querySelector('[role="dialog"]')) return;
 			if (document.querySelector('[role="menu"]')) return;
-			// Esc, además de soltar la selección, vuelve a ver el campo entero.
+			// Esc, besides clearing the selection, shows the whole battlefield again.
 			if (e.key === "Escape") setView(FULL_VIEW);
 			const m = useTable.getState();
 			const card = m.sobre ?? (m.seleccion.length > 0 ? (m.seleccion[0] ?? null) : null);
-			// Sobre el campo protegido de otro, ningún atajo: el motor lo rechazaría sin que se
-			// viera por qué (con el ratón, su menú solo deja mirar o tomar el control).
+			// On someone else's protected battlefield, no shortcut: the engine would reject it without
+			// it being visible why (with the mouse, its menu only lets you look or take control).
 			const viewCard = card === null ? undefined : m.cartas[card];
 			if (viewCard && othersBattlefield(m, viewCard)) return;
 			const overLibrary = useScreen.getState().zonaSobre === "biblioteca";
@@ -505,7 +505,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 
 	const menuPos = useRef({ x: 5000, y: 5000 });
 	const visible = layout.visible ?? layout.campo;
-	// Con zoom (o moviéndolo) las cartas se recortan al hueco del campo.
+	// With zoom (or while moving it) the cards are clipped to the battlefield area.
 	const clip = liveGesture || !isFullView(view);
 	const clipId = clip ? polygonOf(visible) : undefined;
 
@@ -515,7 +515,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			className="relative size-full touch-none overflow-hidden select-none"
 			data-tutorial="mesa-tablero"
 		>
-			{/* Hasta saber cuánto mide, nada que colocar (ni que deslizar desde 0×0). */}
+			{/* Until its size is known, there is nothing to place (nor to slide from 0×0). */}
 			{size.w > 0 && size.h > 0 && (
 				<>
 					<PlaymatLayer tapete={playmat} deckId={deckId} />
@@ -529,7 +529,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 								height: visible.h,
 							}}
 							onPointerDown={onBattlefieldPress}
-							// touch: mantenerlo pulsado abre el menú (el sistema manda el mismo evento).
+							// touch: holding it opens the menu (the system sends the same event).
 							onContextMenu={(e) => {
 								const p = point(e);
 								menuPos.current = pxToPos(layout.campo, p.x, p.y);
@@ -540,8 +540,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 					<Clipped recorte={clipId} z={5000}>
 						<Markers campo={layout.campo} />
 					</Clipped>
-					{/* Las cartas del campo, en una capa sin tamaño que se recorta (con zoom) y
-					    se transforma (mientras se mueve con dos dedos). Sin zoom no hace nada. */}
+					{/* The battlefield cards, in a sizeless layer that is clipped (with zoom) and
+						    transformed (while moving with two fingers). Without zoom it does nothing. */}
 					<div
 						className="absolute top-0 left-0 z-[1] size-0"
 						style={clipId ? { clipPath: clipId } : undefined}
@@ -610,7 +610,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 	);
 }
 
-/** Lo que pasa al soltar lo arrastrado. */
+/** What happens when the dragged items are dropped. */
 function drop(
 	ids: CardId[],
 	p: { x: number; y: number },
@@ -626,8 +626,8 @@ function drop(
 	const toBattlefield = d.zona.tipo === "de" && d.zona.zona === "campo";
 	if (d.zona.tipo === "de" && d.zona.zona === "campo" && d.sitio.tipo === "enCampo") {
 		if (fromBattlefield) {
-			// Cada una a su sitio, manteniendo las distancias, en un solo evento:
-			// llegan juntas y un «deshacer» las devuelve juntas.
+			// Each one to its place, keeping the distances, in a single event:
+			// they arrive together and an "undo" returns them together.
 			const dx = p.x - p0.x;
 			const dy = p.y - p0.y;
 			const cards: [CardId, Pos][] = [];
@@ -645,7 +645,7 @@ function drop(
 		void moveCards(ids, { ...d, jugador: me });
 		return { alCampo: toBattlefield };
 	}
-	// A la mano desde la mano: no se mueve (el orden de la mano es de pantalla).
+	// To the hand from the hand: it does not move (the order of the hand is screen-only).
 	const start = m.cartas[ids[0] ?? -1]?.zona;
 	if (
 		d.zona.tipo === "de" &&
@@ -660,13 +660,13 @@ function drop(
 }
 
 /**
- * El tapete de fondo. El mío se lee de los ajustes (el del deck o el
- * general), con su velo y su desenfoque, y se relee al cambiarlo a media
- * partida; si no hay, el de la vista (el que se preparó al empezar).
+ * The background playmat. Mine is read from the settings (the deck's or the
+ * general one), with its veil and blur, and is reread when changed mid-game;
+ * if there is none, the one from the view (prepared at the start).
  */
-/** El tapete guardado de cada deck, leído una vez por sesión de la app. */
+/** The saved playmat of each deck, read once per app session. */
 const LOADED_PLAYMATS: Record<string, TapeteGuardado | null> = {};
-/** Los tapetes que ya se pintaron una vez: al volver, sin fundido. */
+/** The playmats already painted once: on return, without a fade. */
 const PAINTED_PLAYMATS = new Set<string>();
 
 function PlaymatLayer({
@@ -677,10 +677,11 @@ function PlaymatLayer({
 	deckId: string | null;
 }) {
 	const version = useScreen((s) => s.tapeteCambiado);
-	// Lo último que se leyó de cada deck: al cambiar de tablero, el del deck
-	// nuevo se ve ya (o, si nunca se leyó, ninguno) en vez de dejar un instante
-	// el del deck anterior hasta que llegue el suyo. Sale de lo ya leído en esta
-	// sesión (`TAPETES_LEIDOS`): volver a montar el tablero no lo hace parpadear.
+	// The last thing read for each deck: when switching boards, the new deck's one
+	// shows right away (or, if never read, none) instead of leaving the previous
+	// deck's one for an instant until its own arrives. It comes from what has already
+	// been read in this session (`LOADED_PLAYMATS`): remounting the board does not
+	// make it flicker.
 	const [loadedMats, setLoadedMatsState] = useState<Record<string, TapeteGuardado | null>>(() => ({
 		...LOADED_PLAYMATS,
 	}));
@@ -692,7 +693,7 @@ function PlaymatLayer({
 			Object.assign(LOADED_PLAYMATS, n);
 			return n;
 		});
-	// El que ya se pintó: el de ahora entra encima con un fundido, sin hueco.
+	// The one already painted: the current one comes in on top with a fade, without a gap.
 	const [loaded, setLoaded] = useState<string | null>(null);
 	useEffect(() => {
 		if (!deckId) return;
@@ -712,8 +713,8 @@ function PlaymatLayer({
 			alive = false;
 		};
 	}, [deckId, version]);
-	// Sin deck (el tablero de otro jugador) no se leen mis ajustes: vale el
-	// tapete que la partida preparó para él.
+	// Without a deck (another player's board) my settings are not read: the playmat
+	// the game prepared for them applies.
 	const unread = deckId !== null && !(deckId in loadedMats);
 	const own = deckId ? (loadedMats[deckId] ?? null) : null;
 	const url = unread
@@ -750,7 +751,7 @@ function PlaymatLayer({
 	);
 }
 
-/** Las cartas de mi campo, con sus adjuntas asomando y los montones juntos. */
+/** The cards of my battlefield, with their attachments peeking out and the stacks together. */
 function BattlefieldLayer({
 	disp: layout,
 	alPulsar: onPress,
@@ -764,8 +765,8 @@ function BattlefieldLayer({
 	const ids = useTable((s) => cardsIn(s, zoneOf(me, "campo")));
 	const cards = useTable((s) => s.cartas);
 	const { w, h } = layout.carta;
-	// Las adjuntas y las amontonadas, junto a su carta (también las que cuelgan
-	// de ella desde el campo de otro).
+	// The attached and stacked ones, next to their card (also those hanging from it
+	// from someone else's battlefield).
 	const all = withOthersCards(ids, cards);
 	const { puestos: spots } = battlefieldSpots(all, cards, layout);
 	return (
@@ -791,7 +792,7 @@ function BattlefieldLayer({
 	);
 }
 
-/** La pila, a la izquierda: la de arriba, la primera de la lista. */
+/** The stack, on the left: the top one, first in the list. */
 function StackLayer({
 	disp: layout,
 	alPulsar: onPress,
@@ -809,7 +810,7 @@ function StackLayer({
 		<div
 			className={cn(
 				"absolute top-14 left-2 rounded-lg border border-white/10 bg-black/50 p-2 backdrop-blur-sm",
-				// En el móvil, a la derecha de la barra de jugadores.
+				// On mobile, to the right of the player bar.
 				mobile && "left-[7.5rem]",
 			)}
 			style={{
@@ -838,7 +839,7 @@ function StackLayer({
 	);
 }
 
-/** La mano en abanico. */
+/** The hand in a fan. */
 function HandLayer({
 	disp: layout,
 	alPulsar: onPress,
@@ -851,26 +852,26 @@ function HandLayer({
 	const { t } = useLang();
 	const me = useTable(boardOf);
 	const all = useTable((s) => cardsIn(s, zoneOf(me, "mano")));
-	// En una partida local, la mano de quien no tiene el turno no se enseña.
+	// In a local game, the hand of whoever does not have the turn is not shown.
 	const online = useNet((s) => s.papel !== null);
 	const shown = useScreen((s) => s.manoMostrada);
 	const isPrivate = useTable((s) => handHiddenByTurn(s, me, online, shown));
 	const name = useTable((s) => s.jugadores[me]?.nombre ?? "");
 	const ids = isPrivate ? NONE : all;
-	// La mano de otro (en red): solo cuántas, boca abajo.
+	// Someone else's hand (over the network): only how many, face down.
 	const hiddenCount = useTable((s) =>
 		s.zonas[`${me}:mano`]?.cartas == null ? countIn(s, zoneOf(me, "mano")) : 0,
 	);
 	const totalHidden = hiddenCount + (isPrivate ? all.length : 0);
 	const cardBack = useTable((s) => s.jugadores[me]?.dorso ?? null);
-	// De la mano de otro, las que conozco (mirada, enseñadas) van boca arriba en su sitio.
+	// From someone else's hand, the ones I know (looked at, shown) go face up in their place.
 	const visibleItems = useTable((s) => s.zonas[`${me}:mano`]?.visibles ?? NO_VISIBLE);
 	const isOthers = useTable((s) => s.yo !== null && s.yo !== me);
 	const knownCards = new Map(hiddenCount > 0 && !isPrivate ? visibleItems : []);
 	const { w, h } = layout.cartaPequena;
 	const n = ids.length + totalHidden;
 	const pos = fan(layout.mano, n, { w, h });
-	// El efecto 3D: la mano, inclinada sobre la mesa y con su sombra en el tapete.
+	// The 3D effect: the hand, tilted over the table and with its shadow on the playmat.
 	const depth = useUi((s) => s.mesa.efecto3d);
 	const preset3d = useUi((s) => PRESETS_3D[s.mesa.intensidad3d] ?? PRESETS_3D.media);
 	return (
@@ -883,7 +884,7 @@ function HandLayer({
 				{n === 1 ? t("One card in hand") : t("{n} cards in hand", { n })}
 			</div>
 			{isPrivate && (
-				// La cortina: quien responde fuera de su turno destapa su mano.
+				// The curtain: whoever responds outside their turn uncovers their hand.
 				<button
 					type="button"
 					className="absolute flex items-center justify-center gap-1.5 rounded-md border border-dashed border-white/40 bg-black/55 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/70"
@@ -983,28 +984,29 @@ function HandLayer({
 	);
 }
 
-/** Biblioteca, cementerio, exilio, mando y banquillo. */
+/** Library, graveyard, exile, command and sideboard. */
 function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsar: PressHandler }) {
 	const { t } = useLang();
 	const me = useTable(boardOf);
 	const library = useTable((s) => s.zonas[`${me}:biblioteca`]);
 	const cardBack = useTable((s) => s.jugadores[me]?.dorso ?? null);
-	// La de arriba se pinta boca arriba si se juega así o si se acaba de revelar;
-	// mirarla (escrutar, mirar) no la pone boca arriba en la mesa.
+	// The top one is painted face up if the game is played that way or if it has just
+	// been revealed; looking at it (scry, look) does not turn it face up on the table.
 	const topCard = useTable((s) => revealedTopCard(s, me));
 	const libraryTopId = topCard?.id ?? null;
-	// Revelada a todos (no por jugar así): su dueño la puede dejar de revelar con el
-	// botón (el motor no deja a otro taparla). Con el dedo el botón no va: en una carta
-	// tan pequeña taparía la lupa; queda en el menú de la biblioteca (pulsación larga).
+	// Revealed to everyone (not because of playing that way): its owner can stop revealing
+	// it with the button (the engine does not let others cover it). With a finger there is no
+	// button: on such a small card it would cover the magnifier; it stays in the library
+	// menu (long press).
 	const mine = useTable((s) => s.yo === me);
 	const { tactil: isTouch } = useFormFactor();
 	const isTopRevealed = (topCard?.revelada ?? false) && mine && !isTouch;
 	const z = layout.zonas;
-	// Leer en grande la de arriba revelada: con el ratón, al pasar; con el dedo, un toque
-	// en su botón de la lupa (tocar la biblioteca roba).
+	// Reading the revealed top card enlarged: with the mouse, on hover; with a finger, a tap
+	// on its magnifier button (tapping the library draws).
 	const enlargeTop = useEnlarge(libraryTopId, false);
-	// Con las zonas encogidas (el móvil de pie, o un tablero pequeño de una rejilla de 4) el
-	// nombre no cabe: letra menor y puntos suspensivos; así los rótulos vecinos no se pisan.
+	// With the zones shrunk (the phone in portrait, or a small board of a grid of 4) the
+	// name does not fit: smaller text and an ellipsis; this way neighboring labels do not overlap.
 	const zone = (r: Rect, name: string, child: React.ReactNode, n: number, onView?: () => void) => {
 		const narrow = r.w < 64;
 		return (
@@ -1013,8 +1015,8 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 				style={{ left: r.x, top: r.y - 16, width: r.w, height: r.h + 16 }}
 			>
 				{onView && isTouch ? (
-					// Con el dedo no hay doble clic: tocar el nombre de la zona la abre (con el
-					// ratón, como siempre, el doble clic en la zona).
+					// With a finger there is no double click: tapping the zone name opens it (with the
+					// mouse, as always, the double click on the zone).
 					<button
 						type="button"
 						onClick={onView}
@@ -1047,19 +1049,19 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 		<>
 			<LibraryMenu jugador={me}>
 				<div
-					// touch: la zona bajo el ratón es solo de los atajos de teclado; la carta de
-					// arriba revelada se lee con la lupa de abajo.
+					// touch: the zone under the mouse is only for the keyboard shortcuts; the revealed
+					// top card is read with the magnifier below.
 					onPointerEnter={(e) => {
 						useScreen.getState().setZonaSobre("biblioteca");
-						// La revelada se lee en grande, como cualquier carta de la mesa.
+						// The revealed one is read enlarged, like any card on the table.
 						enlargeTop?.onPointerEnter(e);
 					}}
-					// touch: ídem.
+					// touch: ditto.
 					onPointerLeave={(e) => {
 						useScreen.getState().setZonaSobre(null);
 						enlargeTop?.onPointerLeave(e);
 					}}
-					// Pulsar la propia roba; la de otro no hace nada sin querer (va por el menú).
+					// Clicking your own draws; someone else's does nothing by accident (it goes through the menu).
 					onClick={() => me === useTable.getState().yo && void op.drawCards()}
 					className="cursor-pointer"
 					data-tutorial="mesa-biblioteca"
@@ -1148,14 +1150,14 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 	);
 }
 
-/** Una carta pintada sin más (la de arriba de la biblioteca revelada). */
+/** A card simply painted (the revealed top card of the library). */
 function LooseCard({ id }: { id: CardId }) {
 	const c = useTable((s) => s.cartas[id]);
 	if (!c) return null;
 	return <CardImage imagen={visibleFace(c)} ancho={244} nombre={c.origen?.nombre} />;
 }
 
-/** Cementerio, exilio y mando: la de arriba, que se puede arrastrar. */
+/** Graveyard, exile and command: the top one, which can be dragged. */
 function ZoneTop({
 	zona: zone,
 	nombre: name,
@@ -1184,7 +1186,7 @@ function ZoneTop({
 	return (
 		<ZoneMenu zona={zone} jugador={me}>
 			<div onDoubleClick={show} data-tutorial={`mesa-${zone}`}>
-				{/* Con el dedo no hay doble clic: tocar el nombre de la zona la abre. */}
+				{/* With a finger there is no double click: tapping the zone name opens it. */}
 				{renderZone(
 					r,
 					name,
@@ -1218,17 +1220,17 @@ function ZoneTop({
 	);
 }
 
-/** Las bolitas de colores del campo. */
-/** El `clip-path` que deja ver solo `r`. */
+/** The colored markers on the battlefield. */
+/** The `clip-path` that lets only `r` show. */
 function polygonOf(r: Rect): string {
 	return `polygon(${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px)`;
 }
 
 /**
- * Lo que se pinta sobre el campo (bolitas, flechas, fantasmas) recortado, con
- * zoom, al campo que se ve, como las cartas: así no queda encima de la mano ni
- * de las zonas (ni recoge sus toques; `clip-path` también recorta dónde se
- * toca). Sin zoom no envuelve nada: todo queda como siempre.
+ * What is painted over the battlefield (markers, arrows, ghosts) clipped, with
+ * zoom, to the visible battlefield, like the cards: this way it does not end up
+ * over the hand or the zones (nor catch their taps; `clip-path` also clips where
+ * it can be touched). Without zoom it wraps nothing: everything stays as usual.
  */
 function Clipped({
 	recorte: clipId,
@@ -1247,7 +1249,7 @@ function Clipped({
 	);
 }
 
-/** El doble toque de las bolitas (con el dedo no llega un `dblclick` fiable). */
+/** The double tap of the markers (with a finger a reliable `dblclick` does not arrive). */
 const markerDoubleTap = createDoubleTap();
 
 function Markers({ campo: battlefield }: { campo: Rect }) {
@@ -1274,7 +1276,7 @@ function Markers({ campo: battlefield }: { campo: Rect }) {
 									void perform({ que: "quitarBolita", id: b.id });
 								}
 							}}
-							// Con zoom van en una capa recortada que no recoge toques (`Recortado`).
+							// With zoom they go in a clipped layer that does not catch taps (`Clipped`).
 							className="pointer-events-auto absolute rounded-full shadow ring-2 ring-white/60"
 							style={{
 								left: p.x - d / 2,
@@ -1292,9 +1294,9 @@ function Markers({ campo: battlefield }: { campo: Rect }) {
 }
 
 /**
- * Lo que se arrastra, siguiendo al puntero (sin esperar a Rust). Al soltar se
- * queda donde se soltó hasta que la carta llega a su sitio (`soltado`): así no
- * desaparece un momento ni se ve en el de antes.
+ * What is dragged, following the pointer (without waiting for Rust). On release
+ * it stays where it was dropped until the card reaches its place (`soltado`):
+ * this way it neither disappears for a moment nor shows in the previous one.
  */
 function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	const a = useScreen((s) => s.arrastre);
@@ -1302,16 +1304,16 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	const me = useTable(boardOf);
 	const battlefieldCards = useTable((s) => cardsIn(s, zoneOf(me, "campo")));
 	const quality = useUi((s) => s.mesa.calidad);
-	// El efecto 3D: lo que se lleva se levanta y se inclina con el movimiento (`profundidad.ts`).
+	// The 3D effect: what is carried lifts and tilts with the movement (`depth.ts`).
 	const effect3d = useUi((s) => s.mesa.efecto3d);
 	const reduceMotion = useNoAnimations();
 	const in3d = effect3d && !reduceMotion;
 	const preset3d = useUi((s) => PRESETS_3D[s.mesa.intensidad3d] ?? PRESETS_3D.media);
 	const layer = useRef<HTMLDivElement>(null);
 	useTilt(layer, a?.x ?? 0, a?.y ?? 0, a !== null && !a.soltado, in3d && a !== null, preset3d);
-	// Ya soltada, cuando todas han llegado se quita en el mismo fotograma en que
-	// las reales (y sus adjuntas) ocupan su sitio; si el movimiento no llega, al
-	// rato.
+	// Already dropped, once they have all arrived it is removed in the same frame in
+	// which the real ones (and their attachments) take their place; if the move does
+	// not arrive, after a while.
 	useLayoutEffect(() => {
 		if (!a?.soltado) return;
 		const arrived = a.ids.every((id) => {
@@ -1331,7 +1333,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	const dy = a.y - a.y0;
 	const { w, h } = a.desde === "campo" || a.alCampo ? layout.carta : layout.cartaPequena;
 	const width = a.desde === "campo" || a.alCampo ? cardImageWidth(w, quality) : 244;
-	// Lo adjunto a lo que se lleva va con ello, detrás, con su misma geometría del campo.
+	// What is attached to what is carried goes with it, behind, with its same battlefield geometry.
 	const { puestos: spots } = battlefieldSpots(
 		a.con.length > 0 ? withOthersCards(battlefieldCards, cards) : [],
 		cards,
@@ -1343,7 +1345,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 				const c = cards[id];
 				const p = spots.get(id);
 				if (!c || !p) return null;
-				// Soltada su carta y ya en su sitio: las reales ocupan el lugar de estas.
+				// Its card dropped and already in place: the real ones take the place of these.
 				if (a.soltado) {
 					const parent = c.adjuntaA ?? c.agrupadaBajo;
 					const parentCard = parent === null ? undefined : cards[parent];
@@ -1355,7 +1357,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 						key={id}
 						className={cn(
 							"absolute top-0 left-0 will-change-transform",
-							// Con el efecto 3D va opaca: la levanta la sombra, no la transparencia.
+							// With the 3D effect it is opaque: the shadow lifts it, not transparency.
 							!a.soltado && !in3d && "opacity-90 shadow-2xl",
 						)}
 						style={{
@@ -1373,7 +1375,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 			{a.ids.map((id, i) => {
 				const c = cards[id];
 				if (!c) return null;
-				// Soltada y ya en su sitio: la real ocupa el lugar de esta, en el mismo fotograma.
+				// Dropped and already in place: the real one takes this one's place, in the same frame.
 				if (a.soltado) {
 					const s = useLive.getState().soltadas[id];
 					if (!s || !dropStillHolds(s, c)) return null;
@@ -1387,7 +1389,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 						key={id}
 						className={cn(
 							"absolute top-0 left-0 will-change-transform",
-							// Con el efecto 3D va opaca: la levanta la sombra, no la transparencia.
+							// With the 3D effect it is opaque: the shadow lifts it, not transparency.
 							!a.soltado && !in3d && "opacity-90 shadow-2xl",
 						)}
 						style={{
@@ -1406,7 +1408,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	);
 }
 
-/** Con el efecto 3D, la carta llevada con su perspectiva, inclinación y sombra. */
+/** With the 3D effect, the carried card with its perspective, tilt and shadow. */
 function Lifted({ en3d: in3d, children }: { en3d: boolean; children: React.ReactNode }) {
 	if (!in3d) return children;
 	return (

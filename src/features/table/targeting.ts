@@ -10,7 +10,7 @@ import { attacksTeammate } from "./teams";
 
 type Translate = (text: string) => string;
 
-/** Avisa si un ataque va contra un compañero de equipo y el fuego amigo está apagado. */
+/** Warns if an attack goes against a teammate and friendly fire is off. */
 function warnFriendlyFire(
 	from: CardView | undefined,
 	against: PlayerId,
@@ -25,9 +25,9 @@ function warnFriendlyFire(
 }
 
 /**
- * Una flecha a `a` desde la carta del modo y, «en conjunto», desde las demás
- * elegidas (menos la que sea el propio objetivo). El motor solo sabe de flechas
- * sueltas: van una tras otra, en orden.
+ * An arrow to `a` from the mode's card and, "together", from the other chosen
+ * ones (except any that is the target itself). The engine only knows single
+ * arrows: they go one after another, in order.
  */
 async function addArrows(mode: Extract<TargetingMode, { tipo: "flecha" }>, a: Endpoint) {
 	for (const from of [mode.de, ...(mode.con ?? [])]) {
@@ -38,10 +38,10 @@ async function addArrows(mode: Extract<TargetingMode, { tipo: "flecha" }>, a: En
 }
 
 /**
- * Con el modo de elegir objetivo en marcha (adjuntar, flecha), esta carta es la
- * elegida: se hace lo que tocaba y el modo termina. Devuelve `false` si no hay
- * modo (la carta se pulsa como siempre). Sirve para las cartas de cualquier
- * mesa, también la que se mira en pequeño en una partida local.
+ * With the target-choosing mode in progress (attach, arrow), this card is the
+ * chosen one: what was due is done and the mode ends. Returns `false` if there
+ * is no mode (the card is clicked as usual). It works for cards of any table,
+ * also the one viewed small in a local game.
  */
 export function chooseCard(c: CardView, t: Translate): boolean {
 	const screen = useScreen.getState();
@@ -64,8 +64,8 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 }
 
 /**
- * Con una flecha en marcha, el fantasma del solitario es el objetivo (su
- * marcador de vida). Devuelve `false` si no hay una flecha que poner.
+ * With an arrow in progress, the solitaire ghost is the target (its life
+ * counter). Returns `false` if there is no arrow to place.
  */
 export function chooseGhost(_t: Translate, other: number | null = null): boolean {
 	const screen = useScreen.getState();
@@ -77,8 +77,8 @@ export function chooseGhost(_t: Translate, other: number | null = null): boolean
 }
 
 /**
- * Con una flecha en marcha, este jugador es el objetivo (pulsar su mesa).
- * Devuelve `false` si no hay una flecha que poner (adjuntar solo admite cartas).
+ * With an arrow in progress, this player is the target (clicking their table).
+ * Returns `false` if there is no arrow to place (attach only accepts cards).
  */
 export function choosePlayer(player: PlayerId, t: Translate): boolean {
 	const screen = useScreen.getState();

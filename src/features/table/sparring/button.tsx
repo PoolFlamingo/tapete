@@ -14,7 +14,7 @@ import { INTENSITIES, intensityName, summary } from "./texts";
 
 const NONE: never[] = [];
 
-/** El nombre de la carta de una reacción: al pasar el ratón sale en grande. */
+/** The name of a reaction's card: on hover it appears large. */
 function PointableName({ nombre: name }: { nombre: string }) {
 	const hover = useGhostCardHover(name);
 	return (
@@ -25,13 +25,13 @@ function PointableName({ nombre: name }: { nombre: string }) {
 }
 
 /**
- * **El botón «Sparring»** de la barra (`capturas/pablo/00.jpg`,
- * `capturas/playgroup/83-sparring-panel.jpg`): la intensidad, y al abrirlo el
- * panel con la intensidad, las reacciones de esta partida y «Cómo funciona».
- * Solo en solitario. Cambiar la intensidad vale desde la siguiente ocasión.
+ * **The "Sparring" button** in the bar (`capturas/pablo/00.jpg`,
+ * `capturas/playgroup/83-sparring-panel.jpg`): the intensity, and on opening it
+ * the panel with the intensity, this game's reactions and "How it works". Only
+ * in solitaire. Changing the intensity applies from the next occasion.
  *
- * `compacto` (la barra del móvil): solo el fantasma, de color si está encendido; la
- * intensidad se lee al abrirlo.
+ * `compacto` (the mobile bar): only the ghost, in color if on; the intensity is
+ * read on opening it.
  */
 export function SparringButton({ compacto: compact = false }: { compacto?: boolean }) {
 	const { t } = useLang();

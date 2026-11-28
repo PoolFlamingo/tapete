@@ -34,13 +34,12 @@ import {
 type LifeTab = "vida" | "veneno" | "comandante";
 
 /**
- * **La pantalla de vida del móvil** (plan de la mesa, B5.10 e inventario §22):
- * vida, veneno y daño de comandante a pantalla completa. − y + suman de uno en
- * uno con un toque y de diez en diez manteniendo; se pueden elegir varios
- * jugadores a la vez (y el fantasma del solitario) y el cambio va a todos.
- * Manda las mismas `Accion` que los marcadores del tablero
- * (`cuentas-vida.ts`); quién queda fuera lo sigue decidiendo el motor y lo
- * confirma la persona.
+ * **The mobile life screen** (table plan, B5.10 and inventory §22): life, poison
+ * and commander damage full screen. − and + add one at a time with a tap and ten
+ * at a time when held; several players can be chosen at once (and the solitaire
+ * ghost) and the change goes to all of them. It sends the same `Action` as the
+ * board counters (`life-logic.ts`); who is out is still decided by the engine
+ * and confirmed by the person.
  */
 export function LifeScreen() {
 	const isOpen = useScreen((s) => s.capa === "vida");
@@ -76,7 +75,7 @@ function LifeContent() {
 			: { que: tab === "veneno" ? "veneno" : "vida" };
 	tallyRef.current = tally;
 
-	// Lo que ya tiene un objetivo en una cuenta (para el daño de comandante, que no baja de 0).
+	// What a target already has in a count (for commander damage, which does not go below 0).
 	const valueFor = (o: LifeTarget, c: StatKind): number => {
 		if (o.tipo === "fantasma" || o.tipo === "otroFantasma") {
 			const f = o.tipo === "fantasma" ? ghost : others[o.i];
@@ -106,11 +105,11 @@ function LifeContent() {
 			() => repaint((v) => v + 1),
 		);
 	}
-	// Al cerrar, lo que se haya tocado y no se haya mandado se manda.
+	// On closing, whatever was tapped and not sent gets sent.
 	useEffect(() => () => accumulator.current?.vaciar(), []);
 
 	const apply = (delta: number) => {
-		// Con vida compartida, un equipo es un solo objetivo aunque se elija a los dos.
+		// With shared life, a team is a single target even if both are chosen.
 		const c = tallyRef.current;
 		for (const o of countedTargets(selected, c, players, teams)) {
 			const key = keyFor(o, c);
@@ -276,7 +275,7 @@ function LifeContent() {
 	);
 }
 
-/** El número de un jugador en la lista, con lo que va sin mandar. */
+/** A player's number in the list, with what is still unsent. */
 function StatValue({ valor: value, pendiente: pending }: { valor: number; pendiente: number }) {
 	return (
 		<span className="flex flex-col items-end leading-none tabular-nums">
@@ -292,9 +291,9 @@ function StatValue({ valor: value, pendiente: pending }: { valor: number; pendie
 }
 
 /**
- * Un botón de − o +: un toque suma 1, mantenido suma 10 y repite mientras siga
- * pulsado. El clic que llega al soltar no hace nada más (todo va por los
- * eventos del puntero, que no se pierden aunque el dedo se salga del botón).
+ * A − or + button: a tap adds 1, held adds 10 and repeats while still pressed.
+ * The click arriving on release does nothing more (it all goes through the
+ * pointer events, which are not lost even if the finger leaves the button).
  */
 function AddButton({
 	signo: sign,
@@ -323,7 +322,7 @@ function AddButton({
 				if (holder.current?.subir()) last.current(sign * TAP_STEP);
 			}}
 			onPointerCancel={() => holder.current?.cancelar()}
-			// touch: mantener el dedo no abre el menú del sistema (sumar de diez en diez va por el puntero).
+			// touch: holding the finger does not open the system menu (adding ten at a time goes through the pointer).
 			onContextMenu={(e) => e.preventDefault()}
 			className="flex size-24 shrink-0 touch-none items-center justify-center rounded-full border-2 bg-muted/40 text-5xl leading-none font-light select-none active:bg-primary/20"
 		>

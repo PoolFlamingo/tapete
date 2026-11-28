@@ -6,15 +6,15 @@ import { useJob } from "@/stores/job-store";
 import { sectorCenter, sectorPath, truncateName } from "./math";
 import { angleOf, type Spin, useRoulette } from "./state";
 
-/** El radio de la rueda y hasta dónde llega un nombre, en unidades del dibujo. */
+/** The wheel's radius and how far a name reaches, in drawing units. */
 const RADIUS = 100;
 const NAME_END = 90;
 const NAME_START = 16;
 
 /**
- * **La ruleta de quién empieza**, a toda la pantalla y por encima de los diálogos
- * (la partida se empieza desde uno y la mesa es un contexto de apilado propio).
- * No recibe clics: con un diálogo debajo, uno fuera lo cerraría.
+ * **The who-starts roulette**, full screen and above the dialogs (the game is
+ * started from one and the table is its own stacking context). It receives no
+ * clicks: with a dialog underneath, one outside would close it.
  */
 export function Roulette() {
 	const spin = useRoulette((s) => s.giro);
@@ -28,8 +28,8 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 	const wheel = useRef<SVGGElement>(null);
 	const { parada: stopInfo, parado: stopped, sectores: sectors } = spin;
 
-	// El ángulo va por su cuenta, sin pasar por React: son 60 cambios por segundo.
-	// `parado` vuelve a lanzarlo para pintar una vez el ángulo final.
+	// The angle runs on its own, without going through React: it is 60 changes per second.
+	// `parado` launches it again to paint the final angle once.
 	useEffect(() => {
 		let id = 0;
 		const paint = () => {
@@ -72,7 +72,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 								strokeWidth={1}
 							/>
 							<text
-								// Del centro hacia fuera, a lo largo del radio de su sector.
+								// From the center outward, along the radius of its sector.
 								transform={`rotate(${sectorCenter(i, n) - 90})`}
 								x={NAME_END}
 								textAnchor="end"
@@ -91,7 +91,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 				</g>
 				<circle r={RADIUS} fill="none" stroke="#fff" strokeOpacity={0.9} strokeWidth={2.5} />
 				<circle r={13} fill="#111" stroke="#fff" strokeWidth={2} />
-				{/* La aguja, fija arriba. */}
+				{/* The needle, fixed at the top. */}
 				<path
 					d="M0 -88 L-9 -108 H9 Z"
 					fill="#fff"
@@ -102,7 +102,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 			</svg>
 			<div className="flex w-72 max-w-full min-w-0 flex-col items-center gap-2.5 text-center">
 				<h2 className="text-lg font-semibold">{t("Who goes first?")}</h2>
-				{/* Con hueco fijo: lo de abajo no hace saltar la rueda al cambiar. */}
+				{/* With a fixed room: what is below does not make the wheel jump when it changes. */}
 				<div className="flex min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1">
 					{winner ? (
 						<p

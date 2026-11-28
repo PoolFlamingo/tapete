@@ -1,22 +1,22 @@
-# Muestras de sonido de la mesa
+# Table sound samples
 
-Cartas y dados del pack **Casino Audio** (versión 1.1) de Kenney Vleugels
-([kenney.nl](https://kenney.nl/assets/casino-audio)), licencia **CC0**
-(`LICENSE-Kenney.txt`): uso libre, personal y comercial; el crédito no es
-obligatorio pero se agradece (está en el README del proyecto).
+Cards and dice from the **Casino Audio** pack (version 1.1) by Kenney Vleugels
+([kenney.nl](https://kenney.nl/assets/casino-audio)), **CC0** license
+(`LICENSE-Kenney.txt`): free use, personal and commercial; credit is not
+mandatory but appreciated (it is in the project's README).
 
-Se usan 23 de los 50 ficheros, convertidos del OGG original a WAV (PCM de 16
-bits, estéreo, 44,1 kHz) porque `decodeAudioData` lee WAV igual en WebKitGTK,
-WebView2 y WKWebView, y no lleva el desfase de arranque del MP3. Con ffmpeg, a
-cada uno:
+23 of the 50 files are used, converted from the original OGG to WAV (16-bit
+PCM, stereo, 44.1 kHz) because `decodeAudioData` reads WAV the same way in
+WebKitGTK, WebView2 and WKWebView, and it does not carry MP3's startup offset.
+With ffmpeg, for each one:
 
-- se quitan el silencio del principio y del final
-  (`silenceremove=start_periods=1:start_threshold=-65dB`, antes y después de
+- the silence at the beginning and end is removed
+  (`silenceremove=start_periods=1:start_threshold=-65dB`, before and after
   `areverse`);
-- los golpes de dado (`die-throw-*`, `dice-throw-2`) se cortan a 0,4 s con
-  0,08 s de fundido de salida;
-- se ajusta la ganancia para que el pico quede en 0,89 (`volume=`).
+- the die hits (`die-throw-*`, `dice-throw-2`) are cut to 0.4 s with a 0.08 s
+  fade out;
+- the gain is adjusted so that the peak is at 0.89 (`volume=`).
 
-Qué suena con cada cosa está en `../muestras.ts` (`MUESTRAS`). Las monedas, los
-sonidos de turno, chat y sparring siguen sintetizados (`../sonidos.ts`,
-`../dados/sonidos.ts`).
+What plays with each thing is in `../samples.ts` (`SAMPLES`). The coins and the
+turn, chat and sparring sounds are still synthesized (`../sounds.ts`,
+`../dice/sounds.ts`).

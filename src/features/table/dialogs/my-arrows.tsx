@@ -23,10 +23,10 @@ import { useScreen } from "../screen";
 const close = () => useScreen.getState().abrir(null);
 
 /**
- * **Mis flechas** (clic derecho en el campo vacío): cada flecha de ataque u
- * objetivo que he puesto, para quitar solo la que sobra (`quitarFlecha`) en
- * vez de todas. La que se señala se resalta en la mesa (`flechaResaltada`,
- * que lee `flechas.tsx`).
+ * **My arrows** (right click on the empty battlefield): each attack or target
+ * arrow I have placed, to remove only the unwanted one (`quitarFlecha`) instead
+ * of all of them. The one pointed at is highlighted on the table
+ * (`flechaResaltada`, read by `arrows.tsx`).
  */
 export function MyArrowsDialog() {
 	const { t } = useLang();
@@ -37,12 +37,12 @@ export function MyArrowsDialog() {
 	const others = useTable((s) => s.general?.fantasmasExtra ?? NONE).length;
 	const highlighted = useScreen((s) => s.flechaResaltada);
 	const highlight = useScreen((s) => s.setFlechaResaltada);
-	// El sitio de cada una en `general.flechas`, que es lo que pinta la mesa.
+	// The place of each one in `general.flechas`, which is what the table paints.
 	const ownNotes = useMemo(
 		() => all.flatMap((f, i) => (me !== null && f.deJugador === me ? [{ f, i }] : [])),
 		[all, me],
 	);
-	// Al cerrar, ninguna resaltada.
+	// On close, none highlighted.
 	useEffect(() => () => highlight(null), [highlight]);
 
 	const name = (e: Endpoint): string => {
@@ -58,7 +58,7 @@ export function MyArrowsDialog() {
 		}
 	};
 	const remove = (f: Arrow) => {
-		// Los sitios cambian al quitar una: la resaltada ya no sería esa.
+		// The places change when one is removed: the highlighted one would no longer be that one.
 		highlight(null);
 		void perform({ que: "quitarFlecha", de: f.de, a: f.a, tipo: f.tipo });
 	};
@@ -93,7 +93,7 @@ export function MyArrowsDialog() {
 									>
 										<button
 											type="button"
-											// touch: tocar la fila la resalta (onClick); la papelera de al lado la quita.
+											// touch: tapping the row highlights it (onClick); the trash button next to it removes it.
 											onPointerEnter={(e) => e.pointerType === "mouse" && highlight(i)}
 											onPointerLeave={(e) => e.pointerType === "mouse" && highlight(null)}
 											onFocus={() => highlight(i)}

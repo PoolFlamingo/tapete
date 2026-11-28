@@ -8,9 +8,9 @@ import { type BoardLayout, posToPx, type Rect } from "../board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "../card-image";
 
 /**
- * Quita lo que ya caducó (un cursor quieto se queda 5 s, una carta soltada
- * espera 0,8 s a que llegue su movimiento). Va una vez en la mesa, no en cada
- * tablero: las miniaturas también dependen de ello.
+ * Removes what has already expired (a still cursor stays 5 s, a dropped card
+ * waits 0.8 s for its move to arrive). It goes once on the table, not on each
+ * board: the miniatures depend on it too.
  */
 export function usePurgeLive() {
 	useEffect(() => {
@@ -20,19 +20,19 @@ export function usePurgeLive() {
 }
 
 /**
- * **Lo que mueven los demás** (E7), sobre el campo que se está mirando: el
- * cursor de cada jugador con su color y su nombre, la carta que arrastra
- * (si no es visible para mí, su dorso) y los aros de aviso. Se mueve con
- * una transición de 100 ms: los datos llegan a 10–20 por segundo y así se
- * ve fluido. No recibe clics (`pointer-events-none`).
+ * **What the others move** (E7), over the battlefield being viewed: each
+ * player's cursor with their color and name, the card they drag (if it is not
+ * visible to me, its back) and the ping rings. It moves with a 100 ms
+ * transition: the data arrives at 10–20 per second and this way it looks smooth.
+ * It receives no clicks (`pointer-events-none`).
  */
 export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 	const { t } = useLang();
 	const active = useUi((s) => s.mesa.movimientoEnVivo);
 	const viewing = useTable(boardOf);
-	// Se eligen los registros del store (misma referencia mientras no cambian) y
-	// la lista se saca aparte: un selector que devuelve tuplas nuevas en cada
-	// lectura no lo arregla ni `useShallow` y React entra en bucle (#185).
+	// The store's records are selected (same reference while they do not change) and
+	// the list is derived apart: not even `useShallow` fixes a selector that returns new
+	// tuples on each read, and React loops (#185).
 	const liveGhosts = useLive((s) => s.fantasmas);
 	const liveDropped = useLive((s) => s.soltadas);
 	const ghosts = useMemo(() => Object.entries(liveGhosts), [liveGhosts]);
@@ -103,7 +103,7 @@ export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 								id={id}
 								w={layout.carta.w}
 								h={layout.carta.h}
-								// En pila: la primera, abajo del puntero.
+								// Stacked: the first one, below the pointer.
 								dx={i * 12}
 								dy={i * 6}
 							/>
@@ -125,7 +125,7 @@ export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 	);
 }
 
-/** Una carta que otro lleva en la mano, centrada en su puntero (su dorso si no es visible para mí). */
+/** A card someone else holds, centered on their pointer (its back if not visible to me). */
 function FlyingCard({
 	id,
 	w,
@@ -159,9 +159,9 @@ function FlyingCard({
 }
 
 /**
- * **Lo que mueven los demás, sobre la miniatura** de un tablero: sus cursores
- * y las cartas que arrastran por él (en pequeño), igual que en el grande.
- * `campo` es el rectángulo del campo dentro de la miniatura.
+ * **What the others move, over the miniature** of a board: their cursors and the
+ * cards they drag across it (small), the same as on the big one. `campo` is the
+ * rectangle of the battlefield within the miniature.
  */
 export function MiniLiveGhosts({
 	jugador: player,
@@ -216,7 +216,7 @@ export function MiniLiveGhosts({
 						{ghostCards(f).map((id, i) => (
 							<FlyingCard key={id} id={id} w={width} h={height} dx={i * 3} dy={i * 2} ancho={146} />
 						))}
-						{/* Como en el tablero grande: en pequeño, un punto sin nombre no se veía. */}
+						{/* As on the big board: small, a dot without a name could not be seen. */}
 						<span
 							className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white shadow"
 							style={{ background: color }}
@@ -235,9 +235,9 @@ export function MiniLiveGhosts({
 }
 
 /**
- * Una carta que otro acaba de soltar: se sigue pintando donde la soltó hasta que
- * llega su movimiento (su sitio de antes no se ve), para que no desaparezca un
- * momento ni se deslice desde allí.
+ * A card someone else has just dropped: it keeps being painted where they
+ * dropped it until its move arrives (its previous place is not seen), so that it
+ * neither disappears for a moment nor slides from there.
  */
 function DroppedCardView({
 	id,

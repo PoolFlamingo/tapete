@@ -30,7 +30,7 @@ export type SearchFilter = {
 	color: "" | "W" | "U" | "B" | "R" | "G" | "C";
 };
 
-/** Las cartas que pasan el filtro del buscador (nombre, tipo y color). */
+/** The cards that pass the search filter (name, type and color). */
 export function filterCards(cards: CardView[], f: SearchFilter): CardView[] {
 	const text = f.texto.trim().toLowerCase();
 	return cards.filter((c) => {
@@ -65,9 +65,9 @@ export function filterCards(cards: CardView[], f: SearchFilter): CardView[] {
 }
 
 /**
- * Las cartas que se han puesto arriba de la biblioteca (en orden, la última
- * arriba del todo) tras mover `id` a `zona`: se añade si va arriba y se quita
- * si va a otro sitio.
+ * The cards that have been put on top of the library (in order, the last one on
+ * the very top) after moving `id` to `zone`: it is added if it goes on top and
+ * removed if it goes elsewhere.
  */
 export function topAfterTaking(top: CardId[], id: CardId, zone: Zone): CardId[] {
 	const without = top.filter((x) => x !== id);
@@ -87,9 +87,9 @@ const TYPES: { tipo: SearchFilter["tipo"]; nombre: string }[] = [
 const FILTER_COLORS: SearchFilter["color"][] = ["", "W", "U", "B", "R", "G", "C"];
 
 /**
- * Una rejilla de cartas con buscador, filtros y botones por carta (a la
- * mano, al campo…). Para buscar en la biblioteca y para ver el cementerio,
- * el exilio, el mando o el banquillo.
+ * A grid of cards with a search box, filters and per-card buttons (to hand, to
+ * the battlefield…). For searching the library and for viewing the graveyard,
+ * exile, command or sideboard.
  */
 function CardGrid({
 	cartas: cards,
@@ -100,7 +100,7 @@ function CardGrid({
 	cartas: CardView[];
 	filtroInicial: SearchFilter["tipo"];
 	acciones: (c: CardView) => React.ReactNode;
-	/** Con el separador «Antes»: lo que llegó en rondas anteriores (cementerio, exilio). */
+	/** With the "Before" separator: what arrived in previous rounds (graveyard, exile). */
 	separadorAntes?: number;
 }) {
 	const { t } = useLang();
@@ -202,7 +202,7 @@ function CardButton({
 	);
 }
 
-/** Buscar en la biblioteca (tutor, buscar tierra, ver la biblioteca). Al cerrar, ofrece barajar. */
+/** Search the library (tutor, search for a land, view the library). On close, offers to shuffle. */
 export function SearchDialog({
 	de: from,
 	filtro: filter,
@@ -214,8 +214,8 @@ export function SearchDialog({
 	const library = useTable((s) => s.zonas[`${from}:biblioteca`]);
 	const all = useTable((s) => s.cartas);
 	const [takenOut, setTakenOut] = useState(false);
-	// Lo que se ha puesto arriba mientras está abierto, en el orden en que se puso
-	// (la última queda arriba del todo): barajar no lo deshace.
+	// What has been put on top while it is open, in the order it was put
+	// (the last one ends up on the very top): shuffling does not undo it.
 	const [top, setTop] = useState<CardId[]>([]);
 	const cards = useMemo(
 		() =>
@@ -233,10 +233,10 @@ export function SearchDialog({
 	const close = (shuffle: boolean) => {
 		useScreen.getState().abrir(null);
 		if (!shuffle) return void perform({ que: "dejarDeMirar", de: from });
-		// En una partida de verdad se baraja y luego se pone la carta arriba:
-		// aquí, lo mismo, aunque se haya puesto antes de barajar.
+		// In a real game you shuffle and then put the card on top:
+		// here, the same, even if it was put before shuffling.
 		void (async () => {
-			// La biblioteca que se miró (la de otro, en red, se baraja a su nombre).
+			// The library that was looked at (someone else's, over the network, is shuffled in their name).
 			if (!(await performFor(from, { que: "barajar" })) || top.length === 0) return;
 			await moveCards(top, destination("biblioteca", positions.arriba, from));
 		})();
@@ -296,12 +296,12 @@ const ZONE_NAMES: Partial<Record<Zone, string>> = {
 	banquillo: markForTranslation("Sideboard"),
 };
 
-/** Ver el cementerio, el exilio, el mando o el banquillo, con el separador «Antes». */
+/** View the graveyard, exile, command or sideboard, with the "Before" separator. */
 /**
- * **Ver una zona entera** sin sacar las cartas una a una. De cementerio y
- * exilio hay pestañas para pasar de una a otra y, con varios jugadores, un
- * selector con las de cada uno (y cuántas lleva cada cual): se abre desde la
- * barra, el menú de la zona o con doble clic en ella.
+ * **View a whole zone** without taking the cards out one by one. For graveyard
+ * and exile there are tabs to switch between them and, with several players, a
+ * selector with each one's (and how many each has): it opens from the bar, the
+ * zone menu or with a double click on it.
  */
 export function ZoneDialog({ jugador: player, zona: zone }: { jugador: PlayerId; zona: Zone }) {
 	const { t } = useLang();
@@ -323,7 +323,7 @@ export function ZoneDialog({ jugador: player, zona: zone }: { jugador: PlayerId;
 	const showTabs = zone === "cementerio" || zone === "exilio";
 	const counts = (j: PlayerId, z: Zone) => zones[`${j}:${z}`]?.cuantas ?? 0;
 	const list = Object.values(players);
-	// El campo es de quien mueve: robar del cementerio de otro lo lleva al propio.
+	// The battlefield belongs to whoever moves: stealing from someone's graveyard brings it to yours.
 	const a = (id: CardId, z: Zone, s = positions.arriba) =>
 		void moveCards([id], destination(z, s, null));
 	return (

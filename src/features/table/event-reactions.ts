@@ -10,21 +10,21 @@ import { useScreen } from "./screen";
 import { eventSound, playSound } from "./sounds";
 
 /**
- * **Lo que la pantalla hace cuando llega un evento nuevo** (solo los de
- * ahora: lo que llega con la vista entera o en una repetición no suena ni
- * sale en bocadillos): el bocadillo de un mensaje y la cuenta de los que no
- * se han leído, y los sonidos de la mesa (`sonidos.ts`). Lo llama
- * `conexion.ts` por cada parche, ya aplicado a la vista.
+ * **What the screen does when a new event arrives** (only the current ones: what
+ * arrives with the whole view or in a replay does not sound or show in speech
+ * bubbles): the bubble of a message and the count of unread ones, and the table
+ * sounds (`sounds.ts`). Called by `connection.ts` for each patch, already
+ * applied to the view.
  *
- * `soloEfectos`: la repetición, donde los mensajes ya están en el registro y
- * no hay bocadillos ni cuenta de sin leer, solo suena.
+ * `effectsOnly`: the replay, where the messages are already in the log and there
+ * are no bubbles or unread count, only sound.
  */
 export function reactToEvent(ev: Event, effectsOnly = false) {
 	const table = useTable.getState();
 	const chat = useChat.getState();
 	const m = eventMessage(ev);
 	const sound = eventSound(ev, table.yo, table.general?.turno.activo ?? null);
-	// Quien está silenciado tampoco suena.
+	// Whoever is muted makes no sound either.
 	if (sound && !(m && chat.silenciados.includes(m.jugador))) playSound(sound);
 	if (effectsOnly || !m || chat.silenciados.includes(m.jugador)) return;
 	chat.poner(m.jugador, { seq: m.seq, texto: m.texto, aviso: m.aviso });
@@ -34,12 +34,11 @@ export function reactToEvent(ev: Event, effectsOnly = false) {
 }
 
 /**
- * **Los efectos de la repetición**: una repetición recibe la partida entera de
- * cada punto, no un parche por evento, así que lo que acaba de pasar se saca de
- * lo que la vista nueva trae de más en el registro (`antes` es el de la vista
- * anterior). Si el paso es corto hacia delante, suenan las cartas y el turno y
- * se tiran los dados, como en la partida. Un salto o ir atrás, no; y se apaga en
- * Ajustes > Mesa.
+ * **The replay effects**: a replay receives the whole game at each point, not a
+ * patch per event, so what just happened is taken from what the new view brings
+ * extra in the log (`before` is the previous view's). If the step is a short one
+ * forward, cards and turn sound and the dice are rolled, as in the game. A jump
+ * or going back, no; and it can be turned off in Settings > Table.
  */
 export function reactInReplay(before: readonly Event[]) {
 	const rep = useReplay.getState();

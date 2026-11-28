@@ -6,23 +6,24 @@ import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { boardOf, type Table, useTable } from "@/stores/table-store";
 
-/** Lo que dura el aviso de «turno de…» en el centro, en ms (lo mismo que su animación). */
+/** How long the "turn of…" notice in the center lasts, in ms (the same as its animation). */
 const TURN_NOTICE_MS = 1800;
 
-/** De quién se está pendiente: quien tiene el turno o, antes del primero, quien empezará. */
+/** Who is being waited on: whoever has the turn or, before the first, whoever will start. */
 export type ActivePlayerInfo = {
 	id: number;
 	nombre: string;
 	color: string;
-	/** Aún no ha empezado el primer turno. */
+	/** The first turn has not started yet. */
 	empezando: boolean;
 	mio: boolean;
 };
 
 /**
- * Quién juega, o `null` si no hay nada que señalar: en solitario es siempre uno,
- * y con la partida terminada ya no es de nadie. «Mío» solo existe en red: en una
- * partida local, el «yo» es el jugador que se mira, y en todo caso se dice el nombre.
+ * Who is playing, or `null` if there is nothing to point out: in solitaire it is
+ * always one, and with the game over it is nobody's. "Mine" only exists over the
+ * network: in a local game, "me" is the player being viewed, and in any case the
+ * name is said.
  */
 export function whoPlays(
 	m: Pick<Table, "general" | "jugadores" | "asientos" | "yo">,
@@ -49,7 +50,7 @@ function useWhoPlays(): ActivePlayerInfo | null {
 	return useTable(useShallow((s) => whoPlays(s, netRole)));
 }
 
-/** La frase: «Tu turno», «Turno de Ana», «Empiezas tú», «Empieza Ana». */
+/** The phrase: "Your turn", "Ana's turn", "You start", "Ana starts". */
 function useTurnText(): (q: ActivePlayerInfo) => string {
 	const { t } = useLang();
 	return (q) =>
@@ -63,9 +64,9 @@ function useTurnText(): (q: ActivePlayerInfo) => string {
 }
 
 /**
- * **De quién es el turno**, en la barra de la mesa: con el color del jugador, y
- * en el color de la app cuando te toca a ti. `compacto`: la barra del móvil, sin
- * fondo salvo en tu turno, para que quepa encima del número de turno.
+ * **Whose turn it is**, in the table bar: in the player's color, and in the app's
+ * color when it is yours. `compacto`: the mobile bar, without background except
+ * on your turn, so that it fits above the turn number.
  */
 export function TurnChip({ compacto: compact = false }: { compacto?: boolean }) {
 	const q = useWhoPlays();
@@ -94,9 +95,10 @@ export function TurnChip({ compacto: compact = false }: { compacto?: boolean }) 
 }
 
 /**
- * **Cambia el turno**: la frase en grande un momento, en mitad de la mesa. No
- * recibe el puntero (no estorba si se está jugando una carta); no sale al abrir la
- * mesa ni al deshacer, solo cuando el turno avanza.
+ * **The turn changes**: the phrase large for a moment, in the middle of the
+ * table. It receives no pointer (it is not in the way if a card is being
+ * played); it does not show on opening the table or on undo, only when the turn
+ * advances.
  */
 export function TurnNotice() {
 	const turnNumber = useTable((s) => s.general?.turno.numero ?? 0);
@@ -130,9 +132,9 @@ export function TurnNotice() {
 }
 
 /**
- * **El aro del tablero** del jugador al que le toca, encima de todo lo del tablero
- * y sin recibir el puntero. Sin difuminado: está sobre cartas que se mueven y un
- * difuminado grande habría que repintarlo cada vez.
+ * **The board ring** of the player whose turn it is, on top of everything on the
+ * board and without receiving the pointer. Without blur: it is over moving cards
+ * and a large blur would have to be repainted each time.
  */
 export function TurnRing() {
 	const viewing = useTable(boardOf);

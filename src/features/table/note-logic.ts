@@ -2,19 +2,19 @@ import type { Note } from "@/bindings/Note";
 import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
- * **Cuentas de las notas**: cómo se reparten en el panel. Quién ve qué lo
- * decide Rust (`VistaGeneral.notas` ya solo trae las que puede leer el que
- * mira); aquí solo se ordenan.
+ * **Notes logic**: how they are arranged in the panel. Who sees what is decided
+ * by Rust (`GeneralView.notas` already only brings those the viewer can read);
+ * here they are only ordered.
  */
 
-/** Lo más largo que puede ser una nota (el mismo tope que pone Rust). */
+/** The longest a note can be (the same cap Rust sets). */
 export const MAX_NOTE_LENGTH = 200;
 
 export type AuthorNotes = { autor: PlayerId; notas: Note[] };
 
 /**
- * Las notas propias, por orden de creación, y las de los demás agrupadas por
- * jugador en el orden de los asientos.
+ * Your own notes, by creation order, and the others' grouped by player in seat
+ * order.
  */
 export function splitNotes(
 	notes: readonly Note[],

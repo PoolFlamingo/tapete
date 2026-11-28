@@ -14,7 +14,7 @@ import { useMatch } from "./matches";
 import { cardInRow } from "./mobile/hand-logic";
 import { useMobileTable } from "./table-format";
 
-/** Cuántas van al fondo al quedarse (lo mismo que el motor, `QuedarseCon`). */
+/** How many go to the bottom on keeping (the same as the engine, `KeepHand`). */
 export function bottomCount(mode: MulliganMode, mulligans: number, inHand: number): number | null {
 	switch (mode) {
 		case "londres":
@@ -40,9 +40,9 @@ const RULES: Record<MulliganMode, string> = {
 };
 
 /**
- * **La mano inicial** (`capturas/pablo/02.jpg`): la mano en grande,
- * «Quedarse» o «Mulligan», con la regla elegida. Al quedarse, se eligen las
- * que van al fondo.
+ * **The opening hand** (`capturas/pablo/02.jpg`): the hand in large, "Keep" or
+ * "Mulligan", with the chosen rule. On keeping, you choose the ones that go to
+ * the bottom.
  */
 export function Mulligan() {
 	const { t } = useLang();
@@ -63,8 +63,8 @@ export function Mulligan() {
 	const currentMatch = useMatch();
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
-	// Un teléfono de lado (~390 dp de alto): las cartas en una sola fila que se ajusta
-	// al hueco que dejan el título y los botones, que se ven siempre.
+	// A phone held sideways (~390 dp high): the cards in a single row that adjusts to
+	// the room left by the title and the buttons, which are always visible.
 	const inRow = mobile && horizontal;
 	const row = useRef<HTMLDivElement>(null);
 	const [gap, setSpace] = useState({ w: 0, h: 0 });
@@ -80,7 +80,7 @@ export function Mulligan() {
 	}, [inRow, isOpen]);
 	const [bottom, setBottom] = useState<CardId[]>([]);
 	if (!isOpen) return null;
-	// Lo que baja la elegida (`translate-y-2`) también tiene que caber.
+	// How far the chosen one drops (`translate-y-2`) also has to fit.
 	const card = cardInRow(gap.w, Math.max(0, gap.h - 10), hand.length);
 	const isDue = bottomCount(mode, mulligans, hand.length);
 	const ready = isDue === null || bottom.length === isDue;
@@ -150,10 +150,10 @@ export function Mulligan() {
 							{...enlargeHandlers(id)}
 							className={cn(
 								"relative overflow-hidden rounded-carta shadow-xl transition",
-								// En un móvil de lado (411 dp de alto) la mano entera tiene que caber con sus botones.
-								// Fuera de ahí, solo el ancho (en rem, que escala con el tamaño de la interfaz) y
-								// el alto por la proporción de la carta: un alto en rem con un ancho en px
-								// deformaba la caja al cambiar la escala y `object-cover` cortaba los lados.
+								// On a phone sideways (411 dp high) the whole hand has to fit with its buttons.
+								// Outside that, only the width (in rem, which scales with the interface size) and
+								// the height by the card's ratio: a height in rem with a width in px distorted
+								// the box when changing the scale and `object-cover` cut off the sides.
 								inRow ? "shrink-0" : cn("aspect-[63/88]", mobile ? "w-26" : "w-43"),
 								chosen && "opacity-50 ring-4 ring-amber-400",
 								chosen && (inRow ? "translate-y-2" : "translate-y-3"),

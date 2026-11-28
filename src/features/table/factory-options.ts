@@ -4,7 +4,7 @@ import type { GameList } from "@/bindings/GameList";
 import type { Options } from "@/bindings/Options";
 import type { TeamMode } from "@/bindings/TeamMode";
 
-/** Los valores de fábrica de un formato (lo mismo que `Opciones::de_fabrica` de Rust). */
+/** The factory values of a format (the same as Rust's `Options::factory_default`). */
 export function factoryOptions(format: Format, players: number, teams?: TeamMode): Options {
 	return {
 		vidaInicial: teams?.tipo === "dosCabezas" ? 30 : format === "commander" ? 40 : 20,
@@ -26,10 +26,11 @@ export function factoryOptions(format: Format, players: number, teams?: TeamMode
 }
 
 /**
- * El formato de fábrica para un deck: el elegido a mano (`manual`, que ya
- * trae también `DeckDetails.kind`) manda; si no, Commander si tiene una lista
- * para jugar con comandante, que lo dice sin dudas aunque el deck pase de largo
- * de 100 con alternativas; si no, el que deduce Rust de sus cartas.
+ * The factory format for a deck: the one chosen by hand (`manual`, which
+ * `DeckDetails.kind` already carries too) rules; otherwise, Commander if it has
+ * a game list with a commander, which says so beyond doubt even if the deck goes
+ * well past 100 with alternatives; otherwise, the one Rust deduces from its
+ * cards.
  */
 export function deckFormat(
 	kind: DeckKind,

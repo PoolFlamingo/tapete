@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 import { friendName, useFriends } from "@/stores/friends-store";
 
 /**
- * **Invitar amigos a la partida** desde la sala de espera, como en Steam: cada amigo con su botón,
- * los conectados primero. La invitación es un mensaje cifrado con el código sin IP
- * (`friends_invite`, `red::codigo::solo_rele`); el amigo pulsa «Unirse» y entra con su deck.
- * Si se llegó aquí con «Invitar a una partida» desde Amigos (`invitarA`), esa invitación sale sola.
+ * **Invite friends to the game** from the waiting room, as on Steam: each friend with their button,
+ * the connected ones first. The invitation is an encrypted message with the code without IP
+ * (`friends_invite`, `net::code::relay_only`); the friend presses "Join" and comes in with their deck.
+ * If you got here with "Invite to a game" from Friends (`invitarA`), that invitation goes out by itself.
  */
 export function InviteFriends({ codigo: code }: { codigo: string }) {
 	const { t, lang, mensaje: errorMessage } = useLang();
@@ -33,14 +33,14 @@ export function InviteFriends({ codigo: code }: { codigo: string }) {
 		}
 	};
 
-	// La que se pidió desde Amigos, en cuanto hay código. Se lee y se vacía del store a la vez (no de
-	// lo que vio este render): un efecto que corre dos veces no la manda dos veces.
+	// The one requested from Friends, as soon as there is a code. It is read and cleared from the store at
+	// once (not from what this render saw): an effect running twice does not send it twice.
 	useEffect(() => {
 		const key = useFriends.getState().invitarA;
 		if (!key) return;
 		useFriends.getState().pedirInvitar(null);
 		void invite(key);
-		// biome-ignore lint/correctness/useExhaustiveDependencies: una vez por petición.
+		// biome-ignore lint/correctness/useExhaustiveDependencies: once per request.
 	}, [inviteTo]);
 
 	if (!state?.activo) return null;

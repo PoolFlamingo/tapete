@@ -11,35 +11,35 @@ import {
 	SPIN_SPEED,
 } from "./math";
 
-/** Lo que se queda enseñando el resultado antes de abrir la mesa, en ms. */
+/** How long the result stays on show before opening the table, in ms. */
 const PAUSE_MS = 1100;
 
 export type SpinStop = {
-	/** Quién empieza (lo ha decidido Rust). */
+	/** Who starts (Rust has decided it). */
 	ganador: number;
-	/** Si soy yo (en red; en una partida local se dice el nombre). */
+	/** Whether it is me (over the network; in a local game the name is said). */
 	mio: boolean;
-	/** Cuándo empezó a frenar (`performance.now()`). */
+	/** When it started braking (`performance.now()`). */
 	empieza: number;
 	frenado: Braking;
 };
 
 export type Spin = {
 	sectores: Sector[];
-	/** Cuándo empezó a girar (`performance.now()`). */
+	/** When it started spinning (`performance.now()`). */
 	inicio: number;
-	/** La persona pidió menos movimiento: la rueda no gira, solo enseña el resultado. */
+	/** The person asked for less motion: the wheel does not spin, it only shows the result. */
 	calma: boolean;
 	parada: SpinStop | null;
 	parado: boolean;
 };
 
 /**
- * **La ruleta de quién empieza.** Solo enseña un resultado que ya está decidido
- * (`mesa::preparar::iniciar`, `turno.primero`), como los dados: gira mientras
- * se prepara la mesa y, cuando llega la primera vista, frena en quien toca.
- * Los temporizadores viven aquí y no en el componente: aunque la pestaña «Jugar»
- * no esté a la vista, la mesa se abre igual.
+ * **The who-starts roulette.** It only shows a result that is already decided
+ * (`mesa::setup::initialize`, `turno.primero`), like the dice: it spins while
+ * the table is being prepared and, when the first view arrives, brakes on
+ * whoever it should. The timers live here and not in the component: even if the
+ * "Play" tab is not visible, the table opens all the same.
  */
 export const useRoulette = create<{ giro: Spin | null }>(() => ({ giro: null }));
 
@@ -58,7 +58,7 @@ const newSpin = (sectors: Sector[]): Spin => ({
 	parado: false,
 });
 
-/** El ángulo de la rueda en este momento. */
+/** The wheel's angle at this moment. */
 export function angleOf(g: Spin, now: number): number {
 	if (g.parada) return brakingAngle(g.parada.frenado, now - g.parada.empieza);
 	return g.calma ? 0 : (SPIN_SPEED * (now - g.inicio)) / 1000;
@@ -66,14 +66,14 @@ export function angleOf(g: Spin, now: number): number {
 
 const isEnabled = () => useUi.getState().mesa.ruletaEmpieza;
 
-/** ¿Hay que enseñar la ruleta con esta vista? Apagada en Ajustes, nunca (el sorteo es el mismo). */
+/** Should the roulette be shown with this view? Turned off in Settings, never (the draw is the same). */
 export function needsRoulette(v: Pick<TableView, "jugadores" | "general">): boolean {
 	return isEnabled() && isGameNotStarted(v);
 }
 
 /**
- * Empieza a girar, mientras no se sepa quién empieza. Solo con jugadores de verdad:
- * el solitario tiene un asiento (los fantasmas no son jugadores) y no sortea nada.
+ * Starts spinning, while who starts is unknown. Only with real players:
+ * solitaire has one seat (the ghosts are not players) and draws nothing.
  */
 export function startSpin(sectors: Sector[]) {
 	if (sectors.length < 2 || !isEnabled()) return;
@@ -82,8 +82,8 @@ export function startSpin(sectors: Sector[]) {
 }
 
 /**
- * Frena en `ganador` (si no giraba, empieza ahora). Se cumple cuando ya se ha
- * visto el resultado: quien llama abre la mesa y luego llama a `cerrar`.
+ * Brakes on `winner` (if it was not spinning, it starts now). Resolves once the
+ * result has been seen: the caller opens the table and then calls `close`.
  */
 export function stop(winner: number, sectors: Sector[], mine: boolean): Promise<void> {
 	const before = useRoulette.getState().giro;
@@ -113,7 +113,7 @@ export function stop(winner: number, sectors: Sector[], mine: boolean): Promise<
 	});
 }
 
-/** Quita la ruleta (ya se abrió la mesa, o no se pudo empezar). */
+/** Removes the roulette (the table was already opened, or it could not start). */
 export function close() {
 	if (timer !== null) window.clearTimeout(timer);
 	timer = null;

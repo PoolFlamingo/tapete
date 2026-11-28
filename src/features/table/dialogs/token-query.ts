@@ -1,4 +1,4 @@
-/** Los colores que se entienden al buscar («green beast», «3/3 beast roja»). */
+/** The colors understood when searching ("green beast", "3/3 beast roja"). */
 const COLORS: Record<string, string> = {
 	white: "w",
 	blanca: "w",
@@ -19,11 +19,11 @@ const COLORS: Record<string, string> = {
 };
 
 /**
- * La consulta de Scryfall para lo que se escribe al buscar una ficha. El
- * nombre de una ficha no lleva su color ni su fuerza («Beast», no «Green
- * Beast»), así que esas palabras se convierten en filtros: «green beast» →
- * `beast c:g`, «3/3 beast» → `beast pow=3 tou=3`. Si lo escrito ya es sintaxis
- * de Scryfall (`t:goblin`, comillas, operadores), se deja tal cual.
+ * The Scryfall query for what is typed when searching for a token. A token's
+ * name carries neither its color nor its power ("Beast", not "Green Beast"), so
+ * those words are turned into filters: "green beast" → `beast c:g`, "3/3 beast"
+ * → `beast pow=3 tou=3`. If what is typed is already Scryfall syntax
+ * (`t:goblin`, quotes, operators), it is left as is.
  */
 export function tokenQuery(text: string): string {
 	const clean = text.trim().replace(/\s+/g, " ");
@@ -40,6 +40,6 @@ export function tokenQuery(text: string): string {
 			if (pt[2] !== "*") filters.push(`tou=${pt[2]}`);
 		} else name.push(word);
 	}
-	// Solo color o solo fuerza: sin nombre no hay qué buscar por nombre.
+	// Only color or only power: without a name there is nothing to search by name.
 	return [...name, ...(colors ? [`c:${colors}`] : []), ...filters].join(" ");
 }

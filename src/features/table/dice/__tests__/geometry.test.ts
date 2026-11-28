@@ -20,8 +20,8 @@ import {
 const TYPES: DieType[] = [4, 6, 8, 10, 12, 20];
 const SIDES: Record<DieType, number> = { 4: 3, 6: 4, 8: 3, 10: 4, 12: 5, 20: 3 };
 
-describe("geometría de los dados", () => {
-	it.each(TYPES)("d%i: caras, lados, normales hacia fuera y planas", (kind) => {
+describe("dice geometry", () => {
+	it.each(TYPES)("d%i: faces, sides, normals outward and flat", (kind) => {
 		const g = geometry(kind);
 		expect(g.caras).toHaveLength(kind);
 		expect(g.normales).toHaveLength(kind);
@@ -29,13 +29,13 @@ describe("geometría de los dados", () => {
 			expect(face).toHaveLength(SIDES[kind]);
 			const n = g.normales[i];
 			expect(dot(n, n)).toBeCloseTo(1, 6);
-			// Hacia fuera: el centro de la cara está del lado de la normal.
+			// Outward: the center of the face is on the side of the normal.
 			expect(dot(center(g, i), n)).toBeGreaterThan(0.1);
-			// Plana: todos los vértices a la misma distancia del plano.
+			// Flat: all vertices at the same distance from the plane.
 			const d0 = dot(g.vertices[face[0]], n);
 			for (const v of face) expect(dot(g.vertices[v], n)).toBeCloseTo(d0, 5);
 		}
-		// Convexo: ningún vértice por fuera de ninguna cara.
+		// Convex: no vertex outside any face.
 		for (const [i, face] of g.caras.entries()) {
 			const d0 = dot(g.vertices[face[0]], g.normales[i]);
 			for (const v of g.vertices) expect(dot(v, g.normales[i])).toBeLessThanOrEqual(d0 + 1e-6);
@@ -44,7 +44,7 @@ describe("geometría de los dados", () => {
 
 	it.each([
 		6, 8, 12, 20,
-	] as DieType[])("d%i: números del 1 al n y opuestas que suman n + 1", (kind) => {
+	] as DieType[])("d%i: numbers from 1 to n and opposites adding up to n + 1", (kind) => {
 		const g = geometry(kind);
 		expect([...g.valores].sort((a, b) => a - b)).toEqual(
 			Array.from({ length: kind }, (_, i) => i + 1),
@@ -55,7 +55,7 @@ describe("geometría de los dados", () => {
 		}
 	});
 
-	it("d10: del 0 al 9, opuestas que suman 9", () => {
+	it("d10: from 0 to 9, opposites adding up to 9", () => {
 		const g = geometry(10);
 		expect([...g.valores].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 		for (const [i, n] of g.normales.entries()) {
@@ -64,7 +64,7 @@ describe("geometría de los dados", () => {
 		}
 	});
 
-	it("la cara leída y el cambio de números", () => {
+	it("the face read and the swapping of numbers", () => {
 		const g = geometry(20);
 		const still = (v: V3) => v;
 		const { cara: face, plana: flat } = readFace(g, still);
@@ -74,13 +74,13 @@ describe("geometría de los dados", () => {
 		expect([...values].sort((a, b) => a - b)).toEqual([...g.valores].sort((a, b) => a - b));
 	});
 
-	it("el d4 se lee por la cara de abajo y sus esquinas dicen ese número", () => {
+	it("the d4 is read from the bottom face and its corners say that number", () => {
 		const g = geometry(4);
-		// Girado para que el vértice 0 apunte arriba: la cara de abajo es la que no lo tiene.
+		// Rotated so that vertex 0 points up: the bottom face is the one that lacks it.
 		const v0 = g.vertices[0];
 		const n = Math.sqrt(dot(v0, v0));
 		const axis = subtract([0, 1, 0], [v0[0] / n, v0[1] / n, v0[2] / n]);
-		// Reflejo de Householder que lleva v0 a +Y (vale para leer una cara).
+		// Householder reflection taking v0 to +Y (fine for reading a face).
 		const k = dot(axis, axis);
 		const mirror = (v: V3): V3 => {
 			const d = (2 * dot(v, axis)) / k;
@@ -96,7 +96,7 @@ describe("geometría de los dados", () => {
 		}
 	});
 
-	it("el d100 son dos d10", () => {
+	it("the d100 is two d10", () => {
 		expect(diceForRoll(100, 37)).toEqual([
 			{ tipo: 10, valor: 3, decenas: true },
 			{ tipo: 10, valor: 7 },
@@ -110,14 +110,14 @@ describe("geometría de los dados", () => {
 	});
 });
 
-describe("el plano de cada cara", () => {
-	it("no sale en espejo: los vértices giran en sentido antihorario", async () => {
+describe("the plane of each face", () => {
+	it("does not come out mirrored: the vertices go counterclockwise", async () => {
 		const { facePlane } = await import("../geometry");
 		for (const kind of TYPES) {
 			const g = geometry(kind);
 			for (let i = 0; i < g.caras.length; i++) {
 				const { puntos: points } = facePlane(g, i);
-				// Área con signo (fórmula del cordón): positiva = antihorario con y hacia arriba.
+				// Signed area (shoelace formula): positive = counterclockwise with y pointing up.
 				let area = 0;
 				points.forEach(([x, y], k) => {
 					const [x2, y2] = points[(k + 1) % points.length];
@@ -129,8 +129,8 @@ describe("el plano de cada cara", () => {
 	});
 });
 
-describe("d4: las esquinas", () => {
-	it("cada número mira hacia su vértice (las esquinas van en sentido antihorario)", () => {
+describe("d4: the corners", () => {
+	it("each number faces its vertex (the corners go counterclockwise)", () => {
 		const g = geometry(4);
 		const rejoin = 2 * Math.PI;
 		const modulo = (a: number) => ((a % rejoin) + rejoin) % rejoin;
@@ -138,7 +138,7 @@ describe("d4: las esquinas", () => {
 			const { puntos: points } = facePlane(g, i);
 			const angles = cornerAngles(points);
 			expect(angles[0]).toBe(0);
-			// La segunda esquina está 120° antes que la primera, no después.
+			// The second corner is 120° before the first, not after.
 			expect(modulo(angles[1])).toBeCloseTo(modulo(-rejoin / 3), 5);
 			expect(modulo(angles[2])).toBeCloseTo(modulo(rejoin / 3), 5);
 			const [x0, y0] = points[0];
@@ -155,24 +155,24 @@ const apply = (m: M3, v: V3): V3 => [
 	m[6] * v[0] + m[7] * v[1] + m[8] * v[2],
 ];
 
-describe("la pose final de los dados en CSS 3D", () => {
-	it.each(TYPES)("d%i: la cara se ve de frente, derecha y sin espejo", (kind) => {
+describe("the final pose of the dice in CSS 3D", () => {
+	it.each(TYPES)("d%i: the face is seen head-on, upright and not mirrored", (kind) => {
 		const g = geometry(kind);
 		const sign = kind === 4 ? -1 : 1;
 		g.caras.forEach((_, i) => {
 			const m = faceRotation(g, i, 0);
-			// Es un giro (no un espejo): determinante 1.
+			// It is a rotation (not a mirror): determinant 1.
 			const det =
 				m[0] * (m[4] * m[8] - m[5] * m[7]) -
 				m[1] * (m[3] * m[8] - m[5] * m[6]) +
 				m[2] * (m[3] * m[7] - m[4] * m[6]);
 			expect(det).toBeCloseTo(1, 5);
-			// La normal de la cara mira a quien mira (al revés en el d4, que se lee por abajo)…
+			// The face's normal looks at the viewer (the opposite on the d4, which is read from below)…
 			const n = apply(m, g.normales[i]);
 			expect(n[0]).toBeCloseTo(0, 5);
 			expect(n[1]).toBeCloseTo(0, 5);
 			expect(n[2]).toBeCloseTo(sign, 5);
-			// …y su «arriba» queda hacia arriba (los números salen derechos).
+			// …and its "up" stays upward (the numbers come out upright).
 			const { u } = facePlane(g, i);
 			const top = apply(m, u);
 			expect(top[0]).toBeCloseTo(0, 5);
@@ -180,15 +180,15 @@ describe("la pose final de los dados en CSS 3D", () => {
 		});
 	});
 
-	it("d4: quien mira ve la punta contraria a la cara del resultado, con el número del resultado", () => {
+	it("d4: the viewer sees the tip opposite the result face, with the result number", () => {
 		const g = geometry(4);
 		for (let face = 0; face < 4; face++) {
 			const m = faceRotation(g, face, 0);
-			// El vértice que mira a quien mira (el de más z) es el que no toca a esa cara.
+			// The vertex facing the viewer (the one with the largest z) is the one that does not touch that face.
 			const z = g.vertices.map((v) => apply(m, v)[2]);
 			const tip = z.indexOf(Math.max(...z));
 			expect(g.caras[face]).not.toContain(tip);
-			// Y en las tres caras que lo rodean lleva el número de la cara de abajo.
+			// And on the three faces around it, it carries the bottom face's number.
 			const result = g.valores[face];
 			g.caras.forEach((vs, i) => {
 				if (!vs.includes(tip)) return;
@@ -198,8 +198,8 @@ describe("la pose final de los dados en CSS 3D", () => {
 	});
 });
 
-describe("los números de los dados", () => {
-	it("el d100 son dos d10 (decenas y unidades) y el 100 es «00» y «0»", () => {
+describe("the dice numbers", () => {
+	it("the d100 is two d10 (tens and units) and 100 is «00» and «0»", () => {
 		expect(diceForRoll(100, 100)).toEqual([
 			{ tipo: 10, valor: 0, decenas: true },
 			{ tipo: 10, valor: 0 },
@@ -213,7 +213,7 @@ describe("los números de los dados", () => {
 
 	it.each(
 		TYPES,
-	)("d%i: cada número sale una vez y el resultado se lee en la cara elegida", (kind) => {
+	)("d%i: each number appears once and the result is read on the chosen face", (kind) => {
 		const g = geometry(kind);
 		const expected =
 			kind === 10 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : Array.from({ length: kind }, (_, i) => i + 1);
@@ -228,8 +228,8 @@ describe("los números de los dados", () => {
 	});
 });
 
-describe("textoCara", () => {
-	it("el 6 y el 9 llevan punto desde el d8, y también el 60 y el 90 de las decenas", () => {
+describe("faceText", () => {
+	it("6 and 9 carry a dot from the d8 up, and so do the tens' 60 and 90", () => {
 		expect(faceText(6, 6)).toBe("6");
 		expect(faceText(8, 6)).toBe("6.");
 		expect(faceText(20, 9)).toBe("9.");

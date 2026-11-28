@@ -3,10 +3,10 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { Table } from "@/stores/table-store";
 
 /**
- * La carta de arriba de la biblioteca de `jugador`, **si se pinta boca arriba**:
- * cuando se juega con la de arriba revelada, o cuando se acaba de revelar
- * («Revelar la de arriba», que la deja vista por todos hasta que se mueva o
- * se baraje). Mirarla (mirar, escrutar) no la enseña en la mesa.
+ * The top card of `player`'s library, **if it is painted face up**: when playing
+ * with the top card revealed, or when it has just been revealed ("Reveal top
+ * card", which leaves it seen by everyone until it moves or is shuffled).
+ * Looking at it (look, scry) does not show it on the table.
  */
 export function revealedTopCard(
 	m: Pick<Table, "jugadores" | "zonas" | "cartas">,

@@ -58,20 +58,20 @@ import {
 } from "./net-connection";
 import { type AppliedChoice, RoomChoice } from "./room-choice";
 
-/** Lo que trae la entrada de la mesa: el deck elegido y sus opciones. */
+/** What the table's entry brings: the chosen deck and its options. */
 export type Preparation = {
 	deckId: string | null;
 	deckNombre: string | null;
 	lista: string | null;
-	/** El deck pide una lista y no hay ninguna elegida. */
+	/** The deck requires a list and none is chosen. */
 	sinLista: boolean;
-	/** El deck pasa del tamaño del formato: no vale jugar con todo el deck. */
+	/** The deck exceeds the format's size: playing with the whole deck is not allowed. */
 	pideLista: boolean;
-	/** Las listas para jugar del deck elegido (`null` mientras se leen). */
+	/** The chosen deck's game lists (`null` while being read). */
 	listas: DeckGameLists | null;
-	/** Ya se leyeron las listas del deck elegido (o no hay deck). */
+	/** The chosen deck's lists have been read (or there is no deck). */
 	listo: boolean;
-	/** Cambia el deck y la lista desde la sala de espera (son los de la entrada de «Jugar»). */
+	/** Changes the deck and list from the waiting room (they are those of the "Play" entry). */
 	elegirDeck: (id: string) => void;
 	elegirLista: (id: string | null) => void;
 	formato: Format;
@@ -80,10 +80,10 @@ export type Preparation = {
 };
 
 /**
- * **Jugar en red con un código** (sin servidor): crear una partida y pasar
- * el código, o pegar el de otro para jugar o mirar. Con la partida creada,
- * la sala de espera: quién hay, con qué deck, y «Empezar» para el
- * anfitrión. Las salas con servidor llegan con la Fase F.
+ * **Playing online with a code** (without a server): create a game and pass the
+ * code, or paste someone else's to play or watch. With the game created, the
+ * waiting room: who is there, with which deck, and "Start" for the host. Rooms
+ * with a server arrive in Phase F.
  */
 export function NetDialog({
 	abierto: isOpen,
@@ -120,16 +120,16 @@ export function NetDialog({
 
 function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 	const { t } = useLang();
-	// Con una invitación de un amigo, su código ya puesto; como la persona ya pulsó «Unirse» en
-	// la invitación, se une sola en cuanto hay deck (si no, el código queda puesto).
+	// With an invitation from a friend, its code already filled in; since the person already pressed
+	// "Join" on the invitation, it joins by itself as soon as there is a deck (otherwise, the code stays).
 	const [fromInvite] = useState(() => useFriends.getState().unirse !== null);
 	const [code, setCode] = useState(() => {
 		const c = useFriends.getState().unirse ?? "";
 		useFriends.getState().pedirUnirse(null);
 		return c;
 	});
-	// «Invitar a una partida» desde Amigos sin partida: se crea en cuanto hay deck y, ya en la sala,
-	// `InvitarAmigos` le manda la invitación.
+	// "Invite to a game" from Friends without a game: it is created as soon as there is a deck and, once in
+	// the room, `InviteFriends` sends them the invitation.
 	const inviteTo = useFriends((s) => s.invitarA);
 	const invitedFriend = useFriends((s) => s.estado?.amigos.find((a) => a.clave === s.invitarA));
 	const autoJoined = useRef(false);
@@ -161,7 +161,7 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 		setBusy(false);
 	};
 
-	// Una sola vez: unirse por la invitación o crear para invitar, en cuanto el deck está listo.
+	// Only once: join by the invitation or create to invite, as soon as the deck is ready.
 	const ready = prepare.listo && !busy && !job;
 	useEffect(() => {
 		if (autoJoined.current || !ready || noDeck) return;
@@ -263,8 +263,8 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 	const job = useJob((s) => (s.actual?.tipo === "mesa" ? s.actual : null));
 	const [copied, setCopied] = useState<"codigo" | "enlace" | null>(null);
 	const isHost = netRole === "anfitrion";
-	// El anfitrión solo dice con qué deck se le ve (lo prepara al empezar); un
-	// invitado lo prepara y se lo manda al anfitrión.
+	// The host only says which deck they are seen with (it is prepared on start); a
+	// guest prepares it and sends it to the host.
 	const applyDeck = useCallback(
 		(e: AppliedChoice) => {
 			if (isHost) void changeHostDeck(e.deckId);
@@ -273,19 +273,19 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 		[isHost],
 	);
 
-	// Lo que decide el anfitrión: asientos (él, el primero), equipos y ajustes.
+	// What the host decides: seats (themselves first), teams and settings.
 	const [settings, setSettings] = useState<LocalSettings>({
 		...DEFAULT_LOCAL_SETTINGS,
 		formato: prepare.formato,
 	});
-	// En red el campo de los demás va cerrado de fábrica (ver `Opciones`).
+	// Over the network the others' battlefield is closed by default (see `Options`).
 	const [protectedBattlefield, setProtectedBattlefield] = useState(true);
 	const [ids, setIds] = useState<number[]>([HOST_ID]);
 	const currentIds = useRef(ids);
 	const [teams, setTeams] = useState<Record<number, number | null>>({});
 	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
-	// Quien llega se sienta al final; quien se va, se levanta.
+	// Newcomers sit at the end; those who leave get up.
 	useEffect(() => {
 		const r = syncSeats(currentIds.current, seatedIds(room));
 		if (sameOrder(currentIds.current, r.ids)) return;
@@ -305,13 +305,13 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 	const onRelease = (e: DragEndEvent) => {
 		const from = Number(e.active.id);
 		const a = e.over ? Number(e.over.id) : from;
-		// El anfitrión se queda en el primer asiento.
+		// The host stays in the first seat.
 		if (from === 0 || a === 0 || from === a) return;
 		reorder(orderAfterMove(ids.length, from, a));
 	};
 
 	const canShare = useCanShare();
-	// El enlace de la web (abre la app o lleva a descargarla) va sin las IP del anfitrión.
+	// The web link (opens the app or leads to downloading it) goes without the host's IPs.
 	const link = async () => (code ? call("deep_link_invitation", { code: code }) : null);
 	const copy = async (what: "codigo" | "enlace") => {
 		const text = what === "codigo" ? code : await link().catch(() => null);
@@ -345,7 +345,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 			(n) => t("Team {n}", { n }),
 			t("Against the archenemy"),
 		);
-		// Sin equipos valen las opciones que se eligieron al preparar la mesa.
+		// Without teams, the options chosen when preparing the table apply.
 		const base = settings.modo === "ninguno" ? prepare.opciones : config.opciones;
 		if (base) config.opciones = { ...base, campoAjenoProtegido: protectedBattlefield };
 		void startNetGame(config, ids.slice(1));
@@ -372,7 +372,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 							{copied === "codigo" ? t("Copied") : t("Copy")}
 						</Button>
 						{canShare ? (
-							// El selector de apps de Android: el enlace, para mandarlo por mensajería.
+							// Android's app chooser: the link, to send it by messaging.
 							<Button size="sm" onClick={() => void share()}>
 								<Icon icon="lucide:share-2" className="size-3.5" />
 								{t("Share")}
@@ -463,7 +463,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 												: (j.deck ?? t("Preparing their deck…"))
 										}
 										color={j.rol === "jugador" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
-										// El anfitrión va el primero.
+										// The host goes first.
 										icono={
 											i === 0 ? (
 												<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />

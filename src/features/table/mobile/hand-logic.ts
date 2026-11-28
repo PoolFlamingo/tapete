@@ -2,14 +2,14 @@ import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 
 /**
- * **La mano entera del móvil**, agrupada por tipo o por coste. Solo reparte
- * las cartas que ya tiene la mano (el orden dentro de cada grupo es el de la
- * mano); lo que se puede hacer con ellas sigue siendo del motor.
+ * **The whole hand on mobile**, grouped by type or by cost. It only distributes
+ * the cards the hand already has (the order within each group is the hand's);
+ * what can be done with them is still up to the engine.
  */
 
 export type HandGrouping = "tipo" | "coste";
 
-/** Los grupos por tipo, en el orden en que se enseñan. */
+/** The groups by type, in the order they are shown. */
 export const TYPES = [
 	"tierra",
 	"criatura",
@@ -23,16 +23,16 @@ export const TYPES = [
 ] as const;
 export type HandCardType = (typeof TYPES)[number];
 
-/** Desde este coste de maná, todas van al mismo grupo («7 o más»). */
+/** From this mana value, they all go to the same group ("7 or more"). */
 export const MAX_COST = 7;
 
 type HandCard = Pick<CardView, "id" | "origen">;
 
-/** El grupo por tipo de una carta: el primero que cuadra (una criatura artefacto es criatura). */
+/** A card's group by type: the first that fits (an artifact creature is a creature). */
 export function handCardType(c: HandCard): HandCardType {
 	const i = c.origen?.info;
 	if (!i) return "otro";
-	// De una carta de dos caras cuenta la de delante.
+	// Of a double-faced card the front one counts.
 	const t = (i.tipo ?? "").toLowerCase().split(" // ")[0] ?? "";
 	if (i.esTierra) return "tierra";
 	if (i.esCriatura) return "criatura";
@@ -45,7 +45,7 @@ export function handCardType(c: HandCard): HandCardType {
 	return "otro";
 }
 
-/** El coste de maná convertido de una carta, tope en `COSTE_MAXIMO`; las tierras, aparte (`null`). */
+/** A card's converted mana cost, capped at `MAX_COST`; lands, apart (`null`). */
 export function handCost(c: HandCard): number | null {
 	const i = c.origen?.info;
 	if (!i || i.esTierra) return null;
@@ -57,7 +57,7 @@ export type HandGroup =
 	| { por: "tipo"; clave: HandCardType; ids: CardId[] }
 	| { por: "coste"; clave: number | "tierras"; ids: CardId[] };
 
-/** Los grupos de la mano (sin los vacíos), en orden. */
+/** The hand's groups (without the empty ones), in order. */
 export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
 	if (by === "tipo") {
 		const groups = new Map<HandCardType, CardId[]>();
@@ -84,9 +84,9 @@ export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
 }
 
 /**
- * **La mano inicial en una fila** (el mulligan con el móvil de lado): el tamaño de
- * cada carta para que `n` quepan una junto a otra en `ancho` × `alto`, a su
- * proporción (63 × 88) y sin pasar de `maximo` de ancho (el del escritorio).
+ * **The opening hand in one row** (the mulligan with the phone sideways): the size
+ * of each card so that `n` fit side by side in `width` × `height`, at its aspect
+ * ratio (63 × 88) and without exceeding a width of `maximum` (the desktop one).
  */
 export function cardInRow(
 	width: number,

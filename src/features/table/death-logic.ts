@@ -2,30 +2,29 @@ import type { Cause } from "@/bindings/Cause";
 import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
- * **Muertes y «de quién fue el daño»** (G8). La cuenta de quién está fuera la
- * hace Rust (`mesa::fuera_de_juego`, que llega en `VistaJugador`); aquí solo
- * lo que decide qué preguntar a quién y qué se apunta por defecto. Nada de
- * reglas.
+ * **Deaths and "whose damage was it"** (G8). Working out who is out is done by
+ * Rust (`mesa::out_of_game`, which arrives in `PlayerView`); here there is only
+ * what decides what to ask whom and what is noted by default. No rules at all.
  */
 
-/** Lo que se espera a que el afectado confirme antes de que otro pueda apuntarlo, en ms. */
+/** How long to wait for the affected player to confirm before another can note it down, in ms. */
 export const LOG_WAIT_MS = 15_000;
-/** Daño a partir del cual se pregunta de quién fue. */
+/** Damage from which it is asked whose it was. */
 export const MIN_DAMAGE = 5;
-/** Lo que espera la pregunta a que llegue más daño antes de hacerse, en ms. */
+/** How long the question waits for more damage to arrive before being asked, in ms. */
 export const DAMAGE_SETTLE_MS = 1_200;
-/** Lo que dura la pregunta sin contestar, en ms. */
+/** How long the question lasts unanswered, in ms. */
 export const PROMPT_MS = 12_000;
 
-/** Una clave que cambia cuando cambia el motivo (para volver a preguntar). */
+/** A key that changes when the cause changes (to ask again). */
 export function causeKey(c: Cause): string {
 	return c.tipo === "comandante" ? `comandante:${c.carta}` : c.tipo;
 }
 
 /**
- * A quién se apunta como autor de la muerte si nadie dice otra cosa: el dueño
- * del comandante (si fue por comandante), quien se dijo que hizo el último
- * daño y, si no, el jugador del turno. `null`: nadie en concreto.
+ * Who is credited with the death if nobody says otherwise: the commander's owner
+ * (if it was by commander), whoever was said to have dealt the last damage and,
+ * otherwise, the turn player. `null`: nobody in particular.
  */
 export function defaultEliminator(o: {
 	causa: Cause;
@@ -48,9 +47,9 @@ export function defaultEliminator(o: {
 }
 
 /**
- * Si hay que preguntar de quién fue el daño: mucho (`DANO_MINIMO` o más) a
- * alguien que se puede contestar por él, en el turno de otro que sigue en
- * la partida, y con alguien más a quien culpar.
+ * Whether to ask whose damage it was: a lot (`MIN_DAMAGE` or more) to someone
+ * who can be answered for, on the turn of another who is still in the game, and
+ * with someone else to blame.
  */
 export function shouldAskDamage(o: {
 	total: number;
@@ -79,15 +78,15 @@ export function shouldAskDamage(o: {
 	);
 }
 
-/** Lo que se ha perdido de vida entre dos lecturas (0 si subió). */
+/** The life lost between two reads (0 if it went up). */
 export function lifeLost(before: number, now: number): number {
 	return Math.max(0, before - now);
 }
 
-/** Lo que se espera a que vuelva quien juega el turno antes de poder saltarlo, en ms. */
+/** How long to wait for the turn player to come back before their turn can be skipped, in ms. */
 export const SKIP_WAIT_MS = 30_000;
 
-/** El siguiente asiento que sigue en la partida después de `activo` (el que puede saltar su turno). */
+/** The next seat still in the game after `active` (the one who can skip their turn). */
 export function nextAlive(
 	seats: readonly PlayerId[],
 	living: readonly PlayerId[],
@@ -102,7 +101,7 @@ export function nextAlive(
 	return null;
 }
 
-/** Los segundos que lleva ausente quien se supo ausente hace `haceMs` en `visto`. */
+/** The seconds that someone known to be absent `agoMs` ago at `seen` has been away. */
 export function secondsAbsent(agoMs: number, seen: number, now: number): number {
 	return Math.max(0, Math.floor((agoMs + Math.max(0, now - seen)) / 1000));
 }

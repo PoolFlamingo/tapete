@@ -5,18 +5,19 @@ import type { Signal } from "@/bindings/Signal";
 import { markForTranslation } from "@/components/language-provider";
 
 /**
- * **Cuentas del chat y los avisos** (H5): qué mensajes salen en el chat, los
- * avisos de un clic con su tecla y las señales de prioridad. Quién manda qué
- * lo decide el motor (`Accion::Chat`, `Accion::Aviso`, `Accion::Senal`).
+ * **Chat and quick message logic** (H5): which messages show in the chat, the
+ * one-click quick messages with their key and the priority signals. Who sends
+ * what is decided by the engine (`Action::Chat`, `Action::QuickNotice`,
+ * `Action::Signal`).
  */
 
-/** El tope del texto de un mensaje (el de `mesa::aplicar::MAX_CHAT`). */
+/** The cap on a message's text (that of `mesa::apply::MAX_CHAT_LENGTH`). */
 export const MAX_CHAT = 500;
 
-/** Cuánto se enseña el bocadillo de un mensaje, en ms. */
+/** How long a message's speech bubble is shown, in ms. */
 export const BUBBLE_MS = 6_000;
 
-/** Los avisos de un clic, con su texto y su tecla (Alt+1…6). */
+/** The one-click quick messages, with their text and key (Alt+1…6). */
 export const QUICK_MESSAGES: readonly { tipo: QuickMessage; texto: string; tecla: string }[] = [
 	{ tipo: "espera", texto: markForTranslation("Wait"), tecla: "Alt+1" },
 	{ tipo: "respondo", texto: markForTranslation("I respond"), tecla: "Alt+2" },
@@ -27,9 +28,9 @@ export const QUICK_MESSAGES: readonly { tipo: QuickMessage; texto: string; tecla
 ];
 
 /**
- * Las frases amigables de un clic (v5), para saludar, animar y dar las gracias.
- * Van como avisos del motor, no como texto libre: cada jugador las lee en su
- * idioma (`t()`), aunque quien las mande use otro.
+ * The one-click friendly phrases (v5), to greet, cheer on and say thanks. They
+ * go as engine quick messages, not as free text: each player reads them in their
+ * own language (`t()`), even if the sender uses another.
  */
 export const FRIENDLY_MESSAGES: readonly { tipo: QuickMessage; texto: string }[] = [
 	{ tipo: "holaATodos", texto: markForTranslation("Hi everyone!") },
@@ -48,7 +49,7 @@ export const FRIENDLY_MESSAGES: readonly { tipo: QuickMessage; texto: string }[]
 	{ tipo: "otraMas", texto: markForTranslation("One more game?") },
 ];
 
-/** Las señales de prioridad con su texto y su tecla (Ctrl+Mayús+1…4). */
+/** The priority signals with their text and key (Ctrl+Shift+1…4). */
 export const PINGS: readonly { senal: Signal; texto: string; atajo: string; tecla: string }[] = [
 	{
 		senal: "sinRespuesta",
@@ -84,17 +85,17 @@ export function quickMessageText(kind: QuickMessage): string {
 	);
 }
 
-/** Un mensaje del chat o un aviso, tal como sale en la lista. */
+/** A chat message or a quick message, as it appears in the list. */
 export type ChatMessage = {
 	seq: number;
 	tMs: number;
 	jugador: PlayerId;
-	/** Texto escrito (`null` en un aviso). */
+	/** Typed text (`null` in a quick message). */
 	texto: string | null;
 	aviso: QuickMessage | null;
 };
 
-/** El mensaje que lleva un evento, si es de chat o de aviso y de un jugador. */
+/** The message an event carries, if it is a chat or quick message one from a player. */
 export function eventMessage(ev: Event): ChatMessage | null {
 	if (ev.cambio.tipo !== "accion" || ev.actor.tipo !== "jugador") return null;
 	const a = ev.cambio.accion;
@@ -104,7 +105,7 @@ export function eventMessage(ev: Event): ChatMessage | null {
 	return null;
 }
 
-/** Los mensajes del registro, sin los de los jugadores silenciados (solo para quien silencia). */
+/** The log's messages, without those of muted players (only for whoever mutes). */
 export function chatMessages(log: readonly Event[], muted: readonly PlayerId[]): ChatMessage[] {
 	const out = new Set(muted);
 	const output: ChatMessage[] = [];
@@ -118,9 +119,9 @@ export function chatMessages(log: readonly Event[], muted: readonly PlayerId[]):
 type KeyPress = Pick<KeyboardEvent, "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
 /**
- * Cómo se escribe la tecla de un aviso o una señal: por el código físico
- * (con Mayús o Alt, `key` cambia de símbolo). `null` si no es un dígito con
- * Alt o con Ctrl+Mayús.
+ * How the key of a quick message or a signal is written: by the physical code
+ * (with Shift or Alt, `key` changes symbol). `null` if it is not a digit with
+ * Alt or with Ctrl+Shift.
  */
 export function communicationKey(e: KeyPress): string | null {
 	const d = /^(?:Digit|Numpad)([0-9])$/.exec(e.code)?.[1];
@@ -131,7 +132,7 @@ export function communicationKey(e: KeyPress): string | null {
 	return null;
 }
 
-/** La señal que queda al elegir `elegida` estando `actual`: la misma otra vez la quita. */
+/** The signal left after choosing `chosen` while at `current`: the same one again removes it. */
 export function pingAfterChoosing(current: Signal | null, chosen: Signal): Signal | null {
 	return current === chosen ? null : chosen;
 }

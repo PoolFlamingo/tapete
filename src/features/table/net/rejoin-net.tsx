@@ -10,10 +10,10 @@ import { useNet } from "@/stores/net-store";
 import { rejoinNet } from "./net-connection";
 
 /**
- * **Volver a una partida en red** de la que este invitado se cayó (se cortó,
- * se cerró la app…): Rust recuerda el código (`red/vuelta.rs`) y el
- * anfitrión le devuelve su asiento. Sale en la entrada de «Jugar» mientras
- * no se esté en otra partida en red.
+ * **Returning to an online game** this guest dropped from (it got cut, the app
+ * was closed…): Rust remembers the code (`net/rejoin.rs`) and the host gives
+ * them back their seat. It appears in the "Play" entry while not in another
+ * online game.
  */
 export function RejoinNet() {
 	const { t, lang } = useLang();
@@ -37,7 +37,7 @@ export function RejoinNet() {
 	};
 	const rejoinGame = async () => {
 		if (!(await rejoinNet())) {
-			// Ya no estaba (Rust la olvida si el anfitrión la rechaza).
+			// It was already gone (Rust forgets it if the host rejects it).
 			call("net_rejoin_info")
 				.then(setRejoin)
 				.catch(() => setRejoin(null));

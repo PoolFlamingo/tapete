@@ -25,14 +25,14 @@ import { viewPlayer } from "../viewing";
 import { connectionLook } from "./connection-logic";
 import { rejoinNet } from "./net-connection";
 
-/** Verde, ámbar o rojo según lo que tarda el ida y vuelta. */
+/** Green, amber or red depending on how long the round trip takes. */
 export function latencyColor(rttMs: number): string {
 	if (rttMs < 80) return "text-emerald-400";
 	if (rttMs < 200) return "text-amber-400";
 	return "text-red-400";
 }
 
-/** La latencia de un jugador con el anfitrión y si el camino es directo o por el relé. */
+/** A player's latency to the host and whether the path is direct or through the relay. */
 export function LatencyBadge({ id }: { id: number }) {
 	const { t } = useLang();
 	const e = useNet((s) => s.enlaces.find((f) => f.jugador === id));
@@ -53,14 +53,14 @@ export function LatencyBadge({ id }: { id: number }) {
 }
 
 /**
- * **Los jugadores de la mesa** (con más de uno): su color, su nombre y su
- * vida; pulsar uno enseña su tablero. Con todos a la vez (Fase G) las
- * miniaturas ocupan su lugar.
+ * **The players at the table** (with more than one): their color, name and life;
+ * clicking one shows their board. With all at once (Phase G) the miniatures take
+ * its place.
  *
- * Sin miniaturas, con una flecha en marcha esta lista es donde se elige al
- * jugador objetivo: pulsar a uno lo marca y el ojo de al lado enseña su tablero,
- * para apuntar a una de sus cartas. Adjuntar y atar una nota solo admiten cartas:
- * pulsar sigue cambiando de tablero.
+ * Without miniatures, with an arrow in progress this list is where the target
+ * player is chosen: clicking one marks them and the eye beside shows their
+ * board, to aim at one of their cards. Attaching and attaching a note only
+ * accept cards: clicking still switches boards.
  */
 export function BoardSelector() {
 	const { t } = useLang();
@@ -78,9 +78,9 @@ export function BoardSelector() {
 	const cards = useTable((s) => s.cartas);
 	const isTargeting = useScreen((s) => s.modo?.tipo === "flecha");
 	const [toKick, setToKick] = useState<number | null>(null);
-	// Expulsa el anfitrión.
+	// The host kicks.
 	const canKick = netRole === "anfitrion";
-	// Con varios tableros a la vez, cada miniatura ya lleva su nombre y su vida.
+	// With several boards at once, each miniature already carries its name and life.
 	if (seats.length < 2 || config.modo !== "unico") return null;
 	return (
 		<div className="absolute top-2 left-2 z-[7000] flex flex-col gap-1 rounded-xl border border-white/10 bg-black/60 p-1 text-white shadow-lg backdrop-blur-md">
@@ -102,7 +102,7 @@ export function BoardSelector() {
 									type="button"
 									onClick={(e) => {
 										if (choosePlayer(id, t)) return;
-										// Alt + clic: un aro de aviso sobre el jugador, en todas las pantallas.
+										// Alt + click: a ping ring on the player, on every screen.
 										if (e.altKey && netRole !== null) sendPing(null, id);
 										else void viewPlayer(id);
 									}}
@@ -118,7 +118,7 @@ export function BoardSelector() {
 										className="size-2.5 shrink-0 rounded-full"
 										style={{
 											background: j.color,
-											// El aro es el color de su equipo, si juega por equipos.
+											// The ring is the color of their team, if playing by teams.
 											boxShadow:
 												j.equipo !== null
 													? `0 0 0 2px ${teams.find((e) => e.id === j.equipo)?.color ?? "transparent"}`
@@ -199,9 +199,9 @@ export function BoardSelector() {
 }
 
 /**
- * Si la conexión con el anfitrión se corta: «Reconectando…», buscando al
- * anfitrión que sigue (Fase K) o perdida. Y, si esta app es el anfitrión y no
- * tiene la mayoría, que no se juega hasta tenerla.
+ * If the connection to the host drops: "Reconnecting…", looking for the host
+ * that carries on (Phase K) or lost. And, if this app is the host and does not
+ * have the majority, that there is no playing until it does.
  */
 export function ConnectionNotice() {
 	const { t } = useLang();
@@ -213,8 +213,8 @@ export function ConnectionNotice() {
 	const rejoiningUntil = useNet((s) => s.volviendoHasta);
 	const name = useTable((s) => (candidate !== null ? s.jugadores[candidate]?.nombre : undefined));
 	const noMajority = netRole === "anfitrion" && majority !== null && !majority.activa;
-	// Tras volver de segundo plano, una conexión cortada es «volviendo», no un error:
-	// se repinta al acabarse el plazo para que, si no vuelve, salga el aviso de verdad.
+	// After returning from the background, a dropped connection is "coming back", not an error:
+	// it is repainted when the deadline ends so that, if it does not return, the real notice appears.
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
 		const remaining = rejoiningUntil - Date.now();

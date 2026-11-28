@@ -20,9 +20,9 @@ import { performFor } from "../operations";
 import { useScreen } from "../screen";
 import { tokenQuery } from "./token-query";
 
-/** Las fichas rápidas (`capturas/playgroup/75`): se buscan en Scryfall por su nombre. */
+/** The quick tokens (`capturas/playgroup/75`): looked up on Scryfall by name. */
 const QUICK_TOKENS = ["Treasure", "Food", "Clue", "Blood", "Map", "Powerstone"];
-/** Las de ayuda: mazmorras, bendición, día y noche, el Anillo… */
+/** The helper ones: dungeons, blessing, day and night, the Ring… */
 const HELP = [
 	"Lost Mine of Phandelver",
 	"Dungeon of the Mad Mage",
@@ -36,15 +36,15 @@ const HELP = [
 ];
 
 /**
- * **Crear ficha**: las de la sección de fichas del deck, las rápidas, las de
- * ayuda, cualquiera de Scryfall (o una carta de verdad para copiarla) y una
- * libre. Cantidad y «como un montón».
+ * **Create token**: those of the deck's token section, the quick ones, the
+ * helper ones, any from Scryfall (or a real card to copy it) and a free one.
+ * Amount and "as a stack".
  */
 export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 	const { t, mensaje: errorMessage } = useLang();
 	const me = useTable((s) => s.yo ?? 0);
 	const players = useTable((s) => s.jugadores);
-	// Para quién (Beast Within, Forbidden Orchard…): de fábrica, el del campo donde se abrió.
+	// For whom (Beast Within, Forbidden Orchard…): by default, that of the battlefield where it was opened.
 	const [recipient, setRecipient] = useState<PlayerId>(initialRecipient ?? me);
 	const fromDeck = useTable((s) => s.jugadores[me]?.fichas ?? NONE);
 	const [amount, setAmount] = useState(1);
@@ -58,7 +58,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 	const close = () => useScreen.getState().abrir(null);
 
 	const create = async (from: TokenSource) => {
-		// Las del deck son las de quien juega: para otro, van como carta.
+		// The deck's ones belong to the player: for another one, they go as a card.
 		const origin =
 			from.tipo === "delDeck" && recipient !== me && fromDeck[from.indice]
 				? ({ tipo: "carta", origen: fromDeck[from.indice] } as TokenSource)
@@ -72,7 +72,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 		});
 		if (ok) close();
 	};
-	/** Busca en Scryfall; `siFalla` se llama en vez de avisar si no hay conexión. */
+	/** Searches Scryfall; `onFail` is called instead of warning if there is no connection. */
 	const search = async (text: string, tokens: boolean, onFail?: () => void) => {
 		if (!text.trim()) return;
 		setBusy(true);
@@ -151,7 +151,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 								<div className="flex flex-wrap gap-2.5">
 									{fromDeck.map((f, i) => (
 										<button
-											// Las variantes de una ficha comparten nombre.
+											// The variants of a token share a name.
 											key={`${f.nombre}-${i}`}
 											type="button"
 											onClick={() => void create({ tipo: "delDeck", indice: i })}
@@ -174,7 +174,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 										className="h-7 text-[11px]"
 										onClick={() => {
 											setQ(n);
-											// Sin Scryfall, la rápida sale igual: genérica, con su nombre.
+											// Without Scryfall, the quick one still comes out: generic, with its name.
 											void search(`!"${n}"`, false, () => {
 												toast.info(t("Offline: the token appears without an image."));
 												void create({

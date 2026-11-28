@@ -2,18 +2,18 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { TeamId } from "@/bindings/TeamId";
 
 /**
- * **Cuentas del final de partida** (H1). Quién queda en pie, el orden de
- * los puestos y la duración los calcula Rust (`mesa::resumir`); aquí solo lo
- * que decide qué proponer en la pantalla.
+ * **End of game logic** (H1). Who is still standing, the order of the places and
+ * the duration are computed by Rust (`mesa::summarize`); here there is only what
+ * decides what to propose on screen.
  */
 
-/** Lo mínimo de cada jugador que hace falta para saber si queda un ganador. */
+/** The minimum from each player needed to know whether there is a winner left. */
 export type PlayerStatus = { eliminado: boolean; equipo: TeamId | null };
 
 /**
- * Los que ganarían si se terminara ahora: el único que sigue en pie o, con
- * equipos, todos los del único equipo que sigue en pie. Vacío si hay más de
- * uno (o de un equipo) en pie, si no queda nadie o si se juega solo.
+ * Those who would win if it ended now: the only one still standing or, with
+ * teams, all of the only team still standing. Empty if more than one (or more
+ * than one team) is standing, if nobody is left or if playing alone.
  */
 export function standingWinners(
 	seats: readonly PlayerId[],
@@ -28,7 +28,7 @@ export function standingWinners(
 	return living.every((id) => state(id)?.equipo === first) ? living : [];
 }
 
-/** `1:05` o `1:02:03`: el tiempo de una partida. */
+/** `1:05` or `1:02:03`: the time of a game. */
 export function formatDuration(ms: number): string {
 	const total = Math.max(0, Math.floor(ms / 1000));
 	const h = Math.floor(total / 3600);

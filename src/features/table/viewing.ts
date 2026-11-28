@@ -14,23 +14,23 @@ import { useScreen } from "./screen";
 import { useMobileTable } from "./table-format";
 
 /**
- * Una partida local de varios: más de un asiento y sin red. Aquí quien mira
- * es también quien juega, así que pasar a otro tablero es pasar a ser ese
- * jugador (con su mano a la vista).
+ * A local multiplayer game: more than one seat and no network. Here whoever is
+ * viewing is also whoever plays, so moving to another board is becoming that
+ * player (with their hand in view).
  */
 export function isLocalMultiplayer(): boolean {
 	return useNet.getState().papel === null && useTable.getState().asientos.length > 1;
 }
 
 /**
- * Pasa a mirar el tablero de `id`. En una partida local de varios pide a Rust
- * que el que mira sea ese jugador (la vista entera llega por el canal); en
- * red solo cambia el tablero que se ve.
+ * Switches to viewing `id`'s board. In a local multiplayer game it asks Rust for
+ * the viewer to be that player (the whole view arrives through the channel);
+ * over the network it only changes the board shown.
  */
 export async function viewPlayer(id: PlayerId): Promise<void> {
-	// Otro tablero: las cartas que salen no vienen de donde estaban en el anterior.
+	// Another board: the cards that appear do not come from where they were on the previous one.
 	forgetPositions();
-	// Cambiar de jugador vuelve a tapar la mano de quien respondía.
+	// Switching players covers the responder's hand again.
 	useScreen.getState().mostrarMano(null);
 	if (!isLocalMultiplayer()) {
 		useTable.getState().mirar(id);
@@ -45,19 +45,19 @@ export async function viewPlayer(id: PlayerId): Promise<void> {
 }
 
 /**
- * Con «Seguir al jugador del turno», cada turno pasa a mirar al que juega, en
- * local y en red. Es un ajuste por formato: en el móvil («Enfocar al jugador
- * activo», `seguirTurnoLocal`) va encendido de fábrica porque solo se ve un
- * tablero; en escritorio (`seguirTurnoEscritorio`), apagado.
+ * With "Follow the turn player", each turn switches to viewing whoever plays,
+ * locally and over the network. It is a per-format setting: on mobile ("Focus
+ * the active player", `seguirTurnoLocal`) it is on by default because only one
+ * board is visible; on desktop (`seguirTurnoEscritorio`), off.
  */
 export function useFollowTurn() {
 	const spectator = useNet((s) => s.papel === "espectador");
 	const { config } = useBoardLayout();
-	// En el móvil se ve un tablero a la vez.
+	// On mobile one board is visible at a time.
 	const onMobile = config.modo === "movil";
 	const follow = useUi((s) => (onMobile ? s.mesa.seguirTurnoLocal : s.mesa.seguirTurnoEscritorio));
 	const active = useTable((s) => s.general?.turno.activo ?? null);
-	// Quien solo mira, con un tablero grande y los demás en miniatura, ve el del turno.
+	// A spectator, with one big board and the others as miniatures, sees the turn player's.
 	const inFocus = spectator && config.modo === "foco";
 	useEffect(() => {
 		if (inFocus && active !== null) useTable.getState().mirar(active);
@@ -72,7 +72,7 @@ export function useFollowTurn() {
 	}, [follow, active]);
 }
 
-/** El ajuste de seguir al del turno que vale en esta pantalla, y cómo cambiarlo. */
+/** The follow-the-turn-player setting that applies on this screen, and how to change it. */
 export function useFollowSetting(): [boolean, (v: boolean) => void] {
 	const onMobile = useMobileTable();
 	const follow = useUi((s) => (onMobile ? s.mesa.seguirTurnoLocal : s.mesa.seguirTurnoEscritorio));
@@ -82,9 +82,9 @@ export function useFollowSetting(): [boolean, (v: boolean) => void] {
 }
 
 /**
- * **Responder** fuera de tu turno (un instantáneo, un contrahechizo): pasa a
- * mirar como `id`, con su mano tapada por la cortina hasta que lo decida. Sin
- * `id`, el siguiente que puede responder desde el turno.
+ * **Responding** outside your turn (an instant, a counterspell): switches to
+ * viewing as `id`, with their hand covered by the curtain until they decide.
+ * Without `id`, the next one who can respond from the turn.
  */
 export async function respondAs(id?: PlayerId): Promise<void> {
 	const m = useTable.getState();
@@ -93,13 +93,13 @@ export async function respondAs(id?: PlayerId): Promise<void> {
 	await viewPlayer(who);
 }
 
-/** Vuelve a mirar al jugador del turno (su mano, destapada, como siempre). */
+/** Goes back to viewing the turn player (their hand uncovered, as always). */
 export async function returnToTurn(): Promise<void> {
 	const active = useTable.getState().general?.turno.activo;
 	if (active !== undefined) await viewPlayer(active);
 }
 
-/** El atajo: pasa por quienes pueden responder y, tras el último, vuelve al del turno. */
+/** The shortcut: cycles through those who can respond and, after the last, returns to the turn. */
 export async function toggleResponse(): Promise<void> {
 	if (!isLocalMultiplayer()) return;
 	const m = useTable.getState();

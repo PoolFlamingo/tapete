@@ -4,48 +4,47 @@ import { useReplay } from "@/stores/replay-store";
 import { useNoAnimations } from "./fps";
 
 /**
- * **Animar el cambio de sitio de una carta** (FLIP): se apunta dónde estaba
- * cada carta en pantalla la última vez que se pintó y, si aparece en otro
- * sitio (otra zona, otra posición), se anima desde allí. Vale también para
- * lo que mueve el motor (robar, moler, organizar). Con «Reducir
- * animaciones», nada.
+ * **Animating a card's change of place** (FLIP): where each card was on screen
+ * the last time it was painted is noted and, if it appears elsewhere (another
+ * zone, another position), it is animated from there. It also applies to what
+ * the engine moves (draw, mill, arrange). With "Reduce animations", nothing.
  *
- * Los sitios se apuntan por **ámbito**: el tablero grande y cada tipo de
- * miniatura tienen su escala, y un sitio de uno no sirve en el otro.
+ * Places are noted by **scope**: the big board and each kind of miniature have
+ * their own scale, and a place from one is no use in another.
  */
 const lastPositions = new Map<string, { x: number; y: number; t: number }>();
 const DURATION = 180;
 /**
- * Las cartas que se acaban de arrastrar (aquí o por otro): ya se vieron ir
- * a su sitio, así que al llegar el movimiento no se animan otra vez desde
- * donde estaban.
+ * The cards that have just been dragged (here or by someone else): they were
+ * already seen going to their place, so when the move arrives they are not
+ * animated again from where they were.
  */
 const dragTimes = new Map<CardId, number>();
 const DRAG_GRACE_MS = 1500;
 
-/** Apunta que estas cartas se están arrastrando (o se acaban de soltar). */
+/** Notes that these cards are being dragged (or have just been dropped). */
 export function markDragged(ids: CardId[]) {
 	const t = performance.now();
 	for (const id of ids) dragTimes.set(id, t);
 }
-/** Un sitio apuntado hace más de esto ya no cuenta (la carta se fue a una zona oculta). */
+/** A place noted longer ago than this no longer counts (the card went to a hidden zone). */
 const EXPIRES_MS = 5000;
 
 const key = (scope: string, id: CardId) => `${scope}:${id}`;
 
 /**
- * Olvida dónde estaba cada carta: tras cambiar de tablero o saltar en una
- * repetición, lo de antes no es de donde vienen las cartas de ahora.
+ * Forgets where each card was: after switching boards or jumping in a replay,
+ * what came before is not where the current cards come from.
  */
 export function forgetPositions() {
 	lastPositions.clear();
 }
 
 /**
- * Cuánto dura (ms) deslizar una carta en una repetición: 0 si no hay
- * repetición, si el paso es un salto grande o si el sistema pide no animar.
- * Rust manda la partida de cada punto sin el movimiento de por medio; lo suave
- * lo pone la pantalla.
+ * How long (ms) sliding a card takes in a replay: 0 if there is no replay, if
+ * the step is a big jump or if the system asks not to animate. Rust sends the
+ * game at each point without the movement in between; the smoothness is added by
+ * the screen.
  */
 export function useSlide(): number {
 	const replaying = useReplay((s) => s.activa !== null);
@@ -55,13 +54,13 @@ export function useSlide(): number {
 }
 
 export type FlipOptions = {
-	/** Otra duración (la repetición desliza más despacio que la partida). */
+	/** Another duration (the replay slides more slowly than the game). */
 	duracion?: number;
-	/** De qué escala es el sitio (`""`: el tablero grande). */
+	/** Which scale the place belongs to (`""`: the big board). */
 	ambito?: string;
 	/**
-	 * El sitio apuntado no caduca: en una repetición una carta puede llevar
-	 * mucho quieta y su paso al cementerio también tiene que verse.
+	 * The noted place does not expire: in a replay a card may stay still for a long
+	 * time and its move to the graveyard also has to be seen.
 	 */
 	sinCaducidad?: boolean;
 };
@@ -104,7 +103,7 @@ export function useFlip(
 	}, [id, active, positionKey, ref, duration, scope, noExpiry]);
 }
 
-/** Apunta el sitio de una carta que se va a dejar de pintar (para la siguiente). */
+/** Notes the place of a card that is going to stop being painted (for the next one). */
 export function trackElement(id: CardId, el: HTMLElement | null) {
 	if (!el) return;
 	const r = el.getBoundingClientRect();

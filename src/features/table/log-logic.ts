@@ -3,18 +3,18 @@ import type { CardView } from "@/bindings/CardView";
 import type { Event } from "@/bindings/Event";
 
 /**
- * **Cuentas del registro** (H4): cuánto tardó cada turno y a qué líneas se les
- * ofrece «A la pila». El texto lo escribe `textos-eventos.ts`; aquí solo se
- * mira la lista de eventos.
+ * **Log logic** (H4): how long each turn took and which lines are offered "To
+ * the stack". The text is written by `event-texts.ts`; here only the event list
+ * is examined.
  */
 
-/** Las líneas de abajo de todo (las más recientes) a las que se ofrece «A la pila». */
+/** The bottom-most (most recent) lines that are offered "To the stack". */
 export const STACKABLE_RECENT = 8;
 
 /**
- * Si el evento sale en el registro. De las notas solo salen las que se
- * apuntan o cambian **públicas**: una privada no se nombra (ni su texto ni
- * que existe) y borrar una nota no dice si lo era.
+ * Whether the event appears in the log. Of notes, only the **public** ones that
+ * are written down or changed appear: a private one is not named (neither its
+ * text nor that it exists) and deleting a note does not say whether it was one.
  */
 export function visibleInLog(ev: Event): boolean {
 	if (ev.cambio.tipo !== "accion") return true;
@@ -33,10 +33,9 @@ function startsGame(ev: Event): boolean {
 }
 
 /**
- * Cuánto tardó el turno que cierra el evento `i` (en ms): desde el turno
- * anterior que se pasó o desde que empezó la partida. `null` si no es un
- * «pasar turno» o si el principio ya no está en la lista (solo se guardan los
- * últimos eventos).
+ * How long the turn closed by event `i` took (in ms): since the previous passed
+ * turn or since the game started. `null` if it is not a "pass turn" or if the
+ * start is no longer in the list (only the last events are kept).
  */
 export function turnDuration(log: readonly Event[], i: number): number | null {
 	const ev = log[i];
@@ -55,9 +54,9 @@ export function turnDuration(log: readonly Event[], i: number): number | null {
 }
 
 /**
- * La carta que se puede mandar «a la pila» desde una línea del registro: la
- * de un `mover` de una sola carta al campo que sigue ahí (se puso en juego
- * sin pasar por la pila), solo entre las últimas líneas.
+ * The card that can be sent "to the stack" from a log line: that of a `mover` of
+ * a single card to the battlefield that is still there (it was put into play
+ * without going through the stack), only among the last lines.
  */
 export function cardToStack(
 	log: readonly Event[],

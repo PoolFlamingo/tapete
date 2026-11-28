@@ -1,13 +1,12 @@
 import { type Audio, audio as audioMesa, random } from "./audio";
 
 /**
- * **Las muestras de sonido de la mesa**: cartas (`card-*`) y dados (`die-*`,
- * `dice-*`) del pack «Casino Audio» de Kenney (CC0; ver `muestras/`). Van
- * como WAV dentro de la aplicación y se cargan solo cuando hacen falta, cada
- * una en su trozo (`?inline`: la CSP no deja a `fetch` leer ficheros propios,
- * así que se decodifican desde el propio módulo). Mientras una no está lista
- * (la primera vez, o si falla), `tocar` devuelve `false` y suena el sonido
- * sintetizado de siempre.
+ * **The table's sound samples**: cards (`card-*`) and dice (`die-*`, `dice-*`)
+ * from Kenney's "Casino Audio" pack (CC0; see `samples/`). They go as WAV inside
+ * the application and are loaded only when needed, each in its own chunk
+ * (`?inline`: the CSP does not let `fetch` read the app's own files, so they are
+ * decoded from the module itself). While one is not ready (the first time, or if
+ * it fails), `playSample` returns `false` and the usual synthesized sound plays.
  */
 const SLIDES = [
 	"card-slide-1",
@@ -38,10 +37,10 @@ const LOADERS = import.meta.glob<string>("./samples/*.wav", {
 const buffers = new Map<string, AudioBuffer>();
 const loadingSamples = new Set<string>();
 
-/** Si hay un fichero con ese nombre (para el test: nada de erratas en `MUESTRAS`). */
+/** Whether there is a file with that name (for the test: no typos in `SAMPLES`). */
 export const sampleExists = (name: string) => `./samples/${name}.wav` in LOADERS;
 
-/** Los bytes de un `data:` URL en base64. */
+/** The bytes of a base64 `data:` URL. */
 export function bytesOf(url: string): ArrayBuffer {
 	const text = atob(url.slice(url.indexOf(",") + 1));
 	const bytes = new Uint8Array(text.length);
@@ -49,7 +48,7 @@ export function bytesOf(url: string): ArrayBuffer {
 	return bytes.buffer;
 }
 
-/** Empieza a cargar y decodificar estas muestras (las que ya están o fallaron, no). */
+/** Starts loading and decoding these samples (not those already there or that failed). */
 export function preload(ctx: AudioContext, names: readonly string[]) {
 	for (const name of names) {
 		const loader = LOADERS[`./samples/${name}.wav`];
@@ -58,12 +57,12 @@ export function preload(ctx: AudioContext, names: readonly string[]) {
 		void loader()
 			.then((url) => ctx.decodeAudioData(bytesOf(url)))
 			.then((b) => buffers.set(name, b))
-			// Sin muestra suena la sintetizada: no se reintenta (`pendientes` la deja marcada).
+			// Without a sample the synthesized one plays: not retried (`pendientes` leaves it marked).
 			.catch(() => undefined);
 	}
 }
 
-/** Carga las muestras de los sonidos que están encendidos al abrir la mesa. */
+/** Loads the samples of the sounds that are on when opening the table. */
 export function preloadSamples() {
 	const cards = audioMesa((m) => m.sonidoCartas);
 	if (cards) {
@@ -79,9 +78,9 @@ export function preloadSamples() {
 }
 
 /**
- * Toca una de estas muestras (al azar entre las que ya están cargadas) en el
- * instante `t`, con un tono que varía un poco. `desde` y `dura` tocan solo un
- * trozo, con la cola apagándose. `false` si ninguna está lista todavía.
+ * Plays one of these samples (at random among those already loaded) at instant
+ * `t`, with a slightly varying pitch. `desde` and `dura` play only a piece, with
+ * the tail fading out. `false` if none is ready yet.
  */
 export function playSample(
 	a: Audio,

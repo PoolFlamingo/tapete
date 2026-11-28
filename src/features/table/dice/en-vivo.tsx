@@ -12,13 +12,13 @@ import { coinHit, dieHit, tossCoin } from "./sounds";
 import { backgroundCanvas, backgroundUrl } from "./textures";
 
 /**
- * **Una tirada como en la mesa**, en una caja cualquiera: la muestra de
- * Ajustes > Mesa y el último resultado del diálogo «Dados y monedas». Usa
- * lo mismo que la capa de la partida (`capa.tsx`): con el nivel de Ajustes,
- * en 3D con three.js, la física de Rapier y sus sombras; si no hay WebGL o
- * falla, en CSS 3D; o en 2D si se pidió. La física es determinista por la
- * semilla, así que la misma tirada cae siempre igual y en la cara del motor.
- * Las piezas se quedan en la mesa al parar.
+ * **A roll as on the table**, in any box: the sample in Settings > Table and the
+ * last result in the "Dice and coins" dialog. It uses the same as the game's
+ * layer (`layer.tsx`): with the level from Settings, in 3D with three.js,
+ * Rapier physics and its shadows; if there is no WebGL or it fails, in CSS 3D;
+ * or in 2D if requested. The physics is deterministic by the seed, so the same
+ * roll always falls the same way and on the engine's face. The pieces stay on
+ * the table when they stop.
  */
 export function LiveRoll({
 	tirada: roll,
@@ -40,7 +40,7 @@ export function LiveRoll({
 	const playSound = useRef(sound);
 	playSound.current = sound;
 
-	// El fondo de las caras, una vez por estilo.
+	// The faces' background, once per style.
 	const key = styleKey(style);
 	const [background, setBackground] = useState<{
 		clave: string;
@@ -61,7 +61,7 @@ export function LiveRoll({
 	}, [style, key]);
 	const readyBackground = background?.clave === key ? background : null;
 
-	// El 3D: la escena se crea la primera vez (three y Rapier van aparte).
+	// The 3D one: the scene is created the first time (three and Rapier are separate).
 	useEffect(() => {
 		if (noAnimations || level !== "3d" || !surface.current || !readyBackground) return;
 		let alive = true;
@@ -80,7 +80,7 @@ export function LiveRoll({
 					else dieHit(force);
 				});
 			} catch {
-				// Sin WebGL o sin WebAssembly: CSS 3D.
+				// Without WebGL or WebAssembly: CSS 3D.
 				scene.current = null;
 				if (alive) setFailed3d(true);
 			}
@@ -90,7 +90,7 @@ export function LiveRoll({
 		};
 	}, [noAnimations, level, roll, style, readyBackground]);
 
-	// Al cambiar de tamaño, la cámara; al irse, la escena.
+	// On resize, the camera; on leaving, the scene.
 	useEffect(() => {
 		const el = surface.current;
 		if (!el) return;
@@ -110,7 +110,7 @@ export function LiveRoll({
 				className={cn("absolute inset-0 size-full", (noAnimations || level !== "3d") && "hidden")}
 			/>
 			{readyBackground && noAnimations && (
-				// Con las animaciones reducidas, las piezas ya paradas.
+				// With reduced animations, the pieces already still.
 				<div className="absolute inset-0 flex flex-wrap items-center justify-center gap-2">
 					{roll.piezas.map((p, i) => (
 						<StillPiece key={i} p={p} estilo={style} fondo={readyBackground.url} />

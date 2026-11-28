@@ -57,15 +57,15 @@ const COLORS: Record<EventCategory, string> = {
 };
 
 /**
- * **El panel de al lado de la mesa** (H4): el registro de la partida y el
- * chat en pestañas. Se abre y se cierra con el botón de la barra; no tapa
- * los diálogos y la vista grande de las cartas se aparta de él.
+ * **The panel beside the table** (H4): the game log and the chat in tabs. It
+ * opens and closes with the bar button; it does not cover dialogs and the large
+ * card view moves out of its way.
  */
 export function SidePanel() {
 	const mobile = useMobileTable();
 	const panel = useScreen((s) => s.panel);
 	if (!panel) return null;
-	// En el móvil no cabe al lado de la mesa: va a pantalla completa, como un diálogo.
+	// On mobile it does not fit beside the table: it goes full screen, like a dialog.
 	if (mobile) return <FullPanel panel={panel} />;
 	return (
 		<aside
@@ -78,7 +78,7 @@ export function SidePanel() {
 	);
 }
 
-/** El registro, las notas y el chat a pantalla completa (móvil). «Atrás» lo cierra como a cualquier diálogo. */
+/** The log, notes and chat full screen (mobile). "Back" closes it like any dialog. */
 function FullPanel({ panel }: { panel: TablePanel }) {
 	const { t } = useLang();
 	return (
@@ -148,10 +148,10 @@ function PanelTabs({ panel, conCerrar: withClose }: { panel: TablePanel; conCerr
 }
 
 /**
- * **El registro de la partida**: cada evento en una frase con su icono y su
- * hora, lo último arriba. Pasar el ratón por el nombre de una carta la enseña
- * en grande; «A la pila» (las últimas jugadas al campo) y «Deshacer hasta
- * aquí» (en solitario) salen al pasar por la línea.
+ * **The game log**: each event in one phrase with its icon and time, the latest
+ * on top. Hovering over a card's name shows it large; "To the stack" (the last
+ * plays to the battlefield) and "Undo up to here" (in solitaire) appear when
+ * hovering over the line.
  */
 function LogList() {
 	const { t, lang } = useLang();
@@ -256,7 +256,7 @@ function LogList() {
 	);
 }
 
-/** El nombre de la carta del fantasma en el registro: al pasar el ratón sale en grande. */
+/** The ghost card's name in the log: on hover it appears large. */
 function GhostNameLink({ nombre: name }: { nombre: string }) {
 	const hover = useGhostCardHover(name);
 	return (
@@ -269,7 +269,7 @@ function GhostNameLink({ nombre: name }: { nombre: string }) {
 	);
 }
 
-/** El nombre de una carta en el registro: al pasar el ratón sale en grande. */
+/** A card's name in the log: on hover it appears large. */
 function CardNameLink({ carta: card, nombre: name }: { carta: number; nombre: string }) {
 	const exists = useTable((s) => s.cartas[card] !== undefined);
 	if (!exists) return <>{name}</>;

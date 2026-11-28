@@ -19,9 +19,9 @@ import { showsIt } from "./privacy";
 import { askNumber, useScreen } from "./screen";
 
 /**
- * **Lo que se hace con las cartas**, en un solo sitio: los menús, los atajos
- * de teclado y el arrastre llaman a estas funciones. Cada una actúa sobre la
- * selección si la carta está en ella (`objetivo`).
+ * **What is done with the cards**, in one place: the menus, keyboard shortcuts
+ * and dragging call these functions. Each one acts on the selection if the card
+ * is in it (`actionTargets`).
  */
 
 const card = (id: CardId) => useTable.getState().cartas[id];
@@ -103,7 +103,7 @@ export function startAttaching(id: CardId) {
 	useScreen.getState().setModo({ tipo: "adjuntar", carta: id });
 }
 
-/** Adjunta `id` a `a` y, si toca, ofrece su bono (`ofrecerBono`). */
+/** Attaches `id` to `a` and, if due, offers its bonus (`offerBonus`). */
 export async function attach(id: CardId, a: CardId) {
 	if (await perform({ que: "adjuntar", carta: id, a })) offerBonus(id, a);
 }
@@ -111,9 +111,10 @@ export async function attach(id: CardId, a: CardId) {
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 /**
- * Tras adjuntar un aura o un equipo con un «+N/+N» fijo («Equipped creature
- * gets +2/+2»), ofrece sumarlo a la criatura en la fila «otros» (Ajustes >
- * Mesa). El motor no lo suma solo: muchas lo condicionan y quien juega decide.
+ * After attaching an aura or equipment with a fixed "+N/+N" ("Equipped creature
+ * gets +2/+2"), offers to add it to the creature in the "other" row (Settings >
+ * Table). The engine does not add it by itself: many make it conditional and the
+ * player decides.
  */
 export function offerBonus(attachment: CardId, a: CardId) {
 	if (!useUi.getState().mesa.ofrecerBono) return;
@@ -129,7 +130,7 @@ export function offerBonus(attachment: CardId, a: CardId) {
 	});
 }
 
-/** Enseña estas cartas (la pulsada y su selección) a todos, o solo a un jugador. */
+/** Shows these cards (the clicked one and its selection) to everyone, or only to one player. */
 export function show(id: CardId, a?: PlayerId) {
 	const ids = actionTargets(id);
 	return a === undefined
@@ -137,25 +138,25 @@ export function show(id: CardId, a?: PlayerId) {
 		: perform({ que: "revelarA", cartas: ids, a: [a] });
 }
 
-/** Vuelve a taparlas. */
+/** Covers them again. */
 export function stopShowing(id: CardId) {
 	return perform({ que: "dejarDeMostrar", cartas: actionTargets(id) });
 }
 
-/** El atajo: la enseña a todos, o la tapa si ya está enseñada. */
+/** The shortcut: shows it to everyone, or covers it if already shown. */
 export function toggleShown(id: CardId) {
 	const c = card(id);
-	// Solo lo tuyo (el motor rechaza lo demás): lo que otro te enseña no se pasa ni se tapa.
+	// Only yours (the engine rejects the rest): what someone else shows you is not passed on or covered.
 	if (!c || !showsIt(useTable.getState(), c)) return;
 	return c.revelada ? stopShowing(id) : show(id);
 }
 
-/** Da el control de estas cartas (con lo que llevan encima) a otro jugador. */
+/** Gives control of these cards (with what they carry) to another player. */
 export function giveControl(ids: CardId[], a: PlayerId) {
 	return perform({ que: "darControl", cartas: ids, a });
 }
 
-/** Toma el control de lo que controla otro, para siempre o hasta el final del turno. */
+/** Takes control of what another controls, forever or until end of turn. */
 export function takeControl(ids: CardId[], untilEndOfTurn = false) {
 	return perform({ que: "tomarControl", cartas: ids, hastaFinDeTurno: untilEndOfTurn });
 }
@@ -163,7 +164,7 @@ export function takeControl(ids: CardId[], untilEndOfTurn = false) {
 export function arrow(
 	id: CardId,
 	kind: "ataque" | "objetivo" = "ataque",
-	/** Con varias elegidas, que ataquen todas al mismo objetivo (si no, solo esta). */
+	/** With several chosen, have them all attack the same target (otherwise, just this one). */
 	asGroup = false,
 ) {
 	const together = asGroup ? actionTargets(id).filter((x) => x !== id) : [];
@@ -195,16 +196,16 @@ export function takeFromPile(id: CardId, n = 1) {
 export function pileUp(id: CardId) {
 	const ids = actionTargets(id);
 	if (ids.length < 2) return;
-	// La pulsada, la base.
+	// The clicked one, the base.
 	return perform({ que: "amontonar", cartas: [id, ...ids.filter((x) => x !== id)] });
 }
 
-// ── Biblioteca ──
+// ── Library ──
 
 /**
- * Lo hace quien juega en sus zonas o, si son de otro jugador, **por él**
- * (`porJugador`: que robe, muela, baraje, exilie su cementerio…), como si lo
- * hiciera él. En una mesa cada uno puede hacer lo que quiera.
+ * The player does it in their own zones or, if they are another player's, **on
+ * their behalf** (`porJugador`: make them draw, mill, shuffle, exile their
+ * graveyard…), as if they did it. At a table each one can do whatever they want.
  */
 export function performFor(player: PlayerId | null | undefined, action: Action) {
 	return player == null || player === me()
@@ -224,7 +225,7 @@ export function exileFromTop(mode: ExileMode, n = 1, from?: PlayerId) {
 	return performFor(from, { que: "exiliarDeArriba", n, modo: mode });
 }
 
-/** Mira la biblioteca de `de` (de fábrica, la propia; la de otro, Gonti, Lantern…). */
+/** Looks at `from`'s library (by default, your own; someone else's, Gonti, Lantern…). */
 export function look(
 	mode: "mirar" | "escrutar" | "vigilar",
 	start: "arriba" | "abajo" = "arriba",
@@ -245,7 +246,7 @@ export function look(
 	});
 }
 
-/** Busca en la biblioteca de `de` (la de otro: Bribery, Praetor's Grasp…). */
+/** Searches `from`'s library (someone else's: Bribery, Praetor's Grasp…). */
 export function search(filter: "todo" | "tierra" = "todo", from: PlayerId = me()) {
 	void perform({ que: "buscar", de: from }).then((ok) => {
 		if (ok) useScreen.getState().abrir({ tipo: "buscar", de: from, filtro: filter });
@@ -260,7 +261,7 @@ export function untapAll(from?: PlayerId) {
 	return performFor(from, { que: "enderezarTodo" });
 }
 
-/** Mira (o deja de mirar) la mano de otro jugador. */
+/** Looks (or stops looking) at another player's hand. */
 export function lookAtHand(from: PlayerId, on = true) {
 	return perform({ que: "mirarMano", de: from, si: on });
 }

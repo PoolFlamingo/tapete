@@ -39,7 +39,7 @@ import {
 
 type T = (source: string, vars?: Record<string, string | number>) => string;
 
-/** Un aviso de la comprobación, en palabras. */
+/** A warning from the check, in words. */
 export function warningText(a: ListWarning, t: T): string {
 	switch (a.tipo) {
 		case "tamano":
@@ -82,15 +82,15 @@ const MARKS: Record<string, string> = {
 };
 
 /**
- * **Editor de una lista para jugar**: de un deck con más cartas de las que
- * se juegan, el comandante (una copia concreta: la variante de diseño que se
- * quiera) y las demás. El deck no cambia. Rust comprueba la lista a cada
- * cambio y los avisos salen abajo; se puede guardar a medias, pero una lista
- * con avisos rojos no deja empezar la partida.
+ * **Game list editor**: from a deck with more cards than are played, the
+ * commander (a specific copy: whichever design variant you want) and the others.
+ * The deck does not change. Rust checks the list on every change and the
+ * warnings appear below; it can be saved half done, but a list with red warnings
+ * does not let the game start.
  *
- * En un móvil las cartas son lo primero: «Comandante» y «Cartas» son pestañas
- * a toda la altura, lo demás se queda en filas sueltas (de lado, en una columna
- * a la izquierda) y los avisos en una hoja.
+ * On a phone the cards come first: "Commander" and "Cards" are full-height tabs,
+ * the rest stays in loose rows (sideways, in a column on the left) and the
+ * warnings in a sheet.
  */
 export function GameListDialog({
 	abierto: isOpen,
@@ -105,7 +105,7 @@ export function GameListDialog({
 	onCerrar: () => void;
 	deckId: string;
 	formato: Format;
-	/** La que se edita, o `null` para una nueva. */
+	/** The one being edited, or `null` for a new one. */
 	lista: GameList | null;
 	onGuardada: (l: GameList) => void;
 	onBorrada: (id: string) => void;
@@ -123,15 +123,15 @@ export function GameListDialog({
 	const [filter, setFilter] = useState("");
 	const [onlyChosen, setOnlyChosen] = useState(false);
 	const [saving, setSaving] = useState(false);
-	// Quien abre puede pasar una función nueva en cada pintado: que no relea.
+	// Whoever opens may pass a new function on each paint: do not let it reread.
 	const close = useRef(onClose);
 	close.current = onClose;
-	// Lo que había al abrir, para saber si hay cambios sin guardar.
+	// What there was on opening, to know whether there are unsaved changes.
 	const atOpen = useRef("");
 	const commander = format === "commander";
 	const singleton = commander;
 
-	// Las cartas del deck, al abrir.
+	// The deck's cards, on opening.
 	useEffect(() => {
 		if (!isOpen) return;
 		let alive = true;
@@ -157,7 +157,7 @@ export function GameListDialog({
 		};
 	}, [isOpen, deckId, list, errorMessage]);
 
-	// La comprobación de Rust, un poco después de cada cambio.
+	// Rust's check, a little after each change.
 	useEffect(() => {
 		if (!isOpen || !all) return;
 		const id = window.setTimeout(() => {
@@ -225,7 +225,7 @@ export function GameListDialog({
 		}
 	};
 
-	// En el móvil, tres por fila y a más resolución: se tienen que poder reconocer.
+	// On mobile, three per row and at higher resolution: they must be recognizable.
 	const cardWidth = mobile ? 92 : 75;
 	const thumbnail = (c: ListCard, chosen: boolean, onPress: () => void, crown = false) => (
 		<button
@@ -268,8 +268,8 @@ export function GameListDialog({
 		</button>
 	);
 
-	// Una rejilla de celdas del mismo tamaño (la carta y su nombre debajo): las variantes de una
-	// carta y las básicas con su contador ya no desordenan las filas.
+	// A grid of cells of the same size (the card and its name underneath): a card's variants
+	// and the basics with their counter no longer mess up the rows.
 	const gridStyle = { gridTemplateColumns: `repeat(auto-fill, ${cardWidth}px)` };
 	const cell = (
 		c: ListCard,
@@ -309,7 +309,7 @@ export function GameListDialog({
 					(c) => choice.cartas.includes(c.id) || choice.comandantes.includes(c.id),
 				).length;
 				const first = copies[0];
-				// Las básicas (sin límite): una celda con cuántas.
+				// The basics (no limit): one cell with how many.
 				if (first?.sinLimite && copies.length > 1)
 					return [
 						cell(
@@ -428,9 +428,9 @@ export function GameListDialog({
 		</div>
 	);
 
-	// ── El móvil
+	// ── Mobile
 	if (mobile) {
-		// De lado con el teclado quedan unos 120 dp: solo los campos y las cartas.
+		// Sideways with the keyboard about 120 dp remain: only the fields and the cards.
 		const hiddenWithKeyboard = "landscape:[[data-teclado]_&]:hidden";
 		const footer = (
 			<DialogFooter className={cn("!flex-row items-center gap-1.5", hiddenWithKeyboard)}>
@@ -513,7 +513,7 @@ export function GameListDialog({
 		);
 		const cardsArea = all ? (
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-				{/* De lado, esta fila es la de la X de cerrar. */}
+				{/* Sideways, this row is that of the close X. */}
 				<div
 					className={cn(
 						"flex shrink-0 items-center gap-1.5",

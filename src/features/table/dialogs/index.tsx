@@ -22,7 +22,7 @@ import {
 import { TokensDialog } from "./tokens";
 import { LookDialog } from "./viewing";
 
-/** El diálogo de la mesa que esté abierto (uno a la vez) y el de inspeccionar. */
+/** The table dialog that is open (one at a time) and the inspect one. */
 export function TableDialogs({ deckId }: { deckId: string | null }) {
 	const d = useScreen((s) => s.dialogo);
 	const hasEnded = useTable((s) => s.general?.fin != null);

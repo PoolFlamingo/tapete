@@ -9,50 +9,50 @@ import { CHAOS, HEADS, PLANESWALK, TAILS } from "./symbols";
 import { BACKGROUND_SIZE, faceSlice } from "./textures";
 
 /**
- * **Los dados «3D ligero»**, low poly, sin WebGL ni física, y **sin el 3D
- * del navegador**: cada fotograma gira el sólido aquí (`giro`), se quedan
- * las caras que miran a quien juega (en un sólido convexo nunca se tapan
- * entre sí, así que no hay que ordenarlas) y cada una se pinta en SVG con la
- * transformación afín que la lleva a la pantalla (proyección ortográfica).
+ * **The "light 3D" dice**, low poly, without WebGL or physics, and **without the
+ * browser's 3D**: each frame rotates the solid here (`giro`), keeps the faces
+ * that look at the player (in a convex solid they never cover each other, so
+ * there is no need to sort them) and each one is painted in SVG with the affine
+ * transformation that takes it to the screen (orthographic projection).
  *
- * Antes eran elementos con `matrix3d` y `transform-style: preserve-3d`, pero
- * WebKitGTK sin aceleración (`HardwareAccelerationPolicy` NEVER, como en
- * equipos sin GPU que le guste) no compone en 3D: aplanaba cada cara por
- * separado, el d6 desaparecía y los demás salían aplastados. Esto se ve
- * igual en cualquier vista web.
+ * They used to be elements with `matrix3d` and `transform-style: preserve-3d`,
+ * but WebKitGTK without acceleration (`HardwareAccelerationPolicy` NEVER, as on
+ * machines whose GPU it does not like) does not composite in 3D: it flattened
+ * each face separately, the d6 disappeared and the others came out squashed.
+ * This looks the same in any web view.
  *
- * La tirada cae, bota y se queda con la cara del resultado mirando a quien
- * juega, algo inclinada (`INCLINACION`) para que se vea el volumen. La luz
- * se calcula en cada fotograma con la normal girada. El aspecto (`Estilo`)
- * pone el fondo de las caras (`fondo`, del mismo lienzo que el 3D) y el color
- * de los números; el translúcido aquí es solo un poco de transparencia.
+ * The roll falls, bounces and ends with the result face looking at the player,
+ * somewhat tilted (`TILT_ANGLE`) so that the volume shows. The light is computed
+ * on each frame with the rotated normal. The look (`DiceStyle`) sets the faces'
+ * background (`fondo`, from the same canvas as the 3D one) and the number color;
+ * the translucent one here is just a bit of transparency.
  */
 
-/** Píxeles por unidad de la geometría (los dados miden ~1,2). */
+/** Pixels per geometry unit (the dice measure ~1.2). */
 const SCALE = 66;
 const DURATION = 1300;
-/** Los momentos clave de la animación y la altura en cada uno: cae, bota y se queda. */
+/** The key moments of the animation and the height at each: falls, bounces and stays. */
 const KEYFRAME_TIMES = [0, 0.4, 0.62, 0.8, 1];
 const HEIGHTS = [80, 0, 16, 0, 0];
-/** Lo que se ha recorrido del camino en cada momento. */
+/** How much of the path has been covered at each moment. */
 const KEYFRAME_PATH = [0, 0.6, 0.82, 0.96, 1];
-/** Los golpes: en qué momento y con qué fuerza. */
+/** The hits: at which moment and with what force. */
 const BOUNCES: [number, number][] = [
 	[1, 0.85],
 	[3, 0.4],
 ];
 const EASING: [number, number, number, number] = [0.2, 0.7, 0.3, 1];
-/** Lo que se inclina la pose final hacia quien mira (en radianes, sobre X). */
+/** How much the final pose leans towards the viewer (in radians, about X). */
 const TILT_ANGLE = -0.42;
-/** La moneda: diámetro y grosor en píxeles. */
+/** The coin: diameter and thickness in pixels. */
 const COIN = 76;
 const THICKNESS = 10;
 
-/** El punto de la curva `EASING` (de Bézier) en `s`, para `a`/`b` de un eje. */
+/** The point of the `EASING` (Bézier) curve at `s`, for `a`/`b` of one axis. */
 const curve = (a: number, b: number, s: number) =>
 	3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
 
-/** El `s` en que la curva vale `v` en el eje (`a`, `b`), por bisección. */
+/** The `s` at which the curve equals `v` on the axis (`a`, `b`), by bisection. */
 function inverseBezier(a: number, b: number, v: number): number {
 	let lo = 0;
 	let hi = 1;
@@ -64,19 +64,19 @@ function inverseBezier(a: number, b: number, v: number): number {
 	return (lo + hi) / 2;
 }
 
-/** Del tiempo (0–1) al avance de la animación (0–1), con el `EASING`. */
+/** From time (0–1) to animation progress (0–1), with the `EASING`. */
 function progressAt(t: number): number {
 	const [x1, y1, x2, y2] = EASING;
 	return curve(y1, y2, inverseBezier(x1, x2, t));
 }
 
-/** El tiempo (0–1) en que la animación llega al avance `p`: la inversa de `avance`. */
+/** The time (0–1) at which the animation reaches progress `p`: the inverse of `progressAt`. */
 function timeFor(p: number): number {
 	const [x1, y1, x2, y2] = EASING;
 	return curve(x1, x2, inverseBezier(y1, y2, p));
 }
 
-/** En qué tramo de `MOMENTOS` cae el avance `p` y cuánto lleva de él. */
+/** Which segment of `KEYFRAME_TIMES` progress `p` falls in and how far into it it is. */
 function segmentAt(p: number): [number, number] {
 	for (let k = 0; k < KEYFRAME_TIMES.length - 1; k++) {
 		if (p <= KEYFRAME_TIMES[k + 1])
@@ -101,7 +101,7 @@ const fromQuaternion = ([x, y, z, w]: Q): M3 => [
 	1 - 2 * (x * x + y * y),
 ];
 
-/** El cuaternión de un giro (la inversa de `deCuaternion`). */
+/** The quaternion of a rotation (the inverse of `fromQuaternion`). */
 function toQuaternion(m: M3): Q {
 	const tr = m[0] + m[4] + m[8];
 	let q: Q;
@@ -122,7 +122,7 @@ function toQuaternion(m: M3): Q {
 	return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
 }
 
-/** De `a` a `b` por el camino corto, a velocidad constante. */
+/** From `a` to `b` the short way, at constant speed. */
 function slerp(a: Q, b: Q, f: number): Q {
 	let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
 	const c: Q = d < 0 ? [-b[0], -b[1], -b[2], -b[3]] : [...b];
@@ -158,20 +158,20 @@ const rotationX = (a: number): M3 => {
 	return [1, 0, 0, 0, c, -s, 0, s, c];
 };
 
-/** El giro final: la cara del resultado de frente (`geometria.giroDeCara`), inclinada. */
+/** The final rotation: the result face head-on (`geometry.faceRotation`), tilted. */
 function finalRotation(p: RollPiece, lean: number): Q {
 	const m = faceRotation(geometry(dieTypeOf(p) ?? 6), resultFace(p), lean);
 	return toQuaternion(multiply(rotationX(TILT_ANGLE), m));
 }
 
-/** La luz viene de arriba a la izquierda y de delante (Y arriba, Z hacia quien mira). */
+/** The light comes from the top left and the front (Y up, Z towards the viewer). */
 const LIGHT = (() => {
 	const l = [-0.35, 0.55, 1];
 	const n = Math.hypot(...l);
 	return [l[0] / n, l[1] / n, l[2] / n];
 })();
 
-/** Lo que hace falta de cada cara para pintarla en cada fotograma. */
+/** What is needed from each face to paint it on each frame. */
 type PaintedFace = {
 	n: [number, number, number];
 	u: [number, number, number];
@@ -180,9 +180,9 @@ type PaintedFace = {
 };
 
 /**
- * Pone el giro `m` a las caras de un dado ya montado en el SVG (`data-cara`):
- * esconde las que no miran a quien juega y a las demás les da su
- * transformación afín y su sombra.
+ * Applies rotation `m` to the faces of a die already mounted in the SVG
+ * (`data-cara`): hides those not looking at the player and gives the others
+ * their affine transformation and shade.
  */
 function paintDie(svg: SVGSVGElement, faces: PaintedFace[], m: M3) {
 	const g = (v: number[]) => [
@@ -202,8 +202,8 @@ function paintDie(svg: SVGSVGElement, faces: PaintedFace[], m: M3) {
 		const w = g(face.w);
 		const u = g(face.u);
 		const c = g(face.c);
-		// En la cara, X va por `w` e Y (hacia abajo, como en SVG) por −`u`; en
-		// la pantalla, Y va hacia abajo y la geometría hacia arriba.
+		// On the face, X goes along `w` and Y (downward, as in SVG) along −`u`; on
+		// the screen, Y goes downward and the geometry upward.
 		el.setAttribute(
 			"transform",
 			`matrix(${w[0]},${-w[1]},${-u[0]},${u[1]},${c[0] * SCALE},${-c[1] * SCALE})`,
@@ -214,7 +214,7 @@ function paintDie(svg: SVGSVGElement, faces: PaintedFace[], m: M3) {
 	});
 }
 
-/** La moneda girada `fi` radianes sobre X (con la inclinación ya sumada). */
+/** The coin rotated `fi` radians about X (with the tilt already added). */
 function paintCoin(svg: SVGSVGElement, fi: number) {
 	const cos = Math.cos(fi);
 	const dy = (Math.sin(fi) * THICKNESS) / 2;
@@ -222,7 +222,7 @@ function paintCoin(svg: SVGSVGElement, fi: number) {
 	const [face, tails, edge, backFace] = ["cara", "cruz", "canto", "trasera"].map((k) =>
 		svg.querySelector<SVGElement>(`[data-moneda="${k}"]`),
 	);
-	// La cara que se ve, con su centro adelantado medio grosor; detrás, el canto.
+	// The visible face, with its center moved forward half the thickness; behind, the edge.
 	const visible = front ? face : tails;
 	const hidden = front ? tails : face;
 	const sign = front ? 1 : -1;
@@ -237,13 +237,13 @@ function paintCoin(svg: SVGSVGElement, fi: number) {
 	edge?.setAttribute("x", String(-r));
 	edge?.setAttribute("y", String(-Math.abs(dy)));
 	edge?.setAttribute("height", String(Math.abs(dy) * 2));
-	// Un poco más oscura cuanto más de canto.
+	// A bit darker the more edge-on it is.
 	visible
 		?.querySelector("[data-luz]")
 		?.setAttribute("fill-opacity", String(0.3 * (1 - Math.abs(cos))));
 }
 
-/** Un dado montado: todas sus caras en SVG; las coloca `pintarDado`. */
+/** A mounted die: all its faces in SVG; `paintDie` places them. */
 function CssDie({
 	p,
 	estilo: style,
@@ -270,10 +270,10 @@ function CssDie({
 				const pl = facePlane(g, i);
 				const d = pl.radio * 2 * SCALE;
 				const points = pl.puntos.map(([x, y]) => `${x * SCALE},${-y * SCALE}`).join(" ");
-				// El trozo del fondo de esta cara, como en el 3D (`escena3d.ts::mallaDado`): un
-				// cuadrado centrado en la cara, con la misma escala en los dos ejes, en el que
-				// el radio de la cara es el 46 % del lado. Estirado a la caja del polígono, una
-				// imagen propia salía aplastada en los triángulos (d4, d8, d20).
+				// This face's piece of the background, as in the 3D one (`scene3d.ts::dieMesh`): a
+				// square centered on the face, with the same scale on both axes, in which the
+				// face's radius is 46 % of the side. Stretched to the polygon's box, a custom
+				// image came out squashed on the triangles (d4, d8, d20).
 				const [fx, fy, fl] = faceSlice(style, i);
 				const cell = (pl.radio * SCALE) / 0.46;
 				const scale = cell / fl;
@@ -333,7 +333,7 @@ function CssDie({
 						<clipPath id={clipId}>
 							<polygon points={points} />
 						</clipPath>
-						{/* Con el borde del mismo color: sin él se verían rendijas entre caras. */}
+						{/* With a border of the same color: without it gaps would show between faces. */}
 						<polygon
 							points={points}
 							fill={style.color}
@@ -367,10 +367,10 @@ function CssDie({
 	);
 }
 
-/** El símbolo de cada cara del dado planar (1 = planeswalk, 6 = caos). */
+/** The symbol of each planar die face (1 = planeswalk, 6 = chaos). */
 const symbolValues = (v: number) => (v === 1 ? PLANESWALK : v === 6 ? CHAOS : null);
 
-/** La moneda: dos caras y el canto entre ellas; la coloca `pintarMoneda`. */
+/** The coin: two faces and the edge between them; `paintCoin` places it. */
 function CssCoin({ estilo: style }: { estilo: DiceStyle }) {
 	const id = useId();
 	const metal = METALS[style.moneda];
@@ -413,8 +413,8 @@ function CssCoin({ estilo: style }: { estilo: DiceStyle }) {
 }
 
 /**
- * Una tirada en «3D ligero»: las piezas entran desde abajo (el lado de quien
- * tira), dan tumbos y se quedan en el centro de la mesa.
+ * A roll in "light 3D": the pieces come in from below (the roller's side),
+ * tumble and stay in the middle of the table.
  */
 export function CssDice({
 	tirada: roll,
@@ -425,7 +425,7 @@ export function CssDice({
 }: {
 	tirada: DiceRoll;
 	estilo: DiceStyle;
-	/** El fondo de las caras (`data:` URL de `texturas.urlFondo`). */
+	/** The faces' background (`data:` URL from `textures.backgroundUrl`). */
 	fondo: string;
 	alAcabar: () => void;
 	sonido?: boolean;
@@ -473,7 +473,7 @@ export function CssDice({
 		const delay = (i: number) => i * 45;
 		const total = DURATION + delay(pieces.length - 1);
 
-		/** Pinta cada pieza a `ms` del principio de la tirada. */
+		/** Paints each piece at `ms` from the start of the roll. */
 		const paint = (ms: number) => {
 			pieces.forEach((x, i) => {
 				const { lugar: place, sombra: shadow, svg } = nodes[i];
@@ -487,7 +487,7 @@ export function CssDice({
 				shadow.style.transform = `translate(${px + 8}px,${py + 10}px) scale(${1 + height / 120})`;
 				shadow.style.opacity = String(0.45 - height / 300);
 				if (x.final === null) {
-					// La moneda da vueltas sobre su eje y acaba de cara o de cruz.
+					// The coin spins on its axis and ends up heads or tails.
 					const turns =
 						(x.vueltas * 360 + (x.p.forma === "moneda" && x.p.cara ? 0 : 180)) *
 						mix([0, 0.62, 0.86, 1, 1], k, f);

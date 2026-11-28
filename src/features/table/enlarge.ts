@@ -3,24 +3,24 @@ import type { CardId } from "@/bindings/CardId";
 import { useTable } from "@/stores/table-store";
 
 /**
- * **Leer una carta en grande** (la vista grande, `vista-grande.tsx`). Con el
- * ratón o el lápiz es entrar y salir de la carta; con el dedo no hay «encima»,
- * así que es un toque: la carta tocada se queda en grande hasta que se toca
- * otra, se toca fuera o se pulsa su botón de cerrar. Los 11 sitios de la
- * mesa que la enseñan pasan por aquí, así que tocar y señalar se comportan
- * igual en todos.
+ * **Reading a card enlarged** (the large view, `large-view.tsx`). With the mouse
+ * or pen it is entering and leaving the card; with a finger there is no "hover",
+ * so it is a tap: the tapped card stays enlarged until another is tapped, you tap
+ * outside or press its close button. The 11 places on the table that show it go
+ * through here, so tapping and pointing behave the same in all of them.
  */
 
 export type EnlargeEvent = "entra" | "sale" | "toque";
 
-/** Los punteros con los que se puede estar «encima» de una carta. */
+/** The pointers with which you can "hover" a card. */
 export function hasHover(pointerKind: string): boolean {
 	return pointerKind === "mouse" || pointerKind === "pen";
 }
 
 /**
- * La carta en grande tras un evento sobre `id`: `undefined` si no cambia nada.
- * Salir solo la quita si es ella la que está (si ya se pasó a otra, no).
+ * The enlarged card after an event on `id`: `undefined` if nothing changes.
+ * Leaving only removes it if it is the one shown (not if you already moved to
+ * another).
  */
 export function hoverAfter<T extends number | string>(
 	current: T | null,
@@ -33,7 +33,7 @@ export function hoverAfter<T extends number | string>(
 		if (enlargeEvent === "sale") return current === id ? null : undefined;
 		return undefined;
 	}
-	// Con el dedo, entrar y salir son bajar y subir el dedo: solo vale el toque.
+	// With a finger, entering and leaving are finger down and up: only the tap counts.
 	return enlargeEvent === "toque" ? id : undefined;
 }
 
@@ -44,24 +44,24 @@ function apply(id: CardId, enlargeEvent: EnlargeEvent, kind: string) {
 }
 
 export type EnlargeHandlers = {
-	// touch: un toque (`onPointerUp`); entrar y salir son del ratón.
+	// touch: a tap (`onPointerUp`); entering and leaving are for the mouse.
 	onPointerEnter: (e: PointerEvent) => void;
 	onPointerLeave: (e: PointerEvent) => void;
 	onPointerUp: (e: PointerEvent) => void;
-	/** Marca para que tocar fuera de lo que se lee no la cierre al tocarlo a ella. */
+	/** Mark so that tapping outside what is being read does not close it when tapping it. */
 	"data-lee": "";
 };
 
 const IGNORE_TOUCH = (): void => {};
 
 /**
- * Los manejadores para leer `id` en grande. `conToque: false` para lo que ya
- * tiene su propio gesto de toque (las cartas del tablero: tocar, mantener o
- * arrastrar son tres cosas distintas, `tablero.tsx`).
+ * The handlers to read `id` enlarged. `withTouch: false` for what already has
+ * its own tap gesture (the board cards: tapping, holding and dragging are three
+ * different things, `board.tsx`).
  */
 export function enlargeHandlers(id: CardId, withTouch = true): EnlargeHandlers {
 	return {
-		// touch: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
+		// touch: a tap (`onPointerUp` with a finger); entering and leaving are for the mouse.
 		onPointerEnter: (e) => apply(id, "entra", e.pointerType),
 		onPointerLeave: (e) => apply(id, "sale", e.pointerType),
 		onPointerUp: withTouch ? (e) => apply(id, "toque", e.pointerType) : IGNORE_TOUCH,
@@ -69,23 +69,23 @@ export function enlargeHandlers(id: CardId, withTouch = true): EnlargeHandlers {
 	};
 }
 
-/** `manejadoresLeer` para un componente con una carta fija (o ninguna: `null`). */
+/** `enlargeHandlers` for a component with a fixed card (or none: `null`). */
 export function useEnlarge(id: CardId | null, withTouch = true): EnlargeHandlers | undefined {
 	return useMemo(() => (id === null ? undefined : enlargeHandlers(id, withTouch)), [id, withTouch]);
 }
 
-/** Quita la carta que se lee en grande (el botón de cerrar y el toque fuera). */
+/** Removes the card being read enlarged (the close button and the outside tap). */
 export function closeEnlarged() {
 	useTable.getState().setSobre(null);
 }
 
-/** ¿Es lo tocado algo que ya sabe leerse en grande (y no debe cerrarse)? */
+/** Is what was touched something that already knows how to be read enlarged (and must not close)? */
 export const ENLARGEABLE_SELECTOR = "[data-lee],[data-carta],[data-lee-cierra]";
 
 /**
- * El clic que llega tras el toque que cerró la lectura no hace nada: la carta
- * grande tapaba lo de debajo («Pasar turno», la vida, robar) y la persona solo
- * quería cerrarla. Un solo clic, y solo si llega pronto.
+ * The click arriving after the tap that closed the reading does nothing: the
+ * large card covered what was underneath ("Pass turn", life, draw) and the
+ * person only wanted to close it. A single click, and only if it arrives soon.
  */
 function swallowClick() {
 	const swallow = (e: MouseEvent) => {
@@ -102,9 +102,9 @@ function swallowClick() {
 }
 
 /**
- * Con el dedo, tocar fuera de lo que se lee cierra la lectura, y ese toque no
- * hace nada más (`tragarElClic`). Los toques sobre algo que se lee
- * (`SELECTOR_LEIBLE`) no la cierran: la cambian ellos.
+ * With a finger, tapping outside what is being read closes the reading, and that
+ * tap does nothing else (`swallowClick`). Taps on something readable
+ * (`ENLARGEABLE_SELECTOR`) do not close it: they change it.
  */
 export function useCloseOnOutsideTap(isOpen: boolean, close: () => void) {
 	useEffect(() => {
@@ -120,35 +120,35 @@ export function useCloseOnOutsideTap(isOpen: boolean, close: () => void) {
 	}, [isOpen, close]);
 }
 
-/** Lo que se deja libre arriba (la barra de la mesa) y abajo en la pantalla, en px. */
+/** What is left free at the top (the table bar) and at the bottom of the screen, in px. */
 const VERTICAL_MARGIN = 64;
 
 /**
- * El ancho de la vista grande que cabe en una ventana de `altoVentana` px de
- * alto: el de Ajustes, salvo que la carta (63 × 88) no quepa de arriba abajo
- * (un móvil en horizontal mide ~411). `reserva`: lo que se necesita debajo
- * para el panel de estado. Nunca baja de 120 px.
+ * The width of the large view that fits in a window `windowHeight` px high: the
+ * one from Settings, unless the card (63 × 88) does not fit top to bottom (a
+ * phone in landscape measures ~411). `reserved`: what is needed underneath for
+ * the status panel. Never below 120 px.
  */
 export function enlargedWidth(width: number, windowHeight: number, reserved = 0): number {
 	const fits = ((windowHeight - VERTICAL_MARGIN - reserved) * 63) / 88;
 	return Math.max(120, Math.min(width, Math.floor(fits)));
 }
 
-/** El margen de la carta en grande con los bordes de un móvil, en px. */
+/** The enlarged card's margin from the edges of a phone, in px. */
 export const MOBILE_ENLARGE_MARGIN = 8;
-/** El hueco que se deja para la X de cerrar (fuera de la carta) en un móvil, en px. */
+/** The room left for the close X (outside the card) on a phone, in px. */
 export const MOBILE_CLOSE_GAP = 48;
-/** El ancho del panel de estado al lado de la carta, con el móvil de lado, en px. */
+/** The width of the status panel beside the card, with the phone sideways, in px. */
 export const ENLARGE_PANEL_WIDTH = 176;
-/** Lo que se reserva para el panel de estado bajo la carta, con el móvil de pie, en px. */
+/** What is reserved for the status panel under the card, with the phone upright, in px. */
 const ENLARGE_PANEL_HEIGHT = 120;
 
 /**
- * **El tamaño de la carta en grande en un móvil**: la carta entera dentro de la
- * pantalla, a su proporción (63 × 88), lo más grande que quepa. De lado, la carta
- * ocupa el alto y la X (y el panel de estado, si lo hay) van a su lado; de pie,
- * ocupa el ancho y la X y el panel van debajo. Así la X nunca tapa el título.
- * `caras`: 1, o 2 para una de dos caras (una junto a otra).
+ * **The size of the enlarged card on a phone**: the whole card inside the screen,
+ * at its aspect ratio (63 × 88), as large as fits. Sideways, the card takes the
+ * height and the X (and the status panel, if any) go beside it; upright, it takes
+ * the width and the X and the panel go underneath. This way the X never covers
+ * the title. `faces`: 1, or 2 for a double-faced one (one next to the other).
  */
 export function mobileEnlargedSize(
 	windowWidth: number,

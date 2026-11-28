@@ -1,10 +1,9 @@
 import { orderAfterShift } from "./local-config";
 
 /**
- * Los botones de subir y bajar de la fila de un asiento (`FilaOrdenable`), para
- * quien no arrastra bien con el dedo. `null` en uno si ya está en el borde (o,
- * en una sala, si lo pondría antes del anfitrión, que se queda el primero:
- * `primero` = 1).
+ * The up and down buttons of a seat row (`SortableRow`), for those who do not
+ * drag well with a finger. `null` for one if it is already at the edge (or, in a
+ * room, if it would put it before the host, who stays first: `first` = 1).
  */
 export function seatButtons(
 	n: number,

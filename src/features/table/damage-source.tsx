@@ -13,8 +13,8 @@ import { DAMAGE_SETTLE_MS, lifeLost, PROMPT_MS, shouldAskDamage } from "./death-
 type DamagePrompt = { jugador: PlayerId; dano: number };
 
 /**
- * Lo que se sabe de quién hizo el último daño a cada jugador (solo en esta
- * pantalla: sirve para apuntar quién lo eliminó) y la pregunta abierta.
+ * What is known about who dealt the last damage to each player (only on this
+ * screen: it serves to note down who eliminated them) and the open question.
  */
 export const useDamageSource = create<{
 	ultimo: Record<number, PlayerId>;
@@ -31,7 +31,7 @@ export const useDamageSource = create<{
 	limpiar: () => set({ ultimo: {}, pregunta: null }),
 }));
 
-/** La vida que cuenta de cada asiento (la del equipo si es compartida). */
+/** Each seat's counted life (the team's if it is shared). */
 function livesOf(s: ReturnType<typeof useTable.getState>): number[] {
 	return s.asientos.map((id) => {
 		const j = s.jugadores[id];
@@ -41,9 +41,9 @@ function livesOf(s: ReturnType<typeof useTable.getState>): number[] {
 }
 
 /**
- * **¿De quién fue el daño?** Cuando a alguien le hacen mucho daño de golpe
- * en el turno de otro, se le pregunta de quién vino, con un clic para el del
- * turno. Si no se contesta, no se apunta nada (como antes).
+ * **Whose damage was it?** When someone takes a lot of damage at once on someone
+ * else's turn, they are asked where it came from, with one click for the turn
+ * player. If it is not answered, nothing is noted (as before).
  */
 export function DamageSourcePrompt() {
 	const { t } = useLang();
@@ -53,8 +53,8 @@ export function DamageSourcePrompt() {
 	const accumulated = useRef<Record<number, number>>({});
 	const timer = useRef<number | null>(null);
 
-	// Una partida nueva: se olvida lo de la anterior. También al reiniciar o en
-	// la siguiente de un encuentro, que siguen en la misma mesa y empiezan por el
+	// A new game: the previous one's data is forgotten. Also when restarting or in
+	// the next one of a match, which stay on the same table and start with the
 	// mulligan.
 	const isActive = useTable((s) => s.activa);
 	const inMulligan = useTable((s) => s.general?.mulligan != null);
@@ -77,7 +77,7 @@ export function DamageSourcePrompt() {
 				accumulated.current[i] = (accumulated.current[i] ?? 0) + lost;
 				any = true;
 			} else if (v > (before[i] ?? v)) {
-				// Si se recupera vida, lo de antes ya no cuenta.
+				// If life is regained, what came before no longer counts.
 				accumulated.current[i] = 0;
 			}
 		});
@@ -96,7 +96,7 @@ export function DamageSourcePrompt() {
 			for (const [i, id] of m.asientos.entries()) {
 				const damage = total[i] ?? 0;
 				const team = m.jugadores[id]?.equipo;
-				// Con vida compartida, una pregunta por equipo basta.
+				// With shared life, one question per team is enough.
 				if (team != null) {
 					if (seen.has(team)) continue;
 					seen.add(team);
@@ -125,7 +125,7 @@ export function DamageSourcePrompt() {
 		[],
 	);
 
-	// Sin contestar, la pregunta se va sola.
+	// Unanswered, the question goes away by itself.
 	useEffect(() => {
 		if (!prompt) return;
 		const id = window.setTimeout(() => useDamageSource.getState().preguntar(null), PROMPT_MS);

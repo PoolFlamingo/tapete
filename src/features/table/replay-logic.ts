@@ -1,24 +1,24 @@
 import type { Milestone } from "@/bindings/Milestone";
 
 /**
- * **Cuentas de la línea de tiempo de la repetición** (H3): a dónde llevan
- * «turno anterior» y «siguiente» y cuánto se espera entre dos eventos al
- * reproducir. Qué partida hay en cada punto lo calcula Rust.
+ * **The replay timeline logic** (H3): where "previous turn" and "next" lead and
+ * how long to wait between two events when playing. Which game is at each point
+ * is computed by Rust.
  */
 
-/** Las velocidades de reproducción. */
+/** The playback speeds. */
 export const SPEEDS = [0.5, 1, 2, 4, 8] as const;
 
-/** Lo máximo que se espera entre dos eventos a velocidad 1, en ms. */
+/** The longest wait between two events at speed 1, in ms. */
 export const MAX_WAIT_MS = 1_500;
-/** Y lo mínimo, para que dé tiempo a ver cómo se mueven las cartas. */
+/** And the shortest, so that there is time to see how the cards move. */
 export const MIN_WAIT_MS = 400;
-/** Cuántos puntos como mucho se animan de una vez; un salto mayor se hace sin mover nada. */
+/** How many points at most are animated at once; a bigger jump is made without moving anything. */
 export const ANIMATABLE_JUMP = 3;
 
 /**
- * Cuánto esperar antes del siguiente evento: el hueco real entre los dos,
- * acotado y dividido por la velocidad (sin horas en el primero).
+ * How long to wait before the next event: the real gap between the two, clamped
+ * and divided by the speed (without timestamps on the first).
  */
 export function pauseBetween(
 	before: number | undefined,
@@ -30,7 +30,7 @@ export function pauseBetween(
 	return Math.round(base / Math.max(0.1, speed));
 }
 
-/** El principio del turno anterior al punto `pos` (0 si no hay). */
+/** The start of the turn before point `pos` (0 if there is none). */
 export function previousMilestone(milestones: readonly Milestone[], pos: number): number {
 	for (let i = milestones.length - 1; i >= 0; i--) {
 		const h = milestones[i];
@@ -39,7 +39,7 @@ export function previousMilestone(milestones: readonly Milestone[], pos: number)
 	return 0;
 }
 
-/** El principio del turno siguiente a `pos` (el final si no hay). */
+/** The start of the turn after `pos` (the end if there is none). */
 export function nextMilestone(
 	milestones: readonly Milestone[],
 	pos: number,
@@ -49,11 +49,11 @@ export function nextMilestone(
 }
 
 /**
- * Cuánto dura el desplazamiento de las cartas al pasar de `desde` a `hasta`
- * (en ms; 0: sin animar). Rust solo manda la partida de cada punto, no el
- * movimiento de por medio: entre dos puntos seguidos las cartas se deslizan,
- * y es algo menos que la espera mínima a esa velocidad para que acabe antes
- * del siguiente.
+ * How long the cards' movement lasts when going from `from` to `to` (in ms; 0:
+ * without animation). Rust only sends the game at each point, not the movement
+ * in between: between two consecutive points the cards slide, and it is slightly
+ * less than the minimum wait at that speed so that it finishes before the next
+ * one.
  */
 export function moveDuration(start: number, to: number, speed: number): number {
 	const jump = Math.abs(to - start);
@@ -62,9 +62,10 @@ export function moveDuration(start: number, to: number, speed: number): number {
 }
 
 /**
- * Los eventos que trae de más la vista nueva respecto a la anterior, si es un
- * paso corto hacia delante (`max` o menos): es lo que "acaba de pasar" y tiene
- * que sonar y verse. Atrás, en un salto o sin relación con la anterior, ninguno.
+ * The events the new view brings extra compared to the previous one, if it is a
+ * short step forward (`max` or fewer): it is what "just happened" and has to
+ * sound and be seen. Backwards, in a jump or unrelated to the previous one,
+ * none.
  */
 export function newEvents<E extends { seq: number }>(
 	before: readonly E[],

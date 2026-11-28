@@ -50,9 +50,8 @@ import { INTENSITIES } from "./sparring/texts";
 import { useMobileTable } from "./table-format";
 
 /**
- * **La entrada a la mesa** (pestaña «Jugar»): elegir un deck de la
- * biblioteca, el formato y las opciones, y empezar en solitario; o seguir la
- * partida que quedó a medias.
+ * **The table's entry** ("Play" tab): choose a deck from the library, the format
+ * and the options, and start in solitaire; or continue the game left halfway.
  */
 
 export function TableEntry() {
@@ -67,7 +66,7 @@ const NO_DECKS: never[] = [];
 
 function Entry() {
 	const { t, mensaje: errorMessage } = useLang();
-	// En el móvil, otra disposición con las mismas piezas (`entrada-movil.tsx`).
+	// On mobile, another layout with the same pieces (`mobile-entry.tsx`).
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
 	const decks = useLibrary((s) => s.decks) ?? NO_DECKS;
@@ -87,17 +86,17 @@ function Entry() {
 	const [playmat, setPlaymat] = useState(false);
 	const [discard, setDiscard] = useState(false);
 	const [replace, setReplace] = useState(false);
-	// Las listas para jugar del deck elegido y la que se usa.
+	// The chosen deck's game lists and the one in use.
 	const [lists, setLists] = useState<DeckGameLists | null>(null);
 	const [listId, setListId] = useState<string | null>(null);
-	// De qué deck son las listas que hay: la sala de espera espera a tenerlas.
+	// Which deck the current lists belong to: the waiting room waits to have them.
 	const [listsFor, setListsFor] = useState<string | null>(null);
 	const [editing, setEditing] = useState<{ lista: GameList | null } | null>(null);
 	const [netOpen, setNetOpen] = useState(false);
 	const [local, setLocal] = useState(false);
 	const [history, setHistory] = useState(false);
 	const [moreOptions, setMoreOptions] = useState(false);
-	// Una invitación de un amigo (plan D5) o «Invitar a una partida» desde Amigos: «Jugar en red».
+	// An invitation from a friend (plan D5) or "Invite to a game" from Friends: "Play online".
 	const invite = useAmigosStore((s) => s.unirse);
 	const inviteTo = useAmigosStore((s) => s.invitarA);
 	useEffect(() => {
@@ -116,7 +115,7 @@ function Entry() {
 			.catch(() => setState(null));
 	}, [errorMessage]);
 
-	// Sin deck elegido, el que se abrió hace menos.
+	// With no deck chosen, the most recently opened one.
 	useEffect(() => {
 		if (decks.length === 0) return;
 		const recent = [...decks].sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0))[0];
@@ -136,13 +135,13 @@ function Entry() {
 			.catch(() => setLists(null))
 			.finally(() => setListsFor(chosen));
 	}, [chosen]);
-	/** El deck pasa del tamaño del formato: hay que elegir una lista (como `Construccion::pide_lista`). */
+	/** The deck exceeds the format's size: a list must be chosen (like `DeckRules::requires_list`). */
 	const requiresList = format === "commander" && (lists?.cuentan ?? 0) > 100;
 	const noList = requiresList && !listId;
 
 	const currentFormat = useRef(format);
 	currentFormat.current = format;
-	// El formato de fábrica, el que se deduce del deck.
+	// The factory format, the one deduced from the deck.
 	useEffect(() => {
 		if (!chosen) return;
 		Promise.all([
@@ -154,7 +153,7 @@ function Entry() {
 				const manual =
 					useLibrary.getState().decks?.find((x) => x.id === chosen)?.kindOverride ?? null;
 				const f = deckFormat(d.kind, l?.listas ?? null, manual);
-				// Otro deck del mismo formato no deshace lo que se tocó (vidas, mulligan…).
+				// Another deck of the same format does not undo what was touched (life, mulligan…).
 				if (f === currentFormat.current) return;
 				setFormat(f);
 				setOptions(factoryOptions(f, 1));
@@ -162,7 +161,7 @@ function Entry() {
 			.catch(() => {});
 	}, [chosen]);
 
-	/** Empezar; con una partida a medias, antes se pregunta (se perdería). */
+	/** Start; with a game halfway, ask first (it would be lost). */
 	const askSolo = () => {
 		if (!chosen) return;
 		if (state?.guardada) setReplace(true);
@@ -200,7 +199,7 @@ function Entry() {
 	const help = (k: keyof Options["ayudas"], v: boolean) =>
 		setOptions({ ...options, ayudas: { ...options.ayudas, [k]: v } });
 
-	// Ctrl+F busca, como en la biblioteca.
+	// Ctrl+F searches, as in the library.
 	useEffect(() => {
 		const keyName = (e: KeyboardEvent) => {
 			if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "f") return;
@@ -213,8 +212,8 @@ function Entry() {
 		return () => window.removeEventListener("keydown", keyName);
 	}, []);
 
-	// Pulsar un deck lo elige; el doble clic empieza en solitario. Sin casillas
-	// ni acciones que borren: aquí se viene a jugar.
+	// Clicking a deck chooses it; double click starts in solitaire. No checkboxes
+	// or destructive actions: here you come to play.
 	const sel: DeckSelection = {
 		seleccion: [],
 		casillas: false,
@@ -240,7 +239,7 @@ function Entry() {
 	};
 
 	const savedGame = state?.guardada;
-	/** Lo que la red y las salas necesitan de la entrada: el deck elegido y sus opciones. */
+	/** What networking and rooms need from the entry: the chosen deck and its options. */
 	const prepare = {
 		deckId: chosen,
 		deckNombre: decks.find((d) => d.id === chosen)?.name ?? null,
@@ -338,7 +337,7 @@ function Entry() {
 			</Button>
 		</>
 	);
-	// Móvil: los cuatro en una fila, cada uno con su icono sobre el texto.
+	// Mobile: the four in one row, each with its icon above the text.
 	const mobileButton = mobile
 		? "h-auto min-h-14 min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight whitespace-normal [&_svg]:size-5"
 		: undefined;
@@ -359,7 +358,7 @@ function Entry() {
 							: null
 				}
 			>
-				{/* El `span`: un botón desactivado no avisa al pasar por encima. */}
+				{/* The `span`: a disabled button does not notify on hover. */}
 				<span className="flex h-full flex-col">
 					<Button
 						size="lg"
@@ -377,9 +376,9 @@ function Entry() {
 					</Button>
 				</span>
 			</WithTooltip>
-			{/* Un deck con marcos que aquí no están (Original, Balatro): se avisa y se bajan. */}
+			{/* A deck with frames that are not here (Original, Balatro): a notice, and they are downloaded. */}
 			<MissingPacksNotice deckId={chosen} className="col-span-4" />
-			{/* Con el dedo no hay tooltip: el porqué de «Solitario» desactivado se lee aquí. */}
+			{/* With a finger there is no tooltip: why "Solitaire" is disabled is read here. */}
 			{(!chosen || noList) && (
 				<p className="col-span-4 hidden text-[11px] text-muted-foreground [[data-tactil]_&]:block">
 					{!chosen
@@ -486,8 +485,8 @@ function Entry() {
 		</>
 	);
 	if (mobile) {
-		// Móvil: los decks se quedan con la pantalla y el panel de empezar
-		// (`entrada-movil.tsx`) va fijo abajo de pie y a la derecha de lado.
+		// Mobile: the decks take the screen and the start panel
+		// (`mobile-entry.tsx`) is fixed at the bottom upright and on the right sideways.
 		return (
 			<DeckActionsContext.Provider value={actions}>
 				<DeckSelectionContext.Provider value={sel}>
@@ -510,7 +509,7 @@ function Entry() {
 								}
 							/>
 							<div className="flex min-h-0 min-w-0 flex-1">
-								{/* La barra lateral del móvil es una hoja (la abre «Etiquetas»). */}
+								{/* The mobile sidebar is a sheet (opened by "Tags"). */}
 								<Sidebar
 									onNuevaEtiqueta={() => tagsUi.editar({ tipo: "nueva", para: [] })}
 									onEditarEtiqueta={(tag) => tagsUi.editar({ tipo: "editar", tag })}
@@ -621,7 +620,7 @@ function Entry() {
 								</div>
 							</section>
 						)}
-						{/* Las opciones se desplazan; los botones de empezar, siempre a la vista. */}
+						{/* The options scroll; the start buttons, always in view. */}
 						<ScrollArea className="min-h-0 flex-1">
 							<div className="p-1">
 								<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">

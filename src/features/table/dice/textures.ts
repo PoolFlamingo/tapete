@@ -2,11 +2,11 @@ import { type DiceStyle, styleKey } from "./appearance";
 import { between, generator } from "./random";
 
 /**
- * **El fondo de las caras**: el color con su acabado (nacarado, mármol,
- * purpurina) o la imagen propia, pintado una vez en un lienzo cuadrado. El
- * 3D lo usa de textura (un trozo distinto en cada cara) y el CSS 3D y el 2D
- * como imagen de fondo. Los acabados son dibujo con azar de semilla fija:
- * el mismo color da siempre el mismo dado.
+ * **The faces' background**: the color with its finish (pearl, marble, glitter)
+ * or the custom image, painted once on a square canvas. The 3D uses it as a
+ * texture (a different piece on each face) and the CSS 3D and 2D as a background
+ * image. The finishes are drawing with fixed-seed randomness: the same color
+ * always gives the same die.
  */
 
 export const BACKGROUND_SIZE = 256;
@@ -33,8 +33,8 @@ function seedFrom(text: string): number {
 }
 
 function pearl(ctx: CanvasRenderingContext2D, side: number, r: () => number) {
-	// Un velo de colores de nácar (rosa, celeste, crema, lila) sobre el color,
-	// a poca opacidad para que se note igual sobre claro que sobre oscuro.
+	// A veil of mother-of-pearl colors (pink, sky blue, cream, lilac) over the color,
+	// at low opacity so that it shows equally on light and on dark.
 	const g = ctx.createLinearGradient(0, 0, side, side);
 	g.addColorStop(0, "rgba(255,150,215,.32)");
 	g.addColorStop(0.35, "rgba(130,215,255,.3)");
@@ -42,7 +42,7 @@ function pearl(ctx: CanvasRenderingContext2D, side: number, r: () => number) {
 	g.addColorStop(1, "rgba(190,150,255,.32)");
 	ctx.fillStyle = g;
 	ctx.fillRect(0, 0, side, side);
-	// Ondas suaves, como el nácar: una clara y otra tenue y oscura al lado.
+	// Soft waves, like mother-of-pearl: a light one and another faint and dark beside it.
 	for (let k = 0; k < 7; k++) {
 		const y0 = between(r, 0, side);
 		const amp = between(r, side * 0.04, side * 0.12);
@@ -78,7 +78,7 @@ function pearl(ctx: CanvasRenderingContext2D, side: number, r: () => number) {
 }
 
 function marble(ctx: CanvasRenderingContext2D, side: number, r: () => number, light: boolean) {
-	// Nubes de fondo.
+	// Background clouds.
 	for (let k = 0; k < 14; k++) {
 		const x = between(r, 0, side);
 		const y = between(r, 0, side);
@@ -90,8 +90,8 @@ function marble(ctx: CanvasRenderingContext2D, side: number, r: () => number, li
 		ctx.fillStyle = g;
 		ctx.fillRect(0, 0, side, side);
 	}
-	// Vetas: un camino que serpentea, en tres pasadas (ancha y tenue a fina y
-	// marcada) para que parezca difuminado sin `filter` (WebKitGTK no lo tiene).
+	// Veins: a winding path, in three passes (from wide and faint to thin and
+	// marked) so that it looks blurred without `filter` (WebKitGTK lacks it).
 	const vein = light ? "40,30,30" : "255,255,255";
 	for (let k = 0; k < 6; k++) {
 		const points: [number, number][] = [];
@@ -135,7 +135,7 @@ function glitter(ctx: CanvasRenderingContext2D, side: number, r: () => number) {
 				: `hsla(${Math.floor(between(r, 0, 360))},90%,75%,${between(r, 0.3, 0.7)})`;
 		ctx.fillRect(x, y, t, t);
 	}
-	// Destellos.
+	// Sparkles.
 	for (let k = 0; k < 14; k++) {
 		const x = between(r, 0, side);
 		const y = between(r, 0, side);
@@ -153,14 +153,14 @@ function glitter(ctx: CanvasRenderingContext2D, side: number, r: () => number) {
 
 const canvases = new Map<string, Promise<HTMLCanvasElement>>();
 
-/** El fondo de las caras de un estilo (se guarda: el mismo estilo no se repinta). */
+/** The faces' background of a style (cached: the same style is not repainted). */
 export function backgroundCanvas(e: DiceStyle): Promise<HTMLCanvasElement> {
 	const key = styleKey(e);
 	let p = canvases.get(key);
 	if (!p) {
 		p = paintBackground(e);
 		canvases.set(key, p);
-		// Sin crecer sin fin si se prueban muchos colores.
+		// Without growing endlessly if many colors are tried.
 		if (canvases.size > 24) {
 			const first = canvases.keys().next().value;
 			if (first !== undefined) canvases.delete(first);
@@ -179,8 +179,8 @@ async function paintBackground(e: DiceStyle): Promise<HTMLCanvasElement> {
 	ctx.fillRect(0, 0, side, side);
 	if (e.imagen) {
 		try {
-			// Como `object-fit: cover`: centrada y recortada, nunca estirada (una foto
-			// apaisada salía aplastada en cada cara).
+			// Like `object-fit: cover`: centered and cropped, never stretched (a landscape
+			// photo came out squashed on each face).
 			const img = await loadImage(e.imagen);
 			const s = Math.min(img.naturalWidth, img.naturalHeight);
 			if (s > 0) {
@@ -190,7 +190,7 @@ async function paintBackground(e: DiceStyle): Promise<HTMLCanvasElement> {
 				return c;
 			}
 		} catch {
-			// Sin la imagen, el color.
+			// Without the image, the color.
 		}
 	}
 	const r = generator(seedFrom(`${e.color}|${e.acabado}`));
@@ -207,7 +207,7 @@ async function paintBackground(e: DiceStyle): Promise<HTMLCanvasElement> {
 
 const urls = new Map<HTMLCanvasElement, string>();
 
-/** El fondo como `data:` URL, para el CSS 3D y el 2D. */
+/** The background as a `data:` URL, for the CSS 3D and 2D. */
 export function backgroundUrl(c: HTMLCanvasElement): string {
 	let u = urls.get(c);
 	if (!u) {
@@ -218,9 +218,9 @@ export function backgroundUrl(c: HTMLCanvasElement): string {
 }
 
 /**
- * El trozo del fondo de la cara `i` (x, y y lado, en px del fondo): con un
- * acabado, un trozo distinto en cada cara para que no se repitan; con la
- * imagen propia, entera.
+ * The piece of the background for face `i` (x, y and side, in background px):
+ * with a finish, a different piece on each face so that they do not repeat; with
+ * the custom image, the whole of it.
  */
 export function faceSlice(e: DiceStyle, i: number): [number, number, number] {
 	if (e.imagen || e.acabado === "liso" || e.acabado === "translucido")

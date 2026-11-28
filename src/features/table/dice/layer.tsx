@@ -12,23 +12,23 @@ import type { DiceScene } from "./scene3d";
 import { coinHit, dieHit, tossCoin } from "./sounds";
 import { backgroundCanvas, backgroundUrl } from "./textures";
 
-/** Lo que se queda el resultado en pantalla, en ms. */
+/** How long the result stays on screen, in ms. */
 const RESULT_MS = 2200;
 
 /**
- * Lo más que se espera a que una tirada acabe de animarse, en ms (la física
- * dura como mucho 4 s, más la carga de three y Rapier la primera vez). Pasado
- * esto sale el resultado igual: una animación que no termina no puede dejar
- * la cola parada y sin dados el resto de la partida.
+ * The longest we wait for a roll to finish animating, in ms (the physics lasts
+ * 4 s at most, plus loading three and Rapier the first time). After that the
+ * result comes out anyway: an animation that never ends must not leave the queue
+ * stopped and the rest of the game without dice.
  */
 const ROLL_CAP_MS = 8000;
 
 /**
- * **La capa de los dados**, encima del tablero: enseña cada tirada que llega
- * (`useDados`) con el nivel elegido —3D con three.js y física, CSS 3D low
- * poly o 2D— y luego el resultado en grande. No capta el ratón salvo el
- * cartel del resultado (un clic lo quita). Con las animaciones reducidas
- * sale solo el resultado.
+ * **The dice layer**, on top of the board: it shows each roll that arrives
+ * (`useDice`) at the chosen level —3D with three.js and physics, low poly CSS 3D
+ * or 2D— and then the result in large. It does not catch the mouse except for
+ * the result banner (a click removes it). With reduced animations only the
+ * result comes out.
  */
 export function DiceLayer() {
 	const roll = useDice((s) => s.tiradas[0] ?? null);
@@ -39,15 +39,15 @@ export function DiceLayer() {
 	const [stopInfo, setStopInfo] = useState<number | null>(null);
 	const surface = useRef<HTMLCanvasElement>(null);
 	const scene = useRef<DiceScene | null>(null);
-	// El 3D no acabó una tirada: desde la siguiente, CSS 3D.
+	// The 3D did not finish a roll: from the next one on, CSS 3D.
 	const hung3d = useRef(false);
 	const { color, mia: mine } = useRoller(roll?.actor ?? null);
 	const appearance = useDiceAppearance((s) => s.vista);
 	useEffect(() => {
 		void useDiceAppearance.getState().cargar();
 	}, []);
-	// Con los dados en 3D, three y Rapier se cargan en un rato libre al abrir la
-	// mesa: la primera tirada no se queda parada esperándolos.
+	// With 3D dice, three and Rapier are loaded in an idle moment when opening the
+	// table: the first roll does not stand waiting for them.
 	useEffect(() => {
 		if (level !== "3d") return;
 		const warmUp = () => {
@@ -61,7 +61,7 @@ export function DiceLayer() {
 		};
 	}, [level]);
 	const style = useMemo(() => styleFor(appearance, color, mine), [appearance, color, mine]);
-	// El fondo de las caras se pinta una vez por estilo (con imagen, al cargarla).
+	// The faces' background is painted once per style (with an image, when it loads).
 	const [background, setBackground] = useState<{
 		clave: string;
 		lienzo: HTMLCanvasElement;
@@ -71,7 +71,7 @@ export function DiceLayer() {
 	useEffect(() => {
 		let alive = true;
 		void backgroundCanvas(style).then((surface) => {
-			// El mismo estilo no cambia nada (si no, el 3D volvería a tirar).
+			// The same style changes nothing (otherwise, the 3D would roll again).
 			if (alive)
 				setBackground((f) =>
 					f?.clave === key ? f : { clave: key, lienzo: surface, url: backgroundUrl(surface) },
@@ -83,13 +83,13 @@ export function DiceLayer() {
 	}, [style, key]);
 	const readyBackground = background?.clave === key ? background : null;
 
-	// Sin animaciones, directamente el resultado.
+	// Without animations, straight to the result.
 	useEffect(() => {
 		if (roll && level === null) setStopInfo(roll.id);
 	}, [roll, level]);
 
-	// Si la animación no acaba (el 3D colgado o sin pintar), el resultado igual,
-	// y las siguientes en CSS 3D.
+	// If the animation does not finish (the 3D hung or not painting), the result
+	// anyway, and the following ones in CSS 3D.
 	useEffect(() => {
 		if (!roll || stopInfo === roll.id) return;
 		const id = window.setTimeout(() => {
@@ -102,7 +102,7 @@ export function DiceLayer() {
 		return () => window.clearTimeout(id);
 	}, [roll, stopInfo, level]);
 
-	// Al acabar (y tras enseñar el resultado), la siguiente.
+	// On finishing (and after showing the result), the next one.
 	useEffect(() => {
 		if (!roll || stopInfo !== roll.id) return;
 		const id = window.setTimeout(() => {
@@ -113,7 +113,7 @@ export function DiceLayer() {
 		return () => window.clearTimeout(id);
 	}, [roll, stopInfo]);
 
-	// El 3D: la escena se crea la primera vez (three y Rapier van aparte).
+	// The 3D one: the scene is created the first time (three and Rapier are separate).
 	useEffect(() => {
 		if (level !== "3d" || !roll || !surface.current || !readyBackground) return;
 		let alive = true;
@@ -130,7 +130,7 @@ export function DiceLayer() {
 				);
 				if (alive) setStopInfo(roll.id);
 			} catch {
-				// Sin WebGL o sin WebAssembly: CSS 3D desde ahora.
+				// Without WebGL or WebAssembly: CSS 3D from now on.
 				scene.current = null;
 				if (alive) setFailed3d(true);
 			}
@@ -152,7 +152,7 @@ export function DiceLayer() {
 
 	const finish = (t: DiceRoll) => () => setStopInfo(t.id);
 	return (
-		// Entre la barra de arriba y la mano: ahí cabe la mesa de la física.
+		// Between the top bar and the hand: the physics tray fits there.
 		<div className="pointer-events-none absolute inset-x-0 top-[11%] bottom-[26%] z-[7200]">
 			<canvas
 				ref={surface}

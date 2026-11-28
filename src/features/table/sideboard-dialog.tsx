@@ -41,12 +41,12 @@ const grouped = (b: SideboardView, id: PlayerId): SideboardData => ({
 });
 
 /**
- * **El banquillo entre dos partidas** de un encuentro: cada jugador cambia
- * cartas del mazo por cartas de su banquillo (siempre las mismas que salen
- * que entran) y, al empezar la siguiente partida, Rust monta los mazos
- * nuevos. En una partida local se cambia el de cada uno; en red cada uno
- * cambia solo el suyo (el invitado se lo manda al anfitrión, que tiene los
- * mazos de todos) y la siguiente partida la empieza el anfitrión.
+ * **The sideboard between two games** of a match: each player swaps cards of the
+ * deck for cards of their sideboard (always as many out as in) and, when the
+ * next game starts, Rust assembles the new decks. In a local game each one's is
+ * changed; over the network each one changes only their own (the guest sends it
+ * to the host, who has everyone's decks) and the next game is started by the
+ * host.
  */
 export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void }) {
 	const { t, mensaje: errorMessage } = useLang();
@@ -55,7 +55,7 @@ export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void })
 	const me = useTable((s) => s.yo);
 	const players = useTable((s) => s.jugadores);
 	const netRole = useNet((s) => s.papel);
-	// En red, cada uno solo toca su mazo.
+	// Over the network, each one only touches their own deck.
 	const seats = useMemo(
 		() => (netRole !== null && me !== null ? [me] : everyone),
 		[netRole, me, everyone],
@@ -105,7 +105,7 @@ export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void })
 					enters: idsFor(d.banquillo, c.entra),
 				});
 			}
-			// El invitado solo deja su cambio: la partida la empieza el anfitrión.
+			// The guest only leaves their change: the game is started by the host.
 			if (!isGuest) await call("table_next_game");
 			onClose();
 		} catch (e) {
@@ -218,7 +218,7 @@ function CardColumn({
 	grupos: CardGroup[];
 	cuantas: NameCounts;
 	onTocar: (name: string, delta: number, max: number) => void;
-	/** La etiqueta de los botones de una carta. */
+	/** The label of a card's buttons. */
 	etiqueta: (name: string) => string;
 	vacio?: string;
 }) {

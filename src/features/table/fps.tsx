@@ -3,12 +3,12 @@ import { toast } from "sonner";
 import { useLang } from "@/components/language-provider";
 import { useUi } from "@/stores/ui-store";
 
-/** Por debajo de esto, la mesa va a trompicones. */
+/** Below this, the table stutters. */
 const MIN_FPS = 30;
-/** Cuántos segundos seguidos por debajo antes de ofrecer bajar la calidad. */
+/** How many consecutive seconds below before offering to lower the quality. */
 const SLOW_SECONDS = 120;
 
-/** Llama a `alMedir` cada segundo con los fotogramas pintados en él. */
+/** Calls `onMeasure` every second with the frames painted during it. */
 function useEverySecond(active: boolean, onMeasure: (fps: number) => void) {
 	const measure = useRef(onMeasure);
 	measure.current = onMeasure;
@@ -30,9 +30,9 @@ function useEverySecond(active: boolean, onMeasure: (fps: number) => void) {
 }
 
 /**
- * **Contador de fotogramas** (Ajustes > Mesa), en una esquina: cuántos
- * fotogramas pinta la vista web por segundo. Para ver si la mesa va fluida
- * con muchas cartas o con la calidad alta.
+ * **Frame counter** (Settings > Table), in a corner: how many frames the web
+ * view paints per second. To see whether the table runs smoothly with many cards
+ * or at high quality.
  */
 export function FpsCounter() {
 	const active = useUi((s) => s.mesa.fps);
@@ -47,9 +47,9 @@ export function FpsCounter() {
 }
 
 /**
- * Si la mesa va a menos de 30 fps durante 2 minutos seguidos y no está ya en
- * lo mínimo, ofrece el modo rendimiento (una vez por partida). Una ventana
- * oculta no pinta: esos segundos no cuentan.
+ * If the table runs below 30 fps for 2 consecutive minutes and is not already at
+ * the minimum, offers performance mode (once per game). A hidden window does not
+ * paint: those seconds do not count.
  */
 export function FpsWatcher() {
 	const { t } = useLang();
@@ -73,7 +73,7 @@ export function FpsWatcher() {
 	return null;
 }
 
-/** Todo lo de la mesa al mínimo (Ajustes > Mesa > Modo rendimiento). */
+/** Everything on the table at the minimum (Settings > Table > Performance mode). */
 export const PERFORMANCE_MODE = {
 	calidad: 146,
 	sombras: false,
@@ -82,7 +82,7 @@ export const PERFORMANCE_MODE = {
 	panelEstado: false,
 } as const;
 
-/** Si hay que ahorrarse las animaciones: lo pide el ajuste o el sistema. */
+/** Whether to skip animations: the setting or the system asks for it. */
 export function useNoAnimations(): boolean {
 	const setting = useUi((s) => s.mesa.reducirAnimaciones);
 	const [system, setSystem] = useState(

@@ -39,9 +39,9 @@ function ShortcutHint({ nombre: name }: { nombre: string }) {
 }
 
 /**
- * **El menú del clic derecho de una carta** (`capturas/pablo/12–13`). Cambia
- * según la zona: campo, mano, pila, mando, cementerio y exilio. Actúa sobre
- * la selección si la carta está en ella.
+ * **A card's right-click menu** (`capturas/pablo/12–13`). It changes by zone:
+ * battlefield, hand, stack, command, graveyard and exile. It acts on the
+ * selection if the card is in it.
  */
 export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) {
 	const { t } = useLang();
@@ -52,7 +52,7 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 		if (!m.seleccion.includes(c.id)) m.seleccionar([c.id]);
 	};
 	const viewOnly = useNet((s) => s.papel === "espectador");
-	// Del campo de otro (protegido) solo se mira o se toma el control.
+	// On someone else's (protected) battlefield you only look or take control.
 	const isOthers = useTable((s) => othersBattlefield(s, c));
 	const me = useTable((s) => s.yo);
 	if (viewOnly) return <>{children}</>;
@@ -68,8 +68,8 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 				<ContextMenuSeparator />
 				{isOthers && <ControlSubmenu c={c} />}
 				{zone === "campo" && !isOthers && <BattlefieldItems c={c} />}
-				{/* La de la mano de otro (porque te la enseñó o la miraste) no se juega ni se
-				    enseña por él: solo se lee o se mueve (un descarte elegido, Duress). */}
+				{/* A card from someone else's hand (because they showed it to you or you looked) is not
+					    played or shown for them: it is only read or moved (a chosen discard, Duress). */}
 				{zone === "mano" && c.dueno === me && <HandCardItems c={c} />}
 				{zone === "pila" && <StackCardItems c={c} />}
 				{zone === "mando" && <CommandZoneItems c={c} />}
@@ -175,8 +175,8 @@ function BattlefieldItems({ c }: { c: CardView }) {
 }
 
 /**
- * «Atacar / objetivo» con varias elegidas: solo la carta pulsada o todas juntas
- * contra el mismo objetivo (una flecha desde cada una).
+ * "Attack / target" with several chosen: only the clicked card or all together
+ * against the same target (an arrow from each).
  */
 function MultiArrowSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
@@ -202,9 +202,9 @@ function MultiArrowSubmenu({ c }: { c: CardView }) {
 }
 
 /**
- * Dar el control de lo mío a otro jugador (regalar) o tomar el de lo que
- * controla otro (robar, para siempre o hasta el final del turno). Va con la
- * carta lo que lleva encima: contadores, equipos, auras y montones.
+ * Giving control of something of mine to another player (donate) or taking that
+ * of what another controls (steal, forever or until end of turn). What the card
+ * carries goes with it: counters, equipment, auras and stacks.
  */
 function ControlSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
@@ -447,14 +447,14 @@ function PileSubmenu({ c, varias: several }: { c: CardView; varias: boolean }) {
 }
 
 /**
- * Enseñar una carta que solo ves tú (de la mano o boca abajo en el campo) a
- * todos —también a quien solo mira— o a un jugador, y volver a taparla.
+ * Showing a card only you see (from hand or face down on the battlefield) to
+ * everyone —also to spectators— or to one player, and covering it again.
  */
 function ShowSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const me = useTable((s) => s.yo);
-	// El selector devuelve el objeto del store (estable); el filtro va fuera: un array
-	// nuevo en cada lectura haría saltar «Maximum update depth exceeded».
+	// The selector returns the store's object (stable); the filter goes outside: a new
+	// array on each read would trigger "Maximum update depth exceeded".
 	const players = useTable((s) => s.jugadores);
 	if (me === null) return null;
 	const others = Object.values(players).filter((j) => j.id !== me);
@@ -614,7 +614,7 @@ function OtherZoneItems({ c }: { c: CardView }) {
 	);
 }
 
-/** «Mover a…»: todas las zonas, con las teclas de Playgroup. */
+/** "Move to…": all the zones, with Playgroup's keys. */
 function MoveToSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const me = useTable((s) => s.yo ?? 0);

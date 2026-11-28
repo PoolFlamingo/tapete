@@ -1,6 +1,6 @@
 import type { DiceLevel } from "@/stores/ui-store";
 
-/** Si hay WebGL2 (sin él, los dados van en CSS 3D). Se mira una vez. */
+/** Whether there is WebGL2 (without it, the dice go in CSS 3D). Checked once. */
 let webgl2: boolean | null = null;
 function hasWebGL2(): boolean {
 	if (webgl2 === null) {
@@ -14,9 +14,9 @@ function hasWebGL2(): boolean {
 }
 
 /**
- * El nivel de los dados que se usa: el de Ajustes, o el mejor que aguante el
- * equipo. El mismo en la mesa (`capa.tsx`), en la muestra de Ajustes y en el
- * diálogo de los dados (`en-vivo.tsx`).
+ * The dice level in use: the one from Settings, or the best the machine can
+ * handle. The same on the table (`layer.tsx`), in the Settings sample and in the
+ * dice dialog (`en-vivo.tsx`).
  */
 export function effectiveLevel(
 	requested: DiceLevel,

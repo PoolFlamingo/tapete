@@ -1,13 +1,13 @@
 import { create } from "zustand";
 
 /**
- * **El nombre con el que se juega**: el último que se eligió. Lo comparten la
- * entrada de «Jugar» y la sala de espera de la partida en red, que lo cambia
- * en caliente (los demás lo ven al momento); se recuerda entre sesiones.
+ * **The name you play with**: the last one chosen. It is shared by the "Play"
+ * entry and the online game's waiting room, which changes it on the fly (the
+ * others see it right away); it is remembered between sessions.
  */
 const STORAGE_KEY = "proxybuilder.mesa.nombre";
 
-/** Lo más largo que puede ser (el mismo tope que pone Rust en la sala). */
+/** The longest it can be (the same cap Rust sets in the room). */
 export const MAX_NAME_LENGTH = 24;
 
 function read(): string {
@@ -30,7 +30,7 @@ export const useName = create<NameStore>((set) => ({
 		try {
 			localStorage.setItem(STORAGE_KEY, name);
 		} catch {
-			/* sin almacenamiento: dura hasta cerrar la app */
+			/* without storage: it lasts until the app closes */
 		}
 	},
 }));

@@ -15,12 +15,12 @@ import { perform } from "./actions";
 import { MAX_NOTE_LENGTH, splitNotes } from "./note-logic";
 
 /**
- * **Las notas de la mesa**: lo que cada jugador se apunta para acordarse
- * (el maná que dejó sacrificar un tesoro, un efecto que dura hasta el final
- * del turno…). Son `Accion::PonerNota` / `EditarNota` / `QuitarNota` del
- * motor; una **privada** solo la lee quien la escribió (Rust ni se la manda
- * a los demás en la vista) y una **temporal** se borra sola al pasar el
- * turno. Cada uno toca solo las suyas.
+ * **The table notes**: what each player writes down to remember (the mana left by
+ * sacrificing a treasure, an effect lasting until end of turn…). They are the
+ * engine's `Action::AddNote` / `EditNote` / `RemoveNote`; a **private** one is
+ * only read by whoever wrote it (Rust does not even send it to the others in the
+ * view) and a **temporary** one deletes itself when the turn passes. Each one
+ * only touches their own.
  */
 export function NotesPanel() {
 	const { t } = useLang();
@@ -150,7 +150,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 	);
 }
 
-/** Un icono sin acción, con su explicación. */
+/** An icon without action, with its explanation. */
 function NoteMark({ icono: icon, ayuda: help }: { icono: string; ayuda: string }) {
 	return (
 		<TapHelp ayuda={help}>
@@ -190,7 +190,7 @@ function Toggle({
 	);
 }
 
-/** Una nota mía: se edita en su sitio, se cambia lo temporal y lo privado con un clic y se borra. */
+/** A note of mine: edited in place, temporary and private are toggled with a click, and deleted. */
 function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar: boolean }) {
 	const { t } = useLang();
 	const [editing, setEditing] = useState<string | null>(null);

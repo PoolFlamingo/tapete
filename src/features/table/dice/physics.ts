@@ -3,50 +3,50 @@ import { type DieType, geometry, readFace, type V3 } from "./geometry";
 import { between, generator, randomRotation, rotate } from "./random";
 
 /**
- * **La física de una tirada** con Rapier (el build determinista): se simula
- * entera antes de enseñarla, se graba cuadro a cuadro y luego la escena 3D
- * solo la reproduce. Así se sabe qué cara quedó arriba antes de pintar los
- * números (`geometria.conResultado`).
+ * **The physics of a roll** with Rapier (the deterministic build): it is
+ * simulated entirely before being shown, recorded frame by frame and then the 3D
+ * scene only plays it back. This way it is known which face ended up on top
+ * before painting the numbers (`geometry.withResult`).
  *
- * La mesa de la física es fija (`ANCHO` × `FONDO`, en «dados»), no la del
- * tablero de cada pantalla: con la misma semilla sale la misma animación en
- * todos los equipos, y la escena la escala a lo que mida el tablero.
+ * The physics tray is fixed (`TRAY_WIDTH` × `TRAY_DEPTH`, in "dice"), not that
+ * of each screen's board: with the same seed the same animation comes out on
+ * every machine, and the scene scales it to whatever the board measures.
  */
 
 export const TRAY_WIDTH = 14;
 export const TRAY_DEPTH = 9;
-/** Cuadros por segundo de la simulación (y de la reproducción). */
+/** Frames per second of the simulation (and of the playback). */
 export const HZ = 60;
-/** Como mucho, 4 s de tirada. */
+/** At most, 4 s of rolling. */
 const MAX_FRAMES = 4 * HZ;
-/** Cuadros seguidos casi quietos para darla por parada. */
+/** Consecutive nearly still frames to consider it stopped. */
 const STILL_FRAMES = 12;
 
 export type DicePiece = { forma: "dado"; tipo: DieType } | { forma: "moneda" };
 
 export type Recording = {
 	cuadros: number;
-	/** Por pieza: posición (x, y, z) y giro (x, y, z, w) de cada cuadro. */
+	/** Per piece: position (x, y, z) and rotation (x, y, z, w) of each frame. */
 	piezas: { pos: Float32Array; rot: Float32Array }[];
-	/** Por pieza: la cara que quedó para leer (dados) o si quedó arriba el lado A (monedas). */
+	/** Per piece: the face left to be read (dice) or whether side A ended up on top (coins). */
 	finales: { cara: number; ladoA: boolean }[];
-	/** Los choques, en orden: en qué cuadro, qué pieza y con qué fuerza (0–1). Para el sonido. */
+	/** The collisions, in order: at which frame, which piece and with what force (0–1). For sound. */
 	golpes: Impact[];
 };
 
 export type Impact = { cuadro: number; pieza: number; fuerza: number };
 
-/** Un cambio de velocidad mayor que este (sin la gravedad) es un choque. */
+/** A velocity change larger than this (excluding gravity) is a collision. */
 const IMPACT_THRESHOLD = 1.4;
-/** El cambio que suena a todo volumen. */
+/** The change that sounds at full volume. */
 const STRONG_IMPACT = 14;
-/** Cuadros mínimos entre dos golpes de la misma pieza. */
+/** Minimum frames between two hits of the same piece. */
 const IMPACT_GAP = 4;
 
 type Engine = typeof Rapier;
 let loadedEngine: Promise<Engine> | null = null;
 
-/** Carga Rapier una vez (es WebAssembly: va en un trozo aparte). */
+/** Loads Rapier once (it is WebAssembly: it goes in a separate chunk). */
 export function loadRapier(): Promise<Engine> {
 	loadedEngine ??= import("@dimforge/rapier3d-deterministic-compat").then(async (m) => {
 		const r = ((m as unknown as { default?: Engine }).default ?? m) as Engine;
@@ -56,10 +56,10 @@ export function loadRapier(): Promise<Engine> {
 	return loadedEngine;
 }
 
-/** Radio y medio grosor de la moneda. */
+/** Radius and half thickness of the coin. */
 export const COIN = { radio: 0.5, grosor: 0.05 };
 
-/** Lo que se lee de una pieza con este giro, y si está bien apoyada. */
+/** What is read from a piece with this rotation, and whether it rests properly. */
 function readPiece(p: DicePiece, rot: Rapier.Rotation) {
 	const q = [rot.x, rot.y, rot.z, rot.w];
 	if (p.forma === "moneda") {
@@ -70,14 +70,14 @@ function readPiece(p: DicePiece, rot: Rapier.Rotation) {
 	return { cara: face, ladoA: false, plana: flat };
 }
 
-/** Simula la tirada de `piezas` con la `semilla` del evento. */
+/** Simulates the roll of `pieces` with the event's `seed`. */
 export async function simulate(pieces: DicePiece[], seed: number): Promise<Recording> {
 	const R = await loadRapier();
 	const r = generator(seed);
 	const world = new R.World({ x: 0, y: -40, z: 0 });
 	world.timestep = 1 / HZ;
 	try {
-		// Suelo y paredes invisibles con la forma de la mesa de la física.
+		// Floor and invisible walls with the shape of the physics tray.
 		const floor = (x: number, y: number, z: number, hx: number, hy: number, hz: number) =>
 			world.createCollider(
 				R.ColliderDesc.cuboid(hx, hy, hz)
@@ -91,7 +91,7 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 		floor(0, 3, -TRAY_DEPTH / 2 - 0.5, TRAY_WIDTH / 2 + 1, 4, 0.5);
 		floor(0, 3, TRAY_DEPTH / 2 + 0.5, TRAY_WIDTH / 2 + 1, 4, 0.5);
 
-		// Entran desde el lado del jugador (abajo, +z), en filas si son muchas.
+		// They come in from the player's side (bottom, +z), in rows if there are many.
 		const perRow = 8;
 		const bodies = pieces.map((p, i) => {
 			const row = Math.floor(i / perRow);
@@ -113,7 +113,7 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 				p.forma === "moneda"
 					? R.ColliderDesc.cylinder(COIN.grosor, COIN.radio)
 					: R.ColliderDesc.convexHull(new Float32Array(geometry(p.tipo).vertices.flat()));
-			if (!shape) throw new Error("forma");
+			if (!shape) throw new Error("shape");
 			world.createCollider(shape.setDensity(1).setFriction(0.5).setRestitution(0.35), body);
 			return body;
 		});
@@ -130,7 +130,7 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 			world.step();
 			let still = true;
 			bodies.forEach((c, i) => {
-				// Lo que cambió la velocidad aparte de la gravedad: un choque.
+				// What changed the velocity apart from gravity: a collision.
 				const v0 = before[i];
 				const v1 = c.linvel();
 				const dv = Math.hypot(v1.x - v0.x, v1.y - v0.y + 40 / HZ, v1.z - v0.z);
@@ -150,7 +150,7 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 			});
 			stillFrames = still ? stillFrames + 1 : 0;
 			if (stillFrames < STILL_FRAMES) continue;
-			// Parados: si alguno quedó de canto, un empujoncito (hasta tres veces).
+			// Stopped: if any ended up on edge, a little nudge (up to three times).
 			const crooked = bodies.filter((c, i) => readPiece(pieces[i], c.rotation()).plana < 0.94);
 			if (crooked.length === 0 || nudges >= 3) {
 				n++;

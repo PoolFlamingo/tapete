@@ -36,8 +36,8 @@ const EMPTY_FILTER: Filter = {
 };
 
 /**
- * Lo que manda cada preset de «Revelar y lanzar» (`capturas/playgroup/64–69`):
- * la forma, el filtro, cuántas aciertos parar y a dónde va el resto.
+ * What each "Reveal and cast" preset sends (`capturas/playgroup/64–69`): the
+ * shape, the filter, how many hits to stop at and where the rest goes.
  */
 export function digPlan(
 	preset: Preset,
@@ -104,10 +104,10 @@ export function digPlan(
 type RevealDestination = "resto" | "lanzar" | "mano" | "campo";
 
 /**
- * **Revelar y lanzar**: un solo diálogo con los presets (descubrir, cascada,
- * revelar hasta, revelar N, Jodah, Sunbird's) y la excavación a medida.
- * Primero se revela (todos lo ven); después se elige qué hace cada carta y
- * a dónde va el resto.
+ * **Reveal and cast**: a single dialog with the presets (discover, cascade,
+ * reveal until, reveal N, Jodah, Sunbird's) and the custom dig. First it is
+ * revealed (everyone sees it); then you choose what each card does and where the
+ * rest goes.
  */
 export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?: Preset }) {
 	const { t } = useLang();
@@ -120,7 +120,7 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 	const [stopAfter, setStopAfter] = useState(1);
 	const [rest, setRest] = useState<DigRest>("abajoAlAzar");
 	const [custom, setCustom] = useState({ noTierra: true, legendaria: false });
-	// Las veces que se repite (Apex Devastator: cascada cuatro veces) y por cuál va.
+	// The number of repetitions (Apex Devastator: cascade four times) and which one it is on.
 	const [times, setTimes] = useState(1);
 	const [iteration, setIteration] = useState(1);
 	const [revealedCards, setRevealedCards] = useState<CardId[] | null>(null);
@@ -129,7 +129,7 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 	const repeatable = preset === "descubrir" || preset === "cascada" || preset === "jodah";
 	const total = repeatable ? times : 1;
 
-	// Lo revelado: lo de arriba de la biblioteca que todos ven.
+	// What was revealed: the top of the library that everyone sees.
 	const now = useMemo(
 		() =>
 			(library?.visibles ?? [])
@@ -152,7 +152,7 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 		if (await dig()) setRevealedCards([]);
 	};
 	const list = revealedCards !== null ? now : [];
-	// La que coincide (la última revelada en «hasta que»), elegida para lanzar.
+	// The matching one (the last revealed in "until"), chosen to cast.
 	const defaultChosen = plan.forma.tipo === "hastaQueCoincida" ? list[list.length - 1] : undefined;
 	const destinationOf = (id: CardId): RevealDestination =>
 		destinations[id] ?? (id === defaultChosen ? "lanzar" : "resto");
@@ -179,7 +179,7 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 			a: plan.resto,
 		});
 		if (!ok) return;
-		// Otra vez, con el mismo valor: lo de antes ya está abajo o en la pila.
+		// Again, with the same value: the previous ones are already at the bottom or on the stack.
 		if (iteration < total) {
 			setIteration(iteration + 1);
 			setDestinations({});

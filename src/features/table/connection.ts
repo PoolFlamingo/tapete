@@ -27,9 +27,9 @@ import {
 import { useScreen } from "./screen";
 
 /**
- * **La pantalla y la partida de Rust.** Se suscribe por un canal
- * (`tauri::ipc::Channel`, en orden): llega la vista entera y luego un parche
- * por evento. Si un parche no sigue al anterior, se pide la vista.
+ * **The screen and Rust's game.** It subscribes through a channel
+ * (`tauri::ipc::Channel`, in order): the whole view arrives and then one patch
+ * per event. If a patch does not follow the previous one, the view is requested.
  */
 let channel: Channel<TableMessage> | null = null;
 
@@ -42,15 +42,15 @@ export async function requestView() {
 }
 
 /**
- * Mientras se precargan las imágenes de la primera vista, lo que llega espera
- * aquí y luego se aplica en orden (un parche nunca se adelanta a su vista).
+ * While the images of the first view are preloading, what arrives waits here and
+ * is then applied in order (a patch never gets ahead of its view).
  */
 let queued: TableMessage[] | null = null;
 
 /**
- * El invitado se entera de que la partida empieza por un aviso, sin haber lanzado
- * nada: su ruleta sale cuando llega la vista. Se apunta aquí para no confundir esa
- * primera vista con la de retomar una partida guardada.
+ * The guest learns that the game is starting from a notice, without having
+ * launched anything: their roulette comes out when the view arrives. It is noted
+ * here so as not to confuse that first view with that of resuming a saved game.
  */
 let startsOnline = false;
 
@@ -66,16 +66,16 @@ const isMine = (v: TableView) => {
 	return netRole !== null && netRole !== "espectador" && v.yo === v.general.turno.primero;
 };
 
-/** ¿Lo ha sorteado el motor? Si se eligió a mano o empieza quien perdió, no hay nada que sortear. */
+/** Did the engine draw it? If it was chosen by hand or the loser starts, there is nothing to draw. */
 async function wasStartingPicked(): Promise<boolean> {
 	try {
 		return !(await call("table_match")).empieza;
 	} catch {
-		return true; // quien solo mira no tiene encuentro
+		return true; // whoever is only watching has no match
 	}
 }
 
-/** Enseña la ruleta de la primera vista, si toca. Se cumple cuando ya se ha visto. */
+/** Shows the first view's roulette, if due. Resolves once it has been seen. */
 async function startingPickFromFirstView(v: TableView): Promise<void> {
 	const spinning = useRoulette.getState().giro !== null;
 	const online = startsOnline;
@@ -87,7 +87,7 @@ async function startingPickFromFirstView(v: TableView): Promise<void> {
 	await stop(v.general.turno.primero, sectorsFrom(v), isMine(v));
 }
 
-/** «Otra partida» o la siguiente de un encuentro: no carga nada, pero también se sortea. */
+/** "Another game" or the next one of a match: it loads nothing, but it is also drawn. */
 async function startingPickFromNewGame(v: TableView) {
 	if (!needsRoulette(v) || !(await wasStartingPicked())) return;
 	await stop(v.general.turno.primero, sectorsFrom(v), isMine(v));
@@ -99,7 +99,7 @@ function onMessage(m: TableMessage) {
 		queued.push(m);
 		return;
 	}
-	// La primera vista (abrir la mesa): antes de enseñarla, sus imágenes y quién empieza.
+	// The first view (opening the table): before showing it, its images and who starts.
 	if (m.tipo === "vista" && !useTable.getState().activa) {
 		queued = [];
 		void Promise.all([preload(m.vista), startingPickFromFirstView(m.vista)]).finally(() => {
@@ -126,7 +126,7 @@ function apply(m: TableMessage) {
 		}
 		case "parche":
 			if (!s.recibirParche(m.parche, m.evento)) void requestView();
-			// Las tiradas, a la capa de los dados.
+			// The rolls, to the dice layer.
 			useDice.getState().encolar(m.evento);
 			reactToEvent(m.evento);
 			break;
@@ -137,11 +137,11 @@ function apply(m: TableMessage) {
 			useReplay.getState().poner(null);
 			useChat.getState().limpiar();
 			break;
-		// En red: el anfitrión no hizo algo que se pidió desde aquí.
+		// Over the network: the host did not do something requested from here.
 		case "rechazo":
 			useLive.getState().olvidarSoltadas();
 			useScreen.getState().setArrastre(null);
-			if (m.motivo === "SinPermiso") break; // tocar lo de otro no hace nada, sin aviso
+			if (m.motivo === "SinPermiso") break; // touching someone else's things does nothing, without a notice
 			toast.error(
 				errorMessage({ code: "Rejected", params: { motivo: m.motivo } }, standaloneTranslation),
 			);
@@ -149,7 +149,7 @@ function apply(m: TableMessage) {
 	}
 }
 
-/** Se suscribe a la partida abierta (si la hay). */
+/** Subscribes to the open game (if there is one). */
 export async function subscribe(): Promise<boolean> {
 	const c = new Channel<TableMessage>();
 	c.onmessage = onMessage;
@@ -163,18 +163,18 @@ export async function subscribe(): Promise<boolean> {
 	}
 }
 
-/** ¿Hay un canal abierto? (para no suscribirse dos veces). */
+/** Is there an open channel? (so as not to subscribe twice). */
 export function isSubscribed(): boolean {
 	return channel !== null;
 }
 
-/** El texto de la barra de trabajos al preparar los decks. */
+/** The job bar's text while preparing the decks. */
 const PREPARING = markForTranslation("Setting up the table…");
 
 /**
- * Lanza un trabajo de la mesa (preparar los decks) con el progreso en la
- * barra de trabajos y, al acabar bien, `despues` (de fábrica, suscribirse a
- * la partida abierta).
+ * Launches a table job (preparing the decks) with the progress in the job bar
+ * and, on successful completion, `after` (by default, subscribing to the open
+ * game).
  */
 export async function withProgress(
 	launch: () => Promise<number>,
@@ -184,7 +184,7 @@ export async function withProgress(
 	useJob.getState().empezar("mesa", phase);
 	try {
 		const job = await runJob("mesa://progress", "mesa://done", launch, (p) => {
-			// Todo el progreso en una escala de 0 a 1000 (varios decks).
+			// All the progress on a scale from 0 to 1000 (several decks).
 			const progress = p.total > 0 ? (p.mazo + p.hechas / p.total) / Math.max(1, p.mazos) : 0;
 			useJob.getState().avanzar(phase, Math.round(progress * 1000), 1000);
 		});
@@ -204,8 +204,8 @@ export async function withProgress(
 }
 
 /**
- * Prepara una partida nueva: si quién empieza se va a sortear, la ruleta gira
- * mientras tanto (el orden de los asientos es el de `config`). Si algo falla, se quita.
+ * Prepares a new game: if who starts is going to be drawn, the roulette spins
+ * meanwhile (the seat order is that of `config`). If something fails, it is removed.
  */
 export async function withRoulette(
 	config: TableConfig,
@@ -227,23 +227,23 @@ export function resumeGame(): Promise<boolean> {
 	return withProgress(() => call("table_resume"));
 }
 
-/** Sale de la mesa: guardando la partida para seguirla luego, o terminándola. */
+/** Leaves the table: saving the game to continue it later, or ending it. */
 export async function leave(save = false) {
 	await call("table_leave", { save: save });
 	channel = null;
 	useTable.getState().cerrar();
 	useReplay.getState().poner(null);
 	useChat.getState().limpiar();
-	// En red, salir de la mesa es salir de la partida (Rust ya la dejó).
+	// Over the network, leaving the table is leaving the game (Rust already left it).
 	useNet.getState().olvidar();
 }
 
-/** Guarda la partida en su fichero (al cambiar de pantalla o cerrar). */
+/** Saves the game to its file (when changing screens or closing). */
 export async function save() {
 	if (!useTable.getState().activa) return;
 	try {
 		await call("table_save");
 	} catch {
-		/* se vuelve a intentar al cerrar */
+		/* it is retried on close */
 	}
 }

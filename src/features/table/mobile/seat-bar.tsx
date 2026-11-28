@@ -14,21 +14,21 @@ import { chooseGhost, choosePlayer } from "../targeting";
 import { useFollowSetting, viewPlayer } from "../viewing";
 import { ghostName, lifeOf } from "./life-logic";
 
-/** La barra la recuerda plegada o abierta mientras dure la app (no el reinicio). */
+/** The bar is remembered folded or open for as long as the app lasts (not across restarts). */
 let savedCollapsed = false;
 
 /**
- * **La barra de asientos del móvil** (plan de la mesa, B5.10 e inventario §22):
- * el color y la vida de cada jugador (y del fantasma, en solitario); tocar uno
- * enseña su tablero. Se pliega a un solo botón. Con «Enfocar al jugador
- * activo», la mesa pasa sola a mirar al del turno en cada turno. Es solo de
- * pantalla: qué tablero se mira no cambia la partida.
+ * **The mobile seat bar** (table plan, B5.10 and inventory §22): the color and
+ * life of each player (and of the ghost, in solitaire); tapping one shows their
+ * board. It folds into a single button. With "Focus the active player", the
+ * table switches by itself to viewing the turn player on each turn. It is
+ * screen-only: which board is viewed does not change the game.
  *
- * El móvil no tiene miniaturas: con una flecha en marcha, esta barra es donde se
- * elige al jugador objetivo. Tocar a uno lo marca y el ojo de al lado enseña su
- * tablero, para apuntar a una de sus cartas. Por eso se abre sola aunque esté
- * plegada. Adjuntar y atar una nota solo admiten cartas: tocar sigue cambiando
- * de tablero.
+ * Mobile has no miniatures: with an arrow in progress, this bar is where the
+ * target player is chosen. Tapping one marks them and the eye beside shows their
+ * board, to aim at one of their cards. That is why it opens by itself even if
+ * folded. Attaching and attaching a note only accept cards: tapping still
+ * switches boards.
  */
 export function SeatBar() {
 	const { t } = useLang();
@@ -49,8 +49,8 @@ export function SeatBar() {
 	const isTargeting = useScreen((s) => s.modo?.tipo === "flecha");
 	const [collapsed, setCollapsed] = useState(savedCollapsed);
 	const isOpen = !collapsed || isTargeting;
-	// Al plegarse, la barra encoge hacia su esquina y sale por la izquierda mientras
-	// el botón crece en ese mismo sitio; al abrirse, al revés.
+	// When folding, the bar shrinks towards its corner and leaves to the left while the
+	// button grows in that same spot; when opening, the reverse.
 	const panel = useExitTransition(isOpen);
 	const button = useExitTransition(!isOpen);
 	const hasGhost = ghost?.visible === true && showGhost;
@@ -93,7 +93,7 @@ export function SeatBar() {
 		<>
 			{collapsedButton}
 			<div
-				// Hasta la franja de la mano (la misma cuenta que `disponer`): no la tapa.
+				// Up to the hand strip (the same calculation as `layoutBoard`): it does not cover it.
 				style={{ bottom: "calc(min(220px, max(90px, 22%)) + 4px)" }}
 				className={cn(
 					"absolute top-12 left-1 z-[7000] flex origin-top-left flex-col gap-1 rounded-xl border border-white/10 bg-black/60 p-1 text-white shadow-lg backdrop-blur-md duration-200",
@@ -134,7 +134,7 @@ export function SeatBar() {
 											<span className="truncate font-medium">
 												{id === me && online ? t("{nombre} (you)", { nombre: j.nombre }) : j.nombre}
 											</span>
-											{/* Debajo del nombre, para no comerle sitio en esta barra tan estrecha. */}
+											{/* Below the name, so as not to take room from it in this very narrow bar. */}
 											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
 												{active === id && (
 													<Icon
@@ -199,7 +199,7 @@ export function SeatBar() {
 									>
 										<Icon icon="game-icons:ghost" className="size-3.5 shrink-0 opacity-80" />
 										<span className="flex min-w-0 flex-1 flex-col leading-tight">
-											{/* Con varios, el número: «Fantasma 2» no cabe en esta barra y se cortaría. */}
+											{/* With several, the number: "Ghost 2" does not fit in this bar and would be cut off. */}
 											<span className="truncate font-medium">
 												{others.length > 0 ? i + 1 : t("Ghost")}
 											</span>

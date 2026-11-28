@@ -28,19 +28,19 @@ import { TurnRing } from "./turn";
 import { TurnAssists } from "./turn-assists";
 
 /**
- * **Los tableros de la mesa.** Con un solo jugador (o en «un solo tablero»)
- * es el tablero de siempre. Con varios, `repartir` los coloca: el tablero de
- * quien se mira es el interactivo y los demás son miniaturas que, al pulsarlas,
- * pasan a ser el grande. En «dos tableros» el separador se arrastra.
+ * **The table's boards.** With a single player (or in "one board only") it is the
+ * usual board. With several, `distribute` places them: the board of whoever is
+ * being viewed is the interactive one and the others are miniatures that, when
+ * clicked, become the big one. In "two boards" the separator can be dragged.
  */
 export function Boards({ deckIds }: { deckIds: string[] }) {
 	const { n, config } = useBoardLayout();
-	// Cada tablero con el tapete de su jugador (no el del primero).
+	// Each board with its player's playmat (not the first one's).
 	const seats = useTable(useShallow((s) => s.asientos));
 	const viewing = useTable(boardOf);
 	const deckId = boardDeck(deckIds, seats, viewing);
-	// Un solo tablero: con un jugador, en «un solo tablero» y en el móvil (donde los
-	// demás no se pintan ni como miniatura: los cambia la barra de asientos).
+	// A single board: with one player, in "one board only" and on mobile (where the
+	// others are not painted even as miniatures: the seat bar switches them).
 	if (n < 2 || config.modo === "unico" || config.modo === "movil") {
 		return (
 			<div className="relative size-full">
@@ -54,16 +54,16 @@ export function Boards({ deckIds }: { deckIds: string[] }) {
 }
 
 /**
- * Lo que el que juega tiene a mano sobre el tablero grande: las ayudas del
- * turno y la vida **del jugador de ese tablero**. En red se mira el tablero
- * de otro sin dejar de ser uno mismo: entonces la vida es la suya, con su
- * nombre, y el daño que se le hace desde ahí es suyo, no de quien mira.
+ * What the player has at hand over the big board: the turn assists and the life
+ * **of that board's player**. Over the network you can view someone else's board
+ * without ceasing to be yourself: then the life is theirs, with their name, and
+ * the damage dealt to them from there is theirs, not the viewer's.
  */
 function BoardControls() {
 	const me = useTable(controlsOwner);
 	const viewing = useTable(boardOf);
 	const other = useTable((s) => viewing !== me && s.jugadores[viewing] != null);
-	// Las ayudas del turno son para quien juega: en una repetición no hay nadie.
+	// The turn assists are for whoever plays: in a replay there is nobody.
 	const replaying = useReplay((s) => s.activa !== null);
 	return (
 		<div
@@ -80,9 +80,9 @@ function BoardControls() {
 	);
 }
 
-/** Lo que dejan libre la barra de la mesa por arriba, en px. */
+/** What the table bar leaves free at the top, in px. */
 const BAR_MARGIN = 52;
-/** Con la barra escondida, solo lo de la pestaña que la vuelve a sacar. */
+/** With the bar hidden, only the tab that brings it back. */
 const TAB_MARGIN = 16;
 
 function MultipleBoards({ deckId }: { deckId: string | null }) {
@@ -97,7 +97,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 		useShallow((s) => seats.map((id) => s.jugadores[id]?.equipo ?? null)),
 	);
 	const online = useNet((s) => s.papel !== null);
-	// En una repetición la barra es la suya, que no se esconde.
+	// In a replay the bar is its own, which is not hidden.
 	const replaying = useReplay((s) => s.activa !== null);
 	const barHidden = useUi((s) => s.mesa.barraOculta) && !replaying;
 	const largeColor = useTable((s) => {
@@ -124,8 +124,8 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 	}, [order, teamsByPlayer, seats, size, config, large]);
 
 	const largeRect = rects[Math.max(0, order.indexOf(large))];
-	// El centro de cada miniatura visto desde el tablero grande: por ahí entran
-	// las flechas que vienen de esa mesa o van a ella.
+	// The center of each miniature as seen from the big board: the arrows coming
+	// from that table or going to it come in through there.
 	const surrounding = useMemo(() => {
 		const m: Partial<Record<number, { x: number; y: number }>> = {};
 		if (!largeRect) return m;
@@ -183,7 +183,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 							height: largeRect.h,
 						}}
 					>
-						{/* Mismo radio que el borde de abajo: el tapete no asoma por las esquinas. */}
+						{/* Same radius as the bottom edge: the playmat does not show through the corners. */}
 						<div className="absolute inset-0 overflow-hidden rounded-md">
 							<SurroundingBoards.Provider value={surrounding}>
 								<Board deckId={deckId} />

@@ -3,10 +3,10 @@ import type { Change } from "@/bindings/Change";
 import type { Event } from "@/bindings/Event";
 
 /**
- * **A qué categoría pertenece cada evento** del registro: da el icono y el
- * color de cada línea. Un `Record` sobre `Accion["que"]` y `Cambio["tipo"]`
- * obliga a clasificar cada variante nueva (el compilador avisa) y un test
- * comprueba que también tiene frase.
+ * **Which category each log event belongs to**: it gives each line's icon and
+ * color. A `Record` over `Action["que"]` and `Change["tipo"]` forces every new
+ * variant to be classified (the compiler warns) and a test checks that it also
+ * has a phrase.
  */
 export type EventCategory =
 	| "mover"
@@ -139,7 +139,7 @@ export const ACTION_CATEGORIES: Record<Action["que"], EventCategory> = {
 };
 
 export const CHANGE_CATEGORIES: Record<Change["tipo"], EventCategory | null> = {
-	/** La acción: la categoría la da cada `Accion`. */
+	/** The action: the category is given by each `Action`. */
 	accion: null,
 	dados: "azar",
 	monedas: "azar",
@@ -151,7 +151,7 @@ export const CHANGE_CATEGORIES: Record<Change["tipo"], EventCategory | null> = {
 export function eventCategory(ev: Event): EventCategory {
 	const c = ev.cambio;
 	if (c.tipo === "accion") {
-		// Lo hecho por otro jugador cuenta como lo que se hizo.
+		// What was done by another player counts as what was done.
 		const a = c.accion.que === "porJugador" ? c.accion.accion : c.accion;
 		return ACTION_CATEGORIES[a.que];
 	}

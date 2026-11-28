@@ -6,9 +6,9 @@ import type { Side } from "@/bindings/Side";
 import type { Zone } from "@/bindings/Zone";
 
 /**
- * **El estado de pantalla de la mesa** que no es de la partida: el diálogo
- * abierto, el modo de elegir objetivo (adjuntar, flechas), el arrastre en
- * curso y la zona bajo el ratón (para los atajos de la biblioteca).
+ * **The table's screen state** that is not part of the game: the open dialog, the
+ * target-choosing mode (attach, arrows), the drag in progress and the zone under
+ * the mouse (for the library shortcuts).
  */
 
 export type TableDialog =
@@ -27,55 +27,55 @@ export type TableDialog =
 	| { tipo: "terminar" }
 	| { tipo: "danoComandante" }
 	| { tipo: "atajos" }
-	/** Escribir una nota (suelta o atada a `carta`) o cambiar `nota`. */
+	/** Write a note (loose or attached to `carta`) or change `nota`. */
 	| { tipo: "nota"; carta: CardId | null; nota?: Note }
 	| { tipo: "tapete" }
-	/** Los ajustes de la mesa sin salir de la partida. */
+	/** The table settings without leaving the game. */
 	| { tipo: "ajustes" }
-	/** Mis flechas, para quitar solo una (clic derecho en el campo vacío). */
+	/** My arrows, to remove just one (right click on the empty battlefield). */
 	| { tipo: "flechas" };
 
-/** El ancho del panel lateral, en px (la vista grande se aparta de él). */
+/** The side panel's width, in px (the large view moves out of its way). */
 export const PANEL_WIDTH = 320;
 
-/** El panel de al lado de la mesa: el registro, el chat o las notas (`null`: cerrado). */
+/** The panel beside the table: the log, chat or notes (`null`: closed). */
 export type TablePanel = "registro" | "chat" | "notas";
 
-/** Las pantallas completas del móvil: la mano entera y la vida (`null`: ninguna). */
+/** The mobile full screens: the whole hand and life (`null`: none). */
 export type MobileLayer = "mano" | "vida";
 
-/** Elegir con el siguiente clic la carta (o jugador) a la que se adjunta o apunta. */
+/** Choose with the next click the card (or player) to attach or point to. */
 export type TargetingMode =
 	| { tipo: "adjuntar"; carta: CardId }
 	| {
 			tipo: "flecha";
 			de: CardId;
 			flecha: "ataque" | "objetivo";
-			/** «En conjunto»: las demás elegidas, cada una con su flecha al mismo objetivo. */
+			/** "Together": the other chosen ones, each with its arrow to the same target. */
 			con?: CardId[];
 	  }
-	/** Atar esta nota a la carta del campo que se pulse. */
+	/** Attach this note to the battlefield card that gets clicked. */
 	| { tipo: "nota"; nota: number };
 
 export type Drag = {
 	ids: CardId[];
-	/** Lo que va con ellas sin llevarlo el puntero: sus adjuntas y amontonadas. */
+	/** What goes with them without the pointer carrying it: their attached and stacked cards. */
 	con: CardId[];
-	/** De dónde salen (para devolverlas a su sitio si no se sueltan en ninguno). */
+	/** Where they come from (to return them to their place if not dropped anywhere). */
 	desde: "campo" | "mano" | "zona";
-	/** El puntero ahora, relativo al tablero. */
+	/** The pointer now, relative to the board. */
 	x: number;
 	y: number;
-	/** El puntero al empezar. */
+	/** The pointer at the start. */
 	x0: number;
 	y0: number;
 	/**
-	 * Ya se soltó: se sigue pintando donde se soltó hasta que llega la carta a su
-	 * sitio (el movimiento va y vuelve por Rust), para que no desaparezca un
-	 * momento ni aparezca en el de antes.
+	 * Already dropped: it keeps being painted where it was dropped until the card
+	 * reaches its place (the move goes to Rust and back), so that it neither
+	 * disappears for a moment nor appears in the previous one.
 	 */
 	soltado?: boolean;
-	/** Se soltó en el campo (se pinta con el tamaño de una carta de campo). */
+	/** It was dropped on the battlefield (painted at a battlefield card's size). */
 	alCampo?: boolean;
 };
 
@@ -83,28 +83,28 @@ type ScreenState = {
 	dialogo: TableDialog | null;
 	modo: TargetingMode | null;
 	arrastre: Drag | null;
-	/** La zona bajo el ratón (biblioteca, cementerio…), para los atajos. */
+	/** The zone under the mouse (library, graveyard…), for the shortcuts. */
 	zonaSobre: Zone | null;
-	/** Sube cada vez que se cambia el tapete, para que el tablero lo relea. */
+	/** Increases every time the playmat changes, so that the board rereads it. */
 	tapeteCambiado: number;
-	/** El panel lateral abierto (registro, chat o notas). */
+	/** The open side panel (log, chat or notes). */
 	panel: TablePanel | null;
-	/** En el móvil, la pantalla completa abierta (la mano o la vida). */
+	/** On mobile, the open full screen (hand or life). */
 	capa: MobileLayer | null;
 	/**
-	 * En una partida local, el jugador cuya mano se ha destapado con la cortina
-	 * (el que responde fuera de su turno). Cambiar de jugador la vuelve a tapar.
+	 * In a local game, the player whose hand has been uncovered with the curtain
+	 * (the one responding outside their turn). Switching players covers it again.
 	 */
 	manoMostrada: PlayerId | null;
-	/** La carta del fantasma (por nombre) que se señala, para verla en grande. */
+	/** The ghost's card (by name) being pointed at, to see it large. */
 	fantasma: string | null;
-	/** La flecha (su sitio en `general.flechas`) que se señala en «Mis flechas»: resalta en la mesa. */
+	/** The arrow (its place in `general.flechas`) pointed at in "My arrows": highlighted on the table. */
 	flechaResaltada: number | null;
 	setFlechaResaltada: (i: number | null) => void;
 	/**
-	 * El tablero está cambiando de tamaño (la ventana, el reparto entre mesas,
-	 * un panel): las cartas van a su sitio nuevo sin deslizarse, o se quedan
-	 * detrás de la mesa y parece que tiemblan.
+	 * The board is changing size (the window, the split between tables, a panel): the
+	 * cards go to their new place without sliding, or they lag behind the table and
+	 * seem to tremble.
 	 */
 	redimensionando: boolean;
 	setRedimensionando: (on: boolean) => void;
@@ -144,7 +144,7 @@ export const useScreen = create<ScreenState>((set) => ({
 	setZonaSobre: (hoveredZone) => set({ zonaSobre: hoveredZone }),
 }));
 
-/** Pide un número con un diálogo pequeño y hace algo con él. */
+/** Asks for a number with a small dialog and does something with it. */
 export function askNumber(title: string, initial: number, perform: (n: number) => void) {
 	useScreen.getState().abrir({ tipo: "numero", titulo: title, inicial: initial, hacer: perform });
 }
