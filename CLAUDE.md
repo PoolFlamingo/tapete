@@ -357,8 +357,13 @@ lacks a string gets the English one.
   (`profiles/<x>/`). Direct code: `net_*` commands
   (`commands/net.rs`, `features/table/net/`, `stores/net-store.ts`).
   🛑 The server's rooms and playgroups were removed in 4.0 (Tapete plan, D7): playing with
-  friends is always by direct code, and the invitation arrives through friend messages. While
-  there is no relay of our own, `OWN_RELAY` (`net/node.rs`) is `None`; in debug, `PB_RELAY` changes it.
+  friends is always by direct code, and the invitation arrives through friend messages. Our own
+  relay (Pablo, 2026-12-01): `OWN_RELAY` (`net/node.rs`) = `https://relay.tapete.zodhub.app`, an
+  `iroh-relay` on the Zodhub server behind its proxy (the same one serves JUDLEX as `relay.judlex.com`),
+  with n0's behind it (`Relay::OwnAndN0`), so nothing breaks while it is down. 🛑 It goes in as
+  `RelayConfig::new(url, None)` (`own_config`), never `RelayConfig::from(url)` or `RelayMode::custom`:
+  it has no UDP nor certificate of its own (TLS is the proxy's), so it does not do QUIC address
+  discovery (n0's do). In debug, `PB_RELAY` changes it (`PB_RELAY=https://relay.tapete.zodhub.app` = only ours).
   **Room settings, sideboard and host leaving** (Pablo, 2026-10-27):
   in the waiting room the host chooses seats (the host, always first;
   `room-config.ts`, `game-settings.tsx` shared with the local game),

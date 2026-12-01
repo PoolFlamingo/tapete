@@ -12,9 +12,14 @@
 //! game and `transfer/` the rest of the time (`transfer::yield_node`).
 //!
 //! Relays: with `PB_RELAY` (debug only), whatever it says (`none` = no relay,
-//! for LAN and tests; a URL = only that one). If not, with our own production
-//! relay (`OWN_RELAY`), our own **and** n0's behind it, as a last
-//! resort (in case ours goes down); while there is no domain, only n0's.
+//! for LAN and tests; a URL = only that one). If not, our own production relay
+//! (`OWN_RELAY`) **and** n0's behind it, as a last resort (in case ours goes down).
+//!
+//! 🛑 Our relay is only a relay: it does not do QUIC address discovery. It has no UDP
+//! port nor certificate of its own (TLS is put by the proxy in front of it), so it goes in
+//! the map as `RelayConfig::new(url, None)` (`own_config`), never `RelayConfig::from(url)`
+//! or `RelayMode::custom([url])`: those turn the discovery on and every client would try
+//! it against ours and fail. n0's relays, behind it, do that discovery.
 
 use std::sync::Arc;
 
@@ -41,14 +46,26 @@ pub enum Relay {
     OwnAndN0(RelayUrl),
 }
 
-/// Our own production relay (`docs/deployment.md` of the server); while there is
-/// no domain, none, and n0's are used.
-const OWN_RELAY: Option<&str> = None;
+/// Our own production relay: `iroh-relay` on the Zodhub server behind its proxy (the same
+/// one serves JUDLEX under another name). n0's go behind it (`map_with_n0`), so nothing
+/// breaks while it is unreachable, and apps that do not know it still reach a device
+/// that uses it (a relay URL travels in each device's address).
+const OWN_RELAY: Option<&str> = Some("https://relay.tapete.zodhub.app");
+
+/// Our relay as iroh needs it: without QUIC address discovery (see the module).
+fn own_config(url: &RelayUrl) -> Arc<RelayConfig> {
+    Arc::new(RelayConfig::new(url.clone(), None))
+}
+
+/// Only our relay (`PB_RELAY=<url>` in debug, to test it on its own).
+fn own_only(url: &RelayUrl) -> RelayMap {
+    RelayMap::from_iter([own_config(url)])
+}
 
 /// Our own relays and n0's in one map: iroh keeps whichever
 /// responds best, and if ours goes down, n0's are still valid.
 pub fn map_with_n0(own: &RelayUrl) -> RelayMap {
-    let mut relays: Vec<Arc<RelayConfig>> = vec![Arc::new(RelayConfig::from(own.clone()))];
+    let mut relays: Vec<Arc<RelayConfig>> = vec![own_config(own)];
     relays.extend(
         iroh::defaults::prod::default_relay_map()
             .relays::<Vec<_>>()
@@ -94,7 +111,7 @@ pub async fn create(key: SecretKey, relay: Relay) -> AppResult<Endpoint> {
         Relay::None => Endpoint::builder(presets::Minimal).relay_mode(RelayMode::Disabled),
         Relay::N0 => Endpoint::builder(presets::N0),
         Relay::Own(url) => {
-            Endpoint::builder(presets::N0).relay_mode(RelayMode::custom([url.clone()]))
+            Endpoint::builder(presets::N0).relay_mode(RelayMode::Custom(own_only(url)))
         }
         Relay::OwnAndN0(url) => {
             Endpoint::builder(presets::N0).relay_mode(RelayMode::Custom(map_with_n0(url)))
@@ -139,6 +156,27 @@ pub(crate) mod tests {
         assert_eq!(map_with_n0(&one).len(), n0.len());
     }
 
+    /// Ours never asks for QUIC address discovery (it has no UDP port); n0's keep it.
+    #[test]
+    fn own_relay_has_no_quic_address_discovery() {
+        let own: RelayUrl = "https://relay.ejemplo.test".parse().unwrap();
+        let alone = own_only(&own);
+        assert_eq!(alone.len(), 1);
+        assert!(alone.get(&own).unwrap().quic.is_none());
+        let map = map_with_n0(&own);
+        assert!(map.get(&own).unwrap().quic.is_none());
+        for u in iroh::defaults::prod::default_relay_map().urls::<Vec<RelayUrl>>() {
+            assert!(map.get(&u).unwrap().quic.is_some(), "{u} lost its QUIC");
+        }
+    }
+
+    /// The relay the app ships with: a valid URL, so production is ours plus n0's.
+    #[test]
+    fn production_relay_is_ours() {
+        let url: RelayUrl = "https://relay.tapete.zodhub.app".parse().unwrap();
+        assert_eq!(for_production(OWN_RELAY), Relay::OwnAndN0(url));
+    }
+
     #[test]
     fn production_uses_own_then_n0_or_only_n0() {
         assert_eq!(for_production(None), Relay::N0);
@@ -149,6 +187,71 @@ pub(crate) mod tests {
             for_production(Some("https://relay.ejemplo.test")),
             Relay::OwnAndN0(url)
         );
+    }
+
+    /// Our production relay really carries a connection: two nodes with no IP
+    /// transport (everything has to go through the relay) and only our relay in
+    /// their map, as `PB_RELAY=<OWN_RELAY>` leaves them. Needs the network: run with
+    /// `cargo test --lib own_relay_carries_a_game -- --ignored`.
+    #[tokio::test]
+    #[ignore = "needs the network and our relay"]
+    async fn own_relay_carries_a_game() {
+        let own: RelayUrl = OWN_RELAY.unwrap().parse().unwrap();
+        async fn through(own: &RelayUrl) -> Endpoint {
+            Endpoint::builder(presets::N0)
+                .relay_mode(RelayMode::Custom(own_only(own)))
+                .clear_ip_transports()
+                .ca_tls_config(crate::tls::iroh())
+                .secret_key(SecretKey::generate())
+                .alpns(vec![ALPN_TABLE.to_vec()])
+                .bind()
+                .await
+                .unwrap()
+        }
+        let (a, b) = (through(&own).await, through(&own).await);
+        tokio::time::timeout(std::time::Duration::from_secs(20), async {
+            a.online().await;
+            b.online().await;
+        })
+        .await
+        .expect("our relay did not take the nodes in");
+        let addr = a.addr();
+        let relays: Vec<_> = addr.relay_urls().cloned().collect();
+        assert_eq!(
+            relays,
+            vec![own.clone()],
+            "the node's home relay is not ours"
+        );
+        assert_eq!(
+            addr.ip_addrs().count(),
+            0,
+            "there should be no direct address"
+        );
+        let server = tokio::spawn(async move {
+            let conn = a.accept().await.unwrap().await.unwrap();
+            let (mut tx, mut rx) = conn.accept_bi().await.unwrap();
+            let mut buf = [0u8; 4];
+            rx.read_exact(&mut buf).await.unwrap();
+            tx.write_all(&buf).await.unwrap();
+            tx.finish().unwrap();
+            conn.closed().await;
+        });
+        let started = std::time::Instant::now();
+        let conn = tokio::time::timeout(
+            std::time::Duration::from_secs(20),
+            b.connect(addr, ALPN_TABLE),
+        )
+        .await
+        .expect("no connection through our relay in 20 s")
+        .unwrap();
+        let (mut tx, mut rx) = conn.open_bi().await.unwrap();
+        tx.write_all(b"hola").await.unwrap();
+        let mut buf = [0u8; 4];
+        rx.read_exact(&mut buf).await.unwrap();
+        assert_eq!(&buf, b"hola");
+        eprintln!("round trip through {own}: {:?}", started.elapsed());
+        conn.close(0u32.into(), b"done");
+        server.await.unwrap();
     }
 
     #[tokio::test]
