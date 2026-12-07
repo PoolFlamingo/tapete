@@ -20,6 +20,7 @@ import { NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
 import { commandersOf, safeDelta } from "./commander-damage";
+import { LifeDelta } from "./life-delta";
 import { ghostName } from "./mobile/life-logic";
 import { PLUS_MINUS_MOBILE, PLUS_MINUS_TOUCH } from "./player-life";
 import { askNumber, useScreen } from "./screen";
@@ -173,13 +174,11 @@ function StatTracker({
 						−
 					</button>
 				)}
-				<div className={cn("flex flex-col items-center leading-none", !compact && "min-w-9")}>
+				<div
+					className={cn("relative flex flex-col items-center leading-none", !compact && "min-w-9")}
+				>
 					<span className="text-lg font-bold tabular-nums">{f.life + pending}</span>
-					{pending !== 0 && (
-						<span className="text-[10px] text-white/70 tabular-nums">
-							{f.life} {pending > 0 ? "+" : "−"} {Math.abs(pending)}
-						</span>
-					)}
+					<LifeDelta incoming={null} pending={pending} />
 				</div>
 				{!compact && (
 					<button

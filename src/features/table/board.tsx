@@ -18,12 +18,21 @@ import { boardOf, cardsIn, countIn, NONE, useTable } from "@/stores/table-store"
 import { useUi } from "@/stores/ui-store";
 import { destination, moveCards, perform, place, positions, sharedZone, zoneOf } from "./actions";
 import { Arrows } from "./arrows";
-import { type BoardLayout, fan, layoutBoard, posToPx, pxToPos, type Rect } from "./board-layout";
+import {
+	type BoardLayout,
+	fan,
+	layoutBoard,
+	posToPx,
+	pxToPos,
+	type Rect,
+	type ScreenZone,
+} from "./board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "./card-image";
 import { COLORS } from "./colors";
-import { handVars, LIFTED_STYLE, PRESETS_3D, useTilt } from "./depth";
+import { CARD_EDGE, GLINT_STYLE, handVars, LIFTED_STYLE, PRESETS_3D, useLift } from "./depth";
 import { dropDestination, exceedsThreshold } from "./drag";
 import { hasHover, useEnlarge } from "./enlarge";
+import { GRAIN, hasCloth, matBackground, validMat } from "./factory-mats";
 import { battlefieldSpots, followers, withOthersCards } from "./field-spots";
 import { markDragged } from "./flip";
 import { useNoAnimations } from "./fps";
@@ -39,6 +48,7 @@ import {
 	withView,
 } from "./gestures";
 import { GhostLifePanel } from "./ghost-life";
+import { useLibraryEffects } from "./library-effects";
 import { revealedTopCard } from "./library-top";
 import * as vivo from "./live/emit";
 import { LiveGhosts } from "./live/ghosts";
@@ -50,7 +60,8 @@ import { keyOf, shortcutFor } from "./shortcuts";
 import { cardImageWidth, HAND_3D, type PressHandler, TableCardView } from "./table-card";
 import { useMobileTable } from "./table-format";
 import { LooseNotes } from "./table-notes";
-import { chooseCard } from "./targeting";
+import { attackPlayer, attackTargetAt, chooseCard } from "./targeting";
+import { ZONE_ICONS, ZONE_NAME_MIN_WIDTH, ZONE_SLOT } from "./zone-icons";
 
 /** How long a card is held with the mouse to open its menu (if enabled), in ms. */
 const LONG_CLICK_MS = 500;
@@ -382,6 +393,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 					const card = before[id];
 					if (card) origins[id] = originOf(card);
 				}
+				// Dropped on another player (their miniature, life or seat): the attack, in one gesture.
+				// The cards stay where they were.
+				const attacked = attackTargetAt(ev.clientX, ev.clientY);
+				if (attacked !== null && attackPlayer([...ids, ...together], attacked, t)) return;
 				const destination = drop(ids, f, p0, onBattlefield, layoutRef.current, ev.shiftKey);
 				if (destination) {
 					markDragged([...ids, ...together]);
@@ -735,9 +750,26 @@ function PlaymatLayer({
 			: playmat
 				? tableUrl(playmat, 1920)
 				: null;
-	const veil = own ? own.veil / 100 : 0.35;
+	// Without a playmat of one's own, the factory cloth chosen in the playmat dialog (screen only).
+	const mat = useUi((s) => validMat(s.table.factoryMat));
+	// Performance mode (`PERFORMANCE_MODE`): the cloth without its grain.
+	const grain = useUi((s) => !(s.table.reduceMotion && !s.table.shadows));
+	const cloth = url === null && hasCloth(mat);
+	const veil = own ? own.veil / 100 : cloth ? 0.08 : 0.35;
 	return (
-		<div className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-b from-background to-muted/40">
+		<div
+			className={cn(
+				"pointer-events-none absolute inset-0 overflow-hidden",
+				!cloth && "bg-gradient-to-b from-background to-muted/40",
+			)}
+			style={cloth ? matBackground(mat) : undefined}
+		>
+			{cloth && grain && (
+				<div
+					className="absolute inset-0 opacity-[0.1] mix-blend-overlay"
+					style={{ backgroundImage: GRAIN }}
+				/>
+			)}
 			{url && (
 				<img
 					src={url}
@@ -874,7 +906,7 @@ function HandLayer({
 	const { w, h } = layout.smallCard;
 	const n = ids.length + totalHidden;
 	const pos = fan(layout.hand, n, { w, h });
-	// The 3D effect: the hand, tilted over the table and with its shadow on the playmat.
+	// The 3D effect: the hand, leaning back a little, with thickness and its shadow on the playmat.
 	const depth = useUi((s) => s.table.effect3d);
 	const preset3d = useUi((s) => PRESETS_3D[s.table.intensity3d] ?? PRESETS_3D.medium);
 	return (
@@ -1008,41 +1040,60 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 	// Reading the revealed top card enlarged: with the mouse, on hover; with a finger, a tap
 	// on its magnifier button (tapping the library draws).
 	const enlargeTop = useEnlarge(libraryTopId, false);
-	// With the zones shrunk (the phone in portrait, or a small board of a grid of 4) the
-	// name does not fit: smaller text and an ellipsis; this way neighboring labels do not overlap.
-	const zone = (r: Rect, name: string, child: React.ReactNode, n: number, onView?: () => void) => {
-		const narrow = r.w < 64;
+	useLibraryEffects(me);
+	// Each zone is told apart by its icon and its number; the name only goes next to them if
+	// it fits (a wide zone). Before, the text was cut with an ellipsis and, in a 2×2 table or on
+	// the phone, the labels of neighboring zones ended up overlapping.
+	const zone = (
+		r: Rect,
+		key: ScreenZone,
+		name: string,
+		child: React.ReactNode,
+		n: number,
+		onView?: () => void,
+	) => {
+		const withName = r.w >= ZONE_NAME_MIN_WIDTH;
+		const label = (
+			<>
+				<Icon icon={ZONE_ICONS[key]} className="size-3 shrink-0" />
+				{withName ? <span className="min-w-0 truncate">{name}</span> : null}
+				{n > 0 ? <span className="shrink-0 tabular-nums">{withName ? `· ${n}` : n}</span> : null}
+				{withName ? null : <span className="sr-only">{name}</span>}
+			</>
+		);
+		const labelClass = "flex h-4 max-w-full min-w-0 items-center gap-1 text-[10px] text-white/80";
 		return (
 			<div
 				className="absolute flex flex-col items-center"
 				style={{ left: r.x, top: r.y - 16, width: r.w, height: r.h + 16 }}
 			>
 				{onView && isTouch ? (
-					// With a finger there is no double click: tapping the zone name opens it (with the
-					// mouse, as always, the double click on the zone).
+					// With a finger there is no double click: tapping the zone icon opens it (with the
+					// mouse, as always, the double click on the zone). Holding it shows the name.
 					<button
 						type="button"
+						aria-label={n > 0 ? `${name}: ${n}` : name}
 						onClick={onView}
 						className={cn(
-							"relative h-4 max-w-full truncate text-[10px] text-white/80 underline decoration-dotted before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']",
-							narrow && "text-[9px]",
+							labelClass,
+							"relative before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']",
 						)}
 					>
-						{name}
-						{n > 0 ? ` · ${n}` : ""}
+						{label}
 					</button>
 				) : (
-					<span
-						className={cn(
-							"h-4 max-w-full truncate text-[10px] text-white/80",
-							narrow && "text-[9px]",
-						)}
-					>
-						{name}
-						{n > 0 ? ` · ${n}` : ""}
-					</span>
+					<WithTooltip content={name}>
+						<span className={labelClass}>{label}</span>
+					</WithTooltip>
 				)}
-				<div className="relative w-full flex-1 rounded-card border border-dashed border-white/25 bg-black/20">
+				<div className={ZONE_SLOT} data-library={key === "library" ? me : undefined}>
+					{n === 0 && (
+						// Empty: the zone's icon, embossed and faint, like a mark printed on the cloth.
+						<Icon
+							icon={ZONE_ICONS[key]}
+							className="pointer-events-none absolute inset-0 m-auto size-1/3 max-h-8 max-w-8 text-white/15"
+						/>
+					)}
 					{child}
 				</div>
 			</div>
@@ -1071,6 +1122,7 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 				>
 					{zone(
 						z.library,
+						"library",
 						t("Library"),
 						(library?.count ?? 0) > 0 &&
 							(libraryTopId !== null ? (
@@ -1175,6 +1227,7 @@ function ZoneTop({
 	onPress: PressHandler;
 	makeZone: (
 		r: Rect,
+		key: ScreenZone,
 		name: string,
 		child: React.ReactNode,
 		n: number,
@@ -1189,9 +1242,10 @@ function ZoneTop({
 	return (
 		<ZoneMenu zone={zone} player={me}>
 			<div onDoubleClick={show} data-tutorial={`table-${zone}`}>
-				{/* With a finger there is no double click: tapping the zone name opens it. */}
+				{/* With a finger there is no double click: tapping the zone icon opens it. */}
 				{renderZone(
 					r,
+					zone,
 					name,
 					zone === "sideboard"
 						? (v?.count ?? 0) > 0 && (
@@ -1307,13 +1361,13 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	const me = useTable(boardOf);
 	const battlefieldCards = useTable((s) => cardsIn(s, zoneOf(me, "battlefield")));
 	const quality = useUi((s) => s.table.quality);
-	// The 3D effect: what is carried lifts and tilts with the movement (`depth.ts`).
+	// The 3D effect: what is carried lifts off the playmat and tilts slightly with the movement (`depth.ts`).
 	const effect3d = useUi((s) => s.table.effect3d);
 	const reduceMotion = useNoAnimations();
 	const in3d = effect3d && !reduceMotion;
 	const preset3d = useUi((s) => PRESETS_3D[s.table.intensity3d] ?? PRESETS_3D.medium);
 	const layer = useRef<HTMLDivElement>(null);
-	useTilt(layer, a?.x ?? 0, a?.y ?? 0, a !== null && !a.dropped, in3d && a !== null, preset3d);
+	useLift(layer, a?.x ?? 0, a?.y ?? 0, a !== null && !a.dropped, in3d && a !== null, preset3d);
 	// Already dropped, once they have all arrived it is removed in the same frame in
 	// which the real ones (and their attachments) take their place; if the move does
 	// not arrive, after a while.
@@ -1411,12 +1465,13 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	);
 }
 
-/** With the 3D effect, the carried card with its perspective, tilt and shadow. */
+/** With the 3D effect, the carried card with its slight tilt, its height, its shadow and its glint. */
 function Lifted({ en3d: in3d, children }: { en3d: boolean; children: React.ReactNode }) {
 	if (!in3d) return children;
 	return (
-		<div className="size-full rounded-card" style={LIFTED_STYLE}>
+		<div className={cn("relative size-full rounded-card", CARD_EDGE)} style={LIFTED_STYLE}>
 			{children}
+			<div className="pointer-events-none absolute inset-0 rounded-card" style={GLINT_STYLE} />
 		</div>
 	);
 }

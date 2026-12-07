@@ -14,16 +14,9 @@ export type Step = BaseStep;
 export const STEPS: Record<View, Step[]> = {
 	deck: [
 		{
-			title: markForTranslation("Welcome to Tapete"),
+			title: markForTranslation("The deck screen"),
 			text: markForTranslation(
-				"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.",
-			),
-		},
-		{
-			anchor: "tabs",
-			title: markForTranslation("Five screens"),
-			text: markForTranslation(
-				"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.",
+				"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.",
 			),
 		},
 		{
@@ -213,6 +206,19 @@ export const STEPS: Record<View, Step[]> = {
 	],
 	library: [
 		{
+			title: markForTranslation("Welcome to Tapete"),
+			text: markForTranslation(
+				"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.",
+			),
+		},
+		{
+			anchor: "tabs",
+			title: markForTranslation("Five screens"),
+			text: markForTranslation(
+				"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.",
+			),
+		},
+		{
 			title: markForTranslation("The library"),
 			text: markForTranslation(
 				"All your decks, which save themselves while you work. Click one to open it.",
@@ -294,11 +300,11 @@ export const STEPS: Record<View, Step[]> = {
 			anchor: "table-bar",
 			title: markForTranslation("The table bar"),
 			text: markForTranslation(
-				"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, shortcuts, and ending or restarting the game.",
+				"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log and the chat. The rest (graveyards, notes, the playmat, settings, shortcuts, full screen…) is in the three dots, and so are restarting, ending and leaving the game, which always ask first.",
 			),
 			touch: {
 				text: markForTranslation(
-					"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.",
+					"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log and the chat. The rest (graveyards, notes, the playmat, settings…) is in the three dots, and so are restarting, ending and leaving the game, which always ask first.",
 				),
 			},
 		},

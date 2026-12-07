@@ -15,6 +15,7 @@ import {
 	MAX_TEAMS,
 	teamsProblem,
 } from "./local-config";
+import { PhasesSwitch } from "./phases-switch";
 
 /**
  * **The settings of a multiplayer game** shared by the local game and the online
@@ -56,7 +57,12 @@ export function GameSettings({
 					/>
 				</Row>
 			)}
-			<Row label={t("Teams")}>
+			<Row
+				label={t("Teams")}
+				help={t(
+					"Two-Headed Giant (2HG) is a team format: teams of two players share a single life total.",
+				)}
+			>
 				<SelectField<LocalTeamMode>
 					width="w-56"
 					value={settings.mode}
@@ -115,6 +121,7 @@ export function GameSettings({
 				value={settings.planechase}
 				onChange={(planechase) => onChange({ planechase })}
 			/>
+			<PhasesSwitch value={settings.steps} onChange={(steps) => onChange({ steps })} />
 			{settings.mode === "archenemy" && (
 				<p className="text-xs text-muted-foreground">
 					{t(

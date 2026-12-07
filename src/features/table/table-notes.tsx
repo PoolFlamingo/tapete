@@ -109,15 +109,17 @@ export function NoteDialog({ card, note }: { card: CardId | null; note?: Note })
 						<Icon icon="game-icons:hourglass" className="size-3" />
 						{temporary ? t("Temporary") : t("Fixed")}
 					</Button>
-					<Button
-						size="xs"
-						variant={isPrivate ? "secondary" : "outline"}
-						aria-pressed={isPrivate}
-						onClick={() => setIsPrivate((x) => !x)}
-					>
-						<Icon icon={isPrivate ? "lucide:lock" : "lucide:lock-open"} className="size-3" />
-						{isPrivate ? t("Private") : t("Public")}
-					</Button>
+					{note?.reminder == null && (
+						<Button
+							size="xs"
+							variant={isPrivate ? "secondary" : "outline"}
+							aria-pressed={isPrivate}
+							onClick={() => setIsPrivate((x) => !x)}
+						>
+							<Icon icon={isPrivate ? "lucide:lock" : "lucide:lock-open"} className="size-3" />
+							{isPrivate ? t("Private") : t("Public")}
+						</Button>
+					)}
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={close}>
@@ -252,10 +254,12 @@ function NoteMenu({ note }: { note: Note }) {
 				<Icon icon="game-icons:hourglass" />
 				{note.temporary ? t("Make it permanent##pin") : t("Make it temporary##note")}
 			</ContextMenuItem>
-			<ContextMenuItem onSelect={() => void edit(note, { private: !note.private })}>
-				<Icon icon={note.private ? "lucide:lock-open" : "lucide:lock"} />
-				{note.private ? t("Make it public") : t("Make it private")}
-			</ContextMenuItem>
+			{note.reminder == null && (
+				<ContextMenuItem onSelect={() => void edit(note, { private: !note.private })}>
+					<Icon icon={note.private ? "lucide:lock-open" : "lucide:lock"} />
+					{note.private ? t("Make it public") : t("Make it private")}
+				</ContextMenuItem>
+			)}
 			<ContextMenuSeparator />
 			<ContextMenuItem
 				variant="destructive"
@@ -287,6 +291,10 @@ export function CardMenuNotes({ card }: { card: CardId }) {
 			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "note", card: card })}>
 				<Icon icon="lucide:sticky-note" />
 				{t("Add note…")}
+			</ContextMenuItem>
+			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "reminder", card: card })}>
+				<Icon icon="lucide:bell-ring" />
+				{t("Remind me…")}
 			</ContextMenuItem>
 			{ownNotes.map((n) => (
 				<ContextMenuItem

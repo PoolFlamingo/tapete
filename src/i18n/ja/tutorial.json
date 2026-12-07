@@ -6,7 +6,6 @@
 	"Next": "次へ",
 	"Finish##end": "完了",
 	"Welcome to Tapete": "Tapete へようこそ",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Scryfall や自分の画像で Magic のデッキを組み、オリジナルのプロキシをデザインして、印刷用の PDF に書き出せます。このツアーでは各エリアでできることを紹介します。上のヘルプボタンからいつでも見直せます。",
 	"The deck's name": "デッキ名",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "クリックすると変更できます。作業中、デッキは自動で保存されます。右側で保存状況を確認できます。",
 	"The card list": "カードリスト",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "−と＋でライフを変えます。続けてタップするとまとめられます。ライフを長押しすると、ダメージ、毒、統率者ダメージ、カウンター、称号。",
 	"The menus": "メニュー",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "カード、領域、何もない戦場を長押しするとメニューが開きます。キーボードにキーがある操作はすべてそこにあります。元に戻す・やり直しは上のバーにあります。",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "ターンとタイマー、一時停止、元に戻す・やり直す、ダイスとコイン、トークン、ログ、プレイマット、ゲームの終了やリスタート。",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "各デッキには色、カード、価格、言語が表示されます。1つを長押しして選択し、ほかをタップして追加します。三点メニューでは、開く、名前の変更、複製、タグ、言語、プロパティ（メモとカバー）、.pbdeck の書き出し、削除ができます。",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "これらはすべて上のバーの「⋯」メニューにあります。「番号を振り直す」はデッキの順番でカードに番号を振り、「デッキをデザイン」は全カードを一度に作り、「画像を書き出し」はPNGで保存し、「コレクション」は共通のスタイル（枠・フッター・設定）を決め、「フォント、枠、シンボル」はフォント・枠パック・シンボルを追加します。",
 	"Five screens": "5つの画面",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "デッキ:リスト、シート、書き出し。デザイン:自作プロキシを作るカードエディター。ライブラリ:保存したすべてのデッキ。検索:あらゆるカードを調べられます。プレイ:デッキを一人でも他の人とも遊べるテーブル。",
 	"Search cards": "カードを検索",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "デッキを変更せずに、Magic のあらゆるカードのテキスト、使用可否、価格、版を調べられます。",
 	"What to search for": "検索する内容",
@@ -71,5 +68,9 @@
 	"The results": "結果",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "カードを開くと詳細と他の版が表示され、開いているデッキに追加することもできます。",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "手元にカードがありますか？写真をドロップするか選ぶと、カードとその版を識別します。",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "手元にカードがありますか？カメラを向けるだけで版まで自動で識別します。続けて何枚もスキャンできます。"
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "手元にカードがありますか？カメラを向けるだけで版まで自動で識別します。続けて何枚もスキャンできます。",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "すべてのプレイヤーの居場所。デッキをひとりで、または友だちとテーブルでプレイし、すべてライブラリに保存して、好きなときに印刷できます。このツアーでは各エリアの役割を紹介します。上部のヘルプボタンからいつでもやり直せます。",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "プレイ：デッキをひとりで、または大勢で遊ぶテーブル。ライブラリ：保存したすべてのデッキ。デッキ：リスト、シート、エクスポート。デザイン：自分だけのプロキシを作るカードエディタ。検索：好きなカードを調べます。",
+	"The deck screen": "デッキ画面",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "ここではデッキを準備します。リストを貼り付け、カードを調整し、紙にしたくなったら印刷用PDFを作成できます。このツアーでは各エリアの役割を紹介します。上部のヘルプボタンからいつでもやり直せます。"
 }

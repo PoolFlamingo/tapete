@@ -8,6 +8,7 @@ import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { SelectField, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { TapHelp } from "@/components/tap-help";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -21,6 +22,7 @@ import { call } from "@/lib/ipc";
 import { friendName, useFriends } from "@/stores/friends-store";
 import { useJob } from "@/stores/job-store";
 import { useNet } from "@/stores/net-store";
+import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "../colors";
 import {
 	GameSettings,
@@ -120,6 +122,9 @@ export function NetDialog({
 
 function JoinForm({ prepare }: { prepare: Preparation }) {
 	const { t } = useLang();
+	const codeHelp = t(
+		"The code is a direct connection between your devices: no account and no server in between. You share it and they paste it to join.",
+	);
 	// With an invitation from a friend, its code already filled in; since the person already pressed
 	// "Join" on the invitation, it joins by itself as soon as there is a deck (otherwise, the code stays).
 	const [fromInvite] = useState(() => useFriends.getState().join !== null);
@@ -190,6 +195,11 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 					<h3 className="flex items-center gap-1.5 text-xs font-semibold">
 						<Icon icon="game-icons:crown" className="size-3.5 text-primary" />
 						{t("Create a game")}
+						<TapHelp help={codeHelp}>
+							<span role="img" aria-label={codeHelp} className="text-muted-foreground">
+								<Icon icon="lucide:info" className="size-3.5" />
+							</span>
+						</TapHelp>
 					</h3>
 					<p className="text-xs text-muted-foreground">
 						{prepare.deckName
@@ -277,6 +287,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const [settings, setSettings] = useState<LocalSettings>({
 		...DEFAULT_LOCAL_SETTINGS,
 		format: prepare.format,
+		steps: useUi.getState().table.phases,
 	});
 	// Over the network the others' battlefield is closed by default (see `Options`).
 	const [protectedBattlefield, setProtectedBattlefield] = useState(true);

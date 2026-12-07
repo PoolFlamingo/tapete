@@ -36,11 +36,15 @@ export type TableDialog =
 	| { kind: "shortcuts" }
 	/** Write a note (loose or attached to `card`) or change `note`. */
 	| { kind: "note"; card: CardId | null; note?: Note }
+	/** Write a reminder on this card (it goes off at a moment of my turn). */
+	| { kind: "reminder"; card: CardId }
 	| { kind: "playmat" }
 	/** The table settings without leaving the game. */
 	| { kind: "settings" }
 	/** My arrows, to remove just one (right click on the empty battlefield). */
-	| { kind: "arrows" };
+	| { kind: "arrows" }
+	/** The table overview: who to fear at a glance. */
+	| { kind: "overview" };
 
 /** The side panel's width, in px (the large view moves out of its way). */
 export const PANEL_WIDTH = 320;
@@ -96,6 +100,13 @@ type ScreenState = {
 	playmatChanged: number;
 	/** The open side panel (log, chat or notes). */
 	panel: TablePanel | null;
+	/** The log shows only what this player did (`null`: everyone). */
+	logFilter: PlayerId | null;
+	/** The log scrolls to this event (`seq`) and marks it for a moment. */
+	logFocus: number | null;
+	/** Opens the log, filtered to a player and/or at an event. */
+	openLog: (o?: { player?: PlayerId | null; seq?: number | null }) => void;
+	setLogFilter: (p: PlayerId | null) => void;
 	/** On mobile, the open full screen (hand or life). */
 	layer: MobileLayer | null;
 	/**
@@ -133,6 +144,15 @@ export const useScreen = create<ScreenState>((set) => ({
 	zoneOver: null,
 	playmatChanged: 0,
 	panel: null,
+	logFilter: null,
+	logFocus: null,
+	openLog: (o) =>
+		set((s) => ({
+			panel: "log",
+			logFilter: o && "player" in o ? (o.player ?? null) : s.logFilter,
+			logFocus: o?.seq ?? null,
+		})),
+	setLogFilter: (logFilter) => set({ logFilter }),
 	layer: null,
 	shownHand: null,
 	ghost: null,

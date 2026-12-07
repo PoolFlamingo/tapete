@@ -131,7 +131,22 @@ pub fn game(players: usize) -> Game {
 
 /// A game already started (everyone keeps their hand).
 pub fn started(players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
-    let mut r = Log::new_card(game(players), mode);
+    started_with(game(players), players, mode)
+}
+
+/// The same with the table's optional phases chosen when it was created.
+pub fn started_with_steps(players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
+    let mut c = config(players);
+    c.variants.steps = true;
+    started_with(
+        initialize("p".into(), c, 1234, 1_000).unwrap(),
+        players,
+        mode,
+    )
+}
+
+fn started_with(game: Game, players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
+    let mut r = Log::new_card(game, mode);
     let mut random = Rng::new(99);
     for j in 0..players {
         r.process(
@@ -216,7 +231,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(52) {
+    let action = match random.below(55) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -420,6 +435,30 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
         49 => Action::HideTop { n: 1 },
         50 => Action::ShowEveryone {
             cards: vec![of_zone(p, random, hand)],
+        },
+        52 => Action::SetStep {
+            step: *[
+                table_engine::model::TableStep::Beginning,
+                table_engine::model::TableStep::Main1,
+                table_engine::model::TableStep::Combat,
+                table_engine::model::TableStep::Main2,
+                table_engine::model::TableStep::End,
+            ]
+            .get(random.below(5) as usize)
+            .unwrap_or(&table_engine::model::TableStep::Main1),
+        },
+        53 => Action::Reminder {
+            card: random_card(p, random),
+            text: "Ping".into(),
+            at: match random.below(3) {
+                0 => table_engine::model::ReminderMoment::TurnStart,
+                1 => table_engine::model::ReminderMoment::Attack,
+                _ => table_engine::model::ReminderMoment::TurnEnd,
+            },
+        },
+        54 => Action::Proliferate {
+            cards: vec![random_card(p, random)],
+            players: vec![PlayerId(random.below(n as u64) as u8)],
         },
         51 => Action::StopShowing {
             cards: vec![of_zone(p, random, hand)],

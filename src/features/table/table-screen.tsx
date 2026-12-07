@@ -11,6 +11,7 @@ import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
 import { Boards } from "./boards";
 import { FloatingChatBubbles, useCommunicationShortcuts } from "./chat";
+import { CombatPanel } from "./combat-panel";
 import { isSubscribed, leave, save, subscribe } from "./connection";
 import { DamageSourcePrompt } from "./damage-source";
 import { Eliminations } from "./death";
@@ -25,6 +26,7 @@ import { createClickAfterMenuFilter } from "./gestures";
 import { LargeView } from "./large-view";
 import { usePurgeLive } from "./live/ghosts";
 import { SidePanel } from "./log-panel";
+import { MissedPill } from "./missed-pill";
 import { PassTurnButton, RotateNotice } from "./mobile/controls";
 import { FullHand } from "./mobile/full-hand";
 import { LifeScreen } from "./mobile/life-screen";
@@ -34,6 +36,7 @@ import { Absentees } from "./net/absentees";
 import { listenRejoin, refreshNet } from "./net/net-connection";
 import { BoardSelector, ConnectionNotice } from "./net/net-status";
 import { useUpToDateOriginals } from "./originals";
+import { ReminderToasts, useReminderWatcher } from "./reminder-ui";
 import { leaveReplay, ReplayBar } from "./replay";
 import { Roulette } from "./roulette/roulette";
 import { preloadSamples } from "./samples";
@@ -44,6 +47,7 @@ import { BarTab, TableBar } from "./table-bar";
 import { useMobileTable } from "./table-format";
 import { TurnNotice } from "./turn";
 import { useFollowTurn } from "./viewing";
+import { WaitPrompt } from "./wait-prompt";
 
 /**
  * **The "Play" tab**: the entry (choose deck and options) or, with a game open,
@@ -99,6 +103,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 	useFollowTurn();
 	useCommunicationShortcuts();
 	const onMobile = useMobileTable();
+	useReminderWatcher();
 	const barHidden = useUi((s) => s.table.barHidden);
 	// When hiding it, the bar goes up and out the top while the tab comes down; when showing it, the reverse.
 	const bar = useExitTransition(!barHidden);
@@ -244,6 +249,10 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			{!replaying && (
 				<>
 					<TurnNotice />
+					<ReminderToasts />
+					<MissedPill />
+					<CombatPanel />
+					<WaitPrompt />
 					<Mulligan />
 					<DamageSourcePrompt />
 					<Eliminations />

@@ -34,7 +34,7 @@ describe("screen store", () => {
 		expect(s.zoom).toBe(0.8);
 		expect(s.previewQuality).toBe(488);
 		expect(s.confirmOnLoad).toBe(true);
-		expect(s.view).toBe("deck");
+		expect(s.view).toBe("library");
 		expect(s.selection).toEqual([]);
 	});
 

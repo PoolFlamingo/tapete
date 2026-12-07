@@ -280,6 +280,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             since_ms: now_ms,
             extra: Vec::new(),
             planar_rolls: 0,
+            step: None,
         },
         arrows: Vec::new(),
         markers: Vec::new(),

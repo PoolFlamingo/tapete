@@ -22,6 +22,8 @@ import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
 import { PLAYER_COUNTERS } from "./colors";
 import { safeDelta } from "./commander-damage";
+import { LifeDelta, lifeTone, useLifeDelta } from "./life-delta";
+import { LifeHistory } from "./life-history-view";
 import * as op from "./operations";
 import { toggleOriginals } from "./originals";
 import { PlayerMarks } from "./player-marks";
@@ -69,6 +71,7 @@ export function PlayerLife({
 	const mobile = useMobileTable();
 	// Whoever is only watching sees life and counters, without −/+ or menu: they cannot change them.
 	const viewOnly = useNet((s) => s.role === "spectator");
+	const incoming = useLifeDelta(player);
 	const [pending, setPending] = useState(0);
 	const timer = useRef<number | null>(null);
 	const accumulated = useRef(0);
@@ -90,6 +93,28 @@ export function PlayerLife({
 
 	const visibleItems = PLAYER_COUNTERS.filter(
 		(c) => trackers.includes(c.kind) || (j.counters[c.kind] ?? 0) !== 0,
+	);
+	const numberView = (
+		<div
+			className={cn(
+				"relative flex flex-col items-center leading-none",
+				mobile ? "min-w-9" : "min-w-12 cursor-pointer",
+			)}
+			// On mobile, tapping the number opens the life screen (with poison and commander); elsewhere,
+			// the history of how it got there.
+			onClick={() => mobile && useScreen.getState().setLayer("life")}
+		>
+			<span
+				className={cn(
+					"font-bold tabular-nums transition-colors duration-300",
+					mobile ? "text-xl" : "text-2xl",
+					lifeTone(pending !== 0 ? pending : incoming?.delta),
+				)}
+			>
+				{life + pending}
+			</span>
+			<LifeDelta incoming={incoming} pending={pending} />
+		</div>
 	);
 	return (
 		<div
@@ -184,23 +209,7 @@ export function PlayerLife({
 								−
 							</button>
 						)}
-						<div
-							className={cn(
-								"flex flex-col items-center leading-none",
-								mobile ? "min-w-9" : "min-w-12",
-							)}
-							// On mobile, tapping the number opens the life screen (with poison and commander).
-							onClick={() => mobile && useScreen.getState().setLayer("life")}
-						>
-							<span className={cn("font-bold tabular-nums", mobile ? "text-xl" : "text-2xl")}>
-								{life + pending}
-							</span>
-							{pending !== 0 && (
-								<span className="text-[10px] text-white/70 tabular-nums">
-									{life} {pending > 0 ? "+" : "−"} {Math.abs(pending)}
-								</span>
-							)}
-						</div>
+						{mobile ? numberView : <LifeHistory player={player}>{numberView}</LifeHistory>}
 						{!viewOnly && (
 							<button
 								type="button"
@@ -443,6 +452,10 @@ export function LifeOptions({
 			>
 				<Icon icon="game-icons:poison-bottle" />
 				{t("One less poison")}
+			</ContextMenuItem>
+			<ContextMenuItem onSelect={() => void op.proliferate([], [player])}>
+				<Icon icon="lucide:circle-plus" />
+				{t("Proliferate")}
 			</ContextMenuItem>
 		</>
 	);

@@ -6,6 +6,7 @@ import { TapHelp } from "@/components/tap-help";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -28,8 +29,9 @@ import { RespondButton } from "./respond";
 import { useScreen } from "./screen";
 import { SparringButton } from "./sparring/button";
 import { useMobileTable } from "./table-format";
-import { TurnChip } from "./turn";
+import { StepStrip, TurnChip } from "./turn";
 import { useFollowSetting } from "./viewing";
+import { WaitingChip } from "./waiting-chip";
 
 /** Minutes and seconds since `start` (ms). */
 export function stopwatch(start: number, now: number): string {
@@ -80,8 +82,9 @@ function ControlButton({
 
 /**
  * **The table bar** (`capturas/pablo/00.jpg`): turn and round with their clock,
- * pause, undo and redo, random, tokens, log, playmat, shortcuts, the sparring
- * (in solitaire) and the game things (restart, end, edit the deck, leave).
+ * pause, undo and redo, random, tokens, log and chat in view, and in the "⋯" the
+ * rest (graveyards, notes, playmat, settings, shortcuts, full screen, edit the deck)
+ * with restart, end and leave apart at the end (all three ask first).
  */
 export function TableBar(props: BarProps) {
 	const mobile = useMobileTable();
@@ -148,6 +151,8 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				</span>
 			)}
 			<TurnChip />
+			<StepStrip />
+			<WaitingChip />
 			<span className="px-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
 				{mulligan || !turn || turn.number === 0
 					? t("Mulligan")
@@ -224,25 +229,11 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				</TapHelp>
 			)}
 			<ControlButton
-				help={t("Graveyards and exile")}
-				onClick={() => open({ kind: "zone", player: viewing, zone: "graveyard" })}
-			>
-				<Icon icon="game-icons:tombstone" className="size-4" />
-			</ControlButton>
-			<ControlButton
 				help={t("Game log")}
 				isActive={panel === "log"}
 				onClick={() => setPanel(panel === "log" ? null : "log")}
 			>
 				<Icon icon="lucide:history" className="size-4" />
-			</ControlButton>
-			<ControlButton
-				help={t("Notes")}
-				isActive={panel === "notes"}
-				insignia={panel === "notes" ? 0 : noteCount}
-				onClick={() => setPanel(panel === "notes" ? null : "notes")}
-			>
-				<Icon icon="lucide:sticky-note" className="size-4" />
 			</ControlButton>
 			{(online || several) && (
 				<ControlButton
@@ -254,60 +245,106 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 					<Icon icon="lucide:message-square" className="size-4" />
 				</ControlButton>
 			)}
-			{plays && (
-				<ControlButton help={t("Playmat")} onClick={() => open({ kind: "playmat" })}>
-					<Icon icon="lucide:image" className="size-4" />
-				</ControlButton>
-			)}
-			<ControlButton help={t("Table settings")} onClick={() => open({ kind: "settings" })}>
-				<Icon icon="lucide:settings-2" className="size-4" />
-			</ControlButton>
-			{/* With a finger there is no keyboard: the shortcuts button is not shown. */}
-			<ControlButton
-				help={t("Keyboard shortcuts (?)")}
-				onClick={() => open({ kind: "shortcuts" })}
-				className="[[data-touch]_&]:hidden"
-			>
-				<Icon icon="lucide:keyboard" className="size-4" />
-			</ControlButton>
-			{!onAndroid && (
-				<ControlButton help={t("Full screen (F11)")} onClick={() => void toggleFullscreen()}>
-					<Icon icon="lucide:expand" className="size-4" />
-				</ControlButton>
-			)}
 			<BoardLayoutSelector className="text-white hover:bg-white/10 hover:text-white" />
-			{several && (
-				<ControlButton
-					help={t("Follow the player whose turn it is")}
-					isActive={follow}
-					onClick={() => setFollow(!follow)}
-				>
-					<Icon icon="lucide:crosshair" className="size-4" />
-				</ControlButton>
-			)}
 			{!online && <SparringButton />}
-			<span className="mx-0.5 h-5 w-px bg-white/15" />
-			{canManage && (
-				<>
-					<ControlButton help={t("Restart (same list, new game)")} onClick={onRestart}>
-						<Icon icon="lucide:rotate-ccw" className="size-4" />
-					</ControlButton>
-					<ControlButton help={t("End the game")} onClick={() => open({ kind: "finish" })}>
-						<Icon icon="game-icons:checkered-flag" className="size-4" />
-					</ControlButton>
-				</>
-			)}
-			{!online && (
-				<ControlButton help={t("Edit this deck")} onClick={onEditDeck}>
-					<Icon icon="lucide:pencil" className="size-4" />
-				</ControlButton>
-			)}
-			<ControlButton help={t("Leave the table")} onClick={onLeave}>
-				<Icon icon="lucide:log-out" className="size-4" />
-			</ControlButton>
-			<ControlButton help={t("Hide the bar")} onClick={() => hideBar(true)}>
-				<Icon icon="lucide:chevron-up" className="size-4" />
-			</ControlButton>
+			{/* What is used less goes here; leaving, ending and restarting at the end, apart. */}
+			<DropdownMenu>
+				<WithTooltip content={t("More")}>
+					<DropdownMenuTrigger asChild>
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							aria-label={t("More")}
+							className="relative text-white hover:bg-white/10 hover:text-white"
+							data-tutorial="table-more"
+						>
+							<Icon icon="lucide:ellipsis" className="size-4" />
+							{noteCount > 0 && panel !== "notes" ? (
+								<span className="pointer-events-none absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />
+							) : null}
+						</Button>
+					</DropdownMenuTrigger>
+				</WithTooltip>
+				<DropdownMenuContent align="end" className="z-[9000] w-64 text-xs">
+					<OverviewMenuItem />
+					{plays && commander && (
+						<DropdownMenuItem onSelect={() => open({ kind: "commanderDamage" })}>
+							<Icon icon="game-icons:crown" />
+							{t("Commander damage")}
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuItem
+						onSelect={() => open({ kind: "zone", player: viewing, zone: "graveyard" })}
+					>
+						<Icon icon="game-icons:tombstone" />
+						{t("Graveyards and exile")}
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setPanel(panel === "notes" ? null : "notes")}>
+						<Icon icon="lucide:sticky-note" />
+						{t("Notes")}
+						{noteCount > 0 && <span className="ml-auto tabular-nums">{noteCount}</span>}
+					</DropdownMenuItem>
+					{plays && (
+						<DropdownMenuItem onSelect={() => open({ kind: "playmat" })}>
+							<Icon icon="lucide:image" />
+							{t("Playmat")}
+						</DropdownMenuItem>
+					)}
+					{several && (
+						<DropdownMenuCheckboxItem checked={follow} onCheckedChange={(on) => setFollow(on)}>
+							{t("Follow the player whose turn it is")}
+						</DropdownMenuCheckboxItem>
+					)}
+					<DropdownMenuSeparator />
+					<DropdownMenuItem onSelect={() => open({ kind: "settings" })}>
+						<Icon icon="lucide:settings-2" />
+						{t("Table settings")}
+					</DropdownMenuItem>
+					{/* With a finger there is no keyboard: the shortcuts entry is not shown. */}
+					<DropdownMenuItem
+						onSelect={() => open({ kind: "shortcuts" })}
+						className="[[data-touch]_&]:hidden"
+					>
+						<Icon icon="lucide:keyboard" />
+						{t("Keyboard shortcuts (?)")}
+					</DropdownMenuItem>
+					{!onAndroid && (
+						<DropdownMenuItem onSelect={() => void toggleFullscreen()}>
+							<Icon icon="lucide:expand" />
+							{t("Full screen")}
+							<DropdownMenuShortcut>F11</DropdownMenuShortcut>
+						</DropdownMenuItem>
+					)}
+					{!online && (
+						<DropdownMenuItem onSelect={onEditDeck}>
+							<Icon icon="lucide:pencil" />
+							{t("Edit this deck")}
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuItem onSelect={() => hideBar(true)}>
+						<Icon icon="lucide:chevron-up" />
+						{t("Hide the bar")}
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					{/* Each of these three asks first (`table-screen.tsx`, the end dialog). */}
+					{canManage && (
+						<>
+							<DropdownMenuItem onSelect={onRestart}>
+								<Icon icon="lucide:rotate-ccw" />
+								{t("Restart (same list, new game)")}
+							</DropdownMenuItem>
+							<DropdownMenuItem onSelect={() => open({ kind: "finish" })}>
+								<Icon icon="game-icons:checkered-flag" />
+								{t("End the game")}
+							</DropdownMenuItem>
+						</>
+					)}
+					<DropdownMenuItem variant="destructive" onSelect={onLeave}>
+						<Icon icon="lucide:log-out" />
+						{t("Leave the table")}
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }
@@ -404,7 +441,10 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 			</ControlButton>
 			{/* In two lines: whose turn it is does not fit beside the number without taking room from the buttons. */}
 			<span className="flex min-w-16 flex-col justify-center gap-px px-1.5 leading-tight">
-				<TurnChip compact />
+				<span className="flex min-w-0 items-center gap-1">
+					<TurnChip compact />
+					<StepStrip compact />
+				</span>
 				<span
 					className={cn(
 						"min-w-0 truncate whitespace-nowrap tabular-nums",
@@ -543,6 +583,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 								<Icon icon="game-icons:rolling-dices" />
 								{t("Dice and coins")}
 							</DropdownMenuItem>
+							<OverviewMenuItem />
 							{commander && (
 								<DropdownMenuItem onSelect={() => open({ kind: "commanderDamage" })}>
 									<Icon icon="game-icons:crown" />
@@ -609,5 +650,18 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</div>
+	);
+}
+
+/** «Table overview» in the «⋯» menu: only with more than one player. */
+function OverviewMenuItem() {
+	const { t } = useLang();
+	const several = useTable((s) => s.seats.length > 1);
+	if (!several) return null;
+	return (
+		<DropdownMenuItem onSelect={() => useScreen.getState().open({ kind: "overview" })}>
+			<Icon icon="lucide:layout-dashboard" />
+			{t("Table overview")}
+		</DropdownMenuItem>
 	);
 }

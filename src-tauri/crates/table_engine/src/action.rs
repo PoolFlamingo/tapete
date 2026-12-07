@@ -54,6 +54,9 @@
 //! | `Place` | dropping several battlefield cards at once, each in its spot: a single event and a single "undo" (v4) |
 //! | `NoteOnCard`, `AttachNote` | a note attached to a battlefield card, and attaching or detaching it (v4) |
 //! | `ChangePlaymat` | changing your own playmat mid-game: it is not part of the game and is not undone (v8) |
+//! | `SetStep` | the active player moves the step indicator, only in games with `Variants.steps` (v10) |
+//! | `Reminder` | a private reminder attached to a battlefield card, with the moment it goes off (v10) |
+//! | `Proliferate` | +1 to every kind of counter that the chosen cards and players already have (v10) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
@@ -61,15 +64,17 @@ use ts_rs::TS;
 
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
-    ArrowKind, CardOrigin, DayNight, Endpoint, Game, ImageRef, Label, Outcome, Pos, SharedZone,
-    Signal, Size, Zone,
+    ArrowKind, CardOrigin, DayNight, Endpoint, Game, ImageRef, Label, Outcome, Pos, ReminderMoment,
+    SharedZone, Signal, Size, TableStep, Zone,
 };
 use crate::sparring::{Decision, Intensity, SparringReaction};
 
 /// Bumped with each new or changed variant of `Action` or `Change`.
 /// 9: the same catalogue as 8 under English names (4.1.2). Events written by earlier
 /// versions are still read through aliases (`tests/catalogo/v1.json` to `v8.json`).
-pub const CATALOG_VERSION: u32 = 9;
+/// 10: `SetStep` (the step indicator of the optional phases), `Reminder` (a private reminder on
+/// a card with its moment) and `Proliferate` (+1 to each kind of counter already there).
+pub const CATALOG_VERSION: u32 = 10;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1318,6 +1323,28 @@ pub enum Action {
         #[serde(alias = "tapete")]
         playmat: Option<ImageRef>,
     },
+    // ── Optional phases, reminders and proliferate (v10) ──
+    /// The active player moves the step indicator. Only in games created with
+    /// `Variants.steps`; it blocks no other action.
+    SetStep {
+        step: TableStep,
+    },
+    /// A private reminder of whoever asks, attached to one of the battlefield cards and with the
+    /// moment of the turn when it goes off. Like `NoteOnCard` (private, not undone) but in a
+    /// single action, so that the screen does not need the id of a note it does not know yet.
+    /// Removed with the usual `RemoveNote`.
+    Reminder {
+        card: CardId,
+        text: String,
+        at: ReminderMoment,
+    },
+    /// +1 to every kind of counter (not the temporary ones) that each of the cards already has
+    /// and to the poison and each player counter that each of the players already has. The
+    /// ghosts do not count.
+    Proliferate {
+        cards: Vec<CardId>,
+        players: Vec<PlayerId>,
+    },
     // ── End ──
     #[serde(alias = "terminar")]
     Finish {
@@ -1352,6 +1379,7 @@ impl Action {
                 | Action::RemoveNote { .. }
                 | Action::NoteOnCard { .. }
                 | Action::AttachNote { .. }
+                | Action::Reminder { .. }
         )
     }
 

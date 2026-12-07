@@ -557,6 +557,34 @@
     opacity: 0;
   }
 }
+/* The pill of a life change that arrives from the table (`features/table/life-delta.tsx`). */
+@keyframes recent-glow {
+	0%,
+	100% {
+		box-shadow: 0 0 4px 0 color-mix(in oklab, var(--primary) 60%, transparent);
+	}
+	50% {
+		box-shadow: 0 0 12px 2px color-mix(in oklab, var(--primary) 80%, transparent);
+	}
+}
+
+@keyframes life-delta {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  15% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
 .entra {
   animation: entra 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }

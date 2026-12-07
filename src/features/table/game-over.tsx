@@ -60,21 +60,43 @@ export function GameOver() {
 		return () => window.removeEventListener("keydown", keyName);
 	}, [end, hidden]);
 	if (!end) return null;
-	// Set aside: a button to return to the result (and to "Another game").
+	const state = currentMatch?.state ?? null;
+	const decides = state?.finished ?? false;
+	// The main action: whoever runs the game starts another one in a tap (with a match, the next
+	// game, through the sideboard); a guest only waits for the host to start it.
+	const another = !isGuest ? (state ? !decides : true) : false;
+	const startAnother = () => (state ? setSideboard(true) : void perform({ type: "restart" }));
+	const anotherLabel = state ? t("Next game") : t("Another game");
+	const waitingForHost = isGuest && !decides;
+	// Set aside: a button to return to the result and the one for another game.
 	if (hidden && !sideboard)
 		return (
-			<div className="absolute bottom-3 left-1/2 z-[8800] -translate-x-1/2">
-				<Button size="sm" className="rounded-full shadow-lg" onClick={() => setHidden(false)}>
+			<div className="absolute inset-x-0 bottom-3 z-[8800] mx-auto flex w-fit items-center gap-2">
+				<Button
+					size="sm"
+					className="rounded-full shadow-lg"
+					variant={another ? "outline" : "default"}
+					onClick={() => setHidden(false)}
+				>
 					<Icon icon="game-icons:checkered-flag" className="size-4" />
 					{t("See the result")}
 				</Button>
+				{another && (
+					<Button size="sm" className="rounded-full shadow-lg" onClick={startAnother}>
+						<Icon icon="lucide:rotate-ccw" className="size-4" />
+						{anotherLabel}
+					</Button>
+				)}
+				{waitingForHost && (
+					<span className="rounded-full bg-card px-3 py-1.5 text-xs shadow-lg">
+						{t("Waiting for the host to start another one")}
+					</span>
+				)}
 			</div>
 		);
 	const name = (g: number) => players[g]?.name ?? "?";
 	const winners = end.winners.map(name);
 	const how = WIN_METHODS.find((c) => c.value === end.how)?.name ?? "";
-	const state = currentMatch?.state ?? null;
-	const decides = state?.finished ?? false;
 	return (
 		<div className="absolute inset-0 z-[8800] flex items-center justify-center bg-black/60 backdrop-blur-sm">
 			<div className="flex max-h-[96%] w-[34rem] max-w-[94%] flex-col items-center gap-2.5 rounded-xl border bg-card p-2.5 py-4 text-center shadow-2xl">
@@ -159,7 +181,19 @@ export function GameOver() {
 					</div>
 				</ScrollArea>
 				<div className="flex flex-wrap justify-center gap-2.5">
-					<Button variant="outline" autoFocus onClick={() => setHidden(true)}>
+					{another && (
+						<Button autoFocus onClick={startAnother}>
+							<Icon icon="lucide:rotate-ccw" className="size-4" />
+							{anotherLabel}
+						</Button>
+					)}
+					{state && isGuest && !decides && (
+						<Button variant="outline" onClick={() => setSideboard(true)}>
+							<Icon icon="lucide:rotate-ccw" className="size-4" />
+							{t("Sideboard")}
+						</Button>
+					)}
+					<Button variant="outline" autoFocus={!another} onClick={() => setHidden(true)}>
 						{t("View the table")}
 					</Button>
 					<Button variant="outline" onClick={() => void viewCurrentReplay()}>
@@ -170,27 +204,12 @@ export function GameOver() {
 						<Icon icon="lucide:log-out" className="size-4" />
 						{t("Exit")}
 					</Button>
-					{state
-						? !decides &&
-							(isGuest ? (
-								<Button variant="outline" onClick={() => setSideboard(true)}>
-									<Icon icon="lucide:rotate-ccw" className="size-4" />
-									{t("Sideboard")}
-								</Button>
-							) : (
-								<Button onClick={() => setSideboard(true)}>
-									<Icon icon="lucide:rotate-ccw" className="size-4" />
-									{t("Next game")}
-								</Button>
-							))
-						: // Another game is started by the host (Rust does not do it for a guest).
-							!isGuest && (
-								<Button onClick={() => void perform({ type: "restart" })}>
-									<Icon icon="lucide:rotate-ccw" className="size-4" />
-									{t("Another game")}
-								</Button>
-							)}
 				</div>
+				{waitingForHost && (
+					<p className="text-center text-xs text-muted-foreground">
+						{t("Waiting for the host to start another one")}
+					</p>
+				)}
 			</div>
 			{sideboard && <SideboardDialog onClose={() => setSideboard(false)} />}
 		</div>

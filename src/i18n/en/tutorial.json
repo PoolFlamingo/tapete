@@ -6,7 +6,6 @@
 	"Next": "Next",
 	"Finish##end": "Finish",
 	"Welcome to Tapete": "Welcome to Tapete",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.",
 	"The deck's name": "The deck's name",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.",
 	"The card list": "The card list",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.",
 	"The menus": "The menus",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.",
 	"Five screens": "Five screens",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.",
 	"Search cards": "Search cards",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "Look up any Magic card without touching your deck: its text, legality, price and printings.",
 	"What to search for": "What to search for",
@@ -71,5 +68,9 @@
 	"The results": "The results",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "Open a card to see its details and other printings, and add it to the open deck if you like.",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row."
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.",
+	"The deck screen": "The deck screen",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top."
 }

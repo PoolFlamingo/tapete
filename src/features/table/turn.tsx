@@ -5,6 +5,9 @@ import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { boardOf, type Table, useTable } from "@/stores/table-store";
+import { STEP_NAMES } from "./event-texts";
+import * as op from "./operations";
+import { canMoveStep, currentStep, nextStep, STEPS } from "./steps";
 
 /** How long the "turn of…" notice in the center lasts, in ms (the same as its animation). */
 const TURN_NOTICE_MS = 1800;
@@ -148,5 +151,64 @@ export function TurnRing() {
 					"inset 0 0 0 3px var(--primary), inset 0 0 0 6px color-mix(in srgb, var(--primary) 30%, transparent)",
 			}}
 		/>
+	);
+}
+
+/**
+ * **The phases strip** (only in games created with «Phases»): the five steps of the turn, the
+ * current one marked. Whoever has the turn moves it by tapping a step; the others only see it.
+ * `compact` (phone): a single chip with the step and five dots, which advances to the next one.
+ */
+export function StepStrip({ compact = false }: { compact?: boolean }) {
+	const { t } = useLang();
+	const step = useTable((s) => currentStep(s));
+	const mine = useTable((s) => canMoveStep(s));
+	if (step === null) return null;
+	if (compact) {
+		const next = nextStep(step);
+		return (
+			<button
+				type="button"
+				disabled={!mine || next === null}
+				onClick={() => next && void op.setStep(next)}
+				aria-label={t("Phase: {step}", { step: t(STEP_NAMES[step]) })}
+				className={cn(
+					"flex min-w-0 items-center gap-1 self-start rounded-sm px-1 text-[10px] font-medium",
+					mine ? "bg-white/10" : "text-white/70",
+				)}
+			>
+				<span className="flex shrink-0 gap-0.5">
+					{STEPS.map((s) => (
+						<span
+							key={s}
+							className={cn("size-1.5 rounded-full", s === step ? "bg-primary" : "bg-white/25")}
+						/>
+					))}
+				</span>
+				<span className="min-w-0 truncate">{t(STEP_NAMES[step])}</span>
+			</button>
+		);
+	}
+	return (
+		<div
+			className="flex items-center gap-0.5 rounded-md bg-white/10 p-0.5"
+			data-tutorial="step-strip"
+		>
+			{STEPS.map((s) => (
+				<button
+					key={s}
+					type="button"
+					disabled={!mine}
+					onClick={() => void op.setStep(s)}
+					className={cn(
+						"rounded-sm px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+						s === step ? "bg-primary text-primary-foreground" : "text-white/70",
+						mine && s !== step && "hover:bg-white/10",
+					)}
+				>
+					{t(STEP_NAMES[s])}
+				</button>
+			))}
+		</div>
 	);
 }

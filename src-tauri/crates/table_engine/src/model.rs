@@ -586,6 +586,11 @@ pub struct Note {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "carta")]
     pub card: Option<CardId>,
+    /// A reminder: the moment of the turn when its author wants it to go off (the screen
+    /// shows it; the engine only keeps it). Catalogue v10, same `skip_serializing_if` as
+    /// `card`. A reminder is always private.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminder: Option<ReminderMoment>,
 }
 
 impl Note {
@@ -746,6 +751,38 @@ pub struct Turn {
     /// Planar die rolls this turn (the next one costs that).
     #[serde(alias = "tiradasPlanar")]
     pub planar_rolls: u32,
+    /// The step the table is at, only in games with `Variants.steps` (the host starts them in
+    /// `Beginning` each turn and the active player moves it). Catalogue v10; `skip_serializing_if`
+    /// so that earlier games do not change fingerprint. It blocks nothing: it is a marker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<TableStep>,
+}
+
+/// The steps of a turn that the optional indicator shows (Variants.steps). It is only a
+/// marker for the table: no action depends on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum TableStep {
+    Beginning,
+    Main1,
+    Combat,
+    Main2,
+    End,
+}
+
+/// When a reminder goes off, for whoever wrote it. The screen decides: the engine only keeps
+/// the moment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ReminderMoment {
+    /// When my turn starts.
+    TurnStart,
+    /// When I attack.
+    Attack,
+    /// When my turn ends.
+    TurnEnd,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -6,7 +6,6 @@
 	"Next": "Siguiente",
 	"Finish##end": "Terminar",
 	"Welcome to Tapete": "Te damos la bienvenida a Tapete",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Monta un deck de Magic con imágenes de Scryfall o tuyas, diseña tus propias proxies y sácalas en un PDF listo para imprimir. Este recorrido enseña qué hay en cada zona; puedes repetirlo cuando quieras con el botón de ayuda de arriba.",
 	"The deck's name": "El nombre del deck",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "Haz clic para cambiarlo. El deck se guarda solo mientras trabajas: a la derecha verás cuándo está guardado.",
 	"The card list": "La lista de cartas",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "− y + cambian la vida; los toques seguidos se juntan. Mantén pulsada la vida: daño, veneno, daño de comandante, contadores y designaciones.",
 	"The menus": "Los menús",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "Mantén pulsada una carta, una zona o el campo vacío para abrir su menú: ahí está todo lo que en un teclado tiene su tecla. Deshacer y rehacer están en la barra de arriba.",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "El turno y su reloj, pausa, deshacer y rehacer, dados y monedas, fichas, el registro, el tapete y terminar o reiniciar la partida.",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "Cada deck enseña sus colores, cartas, precio e idiomas. Mantén pulsado uno para elegirlo y toca otros para sumar; en sus tres puntos: abrir, renombrar, duplicar, etiquetas, idioma, propiedades (notas y portada), exportar .pbdeck o eliminar.",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "Todo esto está en el menú «⋯» de la barra de arriba: «Renumerar» numera las cartas por el orden del deck, «Diseñar el deck» las hace todas de una vez, «Exportar imágenes» las guarda en PNG, «Colecciones» define un estilo común (marco, pie, ajustes) y «Letras, marcos y símbolos» añade letras, packs de marcos y símbolos.",
 	"Five screens": "Cinco pantallas",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "Deck: la lista, las hojas y la exportación. Diseñar: el editor de cartas, para hacer tus propias proxies. Biblioteca: todos tus decks guardados. Buscar: consulta cualquier carta. Jugar: la mesa, para jugar un deck en solitario o con más gente.",
 	"Search cards": "Buscar cartas",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "Consulta cualquier carta de Magic sin tocar tu deck: su texto, legalidad, precio e impresiones.",
 	"What to search for": "Qué buscar",
@@ -71,5 +68,9 @@
 	"The results": "Los resultados",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "Abre una carta para ver su ficha y sus otras impresiones, y añádela al deck abierto si quieres.",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "¿Tienes la carta delante? Suelta o elige una foto suya y se reconoce la carta y su impresión.",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "¿Tienes la carta delante? Apunta con la cámara y se reconoce sola, con su impresión; puedes escanear varias seguidas."
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "¿Tienes la carta delante? Apunta con la cámara y se reconoce sola, con su impresión; puedes escanear varias seguidas.",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "Un sitio para cada jugador: juega tus decks solo o con amigos en una mesa, guárdalos todos en tu biblioteca e imprímelos cuando quieras. Este recorrido enseña qué hay en cada zona; puedes repetirlo cuando quieras con el botón de ayuda de arriba.",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "Jugar: la mesa, para jugar un deck solo o con más gente. Biblioteca: todos tus decks guardados. Deck: la lista, las hojas y la exportación. Diseñar: el editor de cartas, para hacer tus propias proxies. Buscar: consulta cualquier carta.",
+	"The deck screen": "La pantalla del deck",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Aquí preparas un deck: pega su lista, ajusta las cartas y, cuando lo quieras en papel, saca un PDF listo para imprimir. Este recorrido enseña qué hay en cada zona; puedes repetirlo cuando quieras con el botón de ayuda de arriba."
 }

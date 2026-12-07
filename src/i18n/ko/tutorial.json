@@ -6,7 +6,6 @@
 	"Next": "다음",
 	"Finish##end": "완료",
 	"Welcome to Tapete": "Tapete에 오신 것을 환영해요",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Scryfall 이미지나 직접 준비한 이미지로 Magic 덱을 만들고, 나만의 프록시를 디자인해서 인쇄용 PDF로 받을 수 있어요. 이 둘러보기는 각 영역에서 할 수 있는 일을 보여 줘요. 위쪽 도움말 버튼으로 언제든 다시 볼 수 있어요.",
 	"The deck's name": "덱 이름",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "클릭해서 바꿀 수 있어요. 작업하는 동안 덱은 자동으로 저장되고, 오른쪽에서 저장 상태를 볼 수 있어요.",
 	"The card list": "카드 목록",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "−와 +로 생명점을 바꿔요. 연속으로 탭하면 합쳐져요. 생명점을 길게 누르면 피해, 독, 커맨더 피해, 카운터, 지위가 나와요.",
 	"The menus": "메뉴",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "카드, 구역, 빈 전장을 길게 누르면 메뉴가 열려요. 키보드에 키가 있는 동작은 모두 거기에 있어요. 실행 취소와 다시 실행은 위쪽 막대에 있어요.",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "턴과 타이머, 일시 정지, 실행 취소와 다시 실행, 주사위와 동전, 토큰, 기록, 플레이매트, 게임 끝내기나 다시 시작.",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "각 덱에는 색상, 카드, 가격, 언어가 표시됩니다. 하나를 길게 눌러 선택하고 다른 덱을 탭해 추가하세요. 점 세 개 메뉴에서: 열기, 이름 바꾸기, 복제, 태그, 언어, 속성(메모와 표지), .pbdeck 내보내기, 삭제.",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "이 모든 기능은 위쪽 바의 「⋯」 메뉴에 있습니다. 「번호 다시 매기기」는 덱 순서대로 카드에 번호를 매기고, 「덱 디자인」는 모든 카드를 한 번에 만들고, 「이미지 내보내기」는 PNG로 저장하고, 「컬렉션」는 공통 스타일(프레임, 하단, 설정)을 정하고, 「글꼴, 프레임, 기호」는 글꼴, 프레임 팩, 기호를 추가합니다.",
 	"Five screens": "다섯 개의 화면",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "덱: 목록, 시트, 내보내기. 디자인: 나만의 프록시를 만드는 카드 편집기. 라이브러리: 저장된 모든 덱. 검색: 어떤 카드든 찾아보세요. 플레이: 혼자 또는 다른 사람과 덱을 플레이하는 테이블.",
 	"Search cards": "카드 검색",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "덱을 건드리지 않고 Magic 카드의 텍스트, 적법성, 가격, 인쇄판을 찾아보세요.",
 	"What to search for": "검색할 내용",
@@ -71,5 +68,9 @@
 	"The results": "결과",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "카드를 열면 상세 정보와 다른 인쇄판을 볼 수 있고, 원하면 열린 덱에 추가할 수 있습니다.",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "카드가 앞에 있나요? 사진을 놓거나 고르면 카드와 판본을 알아봐요.",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "카드가 앞에 있나요? 카메라를 비추면 판본까지 저절로 알아봐요. 여러 장을 이어서 스캔할 수 있어요."
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "카드가 앞에 있나요? 카메라를 비추면 판본까지 저절로 알아봐요. 여러 장을 이어서 스캔할 수 있어요.",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "모든 플레이어를 위한 공간. 덱을 혼자 또는 친구들과 테이블에서 플레이하고, 모두 라이브러리에 보관하고, 원할 때 인쇄하세요. 이 투어는 각 영역이 하는 일을 보여 줍니다. 위쪽의 도움말 버튼으로 언제든 다시 볼 수 있습니다.",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "플레이: 덱을 혼자 또는 여러 사람과 플레이하는 테이블. 라이브러리: 저장한 모든 덱. 덱: 목록, 시트, 내보내기. 디자인: 나만의 프록시를 만드는 카드 편집기. 검색: 원하는 카드를 찾아봅니다.",
+	"The deck screen": "덱 화면",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "여기서 덱을 준비합니다. 목록을 붙여넣고, 카드를 조정하고, 종이로 만들고 싶을 때 인쇄용 PDF를 만드세요. 이 투어는 각 영역이 하는 일을 보여 줍니다. 위쪽의 도움말 버튼으로 언제든 다시 볼 수 있습니다."
 }

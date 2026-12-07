@@ -120,6 +120,19 @@ fn sample_events() -> Vec<Event> {
                 height: 1080,
             }),
         },
+        // v10: the step indicator of the optional phases, a reminder and proliferate.
+        Action::SetStep {
+            step: table_engine::model::TableStep::Combat,
+        },
+        Action::Reminder {
+            card: table_engine::CardId(1),
+            text: "Trigger of the saga".into(),
+            at: table_engine::model::ReminderMoment::Attack,
+        },
+        Action::Proliferate {
+            cards: vec![table_engine::CardId(1)],
+            players: vec![PlayerId(0)],
+        },
     ]
     .into_iter()
     .enumerate()

@@ -8,15 +8,15 @@ import { UpdateButton, UpdateDot, useSettingsNotice } from "./auto-update";
 
 /** The screens that have their own tab at the bottom, in this order. */
 export const MOBILE_TABS: { view: View; icon: string; text: string }[] = [
+	{ view: "table", icon: "game-icons:crossed-swords", text: markForTranslation("Play") },
+	{ view: "library", icon: "lucide:book-open", text: markForTranslation("Library") },
 	{ view: "deck", icon: "lucide:layers", text: markForTranslation("Deck") },
 	{ view: "design", icon: "lucide:brush", text: markForTranslation("Design") },
-	{ view: "library", icon: "lucide:book-open", text: markForTranslation("Library") },
 	{ view: "search", icon: "lucide:search", text: markForTranslation("Search") },
-	{ view: "table", icon: "game-icons:crossed-swords", text: markForTranslation("Play") },
 ];
 
 /**
- * **The bottom tab bar (mobile).** Deck, Design, Library, Search, Play and “More”. It respects the
+ * **The bottom tab bar (mobile).** Play, Library, Deck, Design, Search and “More”. It respects the
  * bottom safe area with `env(safe-area-inset-bottom)` (`#root` already has it as padding on touch;
  * that is why it is not repeated here) and hides while the keyboard is open (`data-keyboard` on
  * `<html>`, `lib/keyboard.ts`): it takes up room just when it is most needed.

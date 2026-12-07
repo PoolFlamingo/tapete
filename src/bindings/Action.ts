@@ -20,10 +20,12 @@ import type { PlayerId } from "./PlayerId";
 import type { Pos } from "./Pos";
 import type { PtRow } from "./PtRow";
 import type { QuickMessage } from "./QuickMessage";
+import type { ReminderMoment } from "./ReminderMoment";
 import type { ResolveMode } from "./ResolveMode";
 import type { Side } from "./Side";
 import type { Signal } from "./Signal";
 import type { Size } from "./Size";
+import type { TableStep } from "./TableStep";
 import type { TokenSource } from "./TokenSource";
 import type { Zone } from "./Zone";
 
@@ -39,4 +41,4 @@ dice: Array<[number, number]>, } | { "type": "coin", count: number, untilLost: b
 /**
  * In a sacrifice, the one the player chooses.
  */
-choice: CardId | null, } | { "type": "chat", text: string, } | { "type": "quickNotice", kind: QuickMessage, } | { "type": "addNote", text: string, temporary: boolean, private: boolean, } | { "type": "editNote", id: number, text: string, temporary: boolean, private: boolean, } | { "type": "removeNote", id: number, } | { "type": "place", cards: Array<[CardId, Pos]>, player: PlayerId | null, } | { "type": "noteOnCard", text: string, temporary: boolean, private: boolean, card: CardId | null, } | { "type": "attachNote", id: number, card: CardId | null, } | { "type": "changePlaymat", playmat: ImageRef | null, } | { "type": "finish", outcome: Outcome, } | { "type": "undo", until: number | null, } | { "type": "redo" };
+choice: CardId | null, } | { "type": "chat", text: string, } | { "type": "quickNotice", kind: QuickMessage, } | { "type": "addNote", text: string, temporary: boolean, private: boolean, } | { "type": "editNote", id: number, text: string, temporary: boolean, private: boolean, } | { "type": "removeNote", id: number, } | { "type": "place", cards: Array<[CardId, Pos]>, player: PlayerId | null, } | { "type": "noteOnCard", text: string, temporary: boolean, private: boolean, card: CardId | null, } | { "type": "attachNote", id: number, card: CardId | null, } | { "type": "changePlaymat", playmat: ImageRef | null, } | { "type": "setStep", step: TableStep, } | { "type": "reminder", card: CardId, text: string, at: ReminderMoment, } | { "type": "proliferate", cards: Array<CardId>, players: Array<PlayerId>, } | { "type": "finish", outcome: Outcome, } | { "type": "undo", until: number | null, } | { "type": "redo" };

@@ -19,7 +19,7 @@ export const STACKABLE_RECENT = 8;
 export function visibleInLog(ev: Event): boolean {
 	if (ev.change.type !== "action") return true;
 	const a = ev.change.action;
-	if (a.type === "removeNote" || a.type === "attachNote") return false;
+	if (a.type === "removeNote" || a.type === "attachNote" || a.type === "reminder") return false;
 	if (a.type === "addNote" || a.type === "editNote" || a.type === "noteOnCard") return !a.private;
 	return true;
 }

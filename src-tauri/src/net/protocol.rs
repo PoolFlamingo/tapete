@@ -41,7 +41,8 @@ use crate::table::matches::SideboardView;
 /// 8: catalogue v7 (removing a single arrow).
 /// 9: catalogue v8 (changing the playmat mid-game).
 /// 10: English names in every message (catalogue v9).
-pub const PROTOCOL: u32 = 10;
+/// 11: catalogue v10 (optional phases, reminders and proliferate).
+pub const PROTOCOL: u32 = 11;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

@@ -71,6 +71,11 @@ export function TableSettings({
 				value={m.startingRoulette}
 				onChange={(v) => set({ startingRoulette: v })}
 			/>
+			<SwitchRow
+				label={t("«Wait!» button when another player casts")}
+				value={m.waitButton}
+				onChange={(v) => set({ waitButton: v })}
+			/>
 			<Row label={t("Sparring when starting solo")}>
 				<SelectField<Intensity>
 					value={m.sparring}

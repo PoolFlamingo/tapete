@@ -6,7 +6,6 @@
 	"Next": "下一步",
 	"Finish##end": "完成",
 	"Welcome to Tapete": "欢迎使用 Tapete",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "用 Scryfall 或你自己的图片组一副万智牌套牌，设计你自己的代理牌，并导出为可直接打印的 PDF。本导览介绍每个区域的功能；随时可以用上方的帮助按钮重新查看。",
 	"The deck's name": "套牌名称",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "点击即可修改。你工作时套牌会自动保存：右侧会显示是否已保存。",
 	"The card list": "牌表",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "− 和 + 可改变生命；连续点按会合并计算。长按生命：伤害、中毒、指挥官伤害、指示物和称号。",
 	"The menus": "菜单",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "长按一张牌、一个区域或战场空白处即可打开它的菜单：键盘上有快捷键的操作都在那里。撤销和重做在顶部的栏里。",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "回合及其计时、暂停、撤销和重做、骰子和硬币、衍生物、记录、游戏垫，以及结束或重新开始对局。",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "每个卡组都会显示它的颜色、卡牌、价格和语言。长按其中一个即可选中，再点按其他卡组即可添加；在它的三点菜单中：打开、重命名、复制、标签、语言、属性（备注和封面）、导出 .pbdeck 或删除。",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "这些都在顶部栏的“⋯”菜单里：“重新编号”按牌组顺序给卡牌编号，“设计套牌”一次做出所有卡牌，“导出图片”把它们存为 PNG，“合集”设置共用样式（边框、页脚、设置），“字体、框和符号”添加字体、边框包和符号。",
 	"Five screens": "五个界面",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "套牌:列表、纸张和导出。设计:卡牌编辑器,制作你自己的代理牌。牌库:你保存的所有套牌。搜索:查询任意卡牌。游玩:牌桌,可独自或与他人使用套牌对战。",
 	"Search cards": "搜索卡牌",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "无需改动套牌,即可查询任意万智牌的文字、合法性、价格和版本。",
 	"What to search for": "搜索内容",
@@ -71,5 +68,9 @@
 	"The results": "结果",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "打开卡牌可查看详情和其他版本,也可以将其加入当前打开的套牌。",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "手边有这张牌吗？拖入或选择它的照片，即可识别牌及其版本。",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "手边有这张牌吗？用相机对准它，即可自动识别牌及其版本；可以连续扫描多张。"
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "手边有这张牌吗？用相机对准它，即可自动识别牌及其版本；可以连续扫描多张。",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "为每位玩家留一席之地：独自或与朋友在牌桌上玩你的套牌，全部存进牌组库，想印时随时打印。本导览介绍各个区域的作用；你可以随时点击顶部的帮助按钮重新查看。",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "游玩：牌桌，可独自或与他人一起玩一副套牌。牌组库：你保存的所有套牌。套牌：列表、页面与导出。设计：卡牌编辑器，用来制作你自己的代理牌。搜索：查找任意一张牌。",
+	"The deck screen": "套牌界面",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "在这里准备一副套牌：粘贴列表、调整卡牌，需要纸质版时导出可直接打印的 PDF。本导览介绍各个区域的作用；你可以随时点击顶部的帮助按钮重新查看。"
 }

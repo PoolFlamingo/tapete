@@ -124,6 +124,9 @@ fn name(a: &Action) -> &'static str {
         Action::NoteOnCard { .. } => "NotaEnCarta",
         Action::AttachNote { .. } => "AtarNota",
         Action::ChangePlaymat { .. } => "CambiarTapete",
+        Action::SetStep { .. } => "FijarPaso",
+        Action::Reminder { .. } => "Recordatorio",
+        Action::Proliferate { .. } => "Proliferar",
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
@@ -141,6 +144,15 @@ struct Table {
 impl Table {
     fn is_new(n: usize) -> Self {
         let (r, random) = started(n, UndoMode::Unlimited);
+        Table {
+            r,
+            random,
+            made: BTreeSet::new(),
+        }
+    }
+    /// A table of `n` created with the optional phases.
+    fn with_steps(n: usize) -> Self {
+        let (r, random) = started_with_steps(n, UndoMode::Unlimited);
         Table {
             r,
             random,
@@ -800,6 +812,40 @@ fn every_catalog_action() {
     assert!(m.p().end.is_some());
     let mut made = m.made.clone();
 
+    // v10: reminder, proliferate and, at a table created with phases, the step indicator.
+    let mut v = Table::is_new(2);
+    let wolf = v.put_on_battlefield("Bear");
+    v.do_it(Action::Reminder {
+        card: wolf,
+        text: "Draw a card".into(),
+        at: table_engine::model::ReminderMoment::TurnStart,
+    });
+    assert!(v
+        .p()
+        .notes
+        .iter()
+        .any(|n| n.reminder.is_some() && n.private && n.card == Some(wolf)));
+    v.do_it(Action::Counter {
+        cards: vec![wolf],
+        kind: "+1/+1".into(),
+        delta: 1,
+    });
+    v.do_it(Action::Proliferate {
+        cards: vec![wolf],
+        players: vec![ME],
+    });
+    assert_eq!(v.c(wolf).counters["+1/+1"], 2);
+    made.extend(v.made.clone());
+    let mut ph = Table::with_steps(2);
+    ph.do_it(Action::SetStep {
+        step: table_engine::model::TableStep::Combat,
+    });
+    assert_eq!(
+        ph.p().turn.step,
+        Some(table_engine::model::TableStep::Combat)
+    );
+    made.extend(ph.made.clone());
+
     // The solo and Planechase/Archenemy things, at their own table.
     let mut s = Table::is_new(1);
     s.do_it(Action::GhostLife { delta: -5 });
@@ -960,6 +1006,9 @@ fn every_catalog_action() {
 }
 
 const ALL: &[&str] = &[
+    "FijarPaso",
+    "Recordatorio",
+    "Proliferar",
     "Mover",
     "Girar",
     "BocaAbajo",

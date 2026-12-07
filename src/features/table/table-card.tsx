@@ -12,26 +12,29 @@ import { useUi } from "@/stores/ui-store";
 import { Badges } from "./badges";
 import { CardImage, visibleFace } from "./card-image";
 import { COLORS } from "./colors";
-import { handVars, PRESETS_3D } from "./depth";
+import { CARD_EDGE, handVars, PRESETS_3D } from "./depth";
 import { hasHover, useEnlarge } from "./enlarge";
 import { useFlip } from "./flip";
 import { useNoAnimations } from "./fps";
 import { CardMenu } from "./menus/card-menu";
+import { isRecentCard } from "./recent";
 import { useScreen } from "./screen";
+import { useWave } from "./wave";
 
 export type PressHandler = (e: React.PointerEvent, c: CardView) => void;
 
 /**
- * The 3D effect on the hand (Settings > Table > "3D effect"): the card, leaning
- * back on its bottom edge as if held over the table, with its shadow on the
- * playmat. Whole classes for Tailwind; the depth comes from the preset's
- * variables (`handVars` in `depth.ts`).
+ * The 3D effect on the hand (Settings > Table > "3D effect"): the card leans back
+ * a few degrees on its bottom edge, as if held over the table, with a far
+ * perspective so that it does not deform (Pablo, 2026-12-06: just enough to read
+ * as 3D). A thin light edge above and a dark one below give it thickness, and its
+ * shadow falls on the playmat. Whole classes for Tailwind; the depth comes from
+ * the preset's variables (`handVars` in `depth.ts`).
  */
-export const HAND_3D =
-	"origin-bottom [transform:perspective(var(--hand-persp,550px))_rotateX(var(--hand-tilt,14deg))] [box-shadow:0_calc(var(--hand-shadow,1)*16px)_calc(var(--hand-shadow,1)*18px)_-6px_rgba(0,0,0,0.7)]";
-/** When pointed at, it straightens and rises towards the viewer; the shadow moves away. */
+export const HAND_3D = `relative origin-bottom ${CARD_EDGE} [transform:perspective(var(--hand-persp,1200px))_rotateX(var(--hand-tilt,6deg))] [box-shadow:0_1px_2px_rgba(0,0,0,0.5),0_var(--hand-drop,6px)_calc(var(--hand-shadow,1)*12px)_-2px_rgba(0,0,0,0.55)]`;
+/** When pointed at, it straightens and rises off the playmat: it grows, and its shadow falls further and blurs. */
 const HAND_3D_HOVER =
-	"group-hover:[transform:perspective(var(--hand-persp,550px))_rotateX(0deg)_translateY(-38%)_translateZ(calc(var(--hand-shadow,1)*40px))_scale(1.12)] group-hover:[box-shadow:0_calc(var(--hand-shadow,1)*34px)_calc(var(--hand-shadow,1)*38px)_-8px_rgba(0,0,0,0.6)]";
+	"group-hover:[transform:perspective(var(--hand-persp,1200px))_rotateX(0deg)_translateY(-38%)_scale(1.12)] group-hover:[box-shadow:0_calc(var(--hand-drop,6px)*3.5)_calc(var(--hand-shadow,1)*30px)_-6px_rgba(0,0,0,0.6)]";
 
 /**
  * The image width of a battlefield card measuring `w` px: the same for the card
@@ -89,6 +92,9 @@ export const TableCardView = memo(function TableCardView({
 	const pointerKind = useRef("mouse");
 	const quality = useUi((s) => s.table.quality);
 	const reduceMotion = useNoAnimations();
+	const wave = useWave((s) => s.delays[id]);
+	// One of the last cards someone else touched: it shines until their next action.
+	const recent = useTable((s) => isRecentCard(s.log, id, s.me));
 	// In a replay, how long sliding to the new point lasts (0: right now, without animation).
 	const isReplay = useReplay((s) => s.isActive !== null);
 	const replayAnimationMs = useReplay((s) => s.animateMs);
@@ -155,12 +161,25 @@ export const TableCardView = memo(function TableCardView({
 			>
 				{/* The rotation goes apart from the place: tapping is always animated, even if the card
 					    was just dropped and its place lands without sliding. */}
+				{recent && c.zone.type === "owned" && c.zone.zone === "battlefield" && (
+					<div
+						aria-hidden
+						className={cn(
+							"pointer-events-none absolute inset-0 z-10 rounded-card ring-2 ring-primary/80",
+							!reduceMotion && "[animation:recent-glow_2.4s_ease-in-out_infinite]",
+						)}
+					/>
+				)}
 				<div
 					className={cn(
 						"size-full",
 						!reduceMotion && "transition-[transform] duration-150 ease-out",
 					)}
-					style={{ transform: `rotate(${(c.tapped ? 90 : 0) + spin}deg)` }}
+					style={{
+						transform: `rotate(${(c.tapped ? 90 : 0) + spin}deg)`,
+						// Untap all: each card goes after the one on its left (the wave).
+						transitionDelay: wave !== undefined && !reduceMotion ? `${wave}ms` : undefined,
+					}}
 				>
 					<div
 						className={cn(

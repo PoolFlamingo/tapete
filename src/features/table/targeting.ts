@@ -5,8 +5,10 @@ import type { Endpoint } from "@/bindings/Endpoint";
 import type { PlayerId } from "@/bindings/PlayerId";
 import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
+import { creaturesOf } from "./combat-logic";
 import * as op from "./operations";
 import { type TargetingMode, useScreen } from "./screen";
+import { shouldEnterCombat } from "./steps";
 import { attacksTeammate } from "./teams";
 
 type Translate = (text: string) => string;
@@ -31,6 +33,10 @@ function warnFriendlyFire(
  * arrows: they go one after another, in order.
  */
 async function addArrows(mode: Extract<TargetingMode, { kind: "arrow" }>, a: Endpoint) {
+	// With phases on, attacking takes the marker to Combat (the attacker does not have to remember).
+	if (mode.arrow === "attack" && shouldEnterCombat(useTable.getState())) {
+		await op.setStep("combat");
+	}
 	for (const from of [mode.source, ...(mode.others ?? [])]) {
 		if (a.type === "card" && a.id === from) continue;
 		if (
@@ -91,4 +97,30 @@ export function choosePlayer(player: PlayerId, t: Translate): boolean {
 	warnFriendlyFire(useTable.getState().cards[mode.source], player, t, mode);
 	void addArrows(mode, { type: "player", id: player });
 	return true;
+}
+
+/**
+ * **The attack in one gesture**: my creatures were dropped on a player (their miniature, their
+ * life or their seat). One attack arrow goes from each, as if they had been drawn by hand.
+ * Returns `false` if none of the dragged cards can attack (nothing was done).
+ */
+export function attackPlayer(ids: readonly number[], player: PlayerId, t: Translate): boolean {
+	const m = useTable.getState();
+	if (m.me === null) return false;
+	const attackers = creaturesOf(ids, m.cards, m.me);
+	const [first, ...rest] = attackers;
+	if (first === undefined || player === m.me) return false;
+	const mode = { kind: "arrow", source: first, arrow: "attack", others: rest } as const;
+	warnFriendlyFire(m.cards[first], player, t, mode);
+	void addArrows(mode, { type: "player", id: player });
+	return true;
+}
+
+/** The player under a point that is the target of an attack (a miniature, a life, a seat), if any. */
+export function attackTargetAt(x: number, y: number): PlayerId | null {
+	for (const el of document.elementsFromPoint(x, y)) {
+		const v = (el as HTMLElement).dataset?.attackPlayer ?? (el as HTMLElement).dataset?.lifeOf;
+		if (v !== undefined && v !== "" && Number.isFinite(Number(v))) return Number(v);
+	}
+	return null;
 }

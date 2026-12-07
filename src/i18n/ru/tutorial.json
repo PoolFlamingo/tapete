@@ -6,7 +6,6 @@
 	"Next": "Далее",
 	"Finish##end": "Готово",
 	"Welcome to Tapete": "Добро пожаловать в Tapete",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Соберите колоду Magic из изображений Scryfall или своих, создайте собственные прокси и получите их в PDF, готовом к печати. Этот обзор показывает, что есть в каждой области; повторить его можно в любой момент кнопкой справки вверху.",
 	"The deck's name": "Название колоды",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "Нажмите, чтобы изменить его. Колода сохраняется сама, пока вы работаете: справа видно, когда она сохранена.",
 	"The card list": "Список карт",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "− и + меняют жизни; касания подряд суммируются. Нажмите на жизни и удерживайте: урон, яд, урон от командира, жетоны и статусы.",
 	"The menus": "Меню",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "Нажмите и удерживайте карту, зону или пустое поле, чтобы открыть меню: там всё, у чего на клавиатуре есть клавиша. Отмена и повтор — на верхней панели.",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "Ход и его таймер, пауза, отмена и повтор, кубики и монеты, фишки, журнал, коврик и завершение или перезапуск партии.",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "Каждая колода показывает свои цвета, карты, цену и языки. Нажми и удерживай одну, чтобы выбрать её, и касайся других, чтобы добавить; в её трёх точках: открыть, переименовать, дублировать, метки, язык, свойства (заметки и обложка), экспортировать .pbdeck или удалить.",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "Всё это находится в меню «⋯» верхней панели: «Перенумеровать» нумерует карты в порядке колоды, «Дизайн колоды» создаёт их все сразу, «Экспорт изображений» сохраняет их в PNG, «Коллекции» задаёт общий стиль (рамка, нижняя строка, настройки), а «Шрифты, рамки и символы» добавляет шрифты, наборы рамок и символы.",
 	"Five screens": "Пять экранов",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "Колода: список, листы и экспорт. Дизайн: редактор карт для создания своих прокси. Библиотека: все сохранённые колоды. Поиск: посмотрите любую карту. Играть: стол, чтобы сыграть колодой одному или с другими.",
 	"Search cards": "Поиск карт",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "Смотрите любую карту Magic, не меняя колоду: текст, легальность, цену и издания.",
 	"What to search for": "Что искать",
@@ -71,5 +68,9 @@
 	"The results": "Результаты",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "Откройте карту, чтобы увидеть подробности и другие издания, и при желании добавьте её в открытую колоду.",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "Карта перед вами? Перетащите или выберите её фото — карта и её издание будут распознаны.",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "Карта перед вами? Наведите на неё камеру — она распознается сама, вместе с изданием; можно сканировать несколько подряд."
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "Карта перед вами? Наведите на неё камеру — она распознается сама, вместе с изданием; можно сканировать несколько подряд.",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "Место для каждого игрока: играйте своими колодами в одиночку или с друзьями за столом, храните их в библиотеке и печатайте, когда захотите. Этот тур показывает, что есть в каждой области; его можно повторить в любой момент кнопкой справки вверху.",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "Играть: стол, чтобы сыграть колодой в одиночку или с другими. Библиотека: все ваши сохранённые колоды. Колода: список, листы и экспорт. Дизайн: редактор карт для создания собственных прокси. Найти: поиск любой карты.",
+	"The deck screen": "Экран колоды",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Здесь вы готовите колоду: вставьте список, настройте карты и, когда нужна бумажная версия, получите PDF, готовый к печати. Этот тур показывает, что есть в каждой области; его можно повторить в любой момент кнопкой справки вверху."
 }

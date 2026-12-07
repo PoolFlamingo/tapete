@@ -1,10 +1,12 @@
 import { useTable } from "@/stores/table-store";
 import { PlaymatDialog } from "../playmat-dialog";
+import { ReminderDialog } from "../reminder-ui";
 import { useScreen } from "../screen";
 import { NoteDialog } from "../table-notes";
 import { CommanderDamageDialog } from "./commander-damage";
 import { FinishDialog } from "./finish";
 import { MyArrowsDialog } from "./my-arrows";
+import { OverviewDialog } from "./overview";
 import { RandomDialog } from "./random";
 import { RevealDialog } from "./reveal";
 import { SearchDialog, ZoneDialog } from "./search";
@@ -45,7 +47,9 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 			{d?.kind === "commanderDamage" && <CommanderDamageDialog />}
 			{d?.kind === "shortcuts" && <ShortcutsDialog />}
 			{d?.kind === "note" && <NoteDialog card={d.card} note={d.note} />}
+			{d?.kind === "reminder" && <ReminderDialog card={d.card} />}
 			{d?.kind === "arrows" && <MyArrowsDialog />}
+			{d?.kind === "overview" && <OverviewDialog />}
 			{d?.kind === "settings" && <TableSettingsDialog />}
 			<PlaymatDialog
 				isOpen={d?.kind === "playmat"}

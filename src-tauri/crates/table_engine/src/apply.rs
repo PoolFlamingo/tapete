@@ -18,7 +18,8 @@ use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
     Arrow, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef, Marker,
-    Note, Pos, SharedZone, Signal, Visibility, Zone, ZoneRef, MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
+    Note, Pos, ReminderMoment, SharedZone, Signal, TableStep, Visibility, Zone, ZoneRef,
+    MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
 };
 use crate::random::Rng;
 use crate::sparring::{Decision, LoggedReaction, ReactionKind};
@@ -204,6 +205,7 @@ fn add_note(
     temporary: bool,
     private: bool,
     card: Option<CardId>,
+    reminder: Option<ReminderMoment>,
 ) -> Result<(), Rejection> {
     let text = note_text(text)?;
     if let Some(c) = card {
@@ -220,6 +222,7 @@ fn add_note(
         temporary,
         private,
         card,
+        reminder,
     });
     Ok(())
 }
@@ -628,8 +631,54 @@ fn next_seat(q: &Game, from_side: PlayerId) -> Option<(PlayerId, bool)> {
     None
 }
 
+/// One more of every kind of counter that each card and each player already has (not the
+/// temporary ones, nor speed, which is not a counter). A negative amount is the net of opposite
+/// counters (a «+1/+1» at −1 is one −1/−1), so it grows away from zero.
+fn one_more(v: i32) -> i32 {
+    let next = if v < 0 {
+        v.saturating_sub(1)
+    } else {
+        v.saturating_add(1)
+    };
+    next.clamp(-MAX_DELTA, MAX_DELTA)
+}
+
+fn proliferate(q: &mut Game, cards: &[CardId], players: &[PlayerId]) -> Result<(), Rejection> {
+    for id in cards {
+        card_mut(q, *id)?;
+    }
+    for j in players {
+        player_exists(q, *j)?;
+    }
+    for id in cards {
+        let c = card_mut(q, *id)?;
+        for (kind, v) in c.counters.iter_mut() {
+            if !kind.starts_with(TEMP_PREFIX) {
+                *v = one_more(*v);
+            }
+        }
+    }
+    for j in players {
+        let p = q.player_mut(*j).ok_or(Rejection::NotFound)?;
+        if p.poison > 0 {
+            p.poison = p.poison.saturating_add(1);
+        }
+        for (kind, v) in p.counters.iter_mut() {
+            if kind != "speed" {
+                *v = one_more(*v);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The helpers at the start of the turn.
 fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
+    // With the optional phases, each turn starts at the first step (the first one too and the
+    // first of "Another game").
+    if q.variants.steps {
+        q.turn.step = Some(TableStep::Beginning);
+    }
     if q.options.assists.untap_at_start {
         let ids: Vec<CardId> = q.zone(&ZoneRef::from(j, Zone::Battlefield)).to_vec();
         for id in ids {
@@ -2178,13 +2227,26 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             text,
             temporary,
             private,
-        } => add_note(q, ctx.actor()?, text, *temporary, *private, None),
+        } => add_note(q, ctx.actor()?, text, *temporary, *private, None, None),
         Action::NoteOnCard {
             text,
             temporary,
             private,
             card,
-        } => add_note(q, ctx.actor()?, text, *temporary, *private, *card),
+        } => add_note(q, ctx.actor()?, text, *temporary, *private, *card, None),
+        // ── Optional phases, reminders and proliferate ──
+        Action::SetStep { step } => {
+            if !q.variants.steps || q.mulligan.is_some() {
+                return Err(Rejection::NotAllowed);
+            }
+            q.turn.step = Some(*step);
+            Ok(())
+        }
+        // Always private and attached to a battlefield card: only its author sees it.
+        Action::Reminder { card, text, at } => {
+            add_note(q, ctx.actor()?, text, false, true, Some(*card), Some(*at))
+        }
+        Action::Proliferate { cards, players } => proliferate(q, cards, players),
         // ── Looks ──
         Action::ChangePlaymat { playmat } => {
             if playmat.as_ref().is_some_and(|t| !valid_playmat(t)) {
@@ -2220,7 +2282,8 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 .ok_or(Rejection::NotFound)?;
             n.text = text;
             n.temporary = *temporary;
-            n.private = *private;
+            // A reminder is only for its author: editing it does not make it public.
+            n.private = *private || n.reminder.is_some();
             Ok(())
         }
         Action::RemoveNote { id } => {

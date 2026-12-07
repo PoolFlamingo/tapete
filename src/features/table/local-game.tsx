@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { call } from "@/lib/ipc";
+import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "./colors";
 import { start } from "./connection";
 import {
@@ -74,7 +75,10 @@ export function LocalGameDialog({
 	hasSaved?: boolean;
 }) {
 	const { t, message: errorMessage } = useLang();
-	const [settings, setSettings] = useState<LocalSettings>(DEFAULT_LOCAL_SETTINGS);
+	const [settings, setSettings] = useState<LocalSettings>(() => ({
+		...DEFAULT_LOCAL_SETTINGS,
+		steps: useUi.getState().table.phases,
+	}));
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
 	// The game lists of each deck sitting at the table, and the one being edited.

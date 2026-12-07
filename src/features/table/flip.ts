@@ -32,6 +32,24 @@ const EXPIRES_MS = 5000;
 
 const key = (scope: string, id: CardId) => `${scope}:${id}`;
 
+/** The cards that have just been drawn: they come turning, edge-on, from the library. */
+const drawn = new Map<CardId, number>();
+const DRAW_DURATION = 340;
+const DRAW_STAGGER = 70;
+
+/**
+ * Where the drawn cards come from: the library. A card that was hidden has no place noted
+ * (it was not painted), so it is given the library's, and `useFlip` makes it fly from there
+ * when it appears in the hand. The first ones leave first.
+ */
+export function seedDraw(ids: CardId[], from: { x: number; y: number }) {
+	const t = performance.now();
+	ids.forEach((id, i) => {
+		lastPositions.set(key("", id), { ...from, t });
+		drawn.set(id, i);
+	});
+}
+
 /**
  * Forgets where each card was: after switching boards or jumping in a replay,
  * what came before is not where the current cards come from.
@@ -92,6 +110,23 @@ export function useFlip(
 		const dx = before.x - now.x;
 		const dy = before.y - now.y;
 		if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+		const order = drawn.get(id);
+		if (order !== undefined && scope === "") {
+			drawn.delete(id);
+			el.animate(
+				[
+					{ translate: `${dx}px ${dy}px`, rotate: "y 90deg" },
+					{ translate: "0 0", rotate: "y 0deg" },
+				],
+				{
+					duration: DRAW_DURATION,
+					delay: order * DRAW_STAGGER,
+					easing: "cubic-bezier(.2,.8,.2,1)",
+					fill: "backwards",
+				},
+			);
+			return;
+		}
 		el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
 			duration: duration,
 			easing: duration === DURATION ? "cubic-bezier(.2,.8,.2,1)" : "ease-in-out",

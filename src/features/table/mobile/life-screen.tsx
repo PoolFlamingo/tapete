@@ -10,6 +10,8 @@ import { boardOf, NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { perform } from "../actions";
 import { commandersOf } from "../commander-damage";
+import { LifeDelta, LifeDeltaOf, useLifeDelta } from "../life-delta";
+import { LifeHistorySheet } from "../life-history-view";
 import { PlayerMarks } from "../player-marks";
 import { useScreen } from "../screen";
 import {
@@ -64,6 +66,7 @@ function LifeContent() {
 	const hasGhost = ghost?.visible === true && showGhost;
 	const [selected, setSelected] = useState<LifeTarget[]>([{ kind: "player", id: viewing }]);
 	const [tab, setTab] = useState<LifeTab>("life");
+	const [history, setHistory] = useState(false);
 	const [commander, setCommander] = useState<number | null>(null);
 	const [, repaint] = useState(0);
 	const tallyRef = useRef<StatKind>({ what: "life" });
@@ -121,6 +124,7 @@ function LifeContent() {
 		accumulator.current?.pending(keyFor(countedTarget(o, tally, players, teams), tally)) ?? 0;
 
 	const solo = selected.length === 1 ? selected[0] : undefined;
+	const soloIncoming = useLifeDelta(solo?.kind === "player" ? solo.id : null);
 	const nameOf = (o: LifeTarget) =>
 		o.kind === "ghost"
 			? ghostName(t, null, others.length)
@@ -162,7 +166,16 @@ function LifeContent() {
 						{text}
 					</button>
 				))}
+				<button
+					type="button"
+					aria-label={t("Life history")}
+					onClick={() => setHistory(true)}
+					className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border bg-muted/40"
+				>
+					<Icon icon="lucide:history" className="size-4" />
+				</button>
 			</div>
+			<LifeHistorySheet open={history} onClose={() => setHistory(false)} seats={seats} />
 			{tab === "commander" && commanders.length > 0 && (
 				<ScrollArea className="shrink-0" viewportClassName="max-w-full">
 					<div className="flex gap-1.5 p-1">
@@ -213,7 +226,11 @@ function LifeContent() {
 										<span className="truncate font-medium">{j.name}</span>
 										<PlayerMarks player={id} small />
 									</span>
-									<StatValue value={valueFor(o, tally)} pending={p} />
+									<StatValue
+										value={valueFor(o, tally)}
+										pending={p}
+										player={tab === "life" ? id : undefined}
+									/>
 								</button>
 							);
 						})}
@@ -249,15 +266,16 @@ function LifeContent() {
 								<span className="max-w-40 truncate text-xs text-muted-foreground">
 									{nameOf(solo)}
 								</span>
-								<span className="text-6xl font-bold tabular-nums">
-									{valueFor(solo, tally) + pendingFor(solo)}
-								</span>
-								{pendingFor(solo) !== 0 && (
-									<span className="text-xs text-muted-foreground tabular-nums">
-										{valueFor(solo, tally)} {pendingFor(solo) > 0 ? "+" : "−"}{" "}
-										{Math.abs(pendingFor(solo))}
+								<span className="relative">
+									<span className="text-6xl font-bold tabular-nums">
+										{valueFor(solo, tally) + pendingFor(solo)}
 									</span>
-								)}
+									<LifeDelta
+										incoming={tab === "life" ? soloIncoming : null}
+										pending={pendingFor(solo)}
+										className="-top-3 text-xs"
+									/>
+								</span>
 							</>
 						) : (
 							<>
@@ -276,9 +294,19 @@ function LifeContent() {
 }
 
 /** A player's number in the list, with what is still unsent. */
-function StatValue({ value, pending }: { value: number; pending: number }) {
+function StatValue({
+	value,
+	pending,
+	player,
+}: {
+	value: number;
+	pending: number;
+	/** Whose life it is, to show what reaches them from the table (only on the life tab). */
+	player?: number;
+}) {
 	return (
-		<span className="flex flex-col items-end leading-none tabular-nums">
+		<span className="relative flex flex-col items-end leading-none tabular-nums">
+			{player !== undefined && <LifeDeltaOf player={player} className="-top-4 right-0 left-auto" />}
 			<b className="text-base">{value + pending}</b>
 			{pending !== 0 && (
 				<span className="text-[10px] text-muted-foreground">

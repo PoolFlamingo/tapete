@@ -6,7 +6,6 @@
 	"Next": "Următorul",
 	"Finish##end": "Gata",
 	"Welcome to Tapete": "Bine ai venit în Tapete",
-	"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Construiește un pachet de Magic cu imagini de pe Scryfall sau ale tale, proiectează-ți propriile proxy-uri și obține-le într-un PDF gata de tipărit. Acest tur arată ce găsești în fiecare zonă; îl poți relua oricând cu butonul de ajutor de sus.",
 	"The deck's name": "Numele pachetului",
 	"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.": "Dă clic ca să-l schimbi. Pachetul se salvează singur cât lucrezi: în dreapta vezi când e salvat.",
 	"The card list": "Lista de cărți",
@@ -58,11 +57,9 @@
 	"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.": "− și + schimbă viața; atingerile succesive se adună. Ține apăsată viața: daune, otravă, daune de commander, contoare și desemnări.",
 	"The menus": "Meniurile",
 	"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.": "Ține apăsată o carte, o zonă sau câmpul gol ca să deschizi meniul: acolo e tot ce are o tastă pe tastatură. Anularea și refacerea sunt în bara de sus.",
-	"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.": "Tura și ceasul ei, pauză, anulare și refacere, zaruri și monede, jetoane, jurnalul, playmatul și încheierea sau repornirea partidei.",
 	"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.": "Fiecare pachet arată culorile, cărțile, prețul și limbile sale. Ține apăsat unul ca să-l selectezi și atinge-le pe celelalte ca să le adaugi; în cele trei puncte ale lui: deschide, redenumește, duplică, etichete, limbă, proprietăți (note și copertă), exportă .pbdeck sau șterge.",
 	"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.": "Toate acestea sunt în meniul „⋯” din bara de sus: „Renumerotează” numerotează cărțile în ordinea deck-ului, „Proiectează pachetul” le face pe toate deodată, „Exportă imaginile” le salvează ca PNG, „Colecții” definește un stil comun (ramă, subsol, ajustări) iar „Fonturi, rame și simboluri” adaugă fonturi, pachete de rame și simboluri.",
 	"Five screens": "Cinci ecrane",
-	"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.": "Pachet: lista, foile și exportul. Proiectează: editorul de cărți, pentru propriile proxy-uri. Bibliotecă: toate pachetele salvate. Caută: consultă orice carte. Joacă: masa, pentru a juca un pachet singur sau cu alții.",
 	"Search cards": "Caută cărți",
 	"Look up any Magic card without touching your deck: its text, legality, price and printings.": "Consultă orice carte Magic fără să-ți atingi pachetul: text, legalitate, preț și tipăriri.",
 	"What to search for": "Ce să cauți",
@@ -71,5 +68,9 @@
 	"The results": "Rezultatele",
 	"Open a card to see its details and other printings, and add it to the open deck if you like.": "Deschide o carte pentru a-i vedea fișa și celelalte tipăriri și adaug-o în pachetul deschis, dacă vrei.",
 	"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.": "Ai cartea în față? Trage sau alege o fotografie cu ea și cartea și tipărirea ei sunt recunoscute.",
-	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "Ai cartea în față? Îndreaptă camera spre ea și e recunoscută singură, cu tipărirea ei; poți scana mai multe la rând."
+	"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.": "Ai cartea în față? Îndreaptă camera spre ea și e recunoscută singură, cu tipărirea ei; poți scana mai multe la rând.",
+	"A place for every player: play your decks alone or with friends at a table, keep them all in your library and print them whenever you want. This tour shows what each area does; you can replay it any time with the help button at the top.": "Un loc pentru fiecare jucător: joacă-ți pachetele singur sau cu prietenii la o masă, păstrează-le pe toate în bibliotecă și tipărește-le oricând vrei. Acest tur arată ce face fiecare zonă; îl poți repeta oricând cu butonul de ajutor de sus.",
+	"Play: the table, to play a deck alone or with other people. Library: all your saved decks. Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Search: look up any card.": "Joacă: masa, pentru a juca un pachet singur sau cu alți oameni. Bibliotecă: toate pachetele tale salvate. Pachet: lista, foile și exportul. Proiectează: editorul de cărți, pentru a-ți face propriile proxy-uri. Caută: caută orice carte.",
+	"The deck screen": "Ecranul pachetului",
+	"Here you prepare a deck: paste its list, adjust the cards and, when you want it on paper, get a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.": "Aici pregătești un pachet: lipește lista, ajustează cărțile și, când îl vrei pe hârtie, obține un PDF gata de tipărit. Acest tur arată ce face fiecare zonă; îl poți repeta oricând cu butonul de ajutor de sus."
 }

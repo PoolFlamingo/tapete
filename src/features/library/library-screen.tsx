@@ -9,6 +9,7 @@ import { MenuRow } from "@/components/menu-sheet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { WithHelp } from "@/components/with-help";
 import { megabytes, safeName } from "@/features/export/actions";
 import { useTransferUi } from "@/features/transfer/store";
 import { openForImport, saveForExport } from "@/lib/dialogs";
@@ -26,6 +27,7 @@ import { type DeckSelection, DeckSelectionContext } from "./grid-view";
 import { clickIntent, enterSelection, updateSelection } from "./organize";
 import { useFilters, usePrefs } from "./preferences";
 import { PropertiesDialog } from "./properties-dialog";
+import { useSampleDecks } from "./sample-store";
 import { Sidebar } from "./sidebar";
 import { useLibrary } from "./store";
 import { useTagsUi } from "./tags-ui";
@@ -88,9 +90,12 @@ export function LibraryScreen() {
 		useUi.getState().setView("deck");
 	});
 
-	const next = guarded(async () => {
+	// "New deck" first asks for the name (Pablo, 2026-12-06); the deck is created on accepting.
+	const [creating, setCreating] = useState(false);
+	const next = () => setCreating(true);
+	const create = guarded(async (name: string) => {
 		await saveNow();
-		const d = await call("deck_create", { name: t("Untitled deck") });
+		const d = await call("deck_create", { name: name });
 		// If a tag is being viewed, the new deck is born with it.
 		if (filters.tags.length === 1)
 			await call("deck_tags_set", { decks: [d.id], add: filters.tags, remove: [] });
@@ -238,14 +243,28 @@ export function LibraryScreen() {
 								</Button>
 							) : (
 								<>
+									<Button
+										size="sm"
+										variant="ghost"
+										onClick={() => useSampleDecks.getState().show()}
+									>
+										<Icon icon="lucide:library-big" />
+										{t("Sample decks…")}
+									</Button>
 									<Button size="sm" variant="ghost" onClick={openFreeSpace}>
 										<Icon icon="lucide:hard-drive-download" />
 										{t("Free up space")}
 									</Button>
-									<Button size="sm" variant="outline" onClick={importPackage}>
-										<Icon icon="lucide:import" />
-										{t("Import .pbdeck")}
-									</Button>
+									<WithHelp
+										content={t(
+											"A .pbdeck is a deck with all its images in a single file, to pass it to another device or to a friend.",
+										)}
+									>
+										<Button size="sm" variant="outline" onClick={importPackage}>
+											<Icon icon="lucide:import" />
+											{t("Import .pbdeck")}
+										</Button>
+									</WithHelp>
 									<Button size="sm" onClick={next}>
 										<Icon icon="lucide:plus" />
 										{t("New deck")}
@@ -256,6 +275,11 @@ export function LibraryScreen() {
 						menu={
 							<>
 								<MenuRow icon="lucide:import" text={t("Import .pbdeck")} onClick={importPackage} />
+								<MenuRow
+									icon="lucide:library-big"
+									text={t("Sample decks…")}
+									onClick={() => useSampleDecks.getState().show()}
+								/>
 								<MenuRow
 									icon="lucide:hard-drive-download"
 									text={t("Free up space")}
@@ -299,6 +323,11 @@ export function LibraryScreen() {
 							useDeck.getState().setWithoutHistory({ name: name });
 						await refresh();
 					})}
+				/>
+				<NewDeckDialog
+					isOpen={creating}
+					onClose={() => setCreating(false)}
+					onDone={(name) => void create(name)}
 				/>
 				<FreeSpaceDialog isOpen={freeing} onClose={() => setFreeing(false)} />
 				<PropertiesDialog
@@ -445,6 +474,54 @@ function ConfirmDelete({
 			destructive
 			onConfirm={onConfirm}
 		/>
+	);
+}
+
+/** "New deck": asks for its name before creating it (Enter creates it). */
+function NewDeckDialog({
+	isOpen,
+	onClose,
+	onDone,
+}: {
+	isOpen: boolean;
+	onClose: () => void;
+	onDone: (name: string) => void;
+}) {
+	const { t } = useLang();
+	const [name, setName] = useState("");
+	useEffect(() => {
+		if (isOpen) setName("");
+	}, [isOpen]);
+	const done = () => {
+		if (!name.trim()) return;
+		onDone(name.trim());
+		onClose();
+	};
+	return (
+		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+			<AdaptiveDialog compact className="sm:max-w-sm" unsavedChanges={false}>
+				<DialogHeader>
+					<DialogTitle>{t("New deck")}</DialogTitle>
+				</DialogHeader>
+				<Input
+					autoFocus
+					value={name}
+					placeholder={t("Deck name")}
+					aria-label={t("Deck name")}
+					onChange={(e) => setName(e.target.value)}
+					onKeyDown={(e) => e.key === "Enter" && done()}
+					className="text-sm"
+				/>
+				<DialogFooter>
+					<Button size="sm" variant="outline" onClick={onClose}>
+						{t("Cancel")}
+					</Button>
+					<Button size="sm" onClick={done} disabled={!name.trim()}>
+						{t("Create")}
+					</Button>
+				</DialogFooter>
+			</AdaptiveDialog>
+		</Dialog>
 	);
 }
 

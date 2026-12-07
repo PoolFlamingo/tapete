@@ -377,7 +377,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -422,11 +422,27 @@ lacks a string gets the English one.
   `inGame`; veil and blur do not travel. “Table settings” in the bar (`dialogs/settings.tsx`) opens the same
   settings as Settings > Game table (`TableSettings` with `inGame`, without the network identity) and the playmat.
   **3D effect** (Pablo, 2026-11-24; `table.effect3d`, off from the factory and in performance mode): screen only
-  (`table/depth.ts`). The dragged card lifts and tilts with speed (`useTilt` writes `--rx`,
-  `--ry`, `--lift` on the drag layer per frame, without repainting React) and the board's hand goes tilted with
-  a shadow (`HAND_3D` in `table-card.tsx`, with the `handVars` variables); nothing with “Reduce animations”. How much
-  it shows: `table.intensity3d`, four levels in `PRESETS_3D` (soft, medium —the factory one—, strong, extreme) that
-  move perspective, tilt, height, shadow and hand at once. With the effect, the dragged card is opaque.
+  (`table/depth.ts`). 🛑 **The tilt is just enough to read as 3D** (Pablo, 2026-12-06: the first version, up to 32°
+  with a close perspective, was exaggerated and looked bad): a far perspective (1050–1800 px) and at most 3–10°,
+  watched by `depth.test.ts`; most of the depth is light. The dragged card tilts a little with speed (`tiltFor`), rises
+  (scale), its contact shadow fades while the height shadow falls further, blurs and stays behind with speed
+  (`trailFor`), and a soft glint slides across it as it turns (`glintFor`); `useLift` writes `--rx`, `--ry`, `--lift`,
+  `--sx`, `--sy`, `--gx` on the drag layer per frame, without repainting React (`LIFTED_STYLE`, `GLINT_STYLE`). The hand
+  leans back 4–10° on its bottom edge, with thickness (`CARD_EDGE`: a light top edge and a dark bottom one, over the
+  image) and its shadow on the playmat; pointed at, it straightens, rises and the shadow moves away (`HAND_3D` in
+  `table-card.tsx`, with the `handVars` variables); nothing with “Reduce animations”. How much it shows:
+  `table.intensity3d`, four levels in `PRESETS_3D` (soft, medium —the factory one—, strong, extreme) that move
+  everything at once. With the effect, the dragged card is opaque.
+  **Optional phases, reminders and proliferate** (Pablo, 2026-12-06; plan `plans/20261206 - mesa-viva/`; catalogue v10,
+  `PROTOCOL` 11): `Variants.steps` is chosen **when the game is created and fixed for all of it** (a «Phases» switch in the
+  settings of solo, local and online room games, `phases-switch.tsx`; the last choice is remembered in `table.phases`); there
+  is no action to turn it on or off. `Turn.step` (`TableStep`) is a **marker, not a rule**: no priority, no stack that
+  resolves by itself, nothing is blocked; `SetStep` has the permission of `PassTurn`, `start_turn` puts it at `Beginning`.
+  The screen reads it only through `steps.ts`, and declaring an attack moves it to Combat (`targeting.ts::addArrows`).
+  `Action::Reminder` is a private note on a card with a `ReminderMoment`; 🛑 the engine only stores it and **the screen
+  decides when it goes off** (`reminders.ts`, pure and tested; `useReminderWatcher`; a notice before «Pass turn» with «Pass
+  anyway»). `Action::Proliferate { cards, players }` adds 1 to each counter kind already there. New fields use
+  `skip_serializing_if` so earlier games keep their fingerprint; `compat-4.1` fixtures untouched.
   **Arrows one by one** (Pablo, 2026-11-17): `Action::RemoveArrow` (catalogue v7, `PROTOCOL` 8) removes
   one specific arrow of mine; “My arrows…” (right click on the empty battlefield, `dialogs/my-arrows.tsx`)
   lists them and highlights on the table the one being pointed at (`highlightedArrow`). With several chosen, “Attack /
@@ -590,6 +606,12 @@ lacks a string gets the English one.
   before mounting (`main.tsx`): `theme-provider.tsx` is read-only
   (inherited from judlex) and only accepts themes that are in `THEMES`. The modal is
   `features/settings/tweakcn-themes.tsx` (“More themes…” in Appearance).
+- **App icon in the theme color** (`lib/live-icon.ts` → `app_icon`, `src-tauri/src/app_icon.rs`; Pablo, 2026-12-07 for
+  Windows and macOS): the window icon everywhere; on Linux the user icon theme, a launcher copy and the desktop
+  shortcuts; on Windows the `.lnk` of the Start menu, desktop and pinned taskbar point to a color `.ico`
+  (`app_icon/win.rs`, COM; `proxy_core::icon::ico`); on macOS the Dock (`applicationIconImage`) and the bundle's custom
+  icon (`app_icon/mac.rs`, `NSWorkspace.setIcon`). 🛑 Only shortcuts that open this app and keep its icon (or one of
+  ours) are touched; factory colors restore the original; it is redone at startup (updates rewrite shortcuts and bundle).
 - **In-app updates** (Pablo, 2026-10-19): `updater.rs` +
   `commands/updater.rs` (`tauri-plugin-updater`, only from Rust). It reads
   `releases/latest/download/latest.json` (only published releases
@@ -742,6 +764,9 @@ lacks a string gets the English one.
   sidebar, shared deck menu (dropdown and right click; with several
   chosen it acts on all) and the properties dialog. The `.pbdeck` carries
   tags and notes.
+- **Sample decks** (Pablo, 2026-12-06): `features/library/sample-*` (`SAMPLE_DECKS`, ten Commander lists taken from EDHREC's
+  average decks and checked against Scryfall; `addSampleDeck` creates the deck without opening it). «Sample decks…» in the
+  library toolbar and in the empty state. The lists are plain text in `sample-lists.ts`.
 - “Edit card” applies to the card, to its copies (same image: everything) or to
   all (only the colour): `features/card-editor/propagate.ts`.
 - The `README.md` (in English) is the app's presentation (Pablo, 2026-10-14):

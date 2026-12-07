@@ -13,6 +13,7 @@ import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
 import { MAX_NOTE_LENGTH, splitNotes } from "./note-logic";
+import { MOMENT_NAMES } from "./reminders";
 
 /**
  * **The table notes**: what each player writes down to remember (the mana left by
@@ -227,6 +228,12 @@ function OwnNote({ note, canEdit }: { note: Note; canEdit: boolean }) {
 				/>
 			) : (
 				<span className="min-w-0 flex-1 self-center break-words whitespace-pre-wrap">
+					{note.reminder != null && (
+						<span className="mb-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+							<Icon icon="lucide:bell-ring" className="size-3" />
+							{t(MOMENT_NAMES[note.reminder])}
+						</span>
+					)}
 					{note.text}
 				</span>
 			)}
@@ -252,25 +259,27 @@ function OwnNote({ note, canEdit }: { note: Note; canEdit: boolean }) {
 							/>
 						</Button>
 					</WithTooltip>
-					<WithTooltip
-						content={
-							note.private ? t("Private: only you can see it") : t("Public: everyone can see it")
-						}
-					>
-						<Button
-							size="icon-sm"
-							variant="ghost"
-							aria-pressed={note.private}
-							aria-label={t("Private")}
-							onClick={() => void change({ private: !note.private })}
+					{note.reminder == null && (
+						<WithTooltip
+							content={
+								note.private ? t("Private: only you can see it") : t("Public: everyone can see it")
+							}
 						>
-							{note.private ? (
-								<Icon icon="lucide:lock" className="size-3.5" />
-							) : (
-								<Icon icon="lucide:lock-open" className="size-3.5 opacity-30" />
-							)}
-						</Button>
-					</WithTooltip>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-pressed={note.private}
+								aria-label={t("Private")}
+								onClick={() => void change({ private: !note.private })}
+							>
+								{note.private ? (
+									<Icon icon="lucide:lock" className="size-3.5" />
+								) : (
+									<Icon icon="lucide:lock-open" className="size-3.5 opacity-30" />
+								)}
+							</Button>
+						</WithTooltip>
+					)}
 					<WithTooltip content={t("Edit note")}>
 						<Button
 							size="icon-sm"

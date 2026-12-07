@@ -4,6 +4,7 @@ import type { CardId } from "@/bindings/CardId";
 import type { ExileMode } from "@/bindings/ExileMode";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Side } from "@/bindings/Side";
+import type { TableStep } from "@/bindings/TableStep";
 import type { Zone } from "@/bindings/Zone";
 import { standaloneTranslation as t } from "@/components/language-provider";
 import { useTable } from "@/stores/table-store";
@@ -18,6 +19,8 @@ import {
 } from "./actions";
 import { notifyBonus } from "./bonus-notice";
 import { showsIt } from "./privacy";
+import { useReminders } from "./reminder-store";
+import { pendingForPass } from "./reminders";
 import { askNumber, useScreen } from "./screen";
 
 /**
@@ -272,7 +275,33 @@ export function lookAtHand(from: PlayerId, on = true) {
 	return perform({ type: "lookAtHand", from: from, value: on });
 }
 
-export function passTurn() {
+/** Proliferate: +1 to each kind of counter these cards and players already have. */
+export function proliferate(cards: CardId[], players: PlayerId[]) {
+	return perform({ type: "proliferate", cards: cards, players: players });
+}
+
+/** Moves the phases indicator (only the active player; it blocks nothing). */
+export function setStep(step: TableStep) {
+	return perform({ type: "setStep", step: step });
+}
+
+/**
+ * Passes the turn. If I have end-of-turn reminders that have not been shown this turn they go
+ * first (once: the next «Pass turn», or «Pass anyway», passes).
+ */
+export async function passTurn(): Promise<boolean> {
+	const m = useTable.getState();
+	const turn = m.general?.turn.number ?? 0;
+	const pending = pendingForPass(m.general?.notes, m.me, useReminders.getState().shown, turn);
+	if (pending.length > 0) {
+		useReminders.getState().raise(pending, turn, true);
+		return false;
+	}
+	return passTurnNow();
+}
+
+/** Passes the turn without looking at reminders. */
+export function passTurnNow() {
 	return perform({ type: "passTurn" });
 }
 

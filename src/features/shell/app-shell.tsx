@@ -46,7 +46,7 @@ import { WindowControls } from "./window-controls";
  * A single interface that changes layout according to the form factor (`lib/form-factor.ts`): on
  * **desktop** it is the usual one; on **tablet** (under 1024 px) the same header, more compact,
  * Deck with two panels and Export in a side sheet; on **mobile**, a top bar with the deck name, a
- * tab bar at the bottom (Deck, Design, Library, Search, Play and More) and Deck split into three
+ * tab bar at the bottom (Play, Library, Deck, Design, Search and More) and Deck split into three
  * tabs (List, Sheets, Export). With a game open on mobile both bars hide and the table takes the
  * screen (`table-fullscreen.ts`).
  */
@@ -278,6 +278,22 @@ export function AppShell({
 					}
 				>
 					<ToggleGroupItem
+						value="table"
+						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
+						aria-label={t("Play")}
+					>
+						<Icon icon="game-icons:crossed-swords" className="size-3.5" />
+						<span className="max-[860px]:hidden">{t("Play")}</span>
+					</ToggleGroupItem>
+					<ToggleGroupItem
+						value="library"
+						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
+						aria-label={t("Library")}
+					>
+						<Icon icon="lucide:book-open" className="size-3.5" />
+						<span className="max-[860px]:hidden">{t("Library")}</span>
+					</ToggleGroupItem>
+					<ToggleGroupItem
 						value="deck"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
 						aria-label={t("Deck")}
@@ -294,28 +310,12 @@ export function AppShell({
 						<span className="max-[860px]:hidden">{t("Design")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
-						value="library"
-						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
-						aria-label={t("Library")}
-					>
-						<Icon icon="lucide:book-open" className="size-3.5" />
-						<span className="max-[860px]:hidden">{t("Library")}</span>
-					</ToggleGroupItem>
-					<ToggleGroupItem
 						value="search"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
 						aria-label={t("Search")}
 					>
 						<Icon icon="lucide:search" className="size-3.5" />
 						<span className="max-[860px]:hidden">{t("Search")}</span>
-					</ToggleGroupItem>
-					<ToggleGroupItem
-						value="table"
-						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
-						aria-label={t("Play")}
-					>
-						<Icon icon="game-icons:crossed-swords" className="size-3.5" />
-						<span className="max-[860px]:hidden">{t("Play")}</span>
 					</ToggleGroupItem>
 				</ToggleGroup>
 				{view !== "library" && view !== "search" && view !== "table" && <DeckName />}

@@ -9,6 +9,7 @@ import { boardOf, NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { attackersOf } from "../arrow-logic";
 import { useExitTransition } from "../exit-transition";
+import { LifeDeltaOf } from "../life-delta";
 import { useScreen } from "../screen";
 import { chooseGhost, choosePlayer } from "../targeting";
 import { useFollowSetting, viewPlayer } from "../viewing";
@@ -117,6 +118,8 @@ export function SeatBar() {
 											if (!choosePlayer(id, t)) void viewPlayer(id);
 										}}
 										aria-pressed={viewing === id}
+										// Dropping my creatures here attacks this player (`targeting.ts::attackTargetAt`).
+										data-attack-player={id}
 										className={cn(
 											"flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs",
 											viewing === id && "bg-white/20",
@@ -134,7 +137,8 @@ export function SeatBar() {
 												{id === me && online ? t("{name} (you)", { name: j.name }) : j.name}
 											</span>
 											{/* Below the name, so as not to take room from it in this very narrow bar. */}
-											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
+											<span className="relative flex items-center gap-0.5 text-white/70 tabular-nums">
+												<LifeDeltaOf player={id} className="-top-3 right-auto left-0 mx-0" />
 												{active === id && (
 													<Icon
 														icon="lucide:play"

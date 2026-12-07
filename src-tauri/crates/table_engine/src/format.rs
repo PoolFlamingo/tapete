@@ -31,6 +31,11 @@ pub struct Variants {
     #[serde(default)]
     #[serde(alias = "manoPrivadaEnEquipo")]
     pub private_hands_in_team: bool,
+    /// The table shows a step indicator (`Turn.step`) that the active player moves. Chosen
+    /// when the game is created and fixed for the whole game; it blocks nothing. Catalogue v10:
+    /// `skip_serializing_if` so that the games saved before keep their fingerprint.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub steps: bool,
 }
 
 impl Variants {

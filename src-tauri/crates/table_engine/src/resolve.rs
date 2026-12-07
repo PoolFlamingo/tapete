@@ -316,13 +316,15 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
                 Err(Rejection::NotPermitted)
             }
         }
-        Action::PassTurn => {
+        Action::PassTurn | Action::SetStep { .. } => {
             if p.turn.active == me || p.options.everyone_touches_everything {
                 Ok(())
             } else {
                 Err(Rejection::OutOfTurn)
             }
         }
+        // A reminder goes on a card of the battlefield (`add_note` checks it), whoever's it is.
+        Action::Proliferate { cards, .. } => all(p, me, cards),
         Action::CastCount { commander, .. } | Action::NoExtraCost { commander, .. } => {
             let c = p.cards.get(commander).ok_or(Rejection::NotFound)?;
             theirs(p, me, c.owner)

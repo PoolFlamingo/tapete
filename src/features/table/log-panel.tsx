@@ -1,4 +1,5 @@
-import { Fragment, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -160,6 +161,9 @@ function LogList() {
 	const players = useTable((s) => s.players);
 	const isSolo = useTable((s) => s.seats.length === 1);
 	const replaying = useReplay((s) => s.isActive !== null);
+	const seats = useTable(useShallow((s) => s.seats));
+	const filter = useScreen((s) => s.logFilter);
+	const focus = useScreen((s) => s.logFocus);
 	const timeLabel = useMemo(
 		() =>
 			new Intl.DateTimeFormat(localeOf(lang), {
@@ -173,6 +177,8 @@ function LogList() {
 		() =>
 			log.flatMap((ev, i) => {
 				if (!visibleInLog(ev)) return [];
+				// Filtered to a player: only what they did.
+				if (filter !== null && (ev.actor.type !== "player" || ev.actor.id !== filter)) return [];
 				const ms = turnDuration(log, i);
 				return [
 					{
@@ -188,71 +194,102 @@ function LogList() {
 					},
 				];
 			}),
-		[log, cards, players, t],
+		[log, cards, players, t, filter],
 	);
+	// Opening it from the "N things happened" pill: it goes to that event.
+	useEffect(() => {
+		if (focus === null) return;
+		document.querySelector(`[data-seq="${focus}"]`)?.scrollIntoView({ block: "center" });
+	}, [focus]);
 	return (
-		<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
-			<div className="flex flex-col gap-0.5 p-1 text-xs">
-				{[...lines].reverse().map(({ ev, i, text }) => {
-					const category = eventCategory(ev);
-					const icon = ICONS[category];
-					const stackedCard = replaying ? null : cardToStack(log, i, cards);
-					return (
-						<div
-							key={ev.seq}
-							className="group flex items-start gap-1.5 rounded px-1.5 py-1 hover:bg-muted/60"
+		<>
+			{seats.length > 1 && (
+				<div className="flex flex-wrap gap-1 p-1">
+					{[null, ...seats].map((id) => (
+						<button
+							key={id ?? "all"}
+							type="button"
+							aria-pressed={filter === id}
+							onClick={() => useScreen.getState().setLogFilter(id)}
+							className={cn(
+								"rounded-full border px-2 py-0.5 text-[11px]",
+								filter === id ? "border-primary bg-primary/15" : "bg-muted/40",
+							)}
 						>
-							<Icon icon={icon} className={cn("mt-0.5 size-3.5 shrink-0", COLORS[category])} />
-							<span className="min-w-0 flex-1">
-								<span className="break-words">
-									{textParts(text).map((p, k) =>
-										typeof p === "string" ? (
-											<Fragment key={k}>{p}</Fragment>
-										) : "ghost" in p ? (
-											<GhostNameLink key={k} name={p.ghost} />
-										) : (
-											<CardNameLink key={k} card={p.card} name={p.name} />
-										),
+							{id === null ? t("Everyone") : (players[id]?.name ?? "?")}
+						</button>
+					))}
+				</div>
+			)}
+			<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
+				<div className="flex flex-col gap-0.5 p-1 text-xs">
+					{[...lines].reverse().map(({ ev, i, text }) => {
+						const category = eventCategory(ev);
+						const icon = ICONS[category];
+						const stackedCard = replaying ? null : cardToStack(log, i, cards);
+						return (
+							<div
+								key={ev.seq}
+								data-seq={Number(ev.seq)}
+								className={cn(
+									"group flex items-start gap-1.5 rounded px-1.5 py-1 hover:bg-muted/60",
+									focus === Number(ev.seq) && "bg-primary/15",
+								)}
+							>
+								<Icon icon={icon} className={cn("mt-0.5 size-3.5 shrink-0", COLORS[category])} />
+								<span className="min-w-0 flex-1">
+									<span className="break-words">
+										{textParts(text).map((p, k) =>
+											typeof p === "string" ? (
+												<Fragment key={k}>{p}</Fragment>
+											) : "ghost" in p ? (
+												<GhostNameLink key={k} name={p.ghost} />
+											) : (
+												<CardNameLink key={k} card={p.card} name={p.name} />
+											),
+										)}
+									</span>
+									<span className="block text-[10px] text-muted-foreground tabular-nums">
+										{timeLabel.format(new Date(Number(ev.tMs)))}
+									</span>
+								</span>
+								<span className="flex shrink-0 items-center gap-0.5">
+									{stackedCard !== null && (
+										<Button
+											size="xs"
+											variant="outline"
+											className="opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100"
+											onClick={() => void perform({ type: "stackAfter", card: stackedCard })}
+										>
+											<Icon icon="lucide:layers" className="size-3" />
+											{t("To stack")}
+										</Button>
+									)}
+									{isSolo && !replaying && ev.change.type !== "restore" && (
+										<WithTooltip content={t("Undo to here")}>
+											<Button
+												size="icon-sm"
+												variant="ghost"
+												className="opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100"
+												onClick={() => void perform({ type: "undo", until: Number(ev.seq) })}
+												aria-label={t("Undo to here")}
+											>
+												<Icon icon="lucide:undo-2" className="size-3.5" />
+											</Button>
+										</WithTooltip>
 									)}
 								</span>
-								<span className="block text-[10px] text-muted-foreground tabular-nums">
-									{timeLabel.format(new Date(Number(ev.tMs)))}
-								</span>
-							</span>
-							<span className="flex shrink-0 items-center gap-0.5">
-								{stackedCard !== null && (
-									<Button
-										size="xs"
-										variant="outline"
-										className="opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100"
-										onClick={() => void perform({ type: "stackAfter", card: stackedCard })}
-									>
-										<Icon icon="lucide:layers" className="size-3" />
-										{t("To stack")}
-									</Button>
-								)}
-								{isSolo && !replaying && ev.change.type !== "restore" && (
-									<WithTooltip content={t("Undo to here")}>
-										<Button
-											size="icon-sm"
-											variant="ghost"
-											className="opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100"
-											onClick={() => void perform({ type: "undo", until: Number(ev.seq) })}
-											aria-label={t("Undo to here")}
-										>
-											<Icon icon="lucide:undo-2" className="size-3.5" />
-										</Button>
-									</WithTooltip>
-								)}
-							</span>
-						</div>
-					);
-				})}
-				{log.length === 0 && (
-					<p className="p-4 text-center text-muted-foreground">{t("Nothing has happened yet.")}</p>
-				)}
-			</div>
-		</ScrollArea>
+							</div>
+						);
+					})}
+					{log.length === 0 && (
+						<p className="p-4 text-center text-muted-foreground">
+							{t("Nothing has happened yet.")}
+						</p>
+					)}
+				</div>
+			</ScrollArea>
+		</>
 	);
 }
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { CardView } from "@/bindings/CardView";
 import type { ResolveMode } from "@/bindings/ResolveMode";
 import { ContextualContent } from "@/components/contextual-content";
@@ -14,6 +14,8 @@ import {
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { useFormFactor } from "@/lib/form-factor";
+import { useLongPress } from "@/lib/long-press";
 import { useNet } from "@/stores/net-store";
 import { useTable } from "@/stores/table-store";
 import {
@@ -31,6 +33,7 @@ import { othersBattlefield } from "../privacy";
 import { askNumber, useScreen } from "../screen";
 import { prettyKey, shortcutKeyFor } from "../shortcuts";
 import { CardMenuNotes } from "../table-notes";
+import { RadialMenu, type RingAction } from "./radial-menu";
 
 function ShortcutHint({ name }: { name: string }) {
 	const keyName = shortcutKeyFor("card", name);
@@ -45,8 +48,17 @@ function ShortcutHint({ name }: { name: string }) {
 export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) {
 	const { t } = useLang();
 	const zone = c.zone.type === "owned" ? c.zone.zone : c.zone.zone;
+	const { touch } = useFormFactor();
+	const [ring, setRing] = useState<{ x: number; y: number } | null>(null);
+	// Asking for the whole menu from the ring's "⋯": until it has opened, Radix's own long press
+	// stays off, so that it does not open together with the ring.
+	const [full, setFull] = useState(false);
+	const pressed = useRef<{ el: HTMLElement; pointerId: number } | null>(null);
 	const open = (isOpen: boolean) => {
-		if (!isOpen) return;
+		if (!isOpen) {
+			setFull(false);
+			return;
+		}
 		const m = useTable.getState();
 		if (!m.selection.includes(c.id)) m.select([c.id]);
 	};
@@ -54,41 +66,114 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 	// On someone else's (protected) battlefield you only look or take control.
 	const isOthers = useTable((s) => othersBattlefield(s, c));
 	const me = useTable((s) => s.me);
+	// With a finger, a long press on my battlefield card opens the ring (the first level of the menu).
+	const ringable = touch && zone === "battlefield" && !isOthers;
+	const press = useLongPress((x, y) => {
+		if (!ringable) return;
+		const m = useTable.getState();
+		if (!m.selection.includes(c.id)) m.select([c.id]);
+		// The press is no longer a drag: whoever was following the finger lets go.
+		const p = pressed.current;
+		p?.el.dispatchEvent(
+			new PointerEvent("pointercancel", {
+				bubbles: true,
+				pointerId: p.pointerId,
+				pointerType: "touch",
+			}),
+		);
+		setRing({ x, y });
+	});
 	if (viewOnly) return <>{children}</>;
+	const ringActions: RingAction[] = [
+		{
+			id: "tap",
+			icon: "lucide:rotate-cw",
+			label: c.tapped ? t("Untap") : t("Tap"),
+			run: () => op.tap(c.id),
+		},
+		{ id: "plus", icon: "lucide:plus", label: t("Add +1/+1"), run: () => op.plusOne(c.id, 1) },
+		{
+			id: "minus",
+			icon: "lucide:minus",
+			label: t("Remove +1/+1"),
+			run: () => op.plusOne(c.id, -1),
+		},
+		{
+			id: "graveyard",
+			icon: "game-icons:tombstone",
+			label: t("To graveyard"),
+			run: () => op.moveToZone(c.id, "graveyard"),
+		},
+		{
+			id: "more",
+			icon: "lucide:ellipsis",
+			label: t("More"),
+			run: () => {
+				setFull(true);
+				const el = pressed.current?.el;
+				const at = ring;
+				// The menu opens as a sheet (`index.css`): the long press Radix would do, done by hand.
+				requestAnimationFrame(() =>
+					el?.dispatchEvent(
+						new MouseEvent("contextmenu", {
+							bubbles: true,
+							cancelable: true,
+							clientX: at?.x ?? 0,
+							clientY: at?.y ?? 0,
+						}),
+					),
+				);
+			},
+		},
+	];
+	const triggerProps = ringable
+		? {
+				...press,
+				onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+					pressed.current = { el: e.currentTarget, pointerId: e.pointerId };
+					press.onPointerDown(e);
+				},
+			}
+		: {};
 	return (
-		<ContextMenu onOpenChange={open}>
-			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-			<ContextualContent className="w-64 text-xs">
-				<ContextMenuItem onSelect={() => op.inspect(c.id)} disabled={!c.origin}>
-					<Icon icon="lucide:eye" />
-					{t("Inspect")}
-					<ShortcutHint name="Inspect" />
-				</ContextMenuItem>
-				<ContextMenuSeparator />
-				{isOthers && <ControlSubmenu c={c} />}
-				{zone === "battlefield" && !isOthers && <BattlefieldItems c={c} />}
-				{/* A card from someone else's hand (because they showed it to you or you looked) is not
+		<>
+			<ContextMenu onOpenChange={open}>
+				<ContextMenuTrigger asChild disabled={ringable && !full} {...triggerProps}>
+					{children}
+				</ContextMenuTrigger>
+				<ContextualContent className="w-64 text-xs">
+					<ContextMenuItem onSelect={() => op.inspect(c.id)} disabled={!c.origin}>
+						<Icon icon="lucide:eye" />
+						{t("Inspect")}
+						<ShortcutHint name="Inspect" />
+					</ContextMenuItem>
+					<ContextMenuSeparator />
+					{isOthers && <ControlSubmenu c={c} />}
+					{zone === "battlefield" && !isOthers && <BattlefieldItems c={c} />}
+					{/* A card from someone else's hand (because they showed it to you or you looked) is not
 					    played or shown for them: it is only read or moved (a chosen discard, Duress). */}
-				{zone === "hand" && c.owner === me && <HandCardItems c={c} />}
-				{zone === "stack" && <StackCardItems c={c} />}
-				{zone === "command" && <CommandZoneItems c={c} />}
-				{(zone === "graveyard" || zone === "exile" || zone === "sideboard") && (
-					<OtherZoneItems c={c} />
-				)}
-				{zone === "battlefield" && (
-					<>
-						<ContextMenuSeparator />
-						<CardMenuNotes card={c.id} />
-					</>
-				)}
-				{!isOthers && (
-					<>
-						<ContextMenuSeparator />
-						<MoveToSubmenu c={c} />
-					</>
-				)}
-			</ContextualContent>
-		</ContextMenu>
+					{zone === "hand" && c.owner === me && <HandCardItems c={c} />}
+					{zone === "stack" && <StackCardItems c={c} />}
+					{zone === "command" && <CommandZoneItems c={c} />}
+					{(zone === "graveyard" || zone === "exile" || zone === "sideboard") && (
+						<OtherZoneItems c={c} />
+					)}
+					{zone === "battlefield" && (
+						<>
+							<ContextMenuSeparator />
+							<CardMenuNotes card={c.id} />
+						</>
+					)}
+					{!isOthers && (
+						<>
+							<ContextMenuSeparator />
+							<MoveToSubmenu c={c} />
+						</>
+					)}
+				</ContextualContent>
+			</ContextMenu>
+			{ring && <RadialMenu at={ring} actions={ringActions} onClose={() => setRing(null)} />}
+		</>
 	);
 }
 
@@ -292,6 +377,13 @@ function CountersSubmenu({ c }: { c: CardView }) {
 				>
 					<Icon icon="lucide:layers" />
 					{t("Double the counters")}
+				</ContextMenuItem>
+				<ContextMenuItem
+					onSelect={() => op.proliferate(actionTargets(c.id), [])}
+					disabled={Object.keys(c.counters).length === 0}
+				>
+					<Icon icon="lucide:circle-plus" />
+					{t("Proliferate")}
 				</ContextMenuItem>
 				<ContextMenuSub>
 					<ContextMenuSubTrigger>{t("Keyword counters")}</ContextMenuSubTrigger>

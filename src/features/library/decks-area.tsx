@@ -27,6 +27,8 @@ import {
 } from "./organize";
 import { ColorIdentityPips, colorsName, DECK_KINDS, LANGUAGES, TagChip, useMoney } from "./parts";
 import { useAnchor, useFilters, usePrefs } from "./preferences";
+import { SampleDecksDialog } from "./sample-decks-dialog";
+import { useSampleDecks } from "./sample-store";
 import { useLibrary } from "./store";
 import { ActiveFilters } from "./toolbar";
 
@@ -105,6 +107,7 @@ export function DecksArea({ org: organized, floating }: { org: Organized; floati
 	return (
 		<div className="relative flex min-w-0 flex-1 flex-col" data-tutorial={anchor}>
 			<ActiveFilters />
+			<SampleDecksDialog />
 			{floating}
 			<ScrollArea className="min-h-0 flex-1" onViewportChange={setViewport}>
 				<ScrollRootContext.Provider value={viewport}>
@@ -125,6 +128,14 @@ export function DecksArea({ org: organized, floating }: { org: Organized; floati
 								<Button size="sm" onClick={() => useUi.getState().setView("deck")}>
 									<Icon icon="lucide:plus" className="size-4" />
 									{t("Start a deck")}
+								</Button>
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => useSampleDecks.getState().show()}
+								>
+									<Icon icon="lucide:library-big" className="size-4" />
+									{t("Sample decks…")}
 								</Button>
 							</EmptyContent>
 						</Empty>

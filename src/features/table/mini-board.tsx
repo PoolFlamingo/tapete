@@ -24,10 +24,11 @@ import { useUi } from "@/stores/ui-store";
 import { sharedZone, zoneOf } from "./actions";
 import { attackersOf } from "./arrow-logic";
 import { Badges } from "./badges";
-import { fan, layoutBoard, posToPx } from "./board-layout";
+import { fan, layoutBoard, posToPx, type ScreenZone } from "./board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "./card-image";
 import { ChatBubble, PingBadge } from "./chat";
 import { enlargeHandlers } from "./enlarge";
+import { fallenClasses } from "./fallen";
 import { battlefieldSpots } from "./field-spots";
 import { useFlip, useSlide } from "./flip";
 import { useNoAnimations } from "./fps";
@@ -38,10 +39,12 @@ import { LatencyBadge } from "./net/net-status";
 import { toggleOriginals } from "./originals";
 import { LifeOptions } from "./player-life";
 import { PlayerMarks } from "./player-marks";
+import { RecentLine } from "./recent-line";
 import { useScreen } from "./screen";
 import { MINIATURE_MS, sameList, useSlowTable } from "./slow-store";
 import { chooseCard, choosePlayer } from "./targeting";
 import { viewPlayer } from "./viewing";
+import { ZONE_ICONS, ZONE_SLOT } from "./zone-icons";
 
 /** Every how many ms the table is checked for the miniatures during a replay. */
 const REPLAY_MS = 30;
@@ -201,6 +204,7 @@ export const MiniBoard = memo(function MiniBoard({
 		replaying ? REPLAY_MS : MINIATURE_MS,
 	);
 	const online = useNet((s) => s.role !== null);
+	const calm = useNoAnimations();
 	const spectator = useNet((s) => s.role === "spectator");
 	const pinged = useLive((s) => s.signals.some((x) => x.a === player));
 	const originals = useOriginals((s) => s.modes[player]);
@@ -222,6 +226,7 @@ export const MiniBoard = memo(function MiniBoard({
 	const life = d.team?.sharedLife ?? j.life;
 	const eliminated = j.eliminated !== null;
 	const withBattlefield = h >= MIN_HEIGHT_WITH_BATTLEFIELD;
+	const withLine = h >= 110;
 	const large = w >= LARGE_WIDTH && h >= LARGE_HEIGHT;
 	const battlefield = { x: 0, y: HEADER, w, h: Math.max(0, h - HEADER) };
 	const width = Math.max(14, Math.min(44, w / 10));
@@ -243,10 +248,12 @@ export const MiniBoard = memo(function MiniBoard({
 						else void viewPlayer(player);
 					}}
 					aria-label={j.name}
+					// Dropping my creatures here attacks this player (`targeting.ts::attackTargetAt`).
+					data-attack-player={player}
 					className={cn(
 						"relative isolate block size-full overflow-hidden rounded-md border-2 bg-black/50 text-left text-white",
 						d.isActive && "ring-2 ring-primary",
-						eliminated && "opacity-50",
+						fallenClasses(eliminated, calm),
 						pinged && "animate-pulse ring-2 ring-primary",
 						mode?.kind === "arrow" && "cursor-crosshair ring-2 ring-primary",
 					)}
@@ -267,6 +274,14 @@ export const MiniBoard = memo(function MiniBoard({
 								<Icon icon="lucide:reply" className="size-3" />
 								{t("Something is on the stack: respond?")}
 							</span>
+						</span>
+					)}
+					{withLine && (
+						<span
+							className="pointer-events-none absolute inset-x-0 z-10 bg-black/45 px-1.5"
+							style={{ top: HEADER }}
+						>
+							<RecentLine player={player} plain />
 						</span>
 					)}
 					<span
@@ -484,7 +499,7 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 	// While a card slides to a zone, it is not clipped by its frame.
 	const sliding = useSlide() > 0;
 	const zones: {
-		key: string;
+		key: ScreenZone;
 		name: string;
 		card: CardView | null;
 		n: number;
@@ -526,13 +541,13 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 			{zones.map((z) => (
 				<span key={z.key} className="flex flex-col items-center gap-0.5">
 					{withName && (
-						<span className="text-[8px] leading-none whitespace-nowrap text-white/70">
-							{z.name}
-						</span>
+						// The icon instead of the name: in a narrow miniature or in another language the
+						// words of neighboring zones overlapped. The name goes in the `aria-label` below.
+						<Icon icon={ZONE_ICONS[z.key]} className="size-2.5 text-white/70" />
 					)}
 					<span
 						className={cn(
-							"pointer-events-auto relative block rounded-[2px] border border-dashed border-white/25 bg-black/50",
+							"pointer-events-auto relative block rounded-[2px] border border-white/20 bg-black/50 shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)]",
 							!sliding && "overflow-hidden",
 						)}
 						style={{ width: tw, height: th }}
@@ -712,12 +727,7 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 							{z.name}
 							{z.n > 0 ? ` · ${z.n}` : ""}
 						</span>
-						<span
-							className={cn(
-								"relative block w-full flex-1 rounded-card border border-dashed border-white/25 bg-black/20",
-								ms === 0 && "overflow-hidden",
-							)}
-						>
+						<span className={cn(ZONE_SLOT, "block", ms === 0 && "overflow-hidden")}>
 							{z.back && z.n > 0 ? (
 								backImage
 							) : z.card ? (

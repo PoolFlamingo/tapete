@@ -45,6 +45,7 @@ import { MobileStartPanel, WHOLE_DECK } from "./mobile-entry";
 import { MAX_NAME_LENGTH, useName } from "./name";
 import { NetDialog } from "./net/net-dialog";
 import { RejoinNet } from "./net/rejoin-net";
+import { PhasesSwitch } from "./phases-switch";
 import { PlaymatDialog } from "./playmat-dialog";
 import { INTENSITIES } from "./sparring/texts";
 import { useMobileTable } from "./table-format";
@@ -79,6 +80,7 @@ function Entry() {
 	const [chosen, setChosen] = useState<string | null>(null);
 	const sparring = useUi((s) => s.table.sparring);
 	const opponents = useUi((s) => s.table.ghostOpponents);
+	const phases = useUi((s) => s.table.phases);
 	const [format, setFormat] = useState<Format>("commander");
 	const [options, setOptions] = useState<Options>(() => factoryOptions("commander", 1));
 	const name = useName((s) => s.name);
@@ -184,6 +186,7 @@ function Entry() {
 				archenemy: null,
 				planechase: false,
 				privateHandsInTeam: false,
+				steps: phases,
 			},
 			options: options,
 			intensity: sparring,
@@ -301,6 +304,7 @@ function Entry() {
 				value={options.firstPlayerSkipsDraw}
 				onChange={(v) => setOptions({ ...options, firstPlayerSkipsDraw: v })}
 			/>
+			<PhasesSwitch value={phases} onChange={() => {}} />
 			<SwitchRow
 				label={t("Add commander tax")}
 				value={options.assists.automaticTax}
@@ -311,7 +315,12 @@ function Entry() {
 				value={options.assists.countersOnEnter}
 				onChange={(v) => help("countersOnEnter", v)}
 			/>
-			<Row label={t("Sparring (ghost opponent)")}>
+			<Row
+				label={t("Sparring (ghost opponent)")}
+				help={t(
+					"In solo games, a ghost rival that reacts to what you do (it counters your spells, removes your creatures…) so you have something to play against.",
+				)}
+			>
 				<SelectField<Intensity>
 					value={sparring}
 					onChange={(v) => useUi.getState().setTableSettings({ sparring: v })}
@@ -321,7 +330,12 @@ function Entry() {
 					}))}
 				/>
 			</Row>
-			<Row label={t("Ghost opponents")}>
+			<Row
+				label={t("Ghost opponents")}
+				help={t(
+					"Imagined rivals for solo games: each keeps its own life, poison and commander damage, but they don't react to anything.",
+				)}
+			>
 				<SelectField<string>
 					value={String(opponents)}
 					onChange={(v) => useUi.getState().setTableSettings({ ghostOpponents: Number(v) })}

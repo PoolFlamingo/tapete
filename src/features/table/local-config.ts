@@ -35,6 +35,8 @@ export type LocalSettings = {
 	archenemy: number;
 	/** Planechase: a shared deck of planes with the planar die. */
 	planechase: boolean;
+	/** The step indicator (phases): chosen here and fixed for the whole game. */
+	steps: boolean;
 	/** Games in the match: 1 (a single one), 3 or 5. */
 	bestOf: BestOf;
 	/** The seat that starts, or `null` to draw it. */
@@ -57,6 +59,7 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	teammateHand: true,
 	archenemy: 0,
 	planechase: false,
+	steps: false,
 	bestOf: 1,
 	first: null,
 };
@@ -103,6 +106,7 @@ export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants 
 		archenemy: a.mode === "archenemy" ? archenemySeat(a, players) : null,
 		planechase: a.planechase,
 		privateHandsInTeam: !a.teammateHand,
+		steps: a.steps,
 	};
 }
 

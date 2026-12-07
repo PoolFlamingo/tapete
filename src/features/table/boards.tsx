@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useLang } from "@/components/language-provider";
+import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { boardOf, useTable } from "@/stores/table-store";
@@ -20,12 +21,26 @@ import {
 } from "./board-layout";
 import { useBoardLayout } from "./board-layout-selector";
 import { ChatBubble, PingBadge } from "./chat";
+import { fallenClasses } from "./fallen";
+import { useNoAnimations } from "./fps";
 import { MiniBoard } from "./mini-board";
 import { PlayerLife } from "./player-life";
 import { boardDeck } from "./privacy";
+import { RecentLine } from "./recent-line";
 import { SchemesPanel } from "./schemes";
 import { TurnRing } from "./turn";
 import { TurnAssists } from "./turn-assists";
+
+/** The board being viewed, gray if its player is out. */
+function ViewedBoard({ deckId }: { deckId: string | null }) {
+	const out = useTable((s) => s.players[boardOf(s)]?.eliminated != null);
+	const calm = useNoAnimations();
+	return (
+		<div className={cn("size-full", fallenClasses(out, calm))}>
+			<Board deckId={deckId} />
+		</div>
+	);
+}
 
 /**
  * **The table's boards.** With a single player (or in "one board only") it is the
@@ -44,7 +59,7 @@ export function Boards({ deckIds }: { deckIds: string[] }) {
 	if (n < 2 || config.mode === "single" || config.mode === "mobile") {
 		return (
 			<div className="relative size-full">
-				<Board deckId={deckId} />
+				<ViewedBoard deckId={deckId} />
 				<TurnRing />
 				<BoardControls />
 			</div>
@@ -75,6 +90,7 @@ function BoardControls() {
 			<SchemesPanel />
 			{!replaying && <TurnAssists />}
 			<PingBadge player={me} />
+			{other && <RecentLine player={viewing} className="rounded bg-black/50 px-1.5 py-0.5" />}
 			{other ? <PlayerLife player={viewing} foreign withName /> : <PlayerLife player={me} />}
 		</div>
 	);
@@ -179,7 +195,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 						{/* Same radius as the bottom edge: the playmat does not show through the corners. */}
 						<div className="absolute inset-0 overflow-hidden rounded-md">
 							<SurroundingBoards.Provider value={surrounding}>
-								<Board deckId={deckId} />
+								<ViewedBoard deckId={deckId} />
 							</SurroundingBoards.Provider>
 						</div>
 						<BoardControls />

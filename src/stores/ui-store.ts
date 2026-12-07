@@ -3,6 +3,7 @@ import type { ImagePolicy } from "@/bindings/ImagePolicy";
 import type { Intensity } from "@/bindings/Intensity";
 import type { BoardLayoutConfig } from "@/features/table/board-layout";
 import type { Intensity3d } from "@/features/table/depth";
+import { DEFAULT_FACTORY_MAT, type FactoryMat } from "@/features/table/factory-mats";
 import { currentFormFactor } from "@/lib/form-factor";
 import type { ThumbnailWidth } from "@/lib/image-url";
 import { readUpgraded, upgradeScreenPrefs } from "@/lib/stored-prefs";
@@ -52,6 +53,8 @@ export type TablePreferences = {
 	effect3d: boolean;
 	/** How noticeable the 3D effect is (`PRESETS_3D` in `features/table/depth.ts`). */
 	intensity3d: Intensity3d;
+	/** The cloth the board is painted with when there is no playmat (`features/table/factory-mats.ts`). */
+	factoryMat: FactoryMat;
 	/** Frame counter (debugging). */
 	fps: boolean;
 	/** How rolls are painted. */
@@ -90,6 +93,10 @@ export type TablePreferences = {
 	barHidden: boolean;
 	/** With several players, the roulette that shows who got to start. */
 	startingRoulette: boolean;
+	/** The «Wait!» button that appears when another player casts or puts an ability on the stack. */
+	waitButton: boolean;
+	/** The last choice of «Phases» (a step indicator) when creating a game; the game fixes it. */
+	phases: boolean;
 	/** The player counters shown next to the life total. */
 	trackers: string[];
 	/** How the boards are laid out, remembered by number of players. */
@@ -109,6 +116,7 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	shadows: true,
 	effect3d: false,
 	intensity3d: "medium",
+	factoryMat: DEFAULT_FACTORY_MAT,
 	fps: false,
 	dice: "auto",
 	volume: 60,
@@ -128,6 +136,8 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	followTurnDesktop: false,
 	barHidden: false,
 	startingRoulette: true,
+	waitButton: true,
+	phases: false,
 	trackers: [],
 	boardLayouts: {},
 	customCounters: [],
@@ -266,7 +276,8 @@ function savePrefs(s: Preferences) {
 
 export const useUi = create<UiStore>((set, get) => ({
 	...readStored(),
-	view: "deck",
+	// The app opens on the library (the deck of last time is still opened in the background).
+	view: "library",
 	setView: (view) => set({ view: view }),
 	tutorial: null,
 	openTutorial: (tutorial) => {

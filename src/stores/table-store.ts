@@ -12,6 +12,9 @@ import type { Variants } from "@/bindings/Variants";
 import type { ViewPatch } from "@/bindings/ViewPatch";
 import type { ZoneRef } from "@/bindings/ZoneRef";
 import type { ZoneView } from "@/bindings/ZoneView";
+import { announce, arrivedInHand, untappedIn } from "@/features/table/effects";
+import { resetLifeHistory } from "@/features/table/life-history";
+import { useReplay } from "@/stores/replay-store";
 import { useOriginals, withOriginals } from "./originals-store";
 
 /**
@@ -159,6 +162,8 @@ export const useTable = create<TableStore>((set, get) => ({
 	watching: null,
 	receiveView: (v, log) => {
 		const m = fromView(v);
+		// A full view (reconnecting, undoing, another game): the life history starts from here.
+		resetLifeHistory(m.general?.turn.number ?? null);
 		set({
 			...(log ? { log: log.slice(-MAX_LOG) } : {}),
 			...m,
@@ -174,12 +179,25 @@ export const useTable = create<TableStore>((set, get) => ({
 		const log = [...get().log, ev];
 		if (log.length > MAX_LOG) log.splice(0, log.length - MAX_LOG);
 		const removed = new Set(p.removed);
+		const before = get();
 		set({
 			...m,
 			log: log,
 			selection: get().selection.filter((id) => !removed.has(id)),
 			over: get().over !== null && removed.has(get().over as number) ? null : get().over,
 		});
+		// Screen-only effects (the life pill…): only patches announce, never a full view.
+		// With a replay being watched nothing is announced either (it jumps and plays back by itself).
+		if (!useReplay.getState().isActive) {
+			const turn = get().general?.turn.active ?? null;
+			const who = ev.actor.type === "player" ? ev.actor.id : turn;
+			announce(before, get(), ev, {
+				turnPlayer: turn,
+				turn: get().general?.turn.number ?? null,
+				drawn: who === null ? [] : arrivedInHand(who, before.cards, p.cards),
+				untapped: untappedIn(before.cards, p.cards),
+			});
+		}
 		return true;
 	},
 	close: () => {

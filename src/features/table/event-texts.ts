@@ -3,6 +3,7 @@ import type { CardId } from "@/bindings/CardId";
 import type { Destination } from "@/bindings/Destination";
 import type { Event } from "@/bindings/Event";
 import type { SharedZone } from "@/bindings/SharedZone";
+import type { TableStep } from "@/bindings/TableStep";
 import type { Zone } from "@/bindings/Zone";
 import { markForTranslation } from "@/components/language-provider";
 import type { Table } from "@/stores/table-store";
@@ -104,6 +105,10 @@ export const PHRASES: Record<Action["type"], string> = {
 	otherGhostPoison: markForTranslation("Ghost {i}: {delta} poison"),
 	signal: markForTranslation("{who} changes their signal"),
 	passTurn: markForTranslation("{who} passes the turn"),
+	setStep: markForTranslation("{who} moves to {step}"),
+	// A reminder is private to whoever writes it: the log never shows it (`visibleInLog`).
+	reminder: markForTranslation("{who} sets a reminder"),
+	proliferate: markForTranslation("{who} proliferates"),
 	extraTurn: markForTranslation("{player} will take an extra turn"),
 	pause: markForTranslation("{who} pauses or resumes the game"),
 	skipTurn: markForTranslation("{who} skips {player}'s turn"),
@@ -216,6 +221,15 @@ function destination(d: Destination, t: T): string {
 	return t(DESTINATIONS[d.zone.zone] ?? "");
 }
 
+/** The names of the steps of the turn (the phases indicator). */
+export const STEP_NAMES: Record<TableStep, string> = {
+	beginning: markForTranslation("Beginning##step"),
+	main1: markForTranslation("Main##step"),
+	combat: markForTranslation("Combat"),
+	main2: markForTranslation("Main 2##step"),
+	end: markForTranslation("End##step"),
+};
+
 /** The phrase of an event (view of whoever is looking now). */
 export function eventText(
 	ev: Event,
@@ -304,6 +318,7 @@ export function eventText(
 	) {
 		vars.text = a.text;
 	}
+	if (a.type === "setStep") return t(PHRASES.setStep, { who: who, step: t(STEP_NAMES[a.step]) });
 	if (a.type === "noteOnCard" && a.card === null) return t(PHRASES.addNote, vars);
 	if (a.type === "attachNote" && a.card === null) return t("{who} unpins a note", vars);
 	if (a.type === "removeArrow" && a.from.type === "card")

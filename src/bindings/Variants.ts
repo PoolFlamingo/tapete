@@ -8,4 +8,10 @@ export type Variants = { teams: TeamMode, archenemy: PlayerId | null, planechase
  * hand is as private as an opponent's). Off by default: being a new field, games saved
  * before stay as they were for teams (they see each other).
  */
-privateHandsInTeam: boolean, };
+privateHandsInTeam: boolean, 
+/**
+ * The table shows a step indicator (`Turn.step`) that the active player moves. Chosen
+ * when the game is created and fixed for the whole game; it blocks nothing. Catalogue v10:
+ * `skip_serializing_if` so that the games saved before keep their fingerprint.
+ */
+steps?: boolean, };
