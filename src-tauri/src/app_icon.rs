@@ -10,11 +10,21 @@
 //!   the system one: this way the menu, the desktop and the panels that use the `.desktop` icon
 //!   (Cinnamon) change too; and the desktop shortcuts point to a PNG of the color. With the factory
 //!   colors everything is removed and the package one comes back;
+//! - on Windows the shortcuts of the Start menu, the desktop and the pinned taskbar point to a
+//!   color `.ico` (`app_icon/win.rs`): the window icon alone only reaches the running button;
+//! - on macOS the Dock (`applicationIconImage`) and the bundle's custom icon, which Finder,
+//!   Launchpad and the pinned Dock show (`app_icon/mac.rs`): `set_icon` does nothing there;
 //! - the colors are saved (`app_settings` `app.icon`) and at startup they are set again before
-//!   showing the window: the app already opens with its color.
+//!   showing the window: the app already opens with its color (and the shortcuts an update or a
+//!   reinstall rewrote get it back).
 //!
 //! The name `proxy-builder` is that of the icon the package installs (`Icon=` in the `.desktop`):
 //! it is never renamed (invariants of the name change).
+
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(target_os = "windows")]
+mod win;
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -73,6 +83,12 @@ pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
         let c = saved.unwrap_or(proxy_core::icon::FACTORY);
         std::thread::spawn(move || update_linux_theme(&app, &data, &c));
     }
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    system_icons(
+        app,
+        &st.paths.data,
+        &saved.unwrap_or(proxy_core::icon::FACTORY),
+    );
     if let Some(c) = saved {
         set_on_windows(app, &c, 256);
     }
@@ -93,8 +109,105 @@ pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<(
     #[cfg(target_os = "linux")]
     update_linux_theme(app, &st.paths.data, &c);
     set_on_windows(app, &c, 256);
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    system_icons(app, &st.paths.data, &c);
     notify_again(app, c);
     Ok(())
+}
+
+/// **Windows**: the shortcuts, in their own thread (COM and the disk, without holding the command).
+#[cfg(target_os = "windows")]
+fn system_icons(app: &AppHandle, app_data: &std::path::Path, c: &proxy_core::icon::IconColors) {
+    use tauri::Manager;
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    // On Windows `data_dir` is the roaming AppData, where the Start menu and the pinned taskbar live.
+    let Ok(roaming) = app.path().data_dir() else {
+        return;
+    };
+    let folders = win::shortcut_folders(&roaming, app.path().desktop_dir().ok());
+    let dir = app_data.join("app-icon");
+    let c = *c;
+    // Several theme changes in a row: one at a time, and only the last one is written.
+    static LATEST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let mine = LATEST.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+    std::thread::spawn(move || {
+        let _turn = ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if LATEST.load(std::sync::atomic::Ordering::SeqCst) != mine {
+            return;
+        }
+        let ico = color_file(&dir, &c, "ico", || proxy_core::icon::ico(&c));
+        win::update_shortcuts(&folders, &exe, ico.as_deref(), &[dir.as_path()]);
+        prune_old_files(&dir, 8);
+    });
+}
+
+/// **macOS**: the Dock and the bundle icon, on the main thread (AppKit asks for it).
+#[cfg(target_os = "macos")]
+fn system_icons(app: &AppHandle, _app_data: &std::path::Path, c: &proxy_core::icon::IconColors) {
+    let png = if *c == proxy_core::icon::FACTORY {
+        None
+    } else {
+        proxy_core::icon::png(c, 1024)
+    };
+    // The bundle is only touched to color it or to remove a custom icon that is there.
+    let bundle = std::env::current_exe()
+        .ok()
+        .and_then(|e| mac::bundle_of(&e))
+        .filter(|b| png.is_some() || b.join("Icon\r").exists());
+    let run = app.run_on_main_thread(move || {
+        if let Some(mtm) = objc2::MainThreadMarker::new() {
+            mac::apply(mtm, png.as_deref(), bundle.as_deref());
+        }
+    });
+    if let Err(e) = run {
+        tracing::warn!("could not set the Dock icon: {e}");
+    }
+}
+
+/// **Which icon a Windows shortcut should get** (`app_icon/win.rs`), or `None` to leave it: only
+/// a shortcut that opens this `.exe` (`target`) and whose icon (`current`) is none, the `.exe`'s
+/// or one of ours (inside `ours`) changes, and only if it is not already `wanted`. Paths are
+/// compared as Windows does: without the `\\?\` prefix, either slash, any case.
+#[cfg(any(target_os = "windows", test))]
+fn shortcut_icon_change(
+    target: &str,
+    current: &str,
+    exe: &std::path::Path,
+    wanted: &std::path::Path,
+    ours: &[&std::path::Path],
+) -> Option<std::path::PathBuf> {
+    fn norm(p: &str) -> String {
+        p.trim_start_matches(r"\\?\")
+            .replace('/', "\\")
+            .trim_end_matches('\\')
+            .to_lowercase()
+    }
+    let exe_n = norm(&exe.to_string_lossy());
+    if norm(target) != exe_n {
+        return None;
+    }
+    let cur = norm(current);
+    let wanted_n = norm(&wanted.to_string_lossy());
+    // No icon is the same as the `.exe`'s.
+    let shown = if cur.is_empty() {
+        exe_n.clone()
+    } else {
+        cur.clone()
+    };
+    if shown == wanted_n {
+        return None;
+    }
+    let is_ours = cur.is_empty()
+        || cur == exe_n
+        || ours
+            .iter()
+            .any(|d| cur.starts_with(&format!("{}\\", norm(&d.to_string_lossy()))));
+    is_ours.then(|| wanted.to_path_buf())
 }
 
 /// **The later notifications to the panel.** The Cinnamon one (`grouped-window-list`) paints the
@@ -162,7 +275,7 @@ fn update_linux_theme(
     launcher(&data, png.as_deref());
     // The old color PNGs, but not the latest ones: the panel or the file manager may still be
     // painting one of them (if it is deleted, a gap shows).
-    prune_old_pngs(&png_dir, 8);
+    prune_old_files(&png_dir, 8);
     let root = data.join("icons").join("hicolor");
     let is_factory = *c == proxy_core::icon::FACTORY;
     let mut changed = false;
@@ -221,6 +334,18 @@ fn color_png(
     png_dir: &std::path::Path,
     c: &proxy_core::icon::IconColors,
 ) -> Option<std::path::PathBuf> {
+    color_file(png_dir, c, "png", || proxy_core::icon::png(c, 256))
+}
+
+/// The color file (`<colors>.<ext>`, made with `make` if it is not there yet) in `dir`, marked as
+/// the newest one. `None` with the factory colors (the package icon comes back).
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+fn color_file(
+    dir: &std::path::Path,
+    c: &proxy_core::icon::IconColors,
+    ext: &str,
+    make: impl FnOnce() -> Option<Vec<u8>>,
+) -> Option<std::path::PathBuf> {
     if *c == proxy_core::icon::FACTORY {
         return None;
     }
@@ -228,24 +353,22 @@ fn color_png(
         .iter()
         .flatten()
         .map(|b| format!("{b:02x}"))
-        .collect::<String>()
-        + ".png";
-    let png = png_dir.join(name);
-    let _ = std::fs::create_dir_all(png_dir);
-    let ready = png.is_file()
-        || proxy_core::icon::paint(c, 256)
-            .is_some_and(|img| img.save_with_format(&png, image::ImageFormat::Png).is_ok());
+        .collect::<String>();
+    let path = dir.join(format!("{name}.{ext}"));
+    let _ = std::fs::create_dir_all(dir);
+    let ready = path.is_file()
+        || make().is_some_and(|bytes| crate::store::blobs::write_atomic(&path, &bytes).is_ok());
     if !ready {
         return None;
     }
-    let _ = std::fs::File::open(&png).and_then(|f| f.set_modified(std::time::SystemTime::now()));
-    Some(png)
+    let _ = std::fs::File::open(&path).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+    Some(path)
 }
 
-/// Leaves in `png_dir` only the `keep` newest PNGs.
-#[cfg(target_os = "linux")]
-fn prune_old_pngs(png_dir: &std::path::Path, keep: usize) {
-    let Ok(rd) = std::fs::read_dir(png_dir) else {
+/// Leaves in `dir` only the `keep` newest files.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+fn prune_old_files(dir: &std::path::Path, keep: usize) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
         return;
     };
     let mut v: Vec<(std::time::SystemTime, std::path::PathBuf)> = rd
@@ -413,6 +536,65 @@ fn shortcut_with_icon(
         output.push_str(line);
     }
     changed.then_some(output)
+}
+
+#[cfg(test)]
+mod shortcut_tests {
+    use super::shortcut_icon_change;
+    use std::path::Path;
+
+    #[test]
+    fn only_this_apps_shortcuts_with_its_icon_change() {
+        let exe = Path::new(r"C:\Users\a\AppData\Local\Tapete\tapete.exe");
+        let dir = Path::new(r"C:\Users\a\AppData\Roaming\com.estigio.proxybuilder\app-icon");
+        let ico = dir.join("abc.ico");
+        let ours = [dir];
+        let target = r"c:\users\a\appdata\local\tapete\TAPETE.EXE";
+        // No icon or the exe's: to the color one.
+        assert_eq!(
+            shortcut_icon_change(target, "", exe, &ico, &ours),
+            Some(ico.clone())
+        );
+        assert_eq!(
+            shortcut_icon_change(target, &exe.to_string_lossy(), exe, &ico, &ours),
+            Some(ico.clone())
+        );
+        // Already that one: nothing. Another color of ours: to this one. Factory: back to the exe.
+        assert_eq!(
+            shortcut_icon_change(target, &ico.to_string_lossy(), exe, &ico, &ours),
+            None
+        );
+        let old = dir.join("def.ico");
+        assert_eq!(
+            shortcut_icon_change(target, &old.to_string_lossy(), exe, &ico, &ours),
+            Some(ico.clone())
+        );
+        assert_eq!(
+            shortcut_icon_change(target, &old.to_string_lossy(), exe, exe, &ours),
+            Some(exe.to_path_buf())
+        );
+        assert_eq!(shortcut_icon_change(target, "", exe, exe, &ours), None);
+        // Another app, or an icon the person chose: not touched.
+        assert_eq!(
+            shortcut_icon_change(r"C:\code.exe", "", exe, &ico, &ours),
+            None
+        );
+        assert_eq!(
+            shortcut_icon_change(target, r"C:\mine.ico", exe, &ico, &ours),
+            None
+        );
+        // A folder whose name only starts like ours is not ours.
+        assert_eq!(
+            shortcut_icon_change(
+                target,
+                &format!("{}-x\\a.ico", dir.display()),
+                exe,
+                &ico,
+                &ours
+            ),
+            None
+        );
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]

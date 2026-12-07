@@ -146,6 +146,16 @@ gtk = "0.18"
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 
+# The app icon in the theme color (`app_icon/`): on Windows the `.lnk` shortcuts (COM, `IShellLinkW`),
+# on macOS the Dock and the bundle's custom icon (AppKit). The same versions Tauri already brings.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSString"] }
+
 # TLS on mobile (`tls.rs`): Mozilla's root certificates embedded, because the
 # system verifier panics on Android without its Kotlin part.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]

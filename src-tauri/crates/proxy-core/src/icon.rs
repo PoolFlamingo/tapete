@@ -84,9 +84,71 @@ pub fn paint(c: &IconColors, side: u32) -> Option<RgbaImage> {
     RgbaImage::from_raw(side, side, rgba)
 }
 
+/// The icon as a PNG of `side` px.
+pub fn png(c: &IconColors, side: u32) -> Option<Vec<u8>> {
+    let img = paint(c, side)?;
+    let mut out = Vec::new();
+    img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .ok()?;
+    Some(out)
+}
+
+/// The sizes of the Windows `.ico` (the ones Explorer, the Start menu and the taskbar ask for at
+/// 100 to 200 % scaling).
+pub const ICO_SIZES: [u32; 7] = [16, 20, 24, 32, 48, 64, 256];
+
+/// **The icon as a Windows `.ico`**, for the shortcuts (`app_icon/windows.rs`): one PNG per size
+/// in `ICO_SIZES` (PNG entries are read by every Windows since Vista). The format: a 6-byte
+/// header (0, type 1, count), one 16-byte entry per image (width and height with 256 written as
+/// 0, no palette, 1 plane, 32 bits, its size and its offset) and the PNGs one after another.
+pub fn ico(c: &IconColors) -> Option<Vec<u8>> {
+    let pngs: Vec<(u32, Vec<u8>)> = ICO_SIZES
+        .iter()
+        .map(|&side| Some((side, png(c, side)?)))
+        .collect::<Option<_>>()?;
+    let count = u16::try_from(pngs.len()).ok()?;
+    let mut out = Vec::new();
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&count.to_le_bytes());
+    let mut offset = 6 + 16 * u32::from(count);
+    for (side, data) in &pngs {
+        let byte_side = if *side >= 256 { 0 } else { *side as u8 };
+        out.extend_from_slice(&[byte_side, byte_side, 0, 0]);
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&32u16.to_le_bytes());
+        let len = u32::try_from(data.len()).ok()?;
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(&offset.to_le_bytes());
+        offset = offset.checked_add(len)?;
+    }
+    for (_, data) in pngs {
+        out.extend_from_slice(&data);
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ico_has_every_size_as_a_png() {
+        let ico = ico(&FACTORY).unwrap();
+        assert_eq!(&ico[0..6], &[0, 0, 1, 0, ICO_SIZES.len() as u8, 0]);
+        for (i, side) in ICO_SIZES.iter().enumerate() {
+            let e = &ico[6 + 16 * i..6 + 16 * (i + 1)];
+            let written = if *side >= 256 { 0 } else { *side as u8 };
+            assert_eq!(e[0], written);
+            assert_eq!(e[1], written);
+            let len = u32::from_le_bytes([e[8], e[9], e[10], e[11]]) as usize;
+            let at = u32::from_le_bytes([e[12], e[13], e[14], e[15]]) as usize;
+            let data = &ico[at..at + len];
+            assert_eq!(&data[..8], b"\x89PNG\r\n\x1a\n");
+            let img = image::load_from_memory(data).unwrap();
+            assert_eq!(img.width(), *side);
+        }
+    }
 
     #[test]
     fn factory_is_the_usual_svg() {

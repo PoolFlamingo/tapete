@@ -5,8 +5,9 @@ import { call } from "@/lib/ipc";
  * **The app icon in the theme's colour** (desktop only). Every time the theme changes
  * (`data-theme`, the `dark` class, the system mode) the `<Logo>` colours are read
  * (`components/logo.tsx`: the primary darkened to 80, 55 and 35 % and the nearly white card)
- * and sent to Rust (`app_icon`), which paints the window icon, puts it in the icon theme on
- * Linux and saves it for the next startup (`src-tauri/src/app_icon.rs`).
+ * and sent to Rust (`app_icon`), which paints the window icon, puts it in the icon theme and the
+ * launchers on Linux, in the shortcuts (`.lnk`) on Windows and in the Dock and the bundle on
+ * macOS, and saves it for the next startup (`src-tauri/src/app_icon.rs`).
  */
 
 /** The same mixes as the gradient and the card of the `<Logo>`. */

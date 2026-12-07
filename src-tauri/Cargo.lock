@@ -5506,6 +5506,9 @@ dependencies = [
  "jni 0.21.1",
  "krilla",
  "lopdf",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "ocrs",
  "proxy-core",
  "qrcode",
@@ -5541,6 +5544,7 @@ dependencies = [
  "ts-rs",
  "uuid",
  "webpki-root-certs",
+ "windows",
  "zip",
 ]
 

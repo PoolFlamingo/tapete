@@ -66,7 +66,7 @@ call("app_platform")
 		// Desktop: F11 and the full-screen window controls.
 		if (p === "desktop") {
 			initWindow();
-			// The taskbar icon, in the theme's colour.
+			// The app icon (window, shortcuts, Dock), in the theme's colour.
 			startLiveIcon();
 		}
 		if (p !== "android" && p !== "ios") return;
