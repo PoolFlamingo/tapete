@@ -1372,5 +1372,14 @@
 	"Add reminder": "新增提醒",
 	"Pass anyway": "仍然結束",
 	"Remind me…": "提醒我…",
-	"Proliferate": "增殖"
+	"Proliferate": "增殖",
+	"Card type": "牌的類別",
+	"Any type": "任意類別",
+	"Creature": "生物",
+	"Basic land": "基本地",
+	"Enchantment": "結界",
+	"Instant": "瞬間",
+	"Sorcery": "法術",
+	"Battle": "戰役",
+	"Other type or subtype…": "其他類別或副類別…"
 }

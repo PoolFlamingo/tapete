@@ -54,6 +54,13 @@ pub fn app_exit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/// The screen received the window's close request: it is alive, the watchdog does not close
+/// without it (`lifecycle.rs`).
+#[tauri::command]
+pub fn app_close_seen() {
+    crate::lifecycle::close_seen();
+}
+
 /// Hides or shows the Android system bars (the table's
 /// full screen). On desktop it does nothing: the screen uses the window.
 #[tauri::command]

@@ -7,6 +7,7 @@ import { cancelJob } from "@/features/decklist/actions";
 import { save as saveGame } from "@/features/table/connection";
 import { leaveNet } from "@/features/table/net/net-connection";
 import { hasPendingWork, type PendingWork, pendingItems } from "@/lib/close-guard";
+import { call } from "@/lib/ipc";
 import { saveNow } from "@/stores/deck-store";
 import { useEditing } from "@/stores/editing-store";
 import { useNet } from "@/stores/net-store";
@@ -30,7 +31,8 @@ async function saveOpenDeck(): Promise<boolean> {
  *
  * 🛑 With a listener for `onCloseRequested`, Tauri no longer closes on its own: `destroy()` does it
  * (permission `core:window:allow-destroy` in `capabilities/default.json`; without it the window
- * could not be closed).
+ * could not be closed). And the first thing the listener does is answer `app_close_seen`: if a hung
+ * web view cannot, Rust closes on its own (`lifecycle.rs`).
  */
 export function ConfirmClose() {
 	const { t } = useLang();
@@ -44,6 +46,9 @@ export function ConfirmClose() {
 		try {
 			void getCurrentWindow()
 				.onCloseRequested(async (e) => {
+					// First of all: the screen is alive. Without this answer Rust closes by itself
+					// after a few seconds (a hung web view must not leave a window nobody can close).
+					void call("app_close_seen").catch(() => {});
 					if (isOpen.current) {
 						e.preventDefault();
 						return;

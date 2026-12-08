@@ -41,9 +41,12 @@ pub mod themes;
 pub mod tls;
 pub mod transfer;
 pub mod updater;
+pub mod webkit_env;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before WebKit and before any thread: with the NVIDIA driver, Skia paints on the CPU.
+    webkit_env::prepare();
     // `PB_PERFIL` (debug only): several instances with their own data.
     let profile = net::profile::current();
     // Single instance: a `proxybuilder://` link opens the first one and hands it over. It goes
@@ -217,6 +220,7 @@ pub fn run() {
             commands::system::ping_error,
             commands::system::app_platform,
             commands::system::app_exit,
+            commands::system::app_close_seen,
             commands::system::app_fullscreen,
             commands::system::app_share_text,
             commands::updater::update_status,

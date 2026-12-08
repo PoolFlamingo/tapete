@@ -1372,5 +1372,14 @@
 	"Add reminder": "알림 추가",
 	"Pass anyway": "그냥 넘기기",
 	"Remind me…": "알림…",
-	"Proliferate": "증식"
+	"Proliferate": "증식",
+	"Card type": "카드 유형",
+	"Any type": "모든 유형",
+	"Creature": "생물",
+	"Basic land": "기본 대지",
+	"Enchantment": "부여마법",
+	"Instant": "순간마법",
+	"Sorcery": "집중마법",
+	"Battle": "전투",
+	"Other type or subtype…": "다른 유형 또는 하위 유형…"
 }

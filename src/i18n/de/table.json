@@ -1434,5 +1434,14 @@
 	"Add reminder": "Erinnerung hinzufügen",
 	"Pass anyway": "Trotzdem weitergeben",
 	"Remind me…": "Erinnern…",
-	"Proliferate": "Wuchern"
+	"Proliferate": "Wuchern",
+	"Card type": "Kartentyp",
+	"Any type": "Beliebiger Typ",
+	"Creature": "Kreatur",
+	"Basic land": "Standardland",
+	"Enchantment": "Verzauberung",
+	"Instant": "Spontanzauber",
+	"Sorcery": "Hexerei",
+	"Battle": "Schlacht",
+	"Other type or subtype…": "Anderer Typ oder Untertyp …"
 }

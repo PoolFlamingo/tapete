@@ -1434,5 +1434,14 @@
 	"Add reminder": "Add reminder",
 	"Pass anyway": "Pass anyway",
 	"Remind me…": "Remind me…",
-	"Proliferate": "Proliferate"
+	"Proliferate": "Proliferate",
+	"Card type": "Card type",
+	"Any type": "Any type",
+	"Creature": "Creature",
+	"Basic land": "Basic land",
+	"Enchantment": "Enchantment",
+	"Instant": "Instant",
+	"Sorcery": "Sorcery",
+	"Battle": "Battle",
+	"Other type or subtype…": "Other type or subtype…"
 }

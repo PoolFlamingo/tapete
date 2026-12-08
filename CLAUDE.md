@@ -63,6 +63,13 @@ and PDF engine). Before touching something big, read the plan step that covers i
   Mozilla certificates, because the system one panics on Android
   without its Kotlin part. It covers the HTTP clients (also the friends server one),
   the updater and the iroh node.
+- 🛑 **NVIDIA froze the web view, and then nothing closed the window** (Pablo, 2026-12-08): with the
+  proprietary driver (580), WebKitGTK 2.52 painting with Skia on the GPU hung the web process inside
+  `libnvidia-eglcore` within minutes at the table (every `coredumpctl info` of `WebKitWebProcess` showed it).
+  `webkit_env.rs` (first line of `run()`) sets `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1` if `/proc/driver/nvidia/version`
+  exists and the person did not set it. And since closing is decided by the screen (`onCloseRequested`), a hung
+  web view left a window nothing could close: `confirm-close.tsx` answers `app_close_seen` first thing and, without
+  that answer in 4 s, `lifecycle.rs` saves the game from Rust and exits by itself.
 - 🛑 **Every command that reads or writes a file chosen by the person goes through
   `src-tauri/src/file_access.rs`**, never `std::fs` on a dialog path: on Android it is a
   `content://` (it is copied to the cache to read; it is written in the cache and copied to the destination).

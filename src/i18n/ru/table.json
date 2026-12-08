@@ -1478,5 +1478,14 @@
 	"Add reminder": "Добавить напоминание",
 	"Pass anyway": "Всё равно передать",
 	"Remind me…": "Напомнить…",
-	"Proliferate": "Распространение"
+	"Proliferate": "Распространение",
+	"Card type": "Тип карты",
+	"Any type": "Любой тип",
+	"Creature": "Существо",
+	"Basic land": "Базовая земля",
+	"Enchantment": "Чары",
+	"Instant": "Мгновенное заклинание",
+	"Sorcery": "Волшебство",
+	"Battle": "Битва",
+	"Other type or subtype…": "Другой тип или подтип…"
 }

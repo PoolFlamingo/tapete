@@ -104,6 +104,32 @@ export function digPlan(
 type RevealDestination = "rest" | "cast" | "hand" | "battlefield";
 
 /**
+ * The types offered in "Reveal until a type" and the custom dig. The value is what the engine
+ * looks for in the card's type line (in English, `Filter.kind`): "Basic Land" also matches
+ * "Basic Land — Forest". `other` lets a subtype be written (Elf, Equipment…); `any` (custom
+ * only) is no type filter.
+ */
+export const KIND_CHOICES = [
+	"Creature",
+	"Land",
+	"Basic Land",
+	"Artifact",
+	"Enchantment",
+	"Instant",
+	"Sorcery",
+	"Planeswalker",
+	"Battle",
+	"Legendary",
+] as const;
+type KindChoice = (typeof KIND_CHOICES)[number] | "other" | "any";
+
+/** What the type selector leaves in `Filter.kind`. */
+export function kindOf(choice: KindChoice, subtype: string): string {
+	if (choice === "any") return "";
+	return choice === "other" ? subtype : choice;
+}
+
+/**
  * **Reveal and cast**: a single dialog with the presets (discover, cascade,
  * reveal until, reveal N, Jodah, Sunbird's) and the custom dig. First it is
  * revealed (everyone sees it); then you choose what each card does and where the
@@ -116,7 +142,8 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	const cards = useTable((s) => s.cards);
 	const [preset, setPreset] = useState<Preset>(initialPreset ?? "discover");
 	const [n, setN] = useState(3);
-	const [kind, setKind] = useState("Creature");
+	const [kindChoice, setKindChoice] = useState<KindChoice>("Creature");
+	const [subtype, setSubtype] = useState("");
 	const [stopAfter, setStopAfter] = useState(1);
 	const [rest, setRest] = useState<DigRest>("bottomRandom");
 	const [custom, setCustom] = useState({ nonLand: true, legendary: false });
@@ -125,6 +152,9 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	const [iteration, setIteration] = useState(1);
 	const [revealedCards, setRevealedCards] = useState<CardId[] | null>(null);
 	const [destinations, setDestinations] = useState<Record<CardId, RevealDestination>>({});
+	// "Any type" is only for the custom dig: "until a type" without a type would stop at the first card.
+	const choice = preset !== "custom" && kindChoice === "any" ? "Creature" : kindChoice;
+	const kind = kindOf(choice, subtype);
 	const plan = digPlan(preset, n, kind, stopAfter, rest, custom);
 	const repeatable = preset === "discover" || preset === "cascade" || preset === "jodah";
 	const total = repeatable ? times : 1;
@@ -250,13 +280,41 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 						)}
 						{(preset === "until" || preset === "custom") && (
 							<>
-								<Row label={t("Type or subtype (in English)")}>
-									<Input
-										value={kind}
-										onChange={(e) => setKind(e.target.value)}
-										className="h-7 w-48 text-xs"
+								<Row label={t("Card type")}>
+									<SelectField<KindChoice>
+										value={choice}
+										onChange={setKindChoice}
+										width="w-48"
+										ariaLabel={t("Card type")}
+										options={[
+											...(preset === "custom"
+												? [{ value: "any" as KindChoice, label: t("Any type") }]
+												: []),
+											{ value: "Creature", label: t("Creature") },
+											{ value: "Land", label: t("Land") },
+											{ value: "Basic Land", label: t("Basic land") },
+											{ value: "Artifact", label: t("Artifact") },
+											{ value: "Enchantment", label: t("Enchantment") },
+											{ value: "Instant", label: t("Instant") },
+											{ value: "Sorcery", label: t("Sorcery") },
+											{ value: "Planeswalker", label: t("Planeswalker") },
+											{ value: "Battle", label: t("Battle") },
+											{ value: "Legendary", label: t("Legendary") },
+											{ value: "other", label: t("Other type or subtype…") },
+										]}
 									/>
 								</Row>
+								{choice === "other" && (
+									<Row label={t("Type or subtype (in English)")}>
+										<Input
+											value={subtype}
+											onChange={(e) => setSubtype(e.target.value)}
+											aria-label={t("Type or subtype (in English)")}
+											autoFocus
+											className="h-7 w-48 text-xs"
+										/>
+									</Row>
+								)}
 								<Row label={t("Stop after how many")}>
 									<NumberField
 										value={stopAfter}

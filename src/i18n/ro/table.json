@@ -1452,5 +1452,14 @@
 	"Add reminder": "Adaugă memento",
 	"Pass anyway": "Treci oricum",
 	"Remind me…": "Amintește-mi…",
-	"Proliferate": "Prolifera"
+	"Proliferate": "Prolifera",
+	"Card type": "Tipul cărții",
+	"Any type": "Orice tip",
+	"Creature": "Creatură",
+	"Basic land": "Teren de bază",
+	"Enchantment": "Farmec",
+	"Instant": "Instantaneu",
+	"Sorcery": "Vrăjitorie",
+	"Battle": "Bătălie",
+	"Other type or subtype…": "Alt tip sau subtip…"
 }

@@ -1483,5 +1483,14 @@
 	"Add reminder": "Додати нагадування",
 	"Pass anyway": "Усе одно передати",
 	"Remind me…": "Нагадати…",
-	"Proliferate": "Поширення"
+	"Proliferate": "Поширення",
+	"Card type": "Тип карти",
+	"Any type": "Будь-який тип",
+	"Creature": "Істота",
+	"Basic land": "Базова земля",
+	"Enchantment": "Чари",
+	"Instant": "Миттєве закляття",
+	"Sorcery": "Чаклунство",
+	"Battle": "Битва",
+	"Other type or subtype…": "Інший тип або підтип…"
 }

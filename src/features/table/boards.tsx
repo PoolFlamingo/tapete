@@ -103,7 +103,15 @@ const TAB_MARGIN = 16;
 
 function MultipleBoards({ deckId }: { deckId: string | null }) {
 	const { t } = useLang();
-	const { config, change } = useBoardLayout();
+	const { config: saved, change } = useBoardLayout();
+	// While the separator is dragged the share lives only here, one change per frame at most, and
+	// it is saved once on letting go: saving it on every pointer move rewrote the settings and
+	// repainted the whole table hundreds of times a second.
+	const [liveRatio, setLiveRatio] = useState<number | null>(null);
+	const config = useMemo(
+		() => (liveRatio === null ? saved : { ...saved, ratio: liveRatio }),
+		[saved, liveRatio],
+	);
 	const stage = useRef<HTMLDivElement>(null);
 	const [size, setSize] = useState({ w: 0, h: 0 });
 	const seats = useTable(useShallow((s) => s.seats));
@@ -157,22 +165,36 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 		e.preventDefault();
 		const el = e.currentTarget;
 		el.setPointerCapture(e.pointerId);
+		const vertical = config.vertical;
+		let ratio: number | null = null;
+		let frame = 0;
 		const handlePointerMove = (ev: PointerEvent) => {
 			const r = stage.current?.getBoundingClientRect();
 			if (!r) return;
 			const screen: Rect = { x: 0, y: 0, w: r.width, h: r.height };
-			change({
-				ratio: ratioFromPointer(screen, ev.clientX - r.left, ev.clientY - r.top, config.vertical),
+			ratio = ratioFromPointer(screen, ev.clientX - r.left, ev.clientY - r.top, vertical);
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				setLiveRatio(ratio);
 			});
 		};
 		const handlePointerUp = () => {
 			el.removeEventListener("pointermove", handlePointerMove);
 			el.removeEventListener("pointerup", handlePointerUp);
 			el.removeEventListener("pointercancel", handlePointerUp);
+			el.removeEventListener("lostpointercapture", handlePointerUp);
+			cancelAnimationFrame(frame);
+			frame = 0;
+			if (ratio !== null) change({ ratio: ratio });
+			setLiveRatio(null);
 		};
 		el.addEventListener("pointermove", handlePointerMove);
 		el.addEventListener("pointerup", handlePointerUp);
 		el.addEventListener("pointercancel", handlePointerUp);
+		// The capture can be lost without a `pointerup` (the window loses focus, full screen changes):
+		// the drag ends there too.
+		el.addEventListener("lostpointercapture", handlePointerUp);
 	};
 
 	return (

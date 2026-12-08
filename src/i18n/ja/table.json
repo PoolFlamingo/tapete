@@ -1372,5 +1372,14 @@
 	"Add reminder": "リマインダーを追加",
 	"Pass anyway": "そのまま渡す",
 	"Remind me…": "リマインド…",
-	"Proliferate": "増殖"
+	"Proliferate": "増殖",
+	"Card type": "カード・タイプ",
+	"Any type": "すべてのタイプ",
+	"Creature": "クリーチャー",
+	"Basic land": "基本土地",
+	"Enchantment": "エンチャント",
+	"Instant": "インスタント",
+	"Sorcery": "ソーサリー",
+	"Battle": "バトル",
+	"Other type or subtype…": "その他のタイプ・サブタイプ…"
 }

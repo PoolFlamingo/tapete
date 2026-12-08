@@ -118,6 +118,7 @@ export interface Commands {
 	ping_error: { args: Record<string, never>; result: null };
 	app_platform: { args: Record<string, never>; result: Platform };
 	app_exit: { args: Record<string, never>; result: null };
+	app_close_seen: { args: Record<string, never>; result: null };
 	app_icon: { args: { colors: IconColorsHex }; result: null };
 	app_fullscreen: { args: { enabled: boolean }; result: null };
 	app_share_text: { args: { text: string }; result: null };

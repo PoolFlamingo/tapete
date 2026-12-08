@@ -1478,5 +1478,14 @@
 	"Add reminder": "Dodaj przypomnienie",
 	"Pass anyway": "Zakończ mimo to",
 	"Remind me…": "Przypomnij mi…",
-	"Proliferate": "Rozmnażanie"
+	"Proliferate": "Rozmnażanie",
+	"Card type": "Typ karty",
+	"Any type": "Dowolny typ",
+	"Creature": "Stworzenie",
+	"Basic land": "Podstawowy ląd",
+	"Enchantment": "Zaklęcie",
+	"Instant": "Natychmiastowe",
+	"Sorcery": "Czarnoksięstwo",
+	"Battle": "Bitwa",
+	"Other type or subtype…": "Inny typ lub podtyp…"
 }

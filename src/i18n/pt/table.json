@@ -1452,5 +1452,14 @@
 	"Add reminder": "Adicionar lembrete",
 	"Pass anyway": "Passar mesmo assim",
 	"Remind me…": "Lembrar-me…",
-	"Proliferate": "Proliferar"
+	"Proliferate": "Proliferar",
+	"Card type": "Tipo de carta",
+	"Any type": "Qualquer tipo",
+	"Creature": "Criatura",
+	"Basic land": "Terreno básico",
+	"Enchantment": "Encantamento",
+	"Instant": "Mágica Instantânea",
+	"Sorcery": "Feitiço",
+	"Battle": "Batalha",
+	"Other type or subtype…": "Outro tipo ou subtipo…"
 }

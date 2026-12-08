@@ -1434,5 +1434,14 @@
 	"Add reminder": "Herinnering toevoegen",
 	"Pass anyway": "Toch doorgeven",
 	"Remind me…": "Herinner me…",
-	"Proliferate": "Verspreiden"
+	"Proliferate": "Verspreiden",
+	"Card type": "Kaarttype",
+	"Any type": "Elk type",
+	"Creature": "Wezen",
+	"Basic land": "Basisland",
+	"Enchantment": "Betovering",
+	"Instant": "Instant",
+	"Sorcery": "Tovenarij",
+	"Battle": "Strijd",
+	"Other type or subtype…": "Ander type of subtype…"
 }
