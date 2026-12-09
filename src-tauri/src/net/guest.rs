@@ -31,7 +31,6 @@ use super::protocol::{
 use super::spectator::{PatchOutcome, SpectatorView};
 use super::table::{NetNotice, Table};
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::table::matches::SideboardView;
 use crate::table::session::{Received, Session};
 
 const ATTEMPTS: u32 = 5;
@@ -48,8 +47,8 @@ pub struct Guest {
     pub pending: BTreeMap<u64, Action>,
     /// Who is who (to carry on as host if the current one leaves).
     pub nodes: Vec<PlayerNode>,
-    /// Whoever is waiting for the host's answer about the sideboard.
-    pub sideboard: Option<tokio::sync::oneshot::Sender<Result<SideboardView, String>>>,
+    /// Whoever is waiting for the host's answer to a deck change (`ChangeDeck`).
+    pub deck_change: Option<tokio::sync::oneshot::Sender<Result<(), String>>>,
 }
 
 impl Guest {
@@ -61,21 +60,21 @@ impl Guest {
             next: 0,
             pending: BTreeMap::new(),
             nodes: Vec::new(),
-            sideboard: None,
+            deck_change: None,
         }
     }
 
-    /// Asks the host for something about the sideboard (`AskSideboard` or
-    /// `SwapSideboard`); the answer arrives through the channel it returns.
-    pub fn ask_sideboard(
+    /// Sends the host the deck this player wants for the next game; the answer arrives
+    /// through the channel it returns (`DeckChanged` for this seat, or `DeckChangeRefused`).
+    pub fn ask_deck_change(
         &mut self,
-        question: ToHost,
-    ) -> AppResult<tokio::sync::oneshot::Receiver<Result<SideboardView, String>>> {
+        deck: table_engine::setup::TableDeck,
+    ) -> AppResult<tokio::sync::oneshot::Receiver<Result<(), String>>> {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.tx
-            .send(question)
+            .send(ToHost::ChangeDeck { deck })
             .map_err(|_| AppError::new(ErrorCode::Network).with("reason", "disconnected"))?;
-        self.sideboard = Some(tx);
+        self.deck_change = Some(tx);
         Ok(rx)
     }
 
@@ -414,17 +413,13 @@ async fn accept_loop<M: Table>(
     }
 }
 
-/// It reaches whoever was waiting for the sideboard thing.
-fn answer_sideboard<M: Table>(table: &M, r: Result<SideboardView, String>) {
-    table.with_session(|m| {
-        if let Some(Some(crate::table::session::NetSession::Guest(i))) =
-            m.as_mut().map(|s| &mut s.net)
-        {
-            if let Some(tx) = i.sideboard.take() {
-                let _ = tx.send(r);
-            }
+/// It reaches whoever was waiting for the answer to their deck change.
+fn answer_deck_change(s: &mut crate::table::session::Session, r: Result<(), String>) {
+    if let Some(crate::table::session::NetSession::Guest(i)) = &mut s.net {
+        if let Some(tx) = i.deck_change.take() {
+            let _ = tx.send(r);
         }
-    });
+    }
 }
 
 /// The host closed the game: the screen is told and it is forgotten.
@@ -637,15 +632,30 @@ fn receive<M: Table>(
                 let _ = output.send(ToHost::Ask { from_seq: 0 });
             }
         }
-        FromHost::Sideboard { view } => answer_sideboard(table, Ok(view)),
-        FromHost::SideboardRefused { reason } => answer_sideboard(table, Err(reason)),
+        // Nobody with this protocol sends them (there is no sideboard since 12).
+        FromHost::Sideboard { .. } | FromHost::SideboardRefused { .. } => {}
+        FromHost::DeckChanged { player, deck } => table.with_session(|m| {
+            if let Some(s) = m.as_mut() {
+                if player == s.me {
+                    answer_deck_change(s, Ok(()));
+                }
+                s.deck_changed(player, deck);
+            }
+        }),
+        FromHost::DeckChangeRefused { reason } => table.with_session(|m| {
+            if let Some(s) = m.as_mut() {
+                answer_deck_change(s, Err(reason));
+            }
+        }),
         FromHost::Match {
             current_match,
             first,
+            deck_change,
         } => table.with_session(|m| {
             if let Some(s) = m.as_mut() {
                 s.current_match = current_match;
                 s.config.first = first;
+                s.config.deck_change = deck_change;
             }
         }),
         FromHost::Closed => return Some(Ending::Closed),

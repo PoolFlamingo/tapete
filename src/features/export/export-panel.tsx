@@ -7,6 +7,8 @@ import type { ExportEstimate } from "@/bindings/ExportEstimate";
 import type { PaperFormat } from "@/bindings/PaperFormat";
 import type { PrintSettings } from "@/bindings/PrintSettings";
 import type { Quality } from "@/bindings/Quality";
+import type { SealPosition } from "@/bindings/SealPosition";
+import type { SealStyle } from "@/bindings/SealStyle";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import {
 	FieldSection,
@@ -118,6 +120,20 @@ export function ExportPanel() {
 		s.cardSize.widthMm === 65 ? "sleeve" : s.cardSize.widthMm === 63.5 ? "poker" : "mtg";
 	const edge = s.edgeDarkening;
 	const guides = s.cutGuides;
+	// The Tapete seal: only how it looks (it always goes; `proxy_core::seal::SealStyle`).
+	const seal = s.seal;
+	const putSeal = (c: Partial<SealStyle>) => put("seal", { ...seal, ...c });
+	const sealPositions: SelectOption<SealPosition>[] = [
+		{ value: "auto", label: t("Automatic") },
+		{ value: "bottomLeft", label: t("Bottom left"), group: t("Bottom") },
+		{ value: "bottomCenter", label: t("Bottom centre"), group: t("Bottom") },
+		{ value: "bottomRight", label: t("Bottom right"), group: t("Bottom") },
+		{ value: "topLeft", label: t("Top left"), group: t("Top") },
+		{ value: "topCenter", label: t("Top centre"), group: t("Top") },
+		{ value: "topRight", label: t("Top right"), group: t("Top") },
+		{ value: "left", label: t("Left side (vertical)"), group: t("Sides") },
+		{ value: "right", label: t("Right side (vertical)"), group: t("Sides") },
+	];
 
 	return (
 		<section className="flex h-full min-h-0 flex-col [&_[data-slot=button]]:text-xs [&_button[data-slot=tooltip-trigger]]:text-xs">
@@ -433,6 +449,69 @@ export function ExportPanel() {
 								/>
 							</>
 						)}
+					</FieldSection>
+
+					<FieldSection
+						id="exp-sello"
+						title={t("Tapete seal")}
+						icon={<Icon icon="lucide:stamp" className="size-3.5" />}
+						openAtStart={false}
+					>
+						<p className="text-[11px] text-muted-foreground">
+							{t(
+								"Everything printed or exported carries “Tapete · Not for sale”. Here you only choose how it looks.",
+							)}
+						</p>
+						<Row
+							label={t("Position")}
+							help={t(
+								"Automatic looks for a free spot at the bottom of each card. On the sides it goes vertical.",
+							)}
+						>
+							<SelectField
+								value={seal.position}
+								options={sealPositions}
+								onChange={(v) => putSeal({ position: v })}
+								width="w-44"
+							/>
+						</Row>
+						<SliderRow
+							label={t("Size##seal")}
+							value={seal.size}
+							min={80}
+							max={150}
+							step={5}
+							suffix=" %"
+							onChange={(v) => putSeal({ size: v })}
+						/>
+						<Row label={t("Weight")}>
+							<ToggleGroup
+								type="single"
+								variant="outline"
+								size="sm"
+								value={seal.weight}
+								onValueChange={(v) => (v === "normal" || v === "thin") && putSeal({ weight: v })}
+							>
+								<ToggleGroupItem
+									value="normal"
+									className="h-7 px-2 text-[11px] [[data-touch]_&]:h-11"
+								>
+									{t("Normal##weight")}
+								</ToggleGroupItem>
+								<ToggleGroupItem
+									value="thin"
+									className="h-7 px-2 text-[11px] [[data-touch]_&]:h-11"
+								>
+									{t("Thin")}
+								</ToggleGroupItem>
+							</ToggleGroup>
+						</Row>
+						<SwitchRow
+							label={t("Always on a dark band")}
+							help={t("Off, it only goes on the band when the background underneath isn't plain.")}
+							value={seal.pill}
+							onChange={(v) => putSeal({ pill: v })}
+						/>
 					</FieldSection>
 
 					<FieldSection

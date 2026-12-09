@@ -15,7 +15,8 @@ export const ASPECT_RATIO = 63 / 88;
 /** The furthest an engine position reaches on each axis. */
 export const MAX_POS = 10_000;
 
-export type ScreenZone = "library" | "graveyard" | "exile" | "command" | "sideboard";
+/** There is no sideboard at the table (Pablo, 2026-12-09): what is played is the list. */
+export type ScreenZone = "library" | "graveyard" | "exile" | "command";
 
 export type BoardLayout = {
 	board: Rect;
@@ -40,17 +41,11 @@ export type BoardLayout = {
  * left and the zones on the right. `size` is the one from Settings > Table
  * (25–200 %).
  */
-export function layoutBoard(
-	w: number,
-	h: number,
-	sizePercent = 100,
-	withSideboard = false,
-	mobile = false,
-): BoardLayout {
+export function layoutBoard(w: number, h: number, sizePercent = 100, mobile = false): BoardLayout {
 	const scale = Math.max(0.25, Math.min(2, sizePercent / 100));
 	// The bottom strip: 22 % of the height, between 90 and 220 px.
 	let band = Math.round(Math.max(90, Math.min(220, h * 0.22)));
-	const zoneCount = withSideboard ? 5 : 4;
+	const zoneCount = 4;
 	const gap = 8;
 	let ch = band - 26;
 	let cw = Math.round(ch * ASPECT_RATIO);
@@ -66,14 +61,11 @@ export function layoutBoard(
 	const battlefield: Rect = { x: 0, y: 0, w, h: Math.max(0, h - band) };
 	const zonesWidth = zoneCount * (cw + gap) + gap;
 	const zonesY = h - band + 8;
-	const names: ScreenZone[] = withSideboard
-		? ["command", "sideboard", "library", "graveyard", "exile"]
-		: ["command", "library", "graveyard", "exile"];
+	const names: ScreenZone[] = ["command", "library", "graveyard", "exile"];
 	const zones = {} as Record<ScreenZone, Rect>;
 	names.forEach((n, i) => {
 		zones[n] = { x: w - zonesWidth + gap + i * (cw + gap), y: zonesY, w: cw, h: ch };
 	});
-	if (!withSideboard) zones.sideboard = { x: -1000, y: -1000, w: 0, h: 0 };
 	const hand: Rect = { x: 8, y: h - band, w: Math.max(0, w - zonesWidth - 16), h: band };
 	// On the battlefield, the card looks somewhat bigger than in the strip.
 	const fh = Math.round(Math.min(battlefield.h * 0.24, 240) * scale);

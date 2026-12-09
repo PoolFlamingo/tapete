@@ -111,6 +111,9 @@ pub struct Host {
     /// start: it is sent to the players on starting, on returning and with
     /// each new game of the match.
     current_match: Mutex<(Option<Match>, Option<PlayerId>)>,
+    /// Whether players may change deck between games (`TableConfig::deck_change`): it goes
+    /// with the match, so that each guest knows whether to offer it.
+    deck_change: AtomicBool,
 }
 
 /// How whoever enters ends up.
@@ -156,6 +159,7 @@ impl Host {
             active: AtomicBool::new(true),
             finish: AtomicBool::new(false),
             current_match: Mutex::new((None, None)),
+            deck_change: AtomicBool::new(false),
         })
     }
 
@@ -215,6 +219,7 @@ impl Host {
             active: AtomicBool::new(active),
             finish: AtomicBool::new(false),
             current_match: Mutex::new((None, None)),
+            deck_change: AtomicBool::new(false),
         })
     }
 
@@ -282,6 +287,25 @@ impl Host {
         *lock(&self.current_match) = (current_match, first);
     }
 
+    /// Records whether players may change deck between games (sent with the match).
+    pub fn set_deck_change(&self, on: bool) {
+        self.deck_change.store(on, Ordering::Relaxed);
+    }
+
+    /// Tells every player that `player` plays the next game with `deck` (its name). It is
+    /// also the answer to whoever sent the deck.
+    pub fn broadcast_deck_changed(&self, player: PlayerId, deck: &str) {
+        let s = lock(&self.room);
+        for p in s.peers.iter().filter(|p| p.role == RoomRole::Player) {
+            if let Some(tx) = &p.tx {
+                let _ = tx.send(FromHost::DeckChanged {
+                    player,
+                    deck: deck.to_string(),
+                });
+            }
+        }
+    }
+
     /// Records how the match is going and sends it to the connected players.
     pub fn broadcast_match(&self, current_match: Option<Match>, first: Option<PlayerId>) {
         self.set_match(current_match, first);
@@ -293,15 +317,17 @@ impl Host {
 
     fn send_match(&self, p: &Peer) {
         let (current_match, first) = lock(&self.current_match).clone();
-        // A single game also sends it if who starts was chosen: otherwise,
-        // the guest would assume it was drawn.
-        if current_match.is_none() && first.is_none() {
+        let deck_change = self.deck_change.load(Ordering::Relaxed);
+        // A single game also sends it if who starts was chosen (otherwise, the guest would
+        // assume it was drawn) or if changing deck is allowed.
+        if current_match.is_none() && first.is_none() && !deck_change {
             return;
         }
         if let Some(tx) = &p.tx {
             let _ = tx.send(FromHost::Match {
                 current_match,
                 first,
+                deck_change,
             });
         }
     }
@@ -967,6 +993,7 @@ pub fn start_game<M: Table>(
         assigned.push((connection, j));
     }
     let first = config.first;
+    host_state.set_deck_change(config.deck_change);
     let session = crate::table::session::Session::online(config, decks, host_state.clone())?;
     let game = session.game().clone();
     host_state.set_match(session.current_match.clone(), first);
@@ -983,48 +1010,36 @@ pub fn start_game<M: Table>(
     Ok(())
 }
 
-/// A player's sideboard business between two games of a match: the
-/// change, if it brings one, and always their deck and sideboard as they end up. It only
-/// touches that of whoever asks.
-fn sideboard_of<M: Table>(
-    host_state: &Arc<Host>,
-    table: &M,
-    connection: u64,
-    change: Option<(Vec<String>, Vec<String>)>,
-) {
+/// A guest's deck for the next game (`ChangeDeck`): it only touches that of whoever sends it.
+/// If it can be done, the session tells everyone (`DeckChanged`, which is also the answer).
+fn change_deck_of<M: Table>(host_state: &Arc<Host>, table: &M, connection: u64, deck: TableDeck) {
     let Some(j) = host_state.player_of(connection) else {
         host_state.send(
             connection,
-            FromHost::SideboardRefused {
+            FromHost::DeckChangeRefused {
                 reason: "no_game".into(),
             },
         );
         return;
     };
     let r = table.with_session(|m| match m.as_mut() {
-        Some(s) => {
-            if let Some((leaves, enters)) = change {
-                s.swap_sideboard_of(j, leaves, enters)?;
-            }
-            s.sideboard_of(j)
-        }
+        Some(s) => s.change_deck_of(j, deck, None),
         None => Err(crate::error::AppError::new(
             crate::error::ErrorCode::NotFound,
         )),
     });
-    host_state.send(
-        connection,
-        match r {
-            Ok(view) => FromHost::Sideboard { view },
-            Err(e) => FromHost::SideboardRefused {
+    if let Err(e) = r {
+        host_state.send(
+            connection,
+            FromHost::DeckChangeRefused {
                 reason: e
                     .params
                     .get("reason")
                     .cloned()
                     .unwrap_or_else(|| format!("{:?}", e.code)),
             },
-        },
-    );
+        );
+    }
 }
 
 /// How long to wait for the handover notice to go out before cutting.
@@ -1405,15 +1420,16 @@ pub(crate) async fn handle_connection<M: Table>(
                 ),
                 Err(None) => {}
             },
-            ToHost::AskSideboard => sideboard_of(&host_state, &table, admission.connection, None),
-            ToHost::SwapSideboard { leaves, enters } => {
-                sideboard_of(
-                    &host_state,
-                    &table,
-                    admission.connection,
-                    Some((leaves, enters)),
-                );
+            ToHost::ChangeDeck { deck } => {
+                change_deck_of(&host_state, &table, admission.connection, deck);
             }
+            // Nobody with this protocol sends them (there is no sideboard since 12).
+            ToHost::AskSideboard | ToHost::SwapSideboard { .. } => host_state.send(
+                admission.connection,
+                FromHost::SideboardRefused {
+                    reason: "no_sideboard".into(),
+                },
+            ),
             ToHost::Ask { from_seq } => {
                 // The events they are missing; if there are none, the whole game.
                 let r = table.with_session(|m| {

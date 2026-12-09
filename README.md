@@ -90,7 +90,9 @@ included):
   have everything deleted from the server at any time.
 - **Formats:** Commander (commander damage and tax), 60 cards, Limited or free
   play; teams with shared life or not, Two-Headed Giant, Archenemy and
-  Planechase; best of 1, 3 or 5 with sideboarding between games.
+  Planechase; best of 1, 3 or 5. There is no sideboard at the table: what you play is the
+  list, and if the game allows it each player can switch deck or list between games
+  (everyone is told).
 - **Hands are private:** you always see how many cards the others hold, as
   card backs (the deck's own back, also for double-faced cards). Teammates see
   each other's hand unless you turn it off.
@@ -442,6 +444,12 @@ pill). In the PDF it is vector text on top of the image, and each sheet has one
 line in its margin. It also appears in the sheet preview, when you save a card as
 an image and in the exported PNGs of your designs. It can't be turned off, and it
 is never drawn on the game table or in the editor.
+
+In the export panel («Tapete seal») you choose how it looks: its size (80–150 %), a
+normal or thin weight, the dark pill always, and where it goes: automatic (as
+above) or fixed on an edge, at the top or bottom, or vertical along either side. It
+never moves towards the middle of the card. The choice is saved with the deck and
+its presets.
 
 ### Double-faced cards and large cards
 

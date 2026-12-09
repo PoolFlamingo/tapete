@@ -77,10 +77,16 @@ fn sections_come_from_the_list() {
         from(&d, TableSection::Commander),
         vec!["Yusri, Fortune's Flame"]
     );
-    assert_eq!(from(&d, TableSection::Sideboard), vec!["Pyroblast"]);
+    // There is no sideboard at the table: the written list's one stays out.
+    assert!(from(&d, TableSection::Sideboard).is_empty());
+    assert!(!from(&d, TableSection::Deck).contains(&"Pyroblast".to_string()));
     assert_eq!(from(&d, TableSection::Token), vec!["Treasure"]);
     assert_eq!(from(&d, TableSection::Deck).len(), 3);
-    assert_eq!(table_sections(&d, None).len(), 6, "the blank slot, out");
+    assert_eq!(
+        table_sections(&d, None).len(),
+        5,
+        "the blank slot and the sideboard, out"
+    );
 }
 
 #[test]
@@ -104,7 +110,10 @@ fn marks_count_as_they_should() {
         1
     );
     assert!(!from(&d, TableSection::Deck).contains(&"Opt".to_string()));
-    assert!(from(&d, TableSection::Sideboard).contains(&"Lightning Bolt".to_string()));
+    // The marked sideboard does not go to the table either.
+    assert!(table_sections(&d, None)
+        .iter()
+        .all(|(c, _)| c.meta.name != "Lightning Bolt"));
 }
 
 #[test]
@@ -158,13 +167,12 @@ fn with_a_list_only_chosen_cards_go() {
     };
     assert_eq!(from_list(TableSection::Commander), vec!["yusri-2"]);
     assert_eq!(from_list(TableSection::Deck), vec!["sol2", "Opt-3"]);
-    // Tokens and marked sideboard remain; the Pyroblast of the written list's Sideboard
-    // section was neither chosen nor marked: out.
+    // Tokens remain; the sideboard, marked or in the written list, stays out.
     assert_eq!(from_list(TableSection::Token).len(), 1);
-    assert_eq!(
-        from_list(TableSection::Sideboard),
-        vec!["Lightning Bolt-14"]
-    );
+    assert!(from_list(TableSection::Sideboard).is_empty());
+    assert!(table_sections(&d, Some(&list))
+        .iter()
+        .all(|(c, _)| c.meta.name != "Lightning Bolt" && c.meta.name != "Pyroblast"));
 
     // A chosen companion keeps going separately.
     let mut d2 = yusri();
@@ -211,6 +219,8 @@ fn initialize_deals_the_table() {
     assert_eq!(p.zone(&ZoneRef::from(me, Zone::Hand)).len(), 7);
     assert_eq!(p.zone(&ZoneRef::from(me, Zone::Library)).len(), 40 - 7);
     assert_eq!(p.zone(&ZoneRef::from(me, Zone::Command)).len(), 1);
+    // The test deck still brings a sideboard card, as a deck of an earlier version would:
+    // the engine deals it apart (the app removes it before, `table::session::playable`).
     assert_eq!(p.zone(&ZoneRef::from(me, Zone::Sideboard)).len(), 1);
     assert_eq!(p.players[0].tokens.len(), 1);
     assert_eq!(p.players[0].life, 40);

@@ -63,8 +63,8 @@ pub struct TableConfig {
     #[serde(default)]
     #[serde(alias = "equipos")]
     pub teams: Vec<Team>,
-    /// "Best of" 1, 3 or 5 games, with a sideboard between them (Phase G);
-    /// `None`, a single game.
+    /// "Best of" 1, 3 or 5 games (Phase G); `None`, a single game. There is no sideboard
+    /// between them (Pablo, 2026-12-09): see `deck_change`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(alias = "alMejorDe")]
@@ -79,6 +79,12 @@ pub struct TableConfig {
     #[ts(optional)]
     #[serde(alias = "fantasmasExtra")]
     pub extra_ghosts: Option<u8>,
+    /// Whether a player may change deck or list between games (the next one of a match or
+    /// "Another game"); the others are told (`TableMessage::DeckChanged`). Chosen when the
+    /// game is created; off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub deck_change: bool,
 }
 
 /// What reaches the screen through the table channel.
@@ -107,6 +113,8 @@ pub enum TableMessage {
     /// Over the network: the host did not carry out an intent of this screen (it arrives
     /// later, not as a response to `table_action`).
     Rejection { reason: String },
+    /// `player` will play the next game with another deck or list (`deck`, its name).
+    DeckChanged { player: PlayerId, deck: String },
 }
 
 /// The session's role in a networked game.
@@ -180,6 +188,16 @@ pub struct Session {
     pub replay: Option<super::replay::Replay>,
 }
 
+/// The deck as it goes into a game: without the sideboard (Pablo, 2026-12-09: what is played
+/// is the list). New decks no longer bring one (`table_engine::setup::table_sections`); the
+/// decks of a game saved by an earlier version may.
+pub fn playable(deck: &TableDeck) -> TableDeck {
+    let mut d = deck.clone();
+    d.cards
+        .retain(|c| c.section != table_engine::setup::TableSection::Sideboard);
+    d
+}
+
 /// The engine game for this configuration.
 pub(super) fn game(
     config: &TableConfig,
@@ -206,7 +224,7 @@ pub(super) fn game(
                 name: j.name.clone(),
                 color: j.color.clone(),
                 team: j.team,
-                player_deck: m.clone(),
+                player_deck: playable(m),
             })
             .collect(),
         teams: config.teams.clone(),
@@ -286,6 +304,7 @@ impl Session {
             intensity: Intensity::Off,
             teams: game.teams.clone(),
             best_of: None,
+            deck_change: false,
             first: None,
         };
         let mut s = Session::with_log(config, Vec::new(), Log::new_card(game, UndoMode::OwnLast));
@@ -642,6 +661,7 @@ pub(crate) mod tests {
             intensity: Intensity::Off,
             teams: Vec::new(),
             best_of: None,
+            deck_change: false,
             first: None,
         }
     }

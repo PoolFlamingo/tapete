@@ -9,10 +9,10 @@ import { TEAM_COLORS } from "./colors";
 import {
 	archenemySeat,
 	type BestOf,
-	hasSideboard,
 	type LocalSettings,
 	type LocalTeamMode,
 	MAX_TEAMS,
+	playsMatches,
 	teamsProblem,
 } from "./local-config";
 import { PhasesSwitch } from "./phases-switch";
@@ -44,7 +44,7 @@ export function GameSettings({
 	const byTeams = settings.mode === "teams";
 	return (
 		<>
-			{hasSideboard(format) && (
+			{playsMatches(format) && (
 				<Row label={t("Games")}>
 					<SelectField<string>
 						value={String(settings.bestOf)}
@@ -122,6 +122,14 @@ export function GameSettings({
 				onChange={(planechase) => onChange({ planechase })}
 			/>
 			<PhasesSwitch value={settings.steps} onChange={(steps) => onChange({ steps })} />
+			<SwitchRow
+				label={t("Change deck between games")}
+				help={t(
+					"When a game ends, each player can choose another deck or list for the next one. The others are told.",
+				)}
+				value={settings.deckChange}
+				onChange={(deckChange) => onChange({ deckChange })}
+			/>
 			{settings.mode === "archenemy" && (
 				<p className="text-xs text-muted-foreground">
 					{t(

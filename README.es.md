@@ -91,7 +91,9 @@ diseñadas incluidas):
   y pedir que se borre todo del servidor cuando quieras.
 - **Formatos:** Commander (daño e impuesto de comandante), 60 cartas, Limitado
   o libre; equipos con vida compartida o no, Dos Cabezas, Archienemigo y
-  Planechase; al mejor de 1, 3 o 5 con banquillo entre partidas.
+  Planechase; al mejor de 1, 3 o 5. En la mesa no hay banquillo: se juega la lista y,
+  si la partida lo permite, entre partida y partida cada jugador puede cambiar de mazo
+  o de lista (a los demás se les avisa).
 - **Las manos son privadas:** siempre ves cuántas cartas tienen los demás,
   con su reverso (el del deck, también en las de doble cara). Los compañeros
   de equipo se ven la mano, salvo que lo desactives.
@@ -453,6 +455,12 @@ pastilla oscura semitransparente). En el PDF es texto vectorial encima de la
 imagen, y cada hoja lleva una línea en el margen. También sale en la vista previa
 de las hojas, al guardar una carta como imagen y en los PNG de tus diseños. No se
 puede apagar, y nunca se pinta en la mesa ni en el editor.
+
+En el panel de exportar («Sello de Tapete») eliges cómo se ve: el tamaño (80–150 %),
+el grosor normal o fino, la pastilla oscura siempre y dónde va: automático (como
+arriba) o fijo en un borde, arriba o abajo, o en vertical en cualquiera de los
+laterales. Nunca se mueve hacia el centro de la carta. Lo que eliges se guarda con
+el mazo y con sus presets.
 
 ### Cartas de doble cara y cartas grandes
 

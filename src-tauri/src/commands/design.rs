@@ -349,6 +349,7 @@ pub fn design_complete_lang(
 /// own (`es/`, `en/`, `fr/`…).
 /// Progress arrives through `designpng://progress`; the end, through `designpng://done`.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn design_export_png(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -357,7 +358,10 @@ pub fn design_export_png(
     card_size: proxy_core::model::CardSize,
     dpi: u32,
     langs: Vec<DesignLang>,
+    seal: Option<proxy_core::seal::SealStyle>,
 ) -> AppResult<u32> {
+    // How the seal looks: that of the deck's print settings (without it, the factory one).
+    let seal = seal.unwrap_or_default();
     if !matches!(dpi, 300 | 600 | 900) || langs.is_empty() {
         return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "png"));
     }
@@ -387,6 +391,7 @@ pub fn design_export_png(
                 card_size,
                 dpi,
                 &langs,
+                seal,
                 &cancelled,
                 &on_progress,
             )
@@ -398,6 +403,7 @@ pub fn design_export_png(
                 card_size,
                 dpi,
                 &langs,
+                seal,
                 &cancelled,
                 &on_progress,
             )
@@ -431,6 +437,7 @@ fn png_to_zip(
     card: proxy_core::model::CardSize,
     dpi: u32,
     langs: &[DesignLang],
+    seal: proxy_core::seal::SealStyle,
     cancelled: &std::sync::atomic::AtomicBool,
     on_progress: &dyn Fn(u32, u32),
 ) -> AppResult<u32> {
@@ -443,6 +450,7 @@ fn png_to_zip(
         card,
         dpi,
         langs,
+        seal,
         cancelled,
         on_progress,
     )?;

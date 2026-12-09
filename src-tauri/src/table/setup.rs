@@ -331,6 +331,7 @@ fn spec(img: &FaceImage, edits: CardEdits, deck: &Deck, back: bool) -> RenderSpe
         jpeg_quality: 85,
         design: None,
         seal: None,
+        seal_style: Default::default(),
     }
 }
 

@@ -10,6 +10,7 @@ import type { Encoding } from "./Encoding";
 import type { PaperFormat } from "./PaperFormat";
 import type { Quality } from "./Quality";
 import type { RowOffsets } from "./RowOffsets";
+import type { SealStyle } from "./SealStyle";
 
 /**
  * Everything that decides how the paper comes out.
@@ -33,4 +34,10 @@ designLang: DesignLang,
  * In duplex, large cards (planes, schemes, Vanguard) get the deck's back; if not, the
  * back is blank (their backs are different).
  */
-bigCardsBack: boolean, };
+bigCardsBack: boolean, 
+/**
+ * How the Tapete seal looks (`seal::SealStyle`; Pablo, 2026-12-09): size, weight,
+ * position and pill. 🛑 Never whether it goes: it cannot be turned off. Decks and presets
+ * of earlier versions read the factory one.
+ */
+seal: SealStyle, };

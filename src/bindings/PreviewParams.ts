@@ -4,6 +4,7 @@ import type { CardEdits } from "./CardEdits";
 import type { CardSize } from "./CardSize";
 import type { DesignLang } from "./DesignLang";
 import type { EdgeDarkening } from "./EdgeDarkening";
+import type { SealStyle } from "./SealStyle";
 
 /**
  * What the frontend sends in the URL of a thumbnail (base64url of this JSON).
@@ -18,4 +19,8 @@ edge: EdgeDarkening, back: boolean, bleedMm: number, bleedMode: BleedMode, fillC
  * Paint the Tapete seal in this language: only the sheet preview asks for it (with the slot
  * language, `Slot.seal`); not the editor, the lists or the table.
  */
-seal?: DesignLang, };
+seal?: DesignLang, 
+/**
+ * How that seal looks (the deck's `PrintSettings::seal`); without it, the factory one.
+ */
+sealStyle?: SealStyle, };

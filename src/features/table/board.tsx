@@ -66,7 +66,7 @@ import { ZONE_ICONS, ZONE_NAME_MIN_WIDTH, ZONE_SLOT } from "./zone-icons";
 /** How long a card is held with the mouse to open its menu (if enabled), in ms. */
 const LONG_CLICK_MS = 500;
 /** The zones that open with a double click (or double tap). */
-const OPENABLE_ZONES: Zone[] = ["graveyard", "exile", "command", "sideboard"];
+const OPENABLE_ZONES: Zone[] = ["graveyard", "exile", "command"];
 /** No known cards in a hidden zone (a stable reference for the store). */
 const NO_VISIBLE: [number, CardId][] = [];
 
@@ -90,7 +90,6 @@ export function Board({ deckId }: { deckId: string | null }) {
 	const [size, setSize] = useState({ w: 0, h: 0 });
 	const me = useTable(boardOf);
 	const sizePercent = useUi((s) => s.table.cardSize);
-	const hasSideboard = useTable((s) => countIn(s, zoneOf(me, "sideboard")) > 0);
 	const playmat = useTable((s) => s.players[me]?.playmat ?? null);
 	const mode = useScreen((s) => s.mode);
 	const { touch: isTouch } = useFormFactor();
@@ -128,8 +127,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 	}, []);
 
 	const base = useMemo(
-		() => layoutBoard(size.w, size.h, sizePercent, hasSideboard, mobile),
-		[size.w, size.h, sizePercent, hasSideboard, mobile],
+		() => layoutBoard(size.w, size.h, sizePercent, mobile),
+		[size.w, size.h, sizePercent, mobile],
 	);
 	// With zoom, `battlefield` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
 	const layout = useMemo(() => withView(base, view), [base, view]);
@@ -1019,7 +1018,7 @@ function HandLayer({
 	);
 }
 
-/** Library, graveyard, exile, command and sideboard. */
+/** Library, graveyard, exile and command. */
 function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHandler }) {
 	const { t } = useLang();
 	const me = useTable(boardOf);
@@ -1191,16 +1190,6 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 				onPress={onPress}
 				makeZone={zone}
 			/>
-			{z.sideboard.w > 0 && (
-				<ZoneTop
-					disp={layout}
-					zone="sideboard"
-					name={t("Sideboard")}
-					r={z.sideboard}
-					onPress={onPress}
-					makeZone={zone}
-				/>
-			)}
 		</>
 	);
 }
@@ -1221,7 +1210,7 @@ function ZoneTop({
 	makeZone: renderZone,
 }: {
 	disp: BoardLayout;
-	zone: "graveyard" | "exile" | "command" | "sideboard";
+	zone: "graveyard" | "exile" | "command";
 	name: string;
 	r: Rect;
 	onPress: PressHandler;
@@ -1247,28 +1236,18 @@ function ZoneTop({
 					r,
 					zone,
 					name,
-					zone === "sideboard"
-						? (v?.count ?? 0) > 0 && (
-								<button
-									type="button"
-									onClick={show}
-									className="flex size-full items-center justify-center"
-								>
-									<Icon icon="lucide:layers" className="size-6 text-white/60" />
-								</button>
-							)
-						: top !== undefined && (
-								<TableCardView
-									id={top}
-									x={r.w / 2}
-									y={r.h / 2}
-									w={r.w}
-									h={r.h}
-									z={1}
-									onPress={onPress}
-									insignias={false}
-								/>
-							),
+					top !== undefined && (
+						<TableCardView
+							id={top}
+							x={r.w / 2}
+							y={r.h / 2}
+							w={r.w}
+							h={r.h}
+							z={1}
+							onPress={onPress}
+							insignias={false}
+						/>
+					),
 					v?.count ?? 0,
 					show,
 				)}

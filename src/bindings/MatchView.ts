@@ -18,4 +18,8 @@ first?: PlayerId,
 /**
  * Who starts the current game and why (`None`: it was drawn).
  */
-starter?: Starter, };
+starter?: Starter, 
+/**
+ * Whether a player may change deck or list before the next game.
+ */
+deckChange: boolean, };

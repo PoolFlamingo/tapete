@@ -614,6 +614,11 @@ pub struct PrintSettings {
     /// back is blank (their backs are different).
     #[serde(default)]
     pub big_cards_back: bool,
+    /// How the Tapete seal looks (`seal::SealStyle`; Pablo, 2026-12-09): size, weight,
+    /// position and pill. 🛑 Never whether it goes: it cannot be turned off. Decks and presets
+    /// of earlier versions read the factory one.
+    #[serde(default)]
+    pub seal: crate::seal::SealStyle,
 }
 
 impl Default for PrintSettings {
@@ -642,6 +647,7 @@ impl Default for PrintSettings {
             split_every: None,
             design_lang: crate::design::model::DesignLang::En,
             big_cards_back: false,
+            seal: crate::seal::SealStyle::default(),
         }
     }
 }

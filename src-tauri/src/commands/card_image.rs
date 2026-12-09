@@ -111,13 +111,14 @@ fn generate(
                 jpeg_quality: s.encoding.jpeg_quality,
                 design: None,
                 seal: None,
+                seal_style: Default::default(),
             };
             let (bytes, _) = state.read_blob(&img.blob)?;
             render_rgba(&bytes, &spec)?
         }
     };
     // The Tapete seal always goes on what is exported (it cannot be turned off).
-    proxy_core::seal::paint_as(
+    proxy_core::seal::paint_styled(
         &mut image,
         proxy_core::seal::card_language(card, s.design_lang),
         if design {
@@ -125,6 +126,7 @@ fn generate(
         } else {
             proxy_core::seal::Origin::Custom
         },
+        s.seal,
     );
     Ok(in_format(&image, format, s.encoding.jpeg_quality)?)
 }

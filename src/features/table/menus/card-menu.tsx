@@ -155,9 +155,7 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 					{zone === "hand" && c.owner === me && <HandCardItems c={c} />}
 					{zone === "stack" && <StackCardItems c={c} />}
 					{zone === "command" && <CommandZoneItems c={c} />}
-					{(zone === "graveyard" || zone === "exile" || zone === "sideboard") && (
-						<OtherZoneItems c={c} />
-					)}
+					{(zone === "graveyard" || zone === "exile") && <OtherZoneItems c={c} />}
 					{zone === "battlefield" && (
 						<>
 							<ContextMenuSeparator />
@@ -676,14 +674,7 @@ function OtherZoneItems({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const zone = c.zone.type === "owned" ? c.zone.zone : null;
 	const player = c.zone.type === "owned" ? c.zone.player : null;
-	const name =
-		zone === "graveyard"
-			? t("Graveyard")
-			: zone === "exile"
-				? t("Exile")
-				: zone === "sideboard"
-					? t("Sideboard")
-					: "";
+	const name = zone === "graveyard" ? t("Graveyard") : zone === "exile" ? t("Exile") : "";
 	return (
 		<>
 			<ContextMenuItem onSelect={() => op.putOnStack(c.id)}>

@@ -35,6 +35,10 @@ pub enum TableSection {
     Commander,
     #[serde(alias = "companero")]
     Companion,
+    /// Never made since 4.3 (there is no sideboard at the table): only read, in decks of
+    /// games saved by earlier versions. 🛑 The engine still deals it to `Zone::Sideboard`
+    /// (the fingerprint of a new game depends on it, `tests/fingerprints.rs`); the app
+    /// removes it from every deck before it reaches a game (`table::session::playable`).
     #[serde(alias = "banquillo")]
     Sideboard,
     /// Tokens at hand to create them (they are not cards of the game).
@@ -105,9 +109,10 @@ fn layout_of(c: &DeckCard) -> Vec<String> {
     v
 }
 
-/// The section of each deck card at the table. Optional ones and the maybeboard are left
-/// out; of the variants, one (as in `counted`); the marked sideboard goes to the
-/// sideboard; blank slots, out.
+/// The section of each deck card at the table. Optional ones, the maybeboard and the
+/// sideboard (marked or in the written list) are left out: what is played is the list and
+/// nothing else (Pablo, 2026-12-09); of the variants, one (as in `counted`); blank slots,
+/// out.
 pub fn table_sections<'a>(
     deck: &'a Deck,
     list: Option<&GameList>,
@@ -116,7 +121,7 @@ pub fn table_sections<'a>(
     let (valid, _) = counted(&deck.cards);
     let count: std::collections::BTreeSet<&str> = valid.iter().map(|c| c.id.as_str()).collect();
     // With a game list, only what was chosen (and what is not part of the main deck:
-    // tokens, planes, schemes and the marked sideboard).
+    // tokens, planes and schemes).
     let chosen = list.map(|l| {
         let commanders: std::collections::BTreeSet<&str> =
             l.commanders.iter().map(String::as_str).collect();
@@ -148,22 +153,18 @@ pub fn table_sections<'a>(
                     } else {
                         TableSection::Deck
                     }
-                } else if c.mark == Some(CardMarker::Sideboard) {
-                    TableSection::Sideboard
                 } else {
                     continue;
                 }
             } else {
                 match c.mark {
-                    Some(CardMarker::Optional) => continue,
-                    Some(CardMarker::Sideboard) => TableSection::Sideboard,
+                    Some(CardMarker::Optional | CardMarker::Sideboard) => continue,
                     Some(CardMarker::Variant) if !count.contains(c.id.as_str()) => continue,
                     _ => match list_section {
                         Section::Main | Section::Tokens => TableSection::Deck,
                         Section::Commander => TableSection::Commander,
                         Section::Companion => TableSection::Companion,
-                        Section::Sideboard => TableSection::Sideboard,
-                        Section::Maybeboard => continue,
+                        Section::Sideboard | Section::Maybeboard => continue,
                     },
                 }
             };
@@ -229,7 +230,7 @@ pub struct Config {
     pub extra_ghosts: Option<u8>,
 }
 
-/// Deals the game: ids, commanders to the command zone, sideboard apart, planes into the
+/// Deals the game: ids, commanders to the command zone, planes into the
 /// shared deck and schemes into their player's, shuffled libraries and everyone's
 /// opening hand (all are left "deciding" the mulligan).
 pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<Game, Rejection> {
@@ -354,13 +355,13 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
                     Zone::Command
                 }
                 TableSection::Companion => Zone::Command,
-                TableSection::Sideboard => Zone::Sideboard,
                 TableSection::Scheme => Zone::Schemes,
                 TableSection::Plane => {
                     p.cards.insert(cid, card);
                     planes.push(cid);
                     continue;
                 }
+                TableSection::Sideboard => Zone::Sideboard,
                 TableSection::Token => continue,
             };
             p.cards.insert(cid, card);

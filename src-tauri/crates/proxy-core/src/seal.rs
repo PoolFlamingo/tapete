@@ -16,6 +16,13 @@
 //! background underneath (the border), the text goes alone, white or black according to
 //! contrast; if there is art (borderless, full art), on a semi-transparent dark pill.
 //!
+//! **Its look can be adjusted** (Pablo, 2026-12-09; [`SealStyle`], in the export panel and
+//! saved with the print settings): size (80–150 %), weight (normal or thin), position
+//! (automatic, the above, or fixed on an edge: horizontal at the top or bottom, vertical on
+//! the sides, never towards the center) and the pill always. 🛑 It is never turned off nor
+//! hidden: the size has a floor, the color is still chosen by contrast and it never leaves the
+//! card's border.
+//!
 //! Fonts: Montserrat (embedded, at weight 600) for Latin and Cyrillic; for Japanese,
 //! Korean and Chinese, subsets of Noto Sans JP/KR/SC/TC with only the characters of the
 //! texts (`assets/seal/`, produced by `scripts/seal-fonts.py`).
@@ -25,11 +32,12 @@ use std::ops::Range;
 use std::sync::OnceLock;
 
 use image::RgbaImage;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use skrifa::instance::{Location, LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, GlyphId, MetadataProvider};
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
+use ts_rs::TS;
 
 use crate::design::model::DesignLang;
 
@@ -43,6 +51,93 @@ const TEXTS: &str = include_str!("../assets/seal/texts.json");
 /// Montserrat's weight (variable; its default instance is 100, too thin for 5 pt on
 /// paper). The CJK subsets already come at this weight.
 pub const WEIGHT: f32 = 600.0;
+/// The thin weight ([`SealWeight::Thin`]): Montserrat's regular. Thinner (300) is lost at
+/// 5 pt on paper. The CJK subsets have only one weight: they stay at [`WEIGHT`].
+pub const THIN_WEIGHT: f32 = 400.0;
+
+/// The smallest and largest size, in percent of the factory one: below 80 % (~4.1 pt) it
+/// is no longer read on paper.
+pub const MIN_SIZE: u16 = 80;
+pub const MAX_SIZE: u16 = 150;
+
+/// How thick the seal's letters are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum SealWeight {
+    /// The factory one (Montserrat 600).
+    #[default]
+    Normal,
+    /// Montserrat 400 (Japanese, Korean and Chinese stay at the normal one).
+    Thin,
+}
+
+/// Where the seal goes: automatic (the factory one: the bottom strip, looking at the card) or
+/// fixed on an edge, never towards the center. On the sides it goes vertical, with the foot
+/// of the letters towards the outside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum SealPosition {
+    #[default]
+    Auto,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
+    TopLeft,
+    TopCenter,
+    TopRight,
+    Left,
+    Right,
+}
+
+/// How the seal looks (Pablo, 2026-12-09): chosen in the export panel and saved with the
+/// print settings (and the presets). 🛑 It changes how it looks, never whether it goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct SealStyle {
+    /// Percent of the factory size ([`MIN_SIZE`]–[`MAX_SIZE`]; whatever is outside is
+    /// brought inside when used).
+    pub size: u16,
+    pub weight: SealWeight,
+    pub position: SealPosition,
+    /// Always on the dark pill, even over a plain border.
+    pub pill: bool,
+}
+
+impl Default for SealStyle {
+    fn default() -> Self {
+        SealStyle {
+            size: 100,
+            weight: SealWeight::Normal,
+            position: SealPosition::Auto,
+            pill: false,
+        }
+    }
+}
+
+impl SealStyle {
+    /// The factory look: it is not written (stored settings and render keys stay as before).
+    pub fn is_factory(&self) -> bool {
+        *self == SealStyle::default()
+    }
+
+    /// The size as a factor of the factory one, within its limits.
+    pub fn factor(&self) -> f64 {
+        f64::from(self.size.clamp(MIN_SIZE, MAX_SIZE)) / 100.0
+    }
+}
+
+impl SealWeight {
+    /// Montserrat's `wght`.
+    pub fn value(self) -> f32 {
+        match self {
+            SealWeight::Normal => WEIGHT,
+            SealWeight::Thin => THIN_WEIGHT,
+        }
+    }
+}
 
 /// The em, as a fraction of the card's height: on an 88 mm one, 1.80 mm ≈ 5.1 pt, like
 /// the copyright text of printed cards.
@@ -64,10 +159,65 @@ const INK_X: f64 = 0.10;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Position {
     pub scale: f64,
+    /// From the edge of `side`, as a fraction of the card's height: to the baseline (bottom
+    /// and sides) or, at the top, to the top of the letters.
     pub base: f64,
-    /// Against the right margin (instead of centered): for the upper footer of a designed
-    /// card whose first line has text in the center.
-    pub rightward: bool,
+    /// Along the edge: centered or against one end (the right one, [`Align::End`], for the
+    /// upper footer of a designed card whose first line has text in the center).
+    pub align: Align,
+    /// The edge it goes along.
+    pub side: Side,
+}
+
+/// Where along its edge the seal goes. On the top and bottom edges, `Start` is the left.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Align {
+    Start,
+    #[default]
+    Center,
+    End,
+}
+
+/// The edge of the card the seal goes along. On the sides it goes vertical, with the foot of
+/// the letters towards the outside: on the left it reads downwards and on the right upwards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Side {
+    #[default]
+    Bottom,
+    Top,
+    Left,
+    Right,
+}
+
+/// At the top: from the edge to the top of the letters, as a fraction of the height (like
+/// the gap that remains below the descenders at the bottom).
+const TOP_GAP: f64 = 0.0090;
+
+impl SealPosition {
+    /// The fixed spot; `None` for the automatic one.
+    pub fn spot(self) -> Option<Position> {
+        let at = |side: Side, align: Align| Position {
+            scale: 1.0,
+            base: if side == Side::Top {
+                TOP_GAP
+            } else {
+                SPOTS[0].base
+            },
+            align,
+            side,
+        };
+        Some(match self {
+            SealPosition::Auto => return None,
+            SealPosition::BottomLeft => at(Side::Bottom, Align::Start),
+            SealPosition::BottomCenter => at(Side::Bottom, Align::Center),
+            SealPosition::BottomRight => at(Side::Bottom, Align::End),
+            SealPosition::TopLeft => at(Side::Top, Align::Start),
+            SealPosition::TopCenter => at(Side::Top, Align::Center),
+            SealPosition::TopRight => at(Side::Top, Align::End),
+            SealPosition::Left => at(Side::Left, Align::Center),
+            SealPosition::Right => at(Side::Right, Align::Center),
+        })
+    }
 }
 
 /// How far to the right a seal against the margin reaches (fraction of the width):
@@ -91,12 +241,13 @@ pub enum Origin {
 pub const UPPER_FOOTER: Position = Position {
     scale: 0.90,
     base: 0.0505,
-    rightward: false,
+    align: Align::Center,
+    side: Side::Bottom,
 };
 
 /// The same spot, against the right margin.
 pub const UPPER_FOOTER_RIGHT: Position = Position {
-    rightward: true,
+    align: Align::End,
     ..UPPER_FOOTER
 };
 
@@ -104,22 +255,26 @@ pub const SPOTS: [Position; 4] = [
     Position {
         scale: 1.0,
         base: 0.0135,
-        rightward: false,
+        align: Align::Center,
+        side: Side::Bottom,
     },
     Position {
         scale: 1.0,
         base: 0.0118,
-        rightward: false,
+        align: Align::Center,
+        side: Side::Bottom,
     },
     Position {
         scale: 0.88,
         base: 0.0108,
-        rightward: false,
+        align: Align::Center,
+        side: Side::Bottom,
     },
     Position {
         scale: 0.80,
         base: 0.0100,
-        rightward: false,
+        align: Align::Center,
+        side: Side::Bottom,
     },
 ];
 /// Opacity of the dark pill: with white text it gives ≥ 4.5:1 on any background.
@@ -205,7 +360,7 @@ pub struct Glyph {
     pub range: Range<usize>,
 }
 
-/// A seal line: the text, its font and its glyphs.
+/// A seal line: the text, its font, its weight and its glyphs.
 #[derive(Debug, Clone)]
 pub struct TextLine {
     pub text: &'static str,
@@ -213,11 +368,13 @@ pub struct TextLine {
     pub glyphs: Vec<Glyph>,
     /// Total width, in ems.
     pub width: f32,
+    /// Montserrat's `wght` (the CJK fonts have a single one).
+    pub weight: f32,
 }
 
-fn location(source: &FontRef, variable: bool) -> Location {
+fn location(source: &FontRef, variable: bool, weight: f32) -> Location {
     if variable {
-        source.axes().location([("wght", WEIGHT)])
+        source.axes().location([("wght", weight)])
     } else {
         Location::default()
     }
@@ -225,11 +382,17 @@ fn location(source: &FontRef, variable: bool) -> Location {
 
 /// Places a text with its language's font: each character, its glyph and its advance.
 pub fn text_line(text: &'static str, lang: DesignLang) -> TextLine {
+    text_line_weighted(text, lang, SealWeight::Normal)
+}
+
+/// Like [`text_line`], with a weight (the thin one changes the advances).
+pub fn text_line_weighted(text: &'static str, lang: DesignLang, w: SealWeight) -> TextLine {
     let (data, variable) = font(lang);
+    let weight = if variable { w.value() } else { WEIGHT };
     let mut glyphs = Vec::new();
     let mut x = 0.0f32;
     if let Ok(source) = FontRef::new(data) {
-        let loc = location(&source, variable);
+        let loc = location(&source, variable, weight);
         let upem = f32::from(
             source
                 .metrics(Size::unscaled(), LocationRef::from(&loc))
@@ -255,6 +418,7 @@ pub fn text_line(text: &'static str, lang: DesignLang) -> TextLine {
         lang,
         glyphs,
         width: x,
+        weight,
     }
 }
 
@@ -263,9 +427,19 @@ pub fn card_line(lang: DesignLang) -> TextLine {
     text_line(card_text(lang), lang)
 }
 
+/// A card's seal line with a weight.
+pub fn card_line_weighted(lang: DesignLang, w: SealWeight) -> TextLine {
+    text_line_weighted(card_text(lang), lang, w)
+}
+
 /// Where the seal goes on a `width` × `height` card (in whatever units: px, mm or pt):
 /// the em, the start of the text, the baseline, the pill box (x0, y0, x1, y1) and the
 /// ink box (what is looked at of the background).
+///
+/// They are in the seal's **own frame**: the card turned so that its edge (`side`) is at
+/// the bottom, where the text is always horizontal (at the top and bottom, the card's own
+/// frame). [`Rect::to_card`], [`Rect::transform`] and the `*_on_card` boxes take them to the
+/// card: a single computation for every edge.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
     pub em: f64,
@@ -276,17 +450,74 @@ pub struct Rect {
     pub x1: f64,
     pub y1: f64,
     pub ink: [f64; 4],
+    pub side: Side,
+    /// The card's size (to turn the frame).
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Rect {
+    /// The size of the seal's own frame (width along its edge, then height).
+    pub fn frame(&self) -> (f64, f64) {
+        match self.side {
+            Side::Left | Side::Right => (self.height, self.width),
+            Side::Bottom | Side::Top => (self.width, self.height),
+        }
+    }
+
+    /// A point of the seal's frame, on the card.
+    pub fn to_card(&self, u: f64, v: f64) -> (f64, f64) {
+        match self.side {
+            Side::Bottom | Side::Top => (u, v),
+            Side::Left => (self.width - v, u),
+            Side::Right => (v, self.height - u),
+        }
+    }
+
+    /// From the seal's frame to the card, like tiny-skia's `Transform::from_row`
+    /// (sx, ky, kx, sy, tx, ty).
+    pub fn transform(&self) -> [f32; 6] {
+        match self.side {
+            Side::Bottom | Side::Top => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            Side::Left => [0.0, 1.0, -1.0, 0.0, self.width as f32, 0.0],
+            Side::Right => [0.0, -1.0, 1.0, 0.0, 0.0, self.height as f32],
+        }
+    }
+
+    fn on_card(&self, b: [f64; 4]) -> [f64; 4] {
+        let (ax, ay) = self.to_card(b[0], b[1]);
+        let (bx, by) = self.to_card(b[2], b[3]);
+        [ax.min(bx), ay.min(by), ax.max(bx), ay.max(by)]
+    }
+
+    /// The ink box on the card (what is looked at of the background).
+    pub fn ink_on_card(&self) -> [f64; 4] {
+        self.on_card(self.ink)
+    }
+
+    /// The pill box on the card.
+    pub fn box_on_card(&self) -> [f64; 4] {
+        self.on_card([self.x0, self.y0, self.x1, self.y1])
+    }
 }
 
 pub fn rect(l: &TextLine, width: f64, height: f64, spot: Position) -> Rect {
+    // The em always goes by the card's height: the same size on every edge.
     let em = SIZE * spot.scale * height;
     let w = f64::from(l.width) * em;
-    let x = if spot.rightward {
-        width * RIGHT_MARGIN - w - PADDING_X * em
-    } else {
-        (width - w) / 2.0
+    let (lw, lh) = match spot.side {
+        Side::Left | Side::Right => (height, width),
+        Side::Bottom | Side::Top => (width, height),
     };
-    let base = height - spot.base * height;
+    let x = match spot.align {
+        Align::End => lw * RIGHT_MARGIN - w - PADDING_X * em,
+        Align::Start => lw * (1.0 - RIGHT_MARGIN) + PADDING_X * em,
+        Align::Center => (lw - w) / 2.0,
+    };
+    let base = match spot.side {
+        Side::Top => spot.base * height + INK_ABOVE * em,
+        _ => lh - spot.base * height,
+    };
     Rect {
         em,
         x,
@@ -301,6 +532,9 @@ pub fn rect(l: &TextLine, width: f64, height: f64, spot: Position) -> Rect {
             x + w + INK_X * em,
             base + INK_BELOW * em,
         ],
+        side: spot.side,
+        width,
+        height,
     }
 }
 
@@ -314,11 +548,12 @@ pub enum Backdrop {
 }
 
 /// How and where the seal is painted on a specific card (decided by [`place`] looking at
-/// the image; the PDF uses it as is).
+/// the image; the PDF uses it as is). `spot.scale` already carries the chosen size.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {
     pub spot: Position,
     pub background: Backdrop,
+    pub weight: SealWeight,
 }
 
 impl Placement {
@@ -395,15 +630,71 @@ pub fn place(img: &RgbaImage, l: &TextLine) -> Placement {
 
 /// Like [`place`], knowing where the card comes from: a designed one first tries [`UPPER_FOOTER`].
 pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
+    place_styled(img, l, origin, SealStyle::default())
+}
+
+/// The card shrunk to [`LOOK_WIDTH`] (if it is not already), to look at its background.
+fn to_look_at(img: &RgbaImage) -> std::borrow::Cow<'_, RgbaImage> {
     let (w0, h0) = img.dimensions();
-    let shrunk;
-    let img = if w0 == LOOK_WIDTH || w0 == 0 {
-        img
-    } else {
-        let h = ((f64::from(h0) * f64::from(LOOK_WIDTH) / f64::from(w0)).round() as u32).max(1);
-        shrunk = image::imageops::resize(img, LOOK_WIDTH, h, image::imageops::Triangle);
-        &shrunk
+    if w0 == LOOK_WIDTH || w0 == 0 {
+        return std::borrow::Cow::Borrowed(img);
+    }
+    let h = ((f64::from(h0) * f64::from(LOOK_WIDTH) / f64::from(w0)).round() as u32).max(1);
+    std::borrow::Cow::Owned(image::imageops::resize(
+        img,
+        LOOK_WIDTH,
+        h,
+        image::imageops::Triangle,
+    ))
+}
+
+/// White or black text on a plain background whose average relative luminance is `y`: with
+/// the better of the two always ≥ 4.58:1 (WCAG AA asks for 4.5).
+fn on_band(y: f64) -> Backdrop {
+    let with_white = 1.05 / (y + 0.05);
+    let with_black = (y + 0.05) / 0.05;
+    Backdrop::Band {
+        light: with_white >= with_black,
+    }
+}
+
+/// Like [`place_as`], with a look ([`SealStyle`]): its size, its weight (which `l` already
+/// has), a fixed spot instead of looking for one, and the pill always.
+pub fn place_styled(img: &RgbaImage, l: &TextLine, origin: Origin, style: SealStyle) -> Placement {
+    let look = to_look_at(img);
+    let img = look.as_ref();
+    let (w, h) = img.dimensions();
+    let factor = style.factor();
+    let scaled = |spot: Position| Position {
+        scale: spot.scale * factor,
+        ..spot
     };
+    let (spot, background) = match style.position.spot() {
+        // Fixed: there and nowhere else; the color, by contrast with what is underneath.
+        Some(spot) => {
+            let spot = scaled(spot);
+            let c = rect(l, f64::from(w), f64::from(h), spot);
+            let background = match background(img, c.ink_on_card()) {
+                Some((std_deviation, y, _)) if std_deviation <= FLAT => on_band(y),
+                _ => Backdrop::Pill,
+            };
+            (spot, background)
+        }
+        None => automatic(img, l, origin, factor),
+    };
+    Placement {
+        spot,
+        background: if style.pill {
+            Backdrop::Pill
+        } else {
+            background
+        },
+        weight: style.weight,
+    }
+}
+
+/// The factory search (the bottom strip, looking at the card), at `factor` of the size.
+fn automatic(img: &RgbaImage, l: &TextLine, origin: Origin, factor: f64) -> (Position, Backdrop) {
     let (w, h) = img.dimensions();
     let mut best: Option<(f64, Position)> = None;
     // A custom image: the usual spots. A designed one: the upper footer and, for each spot,
@@ -418,7 +709,7 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
                 [
                     s,
                     Position {
-                        rightward: true,
+                        align: Align::End,
                         ..s
                     },
                 ]
@@ -426,32 +717,28 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
             .collect(),
     };
     for spot in candidates {
-        let c = rect(l, f64::from(w), f64::from(h), spot);
-        let Some((std_deviation, y, strokes)) = background(img, c.ink) else {
+        let at = Position {
+            scale: spot.scale * factor,
+            ..spot
+        };
+        let c = rect(l, f64::from(w), f64::from(h), at);
+        let Some((std_deviation, y, strokes)) = background(img, c.ink_on_card()) else {
             continue;
         };
         let clean = origin == Origin::Custom || strokes <= MAX_STROKES;
         if std_deviation <= FLAT && clean {
-            // With white or black, the better of the two always gives ≥ 4.58:1 (WCAG AA asks for
-            // 4.5) on a plain background.
-            let with_white = 1.05 / (y + 0.05);
-            let with_black = (y + 0.05) / 0.05;
-            return Placement {
-                spot,
-                background: Backdrop::Band {
-                    light: with_white >= with_black,
-                },
-            };
+            return (at, on_band(y));
         }
         // On the art, the pill goes where it already went: bottom and centered.
         if SPOTS.contains(&spot) && best.is_none_or(|(d, _)| std_deviation < d) {
-            best = Some((std_deviation, spot));
+            best = Some((std_deviation, at));
         }
     }
-    Placement {
-        spot: best.map_or(SPOTS[0], |(_, s)| s),
-        background: Backdrop::Pill,
-    }
+    let first = Position {
+        scale: SPOTS[0].scale * factor,
+        ..SPOTS[0]
+    };
+    (best.map_or(first, |(_, s)| s), Backdrop::Pill)
 }
 
 /// Where the seal goes on an image already prepared for the PDF (with its bleed around),
@@ -463,6 +750,7 @@ pub fn placements(
     bleed_mm: f64,
     langs: &[DesignLang],
     origin: Origin,
+    style: SealStyle,
 ) -> Result<Vec<(DesignLang, Placement)>, crate::imaging::ImagingError> {
     let img = crate::imaging::decode::decode(bytes)?;
     let (w, h) = img.dimensions();
@@ -473,7 +761,10 @@ pub fn placements(
     let card = image::imageops::crop_imm(&img, b, b, w - 2 * b, h - 2 * b).to_image();
     Ok(langs
         .iter()
-        .map(|&lang| (lang, place_as(&card, &card_line(lang), origin)))
+        .map(|&lang| {
+            let l = card_line_weighted(lang, style.weight);
+            (lang, place_styled(&card, &l, origin, style))
+        })
         .collect())
 }
 
@@ -544,21 +835,39 @@ pub fn paint(img: &mut RgbaImage, lang: DesignLang) -> Placement {
 
 /// Like [`paint`], knowing where the card comes from (see [`place_as`]).
 pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placement {
-    let l = card_line(lang);
-    let placement = place_as(img, &l, origin);
+    paint_styled(img, lang, origin, SealStyle::default())
+}
+
+/// Like [`paint_as`], with a look ([`SealStyle`]).
+pub fn paint_styled(
+    img: &mut RgbaImage,
+    lang: DesignLang,
+    origin: Origin,
+    style: SealStyle,
+) -> Placement {
+    let l = card_line_weighted(lang, style.weight);
+    let placement = place_styled(img, &l, origin, style);
+    draw(img, &l, placement);
+    placement
+}
+
+/// Paints the line where `placement` says.
+fn draw(img: &mut RgbaImage, l: &TextLine, placement: Placement) {
     let (w, h) = img.dimensions();
-    let c = rect(&l, f64::from(w), f64::from(h), placement.spot);
-    // Only the box is painted: a small canvas that is then blended onto the card.
+    let c = rect(l, f64::from(w), f64::from(h), placement.spot);
+    let (fw, fh) = c.frame();
+    // Only the box is painted, in the seal's own frame: a small canvas that is then blended
+    // onto the card (turned, on the sides).
     let ox = c.x0.max(0.0).floor();
     let oy = c.y0.max(0.0).floor();
     let pw = ((c.x1.ceil() - ox) as u32)
-        .min(w.saturating_sub(ox as u32))
+        .min((fw as u32).saturating_sub(ox as u32))
         .max(1);
     let ph = ((c.y1.ceil() - oy) as u32)
-        .min(h.saturating_sub(oy as u32))
+        .min((fh as u32).saturating_sub(oy as u32))
         .max(1);
     let Some(mut canvas) = Pixmap::new(pw, ph) else {
-        return placement;
+        return;
     };
     let move_by = |v: f64, o: f64| (v - o) as f32;
 
@@ -585,9 +894,9 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placem
         }
     }
 
-    let (data, variable) = font(lang);
+    let (data, variable) = font(l.lang);
     if let Ok(source) = FontRef::new(data) {
-        let loc = location(&source, variable);
+        let loc = location(&source, variable, l.weight);
         let outlines = source.outline_glyphs();
         let mut pb = PathBuilder::new();
         let size_pt = c.em as f32;
@@ -612,18 +921,31 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placem
         }
     }
 
-    // Blend (the canvas is premultiplied; the card is not).
+    // Blend (the canvas is premultiplied; the card is not). Each pixel of the frame, to its
+    // pixel on the card.
     let (ox, oy) = (ox as u32, oy as u32);
-    for y in 0..ph {
-        for x in 0..pw {
-            let Some(s) = canvas.pixel(x, y) else {
+    for j in 0..ph {
+        for i in 0..pw {
+            let Some(s) = canvas.pixel(i, j) else {
                 continue;
             };
             let a = f32::from(s.alpha()) / 255.0;
             if a == 0.0 {
                 continue;
             }
-            let d = img.get_pixel_mut(ox + x, oy + y);
+            let (u, v) = (ox + i, oy + j);
+            let (x, y) = match c.side {
+                Side::Bottom | Side::Top => (Some(u), Some(v)),
+                Side::Left => (w.checked_sub(v + 1), Some(u)),
+                Side::Right => (Some(v), h.checked_sub(u + 1)),
+            };
+            let (Some(x), Some(y)) = (x, y) else {
+                continue;
+            };
+            if x >= w || y >= h {
+                continue;
+            }
+            let d = img.get_pixel_mut(x, y);
             let [dr, dg, db, gives] = d.0;
             let fa = f32::from(gives) / 255.0;
             let comes_out_at = a + fa * (1.0 - a);
@@ -640,7 +962,6 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placem
             ];
         }
     }
-    placement
 }
 
 #[cfg(test)]
@@ -690,7 +1011,7 @@ mod tests {
                     63.0,
                     88.0,
                     Position {
-                        rightward: true,
+                        align: Align::End,
                         ..spot
                     },
                 );
@@ -781,7 +1102,7 @@ mod tests {
         assert_eq!(
             col.spot,
             Position {
-                rightward: true,
+                align: Align::End,
                 ..SPOTS[0]
             }
         );
@@ -837,6 +1158,7 @@ mod tests {
         let band = |light| Placement {
             spot: SPOTS[0],
             background: Backdrop::Band { light },
+            weight: SealWeight::Normal,
         };
         assert_eq!(place(&card([10, 10, 12]), &l), band(true));
         assert_eq!(place(&card([245, 245, 240]), &l), band(false));
@@ -919,6 +1241,7 @@ mod tests {
             3.0,
             &[DesignLang::Es, DesignLang::Ko],
             Origin::Custom,
+            SealStyle::default(),
         )
         .unwrap();
         for (lang, c) in r {
@@ -954,5 +1277,164 @@ mod tests {
         paint(&mut a, DesignLang::Zht);
         paint(&mut b, DesignLang::Zht);
         assert_eq!(a, b);
+    }
+
+    const FIXED: [SealPosition; 8] = [
+        SealPosition::BottomLeft,
+        SealPosition::BottomCenter,
+        SealPosition::BottomRight,
+        SealPosition::TopLeft,
+        SealPosition::TopCenter,
+        SealPosition::TopRight,
+        SealPosition::Left,
+        SealPosition::Right,
+    ];
+
+    fn style(position: SealPosition, size: u16) -> SealStyle {
+        SealStyle {
+            size,
+            position,
+            ..SealStyle::default()
+        }
+    }
+
+    #[test]
+    fn the_factory_look_is_the_default_and_is_not_written() {
+        let f = SealStyle::default();
+        assert!(f.is_factory());
+        assert_eq!(f.factor(), 1.0);
+        // An empty object (a deck of earlier versions) reads as the factory one.
+        let read: SealStyle = serde_json::from_str("{}").unwrap();
+        assert_eq!(read, f);
+        // The size always stays within its limits: the seal never disappears.
+        assert_eq!(style(SealPosition::Auto, 10).factor(), 0.8);
+        assert_eq!(style(SealPosition::Auto, 900).factor(), 1.5);
+    }
+
+    #[test]
+    fn every_fixed_spot_stays_on_its_edge_at_every_size() {
+        let (w, h) = (63.0, 88.0);
+        for lang in DesignLang::ALL {
+            for weight in [SealWeight::Normal, SealWeight::Thin] {
+                let l = card_line_weighted(lang, weight);
+                for position in FIXED {
+                    for size in [MIN_SIZE, 100, MAX_SIZE] {
+                        let spot = Position {
+                            scale: style(position, size).factor(),
+                            ..position.spot().unwrap()
+                        };
+                        let c = rect(&l, w, h, spot);
+                        let [x0, y0, x1, y1] = c.ink_on_card();
+                        let b = c.box_on_card();
+                        let what = format!("{lang:?} {weight:?} {position:?} {size}");
+                        // On the card, clear of the cut and of the rounded corners.
+                        assert!(b[0] >= 0.0 && b[1] >= 0.0, "{what}: {b:?}");
+                        assert!(b[2] <= w && b[3] <= h, "{what}: {b:?}");
+                        // Never towards the center: within the outer 8 % of the edge.
+                        match spot.side {
+                            Side::Bottom => assert!(y0 > h * 0.92, "{what}: {y0}"),
+                            Side::Top => assert!(y1 < h * 0.08, "{what}: {y1}"),
+                            Side::Left => assert!(x1 < w * 0.08 + 1.0, "{what}: {x1}"),
+                            Side::Right => assert!(x0 > w * 0.92 - 1.0, "{what}: {x0}"),
+                        }
+                        // Vertical on the sides, horizontal at the top and bottom.
+                        let vertical = matches!(spot.side, Side::Left | Side::Right);
+                        assert_eq!(y1 - y0 > x1 - x0, vertical, "{what}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn size_and_weight_change_the_line() {
+        let normal = card_line(DesignLang::En);
+        let thin = card_line_weighted(DesignLang::En, SealWeight::Thin);
+        assert!(thin.width < normal.width);
+        assert_eq!(thin.weight, THIN_WEIGHT);
+        // The CJK fonts have one weight: thin stays as it is.
+        let ja = card_line_weighted(DesignLang::Ja, SealWeight::Thin);
+        assert_eq!(ja.weight, WEIGHT);
+        assert_eq!(ja.width, card_line(DesignLang::Ja).width);
+        // The size scales the em.
+        let img = card([5, 5, 5]);
+        let big = place_styled(
+            &img,
+            &normal,
+            Origin::Custom,
+            style(SealPosition::Auto, 150),
+        );
+        let factory = place(&img, &normal);
+        assert!((big.spot.scale / factory.spot.scale - 1.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_fixed_spot_and_the_pill_are_kept() {
+        let l = card_line(DesignLang::Es);
+        let img = card([5, 5, 5]);
+        let at = place_styled(&img, &l, Origin::Custom, style(SealPosition::TopLeft, 100));
+        assert_eq!(at.spot.side, Side::Top);
+        assert_eq!(at.spot.align, Align::Start);
+        // Black border: white text, alone.
+        assert_eq!(at.background, Backdrop::Band { light: true });
+        let pill = SealStyle {
+            pill: true,
+            ..SealStyle::default()
+        };
+        assert_eq!(
+            place_styled(&img, &l, Origin::Custom, pill).background,
+            Backdrop::Pill
+        );
+        // Over the art (a checkerboard), a fixed spot also goes on the pill.
+        let mut art = card([5, 5, 5]);
+        for (x, y, p) in art.enumerate_pixels_mut() {
+            if (x / 12 + y / 12) % 2 == 0 {
+                *p = image::Rgba([250, 250, 250, 255]);
+            }
+        }
+        assert_eq!(
+            place_styled(&art, &l, Origin::Custom, style(SealPosition::Right, 100)).background,
+            Backdrop::Pill
+        );
+    }
+
+    #[test]
+    fn on_the_sides_only_that_strip_changes() {
+        for (position, left) in [(SealPosition::Left, true), (SealPosition::Right, false)] {
+            let mut img = card([5, 5, 5]);
+            let before = img.clone();
+            paint_styled(
+                &mut img,
+                DesignLang::En,
+                Origin::Custom,
+                style(position, 100),
+            );
+            let mut changed = 0;
+            for (x, y, p) in img.enumerate_pixels() {
+                if p != before.get_pixel(x, y) {
+                    changed += 1;
+                    let strip = if left { x < 40 } else { x >= 630 - 40 };
+                    assert!(strip, "{position:?}: ({x}, {y})");
+                    // Centered along the edge: not at the ends.
+                    assert!(y > 100 && y < 780, "{position:?}: ({x}, {y})");
+                }
+            }
+            assert!(changed > 100, "{position:?}: {changed}");
+        }
+    }
+
+    #[test]
+    fn the_frame_turns_the_same_for_box_and_transform() {
+        let l = card_line(DesignLang::Es);
+        for position in FIXED {
+            let c = rect(&l, 630.0, 880.0, position.spot().unwrap());
+            let [sx, ky, kx, sy, tx, ty] = c.transform().map(f64::from);
+            for (u, v) in [(c.x0, c.y0), (c.x1, c.y1), (c.x, c.base)] {
+                let by_transform = (sx * u + kx * v + tx, ky * u + sy * v + ty);
+                let (x, y) = c.to_card(u, v);
+                assert!((by_transform.0 - x).abs() < 1e-3, "{position:?}");
+                assert!((by_transform.1 - y).abs() < 1e-3, "{position:?}");
+            }
+        }
     }
 }

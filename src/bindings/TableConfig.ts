@@ -20,8 +20,8 @@ options: Options | null, intensity: Intensity,
  */
 teams: Array<Team>, 
 /**
- * "Best of" 1, 3 or 5 games, with a sideboard between them (Phase G);
- * `None`, a single game.
+ * "Best of" 1, 3 or 5 games (Phase G); `None`, a single game. There is no sideboard
+ * between them (Pablo, 2026-12-09): see `deck_change`.
  */
 bestOf?: number, 
 /**
@@ -31,4 +31,10 @@ first?: PlayerId,
 /**
  * The extra imagined rivals in solo play, apart from the first.
  */
-extraGhosts?: number, };
+extraGhosts?: number, 
+/**
+ * Whether a player may change deck or list between games (the next one of a match or
+ * "Another game"); the others are told (`TableMessage::DeckChanged`). Chosen when the
+ * game is created; off by default.
+ */
+deckChange?: boolean, };

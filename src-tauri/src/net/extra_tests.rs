@@ -16,10 +16,9 @@ use super::host::{handle, start_game, watch_absent, Host};
 use super::images::{fetch_custom, have_it, raw_path, ImageSource};
 use super::latency;
 use super::node::{create, Relay, ALPN_TABLE};
-use super::protocol::{datagram_from_bytes, Datagram, PlayerLink, RoomRole, ToHost};
+use super::protocol::{datagram_from_bytes, Datagram, PlayerLink, RoomRole};
 use super::table::{MemoryTable, NetNotice, Table};
 use crate::table::images::custom_path_in;
-use crate::table::matches::SideboardView;
 use crate::table::session::tests::test_deck;
 use crate::table::session::{NetSession, TableConfig, TablePlayer};
 use table_engine::format::{Format, TeamMode, Variants};
@@ -155,6 +154,7 @@ async fn adjusted_game(
         intensity: Intensity::Off,
         teams: Vec::new(),
         best_of: None,
+        deck_change: false,
         first: None,
     };
     adjust(&mut config);
@@ -1202,11 +1202,22 @@ fn deck_with_sideboard() -> TableDeck {
     m
 }
 
-/// What a guest asks the host about the sideboard and what it answers.
-async fn guest_sideboard(m: &MemoryTable, question: ToHost) -> Result<SideboardView, String> {
+/// Another 60-card deck, with other ids (`otro-…`).
+fn other_deck() -> TableDeck {
+    let mut m = test_deck();
+    m.name = "Otro".into();
+    for c in &mut m.cards {
+        c.deck_card = format!("otro-{}", c.deck_card);
+        c.origin.deck_card = c.deck_card.clone();
+    }
+    m
+}
+
+/// The deck a guest sends the host for the next game, and what it answers.
+async fn guest_deck_change(m: &MemoryTable, deck: TableDeck) -> Result<(), String> {
     let rx = m
         .with_session(|s| match s.as_mut().map(|s| &mut s.net) {
-            Some(Some(NetSession::Guest(i))) => i.ask_sideboard(question).ok(),
+            Some(Some(NetSession::Guest(i))) => i.ask_deck_change(deck).ok(),
             _ => None,
         })
         .expect("is a guest");
@@ -1343,6 +1354,7 @@ async fn room_change_midway_starts_nothing() {
         intensity: Intensity::Off,
         teams: Vec::new(),
         best_of: None,
+        deck_change: false,
         first: None,
     };
     // A seat was chosen for someone who is no longer there.
@@ -1361,25 +1373,43 @@ async fn room_change_midway_starts_nothing() {
 }
 
 #[tokio::test]
-async fn guest_swaps_sideboard_and_host_opens_next_game() {
+async fn guest_changes_deck_and_host_opens_next_game() {
     let p = adjusted_game(
         vec![deck_with_sideboard()],
         deck_with_sideboard(),
         &[],
-        |c| c.best_of = Some(3),
+        |c| {
+            c.best_of = Some(3);
+            c.deck_change = true;
+        },
     )
     .await;
     everyone_keeps(&p).await;
     let b = &p.guests[0];
-    // The guest also keeps the match score.
+    let in_play = |m: &MemoryTable| {
+        m.with_session(|s| {
+            let p = s.as_ref().unwrap().game();
+            [Zone::Library, Zone::Hand]
+                .into_iter()
+                .flat_map(|z| p.zone(&ZoneRef::from(PlayerId(1), z)).to_vec())
+                .map(|c| p.cards[&c].origin.deck_card.clone())
+                .collect::<Vec<_>>()
+        })
+    };
+    // The sideboard the decks still bring does not reach the table.
+    assert_eq!(in_play(&b.table).len(), 60);
+    assert!(!in_play(&b.table).iter().any(|c| c.starts_with("banq")));
+    // The guest also keeps the match score and knows it may change deck.
     wait_for("the match on the guest", || {
-        b.table
-            .with_session(|s| s.as_ref().is_some_and(|s| s.current_match.is_some()))
+        b.table.with_session(|s| {
+            s.as_ref()
+                .is_some_and(|s| s.current_match.is_some() && s.match_view().deck_change)
+        })
     })
     .await;
     // Without finishing the game nothing is touched.
     assert_eq!(
-        guest_sideboard(&b.table, ToHost::AskSideboard).await,
+        guest_deck_change(&b.table, other_deck()).await,
         Err("unfinished".into())
     );
     act(&p.host.table, host_wins()).unwrap();
@@ -1388,44 +1418,32 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
             .with_session(|s| s.as_ref().unwrap().game().end.is_some())
     })
     .await;
-    let v = guest_sideboard(&b.table, ToHost::AskSideboard)
-        .await
-        .unwrap();
-    assert_eq!((v.deck.len(), v.sideboard.len()), (60, 3));
-    // A change that does not fit touches nothing.
-    let bad = guest_sideboard(
-        &b.table,
-        ToHost::SwapSideboard {
-            leaves: vec![v.deck[0].id.clone()],
-            enters: vec![v.deck[1].id.clone()],
-        },
-    )
-    .await;
-    assert_eq!(bad, Err("swap".into()));
-    // A good one: what it returns is their deck already changed.
-    let (leaves, enters) = (v.deck[0].id.clone(), v.sideboard[0].id.clone());
-    let fresh = guest_sideboard(
-        &b.table,
-        ToHost::SwapSideboard {
-            leaves: vec![leaves.clone()],
-            enters: vec![enters.clone()],
-        },
-    )
-    .await
-    .unwrap();
-    assert!(fresh.deck.iter().any(|c| c.id == enters));
-    assert!(!fresh.deck.iter().any(|c| c.id == leaves));
+    assert_eq!(guest_deck_change(&b.table, other_deck()).await, Ok(()));
+    assert_eq!(
+        p.host
+            .table
+            .with_session(|s| s.as_ref().unwrap().decks[1].name.clone()),
+        "Otro"
+    );
     // Each one touches only their own: the host not the guest's, nor the guest
     // its own through the session (it does it through the host).
     let foreign = p
         .host
         .table
-        .with_session(|s| s.as_ref().unwrap().sideboard(PlayerId(1)))
+        .with_session(|s| {
+            s.as_mut()
+                .unwrap()
+                .change_deck(PlayerId(1), other_deck(), None)
+        })
         .unwrap_err();
     assert_eq!(foreign.params["reason"], "not_yours");
     let direct = b
         .table
-        .with_session(|s| s.as_ref().unwrap().sideboard(PlayerId(1)))
+        .with_session(|s| {
+            s.as_mut()
+                .unwrap()
+                .change_deck(PlayerId(1), other_deck(), None)
+        })
         .unwrap_err();
     assert_eq!(direct.params["reason"], "guest");
     // The host opens the next game with the changed deck.
@@ -1448,18 +1466,29 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         })
     })
     .await;
-    // In play: library and hand (the sideboard is also a zone of the table).
-    let in_play = b.table.with_session(|s| {
-        let p = s.as_ref().unwrap().game();
-        [Zone::Library, Zone::Hand]
-            .into_iter()
-            .flat_map(|z| p.zone(&ZoneRef::from(PlayerId(1), z)).to_vec())
-            .map(|c| p.cards[&c].origin.deck_card.clone())
-            .collect::<Vec<_>>()
-    });
-    assert_eq!(in_play.len(), 60);
-    assert!(in_play.contains(&enters), "{enters} should be in the deck");
-    assert!(!in_play.contains(&leaves), "{leaves} should have left");
+    let now = in_play(&b.table);
+    assert_eq!(now.len(), 60);
+    assert!(now.iter().all(|c| c.starts_with("otro-")));
+}
+
+#[tokio::test]
+async fn without_deck_change_the_host_refuses_it() {
+    let p = adjusted_game(vec![test_deck()], test_deck(), &[], |c| {
+        c.best_of = Some(3);
+    })
+    .await;
+    everyone_keeps(&p).await;
+    let b = &p.guests[0];
+    act(&p.host.table, host_wins()).unwrap();
+    wait_for("the end on the guest", || {
+        b.table
+            .with_session(|s| s.as_ref().unwrap().game().end.is_some())
+    })
+    .await;
+    assert_eq!(
+        guest_deck_change(&b.table, other_deck()).await,
+        Err("deck_change_off".into())
+    );
 }
 
 /// The last thing the waiting room told this screen: each one's (nickname, deck).

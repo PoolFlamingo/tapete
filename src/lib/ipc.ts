@@ -86,10 +86,10 @@ import type { ReplayView } from "@/bindings/ReplayView";
 import type { ResolveOptions } from "@/bindings/ResolveOptions";
 import type { SaveResult } from "@/bindings/SaveResult";
 import type { ScannerState } from "@/bindings/ScannerState";
+import type { SealStyle } from "@/bindings/SealStyle";
 import type { SenderState } from "@/bindings/SenderState";
 import type { SendResult } from "@/bindings/SendResult";
 import type { SetInfo } from "@/bindings/SetInfo";
-import type { SideboardView } from "@/bindings/SideboardView";
 import type { SuggestedToken } from "@/bindings/SuggestedToken";
 import type { Suggestion } from "@/bindings/Suggestion";
 import type { SymbolsInfo } from "@/bindings/SymbolsInfo";
@@ -253,6 +253,7 @@ export interface Commands {
 			cardSize: CardSize;
 			dpi: number;
 			langs: DesignLang[];
+			seal: SealStyle | null;
 		};
 		result: number;
 	};
@@ -359,10 +360,9 @@ export interface Commands {
 	replay_missing_images: { args: Record<string, never>; result: string[] };
 	replay_seek: { args: { pos: number; asPlayer: PlayerId | null }; result: ReplayView };
 	replay_leave: { args: Record<string, never>; result: null };
-	table_sideboard: { args: { player: PlayerId }; result: SideboardView };
-	table_sideboard_swap: {
-		args: { player: PlayerId; leaves: string[]; enters: string[] };
-		result: null;
+	table_change_deck: {
+		args: { player: PlayerId; deckId: string; list: string | null };
+		result: number;
 	};
 	table_next_game: { args: Record<string, never>; result: null };
 	table_action: { args: { action: Action; asPlayer: PlayerId | null }; result: null };

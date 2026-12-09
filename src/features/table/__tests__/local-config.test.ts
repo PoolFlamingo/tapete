@@ -197,6 +197,16 @@ describe("seat order", () => {
 	});
 });
 
+describe("changing deck between games", () => {
+	it("off by default; on, it goes in the configuration", () => {
+		const two = [seat(1), seat(2)];
+		expect(buildConfig(two, DEFAULT_LOCAL_SETTINGS, name).deckChange).toBeUndefined();
+		expect(buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, deckChange: true }, name).deckChange).toBe(
+			true,
+		);
+	});
+});
+
 describe("teammates' hands", () => {
 	it("visible by default; turned off, the team hand is private", () => {
 		expect(variantsFrom(DEFAULT_LOCAL_SETTINGS).privateHandsInTeam).toBe(false);

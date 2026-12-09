@@ -304,7 +304,7 @@ describe("ratioFromPointer", () => {
 
 describe("layoutBoard on a phone in portrait", () => {
 	it("the zones leave the hand half the width and the bottom strip", () => {
-		const d = layoutBoard(392, 800, 100, false, true);
+		const d = layoutBoard(392, 800, 100, true);
 		const left = Math.min(
 			...Object.values(d.zones)
 				.filter((z) => z.w > 0)
@@ -315,8 +315,8 @@ describe("layoutBoard on a phone in portrait", () => {
 		expect(d.battlefield.h).toBeGreaterThan(800 - 120);
 	});
 	it("without `mobile` (or with room) nothing changes", () => {
-		expect(layoutBoard(392, 800, 100, false, false)).toEqual(layoutBoard(392, 800));
-		expect(layoutBoard(1400, 900, 100, true, true)).toEqual(layoutBoard(1400, 900, 100, true));
-		expect(layoutBoard(873, 392, 100, false, true)).toEqual(layoutBoard(873, 392));
+		expect(layoutBoard(392, 800, 100, false)).toEqual(layoutBoard(392, 800));
+		expect(layoutBoard(1400, 900, 100, true)).toEqual(layoutBoard(1400, 900, 100));
+		expect(layoutBoard(873, 392, 100, true)).toEqual(layoutBoard(873, 392));
 	});
 });

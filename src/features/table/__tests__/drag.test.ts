@@ -26,7 +26,7 @@ describe("table geometry", () => {
 	});
 
 	it("the zones do not overlap and fit on the board", () => {
-		const d = layoutBoard(1280, 720, 100, true);
+		const d = layoutBoard(1280, 720, 100);
 		const rs = Object.values(d.zones);
 		for (const r of rs) {
 			expect(r.x + r.w).toBeLessThanOrEqual(1280);

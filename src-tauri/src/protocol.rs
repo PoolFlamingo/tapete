@@ -366,6 +366,7 @@ mod tests {
             fill_corners: false,
             card: CardSize::MTG,
             seal: None,
+            seal_style: None,
         };
         URL_SAFE_NO_PAD.encode(serde_json::to_vec(&p).unwrap())
     }

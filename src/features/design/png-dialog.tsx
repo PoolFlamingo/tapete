@@ -90,6 +90,8 @@ function Content() {
 						cardSize: useDeck.getState().deck?.settings.cardSize ?? { widthMm: 63, heightMm: 88 },
 						dpi: Number(ppi),
 						langs,
+						// The seal looks as the deck's export panel says.
+						seal: useDeck.getState().deck?.settings.seal ?? null,
 					}),
 				(p) => setProgress({ doneCount: p.done, total: p.total }),
 			);

@@ -1,5 +1,6 @@
-//! **The match**: several games in a row with a score ("best of 1, 3 or 5") and
-//! swapping cards between the deck and the sideboard.
+//! **The match**: several games in a row with a score ("best of 1, 3 or 5"). There is no
+//! sideboard between games (Pablo, 2026-12-09): what is played is the list; if the game
+//! allows it, a player changes deck or list between games (the app, `table/matches.rs`).
 //!
 //! It is not part of the `Game`: the game is a single one, and that way `Action` and
 //! `Change` do not change. Whoever runs the session (the app) keeps it and this is just
@@ -11,7 +12,6 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::ids::PlayerId;
-use crate::setup::{TableDeck, TableSection};
 
 /// The lengths on offer.
 pub const DURATIONS: [u8; 3] = [1, 3, 5];
@@ -56,14 +56,6 @@ pub struct MatchState {
 pub enum MatchError {
     #[error("invalid length")]
     Duration,
-    #[error("leaving and entering cards must be as many")]
-    Size,
-    #[error("card {0} is not in the deck")]
-    NotInDeck(String),
-    #[error("card {0} is not in the sideboard")]
-    NotInSideboard(String),
-    #[error("card {0} is repeated")]
-    Duplicate(String),
 }
 
 impl Match {
@@ -133,43 +125,4 @@ impl Match {
             .map(|i| PlayerId(i as u8))
             .find(|j| !latest.contains(j))
     }
-}
-
-/// Swaps cards between a deck and its sideboard: `leaves` go out (from the deck) and
-/// `enters` come in (from the sideboard), by the deck's card id. The deck's size does
-/// not change. Touches nothing if something does not fit.
-pub fn swap(deck: &mut TableDeck, leaves: &[String], enters: &[String]) -> Result<(), MatchError> {
-    if leaves.len() != enters.len() {
-        return Err(MatchError::Size);
-    }
-    let mut views: Vec<&str> = Vec::with_capacity(leaves.len() + enters.len());
-    for id in leaves.iter().chain(enters) {
-        if views.contains(&id.as_str()) {
-            return Err(MatchError::Duplicate(id.clone()));
-        }
-        views.push(id);
-    }
-    let this = |id: &String, within: TableSection| {
-        deck.cards
-            .iter()
-            .any(|c| &c.deck_card == id && c.section == within)
-    };
-    for id in leaves {
-        if !this(id, TableSection::Deck) {
-            return Err(MatchError::NotInDeck(id.clone()));
-        }
-    }
-    for id in enters {
-        if !this(id, TableSection::Sideboard) {
-            return Err(MatchError::NotInSideboard(id.clone()));
-        }
-    }
-    for c in &mut deck.cards {
-        if leaves.contains(&c.deck_card) {
-            c.section = TableSection::Sideboard;
-        } else if enters.contains(&c.deck_card) {
-            c.section = TableSection::Deck;
-        }
-    }
-    Ok(())
 }

@@ -45,6 +45,10 @@ pub struct PreviewParams {
     #[ts(optional)]
     #[serde(alias = "sello")]
     pub seal: Option<proxy_core::design::model::DesignLang>,
+    /// How that seal looks (the deck's `PrintSettings::seal`); without it, the factory one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub seal_style: Option<proxy_core::seal::SealStyle>,
 }
 
 /// The render spec of a slot of the plan, for printing.
@@ -74,6 +78,7 @@ pub fn slot_spec(slot: &Slot, img: &FaceImage, edits: &CardEdits, s: &PrintSetti
         // In the PDF the seal goes as text on top (`proxy_core::pdf`): the JPEG can pass through as
         // is.
         seal: None,
+        seal_style: Default::default(),
     }
 }
 
@@ -92,6 +97,7 @@ pub fn thumbnail_spec(blob: &str, img: &FaceImage, p: &PreviewParams, width: u32
         jpeg_quality: 85,
         design: None,
         seal: p.seal,
+        seal_style: p.seal_style.unwrap_or_default(),
     }
 }
 
@@ -319,6 +325,7 @@ mod tests {
             fill_corners: false,
             card: CardSize::MTG,
             seal: None,
+            seal_style: None,
         }
     }
 

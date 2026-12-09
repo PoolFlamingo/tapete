@@ -44,10 +44,20 @@ const RECORDED: [(&str, &str); 4] = [
     ("being_viewed: ", "gaze: "),
 ];
 
-/// Members added after 4.1.1 (catalogue 10), with the value they have in anything 4.1.1 wrote:
-/// those lines did not exist then, so they are left out of what is compared. A different value
-/// would show as a difference.
-const ADDED: [&str; 3] = ["step: None,", "steps: false,", "reminder: None,"];
+/// Members added after 4.1.1 (catalogue 10; changing deck between games, protocol 12), with
+/// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
+/// left out of what is compared. A different value would show as a difference.
+const ADDED: [&str; 4] = [
+    "step: None,",
+    "steps: false,",
+    "reminder: None,",
+    "deck_change: false,",
+];
+
+/// Members of several lines added after 4.1.1, as they read with their factory value (the look of
+/// the Tapete seal in the print settings): left out like `ADDED`.
+const ADDED_BLOCKS: [&str; 1] =
+    ["seal: SealStyle {\nsize: 100,\nweight: Normal,\nposition: Auto,\npill: false,\n},\n"];
 
 /// One member per line, without the indentation (it would be most of the file).
 fn flat(value: &impl Debug) -> String {
@@ -57,6 +67,9 @@ fn flat(value: &impl Debug) -> String {
         .filter(|l| !ADDED.contains(l))
         .map(|l| format!("{l}\n"))
         .collect();
+    let text = ADDED_BLOCKS
+        .iter()
+        .fold(text, |text, block| text.replace(block, ""));
     RECORDED
         .iter()
         .fold(text, |text, (now, then)| text.replace(now, then))

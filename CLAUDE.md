@@ -371,20 +371,31 @@ lacks a string gets the English one.
   `RelayConfig::new(url, None)` (`own_config`), never `RelayConfig::from(url)` or `RelayMode::custom`:
   it has no UDP nor certificate of its own (TLS is the proxy's), so it does not do QUIC address
   discovery (n0's do). In debug, `PB_RELAY` changes it (`PB_RELAY=https://relay.tapete.zodhub.app` = only ours).
-  **Room settings, sideboard and host leaving** (Pablo, 2026-10-27):
+  **Room settings, changing deck and host leaving** (Pablo, 2026-10-27):
   in the waiting room the host chooses seats (the host, always first;
   `room-config.ts`, `game-settings.tsx` shared with the local game),
   teams, “best of” and who starts; `net_start(config, guests)`
   receives the room ids (`RoomMember.id`) per seat and rejects with
   `room_changed` if they are no longer those of the room. Guests carry the match
-  score (`FromHost::Match`) and change **their** sideboard by asking
-  the host (`AskSideboard`/`SwapSideboard`; `table_sideboard*` are
-  `async`); the next game is opened by the host, and after a handover it
-  cannot be (`no_decks`: each one keeps only their own deck). If the host leaves
+  score and whether changing deck is allowed (`FromHost::Match`, `deck_change`).
+  🛑 **There is no sideboard at the table** (Pablo, 2026-12-09: what is played is the list, and
+  it led to confusion and cheating): `table_sections` leaves the marked and written sideboard out,
+  `session::playable` strips it from the decks of games saved by earlier versions (the engine
+  still deals `TableSection::Sideboard` to `Zone::Sideboard`: the fingerprint of a new game depends
+  on it), and the screen has no sideboard zone. Instead, if the game was created with “Change deck
+  between games” (`TableConfig::deck_change`, off by default; `game-settings.tsx`), when a game ends
+  each player changes deck or list for the next one (`table_change_deck`, a job like starting;
+  `change-deck-dialog.tsx`; also before “Another game”) and everyone is told
+  (`TableMessage::DeckChanged`, a toast). Online each one changes only their own: the guest sends it
+  prepared (`ToHost::ChangeDeck`, validated like `Preparation`) and the host answers everyone with
+  `FromHost::DeckChanged` (or `DeckChangeRefused` to whoever sent it). `AskSideboard`,
+  `SwapSideboard`, `Sideboard` and `SideboardRefused` are only read (`compat-4.1`). The next game is
+  opened by the host, and after a handover it cannot be (`no_decks`: each one keeps only their own
+  deck). If the host leaves
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -410,7 +421,7 @@ lacks a string gets the English one.
   teams and friendly fire (`Game::opponents`, shared life, 2HG),
   turn order (the round goes up on passing the seat of the first one), who
   is out (`table_engine::out_of_game`, `death.rs`: it only **warns**; the person
-  confirms with `Eliminate`), `absence.rs` and the best-of-1/3/5 match with
+  confirms with `Eliminate`), `absence.rs` and the best-of-1/3/5 match, without a
   sideboard (`table_engine::matches`; it lives in the session, `table/matches.rs`, not in
   the `Game`: `Action`/`Change` do not change). Disconnected players and kicking:
   `Datagram::Links.absent_players`, `net/host.rs::{watch_absent, kick}`,
@@ -809,7 +820,14 @@ lacks a string gets the English one.
   name, the `.deb`/`.rpm` declare that they replace `proxy-builder` and the Windows installer
   silently uninstalls the old one (`src-tauri/windows/hooks.nsh`).
 - 🛑 **The Tapete seal** (Pablo, 2026-11-09; plan Phase B): “Tapete · Not for sale” in the card's
-  language, on everything that is printed or exported, and **it cannot be turned off**. Everything in `proxy-core::seal`: the texts
+  language, on everything that is printed or exported, and **it cannot be turned off**. **Its look can be chosen** (Pablo, 2026-12-09):
+  `seal::SealStyle` in `PrintSettings::seal` (export panel, «Tapete seal»; saved with the deck and the presets): size 80–150 %
+  (`MIN_SIZE`/`MAX_SIZE`, clamped by `factor`), weight normal or thin (Montserrat 600/400; the CJK subsets have a single one),
+  the pill always, and the position: automatic (the search below) or fixed on an edge (`SealPosition::spot`), horizontal at the
+  top or bottom, vertical on the sides with the foot of the letters outwards, never towards the center. Every edge is the same
+  computation in the seal's own frame (`seal::Rect::{to_card, transform}`): `draw` blends it turned and `pdf::seal` draws it with
+  that transform. The factory look is not written in `RenderSpec` (`seal_style`), so earlier render keys stay valid; the
+  thumbnail gets it with `PreviewParams.seal_style`. Everything in `proxy-core::seal`: the texts
   (`assets/seal/texts.json`: that of the card and the margin line of each sheet), the fonts (Montserrat at weight 600; for
   ja/ko/zhs/zht, 7 KB subsets of Noto CJK that `scripts/seal-fonts.py` produces with fontTools, from the
   fonts pinned in `cjk-fonts.json`), the glyphs already placed (`text_line`, without kerning: a single computation for screen and paper),

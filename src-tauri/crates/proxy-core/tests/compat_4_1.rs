@@ -32,12 +32,21 @@ fn read<T: DeserializeOwned>(name: &str) -> T {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
+/// Members added after 4.1.1, as they read with their factory value (the look of the Tapete seal in
+/// the print settings): they did not exist then, so they are left out of what is compared. A
+/// different value would show as a difference.
+const ADDED_BLOCKS: [&str; 1] =
+    ["seal: SealStyle {\nsize: 100,\nweight: Normal,\nposition: Auto,\npill: false,\n},\n"];
+
 fn check<T: Debug>(name: &str, value: &T) {
     // One member per line, without the indentation (it would be most of the file).
     let got: String = format!("{value:#?}")
         .lines()
         .map(|l| format!("{}\n", l.trim_start()))
         .collect();
+    let got = ADDED_BLOCKS
+        .iter()
+        .fold(got, |got, block| got.replace(block, ""));
     let path = folder().join("expected").join(format!("{name}.txt"));
     let want = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
     if got != want {

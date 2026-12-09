@@ -13,7 +13,6 @@ export const ZONE_ICONS: Record<ScreenZone, string> = {
 	graveyard: "game-icons:tombstone",
 	exile: "game-icons:magic-portal",
 	command: "game-icons:crown",
-	sideboard: "game-icons:card-exchange",
 };
 
 /** A zone at least this wide (px) can afford its name next to the icon. */

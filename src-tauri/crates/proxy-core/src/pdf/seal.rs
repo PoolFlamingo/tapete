@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use krilla::color::rgb;
-use krilla::geom::{PathBuilder, Point};
+use krilla::geom::{PathBuilder, Point, Transform};
 use krilla::num::NormalizedF32;
 use krilla::paint::{Fill, FillRule};
 use krilla::surface::Surface;
@@ -34,19 +34,19 @@ fn pt(mm: f64) -> f32 {
     mm_to_pt(mm) as f32
 }
 
-/// The document's fonts, one per language (krilla subsets and embeds them once).
+/// The document's fonts, one per language and weight (krilla subsets and embeds them once).
 #[derive(Default)]
-pub(crate) struct Fonts(BTreeMap<DesignLang, Option<Font>>);
+pub(crate) struct Fonts(BTreeMap<(DesignLang, u32), Option<Font>>);
 
 impl Fonts {
-    fn from(&mut self, lang: DesignLang) -> Option<Font> {
+    fn from(&mut self, lang: DesignLang, weight: f32) -> Option<Font> {
         self.0
-            .entry(lang)
+            .entry((lang, weight.to_bits()))
             .or_insert_with(|| {
                 let (data, variable) = seal::font(lang);
                 let data = Data::from(data);
                 if variable {
-                    Font::new_variable(data, 0, &[(Tag::new(b"wght"), seal::WEIGHT)])
+                    Font::new_variable(data, 0, &[(Tag::new(b"wght"), weight)])
                 } else {
                     Font::new(data, 0)
                 }
@@ -77,7 +77,7 @@ fn fill(r: u8, g: u8, b: u8, opacity: f32) -> Fill {
 }
 
 fn text(s: &mut Surface, fonts: &mut Fonts, l: &TextLine, x: f32, base: f32, em: f32) {
-    let Some(source) = fonts.from(l.lang) else {
+    let Some(source) = fonts.from(l.lang, l.weight) else {
         return;
     };
     let glyphs: Vec<KrillaGlyph> = l
@@ -98,9 +98,10 @@ fn text(s: &mut Surface, fonts: &mut Fonts, l: &TextLine, x: f32, base: f32, em:
     s.draw_glyphs(Point::from_xy(x, base), &glyphs, source, l.text, em, false);
 }
 
-/// The seal on top of a card (`trim`, the slot's cut rectangle).
+/// The seal on top of a card (`trim`, the slot's cut rectangle). It is drawn in the seal's own
+/// frame (`seal::Rect`) with that frame's transform: turned on the sides, like the thumbnail.
 pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal: &SlotSeal) {
-    let l = seal::card_line(seal.lang);
+    let l = seal::card_line_weighted(seal.lang, seal.placement.weight);
     let (ox, oy) = (pt(trim.x), pt(trim.y));
     let c = seal::rect(
         &l,
@@ -108,13 +109,10 @@ pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal:
         f64::from(pt(trim.h)),
         seal.placement.spot,
     );
+    let [sx, ky, kx, sy, tx, ty] = c.transform();
+    s.push_transform(&Transform::from_row(sx, ky, kx, sy, tx + ox, ty + oy));
     if seal.placement.background == Backdrop::Pill {
-        let strokes = seal::pill(
-            ox + c.x0 as f32,
-            oy + c.y0 as f32,
-            ox + c.x1 as f32,
-            oy + c.y1 as f32,
-        );
+        let strokes = seal::pill(c.x0 as f32, c.y0 as f32, c.x1 as f32, c.y1 as f32);
         if let Some(p) = path(&strokes) {
             s.set_fill(Some(fill(0, 0, 0, seal::PILL_OPACITY)));
             s.draw_path(&p);
@@ -122,15 +120,9 @@ pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal:
     }
     let (r, g, b) = seal.placement.color();
     s.set_fill(Some(fill(r, g, b, 1.0)));
-    text(
-        s,
-        fonts,
-        &l,
-        ox + c.x as f32,
-        oy + c.base as f32,
-        c.em as f32,
-    );
+    text(s, fonts, &l, c.x as f32, c.base as f32, c.em as f32);
     s.set_fill(Some(Fill::default()));
+    s.pop();
 }
 
 /// Where a sheet's margin line goes: centered in the bottom margin, below the cards and

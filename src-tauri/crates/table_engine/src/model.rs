@@ -192,6 +192,8 @@ pub enum Zone {
     Exile,
     #[serde(alias = "mando")]
     Command,
+    /// No longer used (since 4.3 there is no sideboard at the table): it stays so that
+    /// the games and logs of earlier versions are still read.
     #[serde(alias = "banquillo")]
     Sideboard,
     /// The archenemy's scheme deck.

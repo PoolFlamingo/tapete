@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 import type { GameSummary } from "@/bindings/GameSummary";
 import { Icon } from "@/components/icon";
@@ -9,12 +10,12 @@ import { call } from "@/lib/ipc";
 import { useNet } from "@/stores/net-store";
 import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
+import { ChangeDeckDialog } from "./change-deck-dialog";
 import { leave } from "./connection";
 import { WIN_METHODS } from "./dialogs/finish";
 import { formatDuration } from "./game-end-logic";
-import { useMatch } from "./matches";
+import { offersDeckChange, useMatch } from "./matches";
 import { viewCurrentReplay } from "./replay";
-import { SideboardDialog } from "./sideboard-dialog";
 
 /** The game summary (places, rounds, duration), requested from Rust on ending. */
 export function useSummary(): GameSummary | null {
@@ -38,17 +39,18 @@ export function useSummary(): GameSummary | null {
  * (and who eliminated them), how long it lasted, and another game or leave.
  */
 export function GameOver() {
-	const { t } = useLang();
+	const { t, message: errorMessage } = useLang();
 	const end = useTable((s) => s.general?.end ?? null);
 	const players = useTable((s) => s.players);
 	const seats = useTable(useShallow((s) => s.seats));
 	const currentMatch = useMatch();
 	const summary = useSummary();
-	// Over the network, the host opens the match's next game; the guest only
-	// changes their sideboard.
-	const isGuest = useNet((s) => s.role) === "player";
+	// Over the network, the host opens the next game; the guest, if the game allows it,
+	// only changes their deck.
+	const netRole = useNet((s) => s.role);
+	const isGuest = netRole === "player";
 	const [hidden, setHidden] = useState(false);
-	const [sideboard, setSideboard] = useState(false);
+	const [changingDeck, setChangingDeck] = useState(false);
 	useEffect(() => {
 		if (end) setHidden(false);
 	}, [end]);
@@ -63,13 +65,19 @@ export function GameOver() {
 	const state = currentMatch?.state ?? null;
 	const decides = state?.finished ?? false;
 	// The main action: whoever runs the game starts another one in a tap (with a match, the next
-	// game, through the sideboard); a guest only waits for the host to start it.
+	// game); a guest only waits for the host to start it. There is no sideboard: what is played is
+	// the list, and changing deck is a separate button, only if the game allows it.
 	const another = !isGuest ? (state ? !decides : true) : false;
-	const startAnother = () => (state ? setSideboard(true) : void perform({ type: "restart" }));
+	const startAnother = () => {
+		if (!state) return void perform({ type: "restart" });
+		call("table_next_game").catch((e) => toast.error(errorMessage(e)));
+	};
 	const anotherLabel = state ? t("Next game") : t("Another game");
 	const waitingForHost = isGuest && !decides;
+	// A spectator has no deck to change.
+	const changeDeck = netRole !== "spectator" && offersDeckChange(currentMatch);
 	// Set aside: a button to return to the result and the one for another game.
-	if (hidden && !sideboard)
+	if (hidden && !changingDeck)
 		return (
 			<div className="absolute inset-x-0 bottom-3 z-[8800] mx-auto flex w-fit items-center gap-2">
 				<Button
@@ -187,10 +195,10 @@ export function GameOver() {
 							{anotherLabel}
 						</Button>
 					)}
-					{state && isGuest && !decides && (
-						<Button variant="outline" onClick={() => setSideboard(true)}>
-							<Icon icon="lucide:rotate-ccw" className="size-4" />
-							{t("Sideboard")}
+					{changeDeck && (
+						<Button variant="outline" onClick={() => setChangingDeck(true)}>
+							<Icon icon="game-icons:card-exchange" className="size-4" />
+							{t("Change deck")}
 						</Button>
 					)}
 					<Button variant="outline" autoFocus={!another} onClick={() => setHidden(true)}>
@@ -211,7 +219,7 @@ export function GameOver() {
 					</p>
 				)}
 			</div>
-			{sideboard && <SideboardDialog onClose={() => setSideboard(false)} />}
+			{changingDeck && <ChangeDeckDialog onClose={() => setChangingDeck(false)} />}
 		</div>
 	);
 }

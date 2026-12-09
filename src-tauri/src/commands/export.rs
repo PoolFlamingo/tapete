@@ -248,6 +248,7 @@ pub fn run_export(
                     } else {
                         proxy_core::seal::Origin::Custom
                     },
+                    deck.settings.seal,
                 )?;
                 let n = made.fetch_add(1, Ordering::SeqCst) + 1;
                 progress(ExportPhase::Prepare, n, total);
@@ -315,6 +316,7 @@ pub fn run_export(
                             Placement {
                                 spot: proxy_core::seal::SPOTS[0],
                                 background: proxy_core::seal::Backdrop::Pill,
+                                weight: deck.settings.seal.weight,
                             },
                         ),
                     }),

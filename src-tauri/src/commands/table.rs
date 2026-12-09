@@ -16,7 +16,6 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::net::protocol::ToHost;
 use crate::net::spectator::SpectatorView;
 use crate::scryfall::client::CardApi;
 use crate::state::AppState;
@@ -24,7 +23,7 @@ use crate::store::game_lists;
 use crate::store::games::{self, DeckHistory, GeneralHistory};
 use crate::table::dice::{self, DiceLook, DiceLookView};
 use crate::table::images;
-use crate::table::matches::{MatchView, SideboardView};
+use crate::table::matches::MatchView;
 use crate::table::playmat::{self, Playmat, PlaymatSource};
 use crate::table::replay::ReplayView;
 use crate::table::saved_game::{self, SavedGameSummary};
@@ -507,66 +506,80 @@ pub fn game_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
     Ok(())
 }
 
-/// If this app is a guest, it asks the host for the sideboard thing (the
-/// host is the one holding the decks) and returns where the
-/// answer arrives; otherwise, `None`.
-fn ask_host(
-    state: &AppState,
-    question: ToHost,
-) -> AppResult<Option<tokio::sync::oneshot::Receiver<Result<SideboardView, String>>>> {
-    let mut m = state
-        .table
-        .lock()
-        .map_err(|_| AppError::new(ErrorCode::Internal))?;
-    match m.as_mut().map(|s| &mut s.net) {
-        Some(Some(NetSession::Guest(i))) => i.ask_sideboard(question).map(Some),
-        _ => Ok(None),
-    }
-}
-
-/// What the host answers, with a wait limit.
-async fn host_reply(
-    rx: tokio::sync::oneshot::Receiver<Result<SideboardView, String>>,
-) -> AppResult<SideboardView> {
+/// What the host answers to a deck change, with a wait limit.
+async fn host_answer(rx: tokio::sync::oneshot::Receiver<Result<(), String>>) -> AppResult<()> {
     match tokio::time::timeout(std::time::Duration::from_secs(10), rx).await {
-        Ok(Ok(Ok(v))) => Ok(v),
+        Ok(Ok(Ok(()))) => Ok(()),
         Ok(Ok(Err(reason))) => Err(AppError::new(ErrorCode::Rejected).with("reason", reason)),
         _ => Err(AppError::new(ErrorCode::Network).with("reason", "no_reply")),
     }
 }
 
-/// A player's deck and sideboard, between one game and the next.
-/// A networked guest asks the host for its own.
+/// Changes the deck (and list) `player` plays the next game with, if the game allows it
+/// (`TableConfig::deck_change`). It is a job (`table://progress`, `table://done`): the deck is
+/// prepared like on starting. A networked guest sends it to the host, which holds the decks;
+/// everyone is told (`TableMessage::DeckChanged`). It is checked before preparing, so as not to
+/// make anyone wait for nothing.
 #[tauri::command]
-pub async fn table_sideboard(
+pub fn table_change_deck(
+    app: AppHandle,
     state: State<'_, AppState>,
     player: PlayerId,
-) -> AppResult<SideboardView> {
-    match ask_host(&state, ToHost::AskSideboard)? {
-        Some(rx) => host_reply(rx).await,
-        None => with_session(&state, |s| s.sideboard(player)),
-    }
-}
-
-/// Swaps cards between a player's deck and sideboard. Over the network each one
-/// changes their own: the guest sends it to the host.
-#[tauri::command]
-pub async fn table_sideboard_swap(
-    state: State<'_, AppState>,
-    player: PlayerId,
-    leaves: Vec<String>,
-    enters: Vec<String>,
-) -> AppResult<()> {
-    match ask_host(
-        &state,
-        ToHost::SwapSideboard {
-            leaves: leaves.clone(),
-            enters: enters.clone(),
-        },
-    )? {
-        Some(rx) => host_reply(rx).await.map(|_| ()),
-        None => with_session(&state, |s| s.swap_sideboard(player, leaves, enters)),
-    }
+    deck_id: String,
+    list: Option<String>,
+) -> AppResult<u32> {
+    let format = with_session(&state, |s| {
+        s.can_change_deck(player)?;
+        Ok(s.config.format)
+    })?;
+    let (job_id, _) = state.jobs.register();
+    spawn_job(app.clone(), job_id, async move {
+        let current_state = app.state::<AppState>();
+        let r = async {
+            let _job_guard = current_state.start_job();
+            let p = Progress {
+                job_id,
+                deck: 0,
+                decks: 1,
+            };
+            let deck =
+                prepare_deck(&app, &current_state, p, &deck_id, list.as_deref(), format).await?;
+            let is_guest = with_session(&current_state, |s| {
+                Ok(matches!(s.net, Some(NetSession::Guest(_))))
+            })?;
+            if is_guest {
+                let name = deck.name.clone();
+                let rx = with_session(&current_state, |s| match &mut s.net {
+                    Some(NetSession::Guest(i)) => i.ask_deck_change(deck),
+                    _ => Err(no_game()),
+                })?;
+                host_answer(rx).await?;
+                // The guest's history goes under the deck it now plays with.
+                crate::net::remember_my_deck(Some(crate::net::MyDeck {
+                    deck_id,
+                    list,
+                    name,
+                }));
+                Ok(())
+            } else {
+                with_session(&current_state, |s| {
+                    s.change_deck(player, deck, Some((deck_id, list)))
+                })?;
+                save_if_due(&current_state, true);
+                Ok(())
+            }
+        }
+        .await;
+        current_state.jobs.unregister(job_id);
+        let _ = app.emit(
+            "table://done",
+            TableDoneEvent {
+                job_id,
+                error: r.err(),
+            },
+        );
+    });
+    Ok(job_id)
 }
 
 /// Closes the finished game and opens the next one of the match.

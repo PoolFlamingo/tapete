@@ -44,6 +44,10 @@ pub struct RenderSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "sello")]
     pub seal: Option<crate::design::model::DesignLang>,
+    /// How the seal looks (`seal::SealStyle`, with `seal`). The factory one is not written:
+    /// the earlier keys remain valid.
+    #[serde(default, skip_serializing_if = "crate::seal::SealStyle::is_factory")]
+    pub seal_style: crate::seal::SealStyle,
 }
 
 /// Which design to paint in a slot: its fingerprint (effective design + resources), the
@@ -144,7 +148,7 @@ pub fn render_from_image(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, Im
         Some(lang) => {
             let mut with = img.clone();
             // This pipeline only receives designed cards (already at the cut size).
-            crate::seal::paint_as(&mut with, lang, crate::seal::Origin::Design);
+            crate::seal::paint_styled(&mut with, lang, crate::seal::Origin::Design, s.seal_style);
             bleed::extend(&with, b, s.bleed_mode)
         }
         None => bleed::extend(img, b, s.bleed_mode),
@@ -201,7 +205,7 @@ pub fn render_rgba(bytes: &[u8], s: &RenderSpec) -> Result<RgbaImage, ImagingErr
     }
     // The seal, on the card already at its size and before the bleed: it never falls on what gets cut.
     if let Some(lang) = s.seal {
-        crate::seal::paint(&mut img, lang);
+        crate::seal::paint_styled(&mut img, lang, crate::seal::Origin::Custom, s.seal_style);
     }
     let b = (s.bleed_mm * px_mm).round().max(0.0) as u32;
     Ok(bleed::extend(&img, b, s.bleed_mode))
@@ -243,6 +247,7 @@ mod tests {
             jpeg_quality: 95,
             design: None,
             seal: None,
+            seal_style: Default::default(),
         }
     }
 

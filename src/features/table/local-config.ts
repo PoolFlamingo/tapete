@@ -39,6 +39,11 @@ export type LocalSettings = {
 	steps: boolean;
 	/** Games in the match: 1 (a single one), 3 or 5. */
 	bestOf: BestOf;
+	/**
+	 * Whether a player may change deck or list between games; the others are told. There is
+	 * no sideboard (Pablo, 2026-12-09): what is played is the list.
+	 */
+	deckChange: boolean;
 	/** The seat that starts, or `null` to draw it. */
 	first: number | null;
 };
@@ -46,8 +51,8 @@ export type LocalSettings = {
 /** The lengths of a match (`table_engine::matches::DURATIONS`). */
 export type BestOf = 1 | 3 | 5;
 
-/** The formats with a sideboard between games. */
-export function hasSideboard(f: Format): boolean {
+/** The formats played in matches (best of 3 or 5). */
+export function playsMatches(f: Format): boolean {
 	return f === "constructed" || f === "limited";
 }
 
@@ -61,6 +66,7 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	planechase: false,
 	steps: false,
 	bestOf: 1,
+	deckChange: false,
 	first: null,
 };
 
@@ -172,8 +178,9 @@ export function buildConfig(
 		intensity: "off",
 		teams: teamsOf(seats, a, options.startingLife, name, heroes),
 		first: a.first !== null && a.first < seats.length ? a.first : undefined,
-		// A match needs an opponent and a format with a sideboard.
-		bestOf: a.bestOf > 1 && seats.length >= 2 && hasSideboard(a.format) ? a.bestOf : undefined,
+		// A match needs an opponent and a format played in matches.
+		bestOf: a.bestOf > 1 && seats.length >= 2 && playsMatches(a.format) ? a.bestOf : undefined,
+		deckChange: a.deckChange || undefined,
 	};
 }
 

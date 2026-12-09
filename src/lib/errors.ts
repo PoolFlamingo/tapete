@@ -105,7 +105,8 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		no_decks: markForTranslation(
 			"After a host handover the next game of the match can't be opened: everyone's decks are no longer there.",
 		),
-		swap: markForTranslation("That sideboard swap doesn't fit: check the cards."),
+		deck_change_off: markForTranslation("This game doesn't allow changing deck between games."),
+		match_over: markForTranslation("The match is over: there is no next game."),
 		replay: markForTranslation("You're watching a replay: you can't play."),
 	},
 	Unsupported: {

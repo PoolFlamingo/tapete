@@ -146,6 +146,12 @@ function apply(m: TableMessage) {
 				errorMessage({ code: "Rejected", params: { reason: m.reason } }, standaloneTranslation),
 			);
 			break;
+		// Someone will play the next game with another deck or list: everyone is told.
+		case "deckChanged": {
+			const who = s.players[m.player]?.name ?? "?";
+			toast.info(standaloneTranslation(DECK_CHANGED, { who, deck: m.deck }));
+			break;
+		}
 	}
 }
 
@@ -167,6 +173,9 @@ export async function subscribe(): Promise<boolean> {
 export function isSubscribed(): boolean {
 	return channel !== null;
 }
+
+/** The notice when someone changes deck between games. */
+const DECK_CHANGED = markForTranslation("{who} will play the next game with “{deck}”");
 
 /** The job bar's text while preparing the decks. */
 const PREPARING = markForTranslation("Setting up the table…");

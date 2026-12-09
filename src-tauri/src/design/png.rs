@@ -106,6 +106,7 @@ pub fn export_png(
     card: CardSize,
     dpi: u32,
     langs: &[DesignLang],
+    seal: proxy_core::seal::SealStyle,
     cancelled: &AtomicBool,
     on_progress: &dyn Fn(u32, u32),
 ) -> AppResult<u32> {
@@ -143,7 +144,7 @@ pub fn export_png(
         }
         // The Tapete seal always goes on what is exported, in the language of the card.
         let mut image = r.image;
-        proxy_core::seal::paint_as(&mut image, t.lang, proxy_core::seal::Origin::Design);
+        proxy_core::seal::paint_styled(&mut image, t.lang, proxy_core::seal::Origin::Design, seal);
         let bytes = proxy_core::imaging::encode::png(&image)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
         std::fs::write(destination.join(folder(t.lang)).join(file), bytes).map_err(io)?;
@@ -219,6 +220,7 @@ mod tests {
             CardSize::MTG,
             300,
             &[DesignLang::Es, DesignLang::En],
+            proxy_core::seal::SealStyle::default(),
             &AtomicBool::new(false),
             &|_, _| {},
         )
@@ -237,6 +239,7 @@ mod tests {
             CardSize::MTG,
             300,
             &[DesignLang::Es],
+            proxy_core::seal::SealStyle::default(),
             &AtomicBool::new(false),
             &|_, _| {},
         )
@@ -250,6 +253,7 @@ mod tests {
             CardSize::MTG,
             300,
             &[DesignLang::Fr],
+            proxy_core::seal::SealStyle::default(),
             &AtomicBool::new(false),
             &|_, _| {},
         )

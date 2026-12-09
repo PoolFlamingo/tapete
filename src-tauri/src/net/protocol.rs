@@ -7,8 +7,8 @@
 //!
 //! Limits (whatever exceeds them is cut and the connection closes):
 //! - 64 KiB per frame, in general;
-//! - `Preparation` (the deck a player enters with): 2 MiB and at most
-//!   500 cards;
+//! - `Preparation` (the deck a player enters with) and `ChangeDeck` (the one they change
+//!   to between games): 2 MiB and at most 500 cards;
 //! - `Welcome` (with the whole game) and `Event` (a `Restore` carries the
 //!   whole game): 4 MiB.
 //!
@@ -32,8 +32,6 @@ use table_engine::{CardId, PlayerId};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use ts_rs::TS;
 
-use crate::table::matches::SideboardView;
-
 /// The protocol version (it goes up with any incompatible change).
 /// 5: catalogue v4 (poison and arrows to the ghost, notes attached to cards).
 /// 6: catalogue v5 (friendly chat phrases).
@@ -42,7 +40,8 @@ use crate::table::matches::SideboardView;
 /// 9: catalogue v8 (changing the playmat mid-game).
 /// 10: English names in every message (catalogue v9).
 /// 11: catalogue v10 (optional phases, reminders and proliferate).
-pub const PROTOCOL: u32 = 11;
+/// 12: no sideboard; changing deck or list between games (`ChangeDeck`, `DeckChanged`).
+pub const PROTOCOL: u32 = 12;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
@@ -139,11 +138,11 @@ pub enum ToHost {
         #[serde(alias = "desdeSeq")]
         from_seq: u64,
     },
-    /// Between two games of a match: their deck and sideboard.
+    /// Only read (protocol 11 and earlier, `tests/compat-4.1`): the sideboard is gone since
+    /// 12 and nobody sends it; the host answers `SideboardRefused`.
     #[serde(alias = "pideBanquillo")]
     AskSideboard,
-    /// Between two games of a match: swaps cards of their deck for
-    /// cards of their sideboard (as many go out as come in). Only touches their own.
+    /// Only read, like `AskSideboard`.
     #[serde(alias = "cambiaBanquillo")]
     SwapSideboard {
         #[serde(alias = "sale")]
@@ -151,6 +150,9 @@ pub enum ToHost {
         #[serde(alias = "entra")]
         enters: Vec<String>,
     },
+    /// Between two games, if the game allows it (`TableConfig::deck_change`): the deck (and
+    /// list) this player plays the next one with, already prepared. Only touches their own.
+    ChangeDeck { deck: TableDeck },
     #[serde(alias = "adios")]
     Goodbye,
 }
@@ -188,6 +190,26 @@ pub struct PlayerNode {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "direccion")]
     pub address: Option<String>,
+}
+
+/// A card of the deck or sideboard, as the sideboard dialog of 4.2 and earlier showed it. Only
+/// read (`FromHost::Sideboard`); the names stay because `tests/compat-4.1` prints them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SideboardCard {
+    pub id: String,
+    #[serde(alias = "nombre")]
+    pub name: String,
+}
+
+/// Only read, like `SideboardCard`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SideboardView {
+    #[serde(alias = "mazo")]
+    pub deck: Vec<SideboardCard>,
+    #[serde(alias = "banquillo")]
+    pub sideboard: Vec<SideboardCard>,
 }
 
 /// What the host sends.
@@ -260,18 +282,23 @@ pub enum FromHost {
     /// The host closes the game.
     #[serde(alias = "cerrada")]
     Closed,
-    /// To a player: their deck and sideboard (they asked for it, or just changed it).
+    /// Only read (protocol 11 and earlier, `tests/compat-4.1`): the sideboard is gone.
     #[serde(alias = "banquillo")]
     Sideboard {
         #[serde(alias = "vista")]
         view: SideboardView,
     },
-    /// To a player: the sideboard thing could not be done (`reason`, the engine's).
+    /// The answer to an `AskSideboard` or `SwapSideboard` that still arrives: always refused.
     #[serde(alias = "banquilloNo")]
     SideboardRefused {
         #[serde(alias = "motivo")]
         reason: String,
     },
+    /// To every player: `player` will play the next game with `deck` (its name). Also the
+    /// answer to whoever sent the `ChangeDeck`.
+    DeckChanged { player: PlayerId, deck: String },
+    /// To whoever sent a `ChangeDeck`: it could not be done (`reason`).
+    DeckChangeRefused { reason: String },
     /// To a player: how the match (best of several) is going. Each one keeps
     /// the score on their own with this and the result of their game.
     #[serde(alias = "encuentro")]
@@ -281,6 +308,9 @@ pub enum FromHost {
         /// Who was chosen to start the first game, if someone was chosen.
         #[serde(alias = "primero")]
         first: Option<PlayerId>,
+        /// Whether a player may change deck or list between games.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        deck_change: bool,
     },
     /// The host leaves on purpose and the game goes on: `player` is its seat
     /// and `successor` who carries on as host (the first of those connected,
@@ -311,7 +341,7 @@ impl FromHost {
 impl ToHost {
     fn cap(&self) -> usize {
         match self {
-            ToHost::Preparation { .. } => PREPARATION_CAP,
+            ToHost::Preparation { .. } | ToHost::ChangeDeck { .. } => PREPARATION_CAP,
             _ => GENERAL_CAP,
         }
     }
@@ -474,13 +504,14 @@ pub async fn write_from_host<W: AsyncWrite + Unpin>(
 }
 
 /// What the host reads from a player: each message with its limit (a frame
-/// of more than 64 KiB is only valid if it is a `Preparation`), and the validated deck.
+/// of more than 64 KiB is only valid if it is a `Preparation` or a `ChangeDeck`), and the
+/// validated deck.
 pub async fn read_to_host<R: AsyncRead + Unpin>(r: &mut R) -> Result<ToHost, FrameError> {
     let (m, n): (ToHost, usize) = read_json(r, PREPARATION_CAP).await?;
     if n > m.cap() {
         return Err(FrameError::TooLarge(n));
     }
-    if let ToHost::Preparation { deck } = &m {
+    if let ToHost::Preparation { deck } | ToHost::ChangeDeck { deck } = &m {
         validate_deck(deck).map_err(FrameError::Invalid)?;
     }
     Ok(m)
@@ -581,7 +612,6 @@ pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::table::matches::SideboardCard;
     use table_engine::action::{Actor, Change};
     use table_engine::model::{CardInfo, CardOrigin};
     use table_engine::setup::{TableCard, TableSection};
@@ -646,6 +676,7 @@ mod tests {
                 leaves: vec!["c1".into()],
                 enters: vec!["b1".into()],
             },
+            ToHost::ChangeDeck { deck: deck(3) },
             ToHost::Goodbye,
         ];
         let event = Event {
@@ -728,9 +759,22 @@ mod tests {
             FromHost::SideboardRefused {
                 reason: "unfinished".into(),
             },
+            FromHost::DeckChanged {
+                player: PlayerId(1),
+                deck: "Prueba".into(),
+            },
+            FromHost::DeckChangeRefused {
+                reason: "deck_change_off".into(),
+            },
             FromHost::Match {
                 current_match: Some(Match::new_card(3).unwrap()),
                 first: Some(PlayerId(1)),
+                deck_change: true,
+            },
+            FromHost::Match {
+                current_match: None,
+                first: None,
+                deck_change: false,
             },
         ];
         let (mut a, mut b) = tokio::io::duplex(8 * 1024 * 1024);
@@ -793,11 +837,7 @@ mod tests {
                 action: Action::Draw { n: 1 },
             },
             ToHost::Ask { from_seq: 40 },
-            ToHost::AskSideboard,
-            ToHost::SwapSideboard {
-                leaves: vec!["c1".into()],
-                enters: vec!["b1".into()],
-            },
+            ToHost::ChangeDeck { deck: deck(1) },
             ToHost::Goodbye,
         ];
         let from_host = vec![
@@ -832,21 +872,17 @@ mod tests {
                 player: PlayerId(0),
                 successor: PlayerId(1),
             },
-            FromHost::Sideboard {
-                view: SideboardView {
-                    deck: vec![SideboardCard {
-                        id: "c1".into(),
-                        name: "Isla".into(),
-                    }],
-                    sideboard: vec![],
-                },
+            FromHost::DeckChanged {
+                player: PlayerId(1),
+                deck: "Prueba".into(),
             },
-            FromHost::SideboardRefused {
-                reason: "unfinished".into(),
+            FromHost::DeckChangeRefused {
+                reason: "deck_change_off".into(),
             },
             FromHost::Match {
                 current_match: Some(Match::new_card(3).unwrap()),
                 first: Some(PlayerId(1)),
+                deck_change: true,
             },
         ];
         let dg = vec![

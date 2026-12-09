@@ -10,7 +10,7 @@ import { isDrag } from "./gestures";
  * - in the library, on top (bottom only with `toBottom`, which is Shift on drop:
  *   dropping a card drawn by mistake on the bottom half does not hide it);
  * - in the hand, at the end;
- * - in graveyard, exile, command or sideboard, on top.
+ * - in graveyard, exile or command, on top.
  *
  * `x`, `y`: the drop point, relative to the board.
  */
@@ -24,7 +24,6 @@ export function dropDestination(
 		["graveyard", destination("graveyard")],
 		["exile", destination("exile")],
 		["command", destination("command")],
-		["sideboard", destination("sideboard")],
 	];
 	const library = d.zones.library;
 	if (isInside(library, x, y)) {

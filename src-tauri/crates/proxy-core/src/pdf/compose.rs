@@ -333,6 +333,7 @@ pub(crate) mod tests {
         let placement = crate::seal::Placement {
             spot: crate::seal::SPOTS[0],
             background,
+            weight: crate::seal::SealWeight::Normal,
         };
         compose(
             &p,

@@ -1,39 +1,21 @@
-//! **The match in the session**: the "best of 1, 3 or 5" score, the
-//! swapping of cards with the sideboard between games and moving on to the
-//! next one. The counts are pure and live in `table_engine::matches` (the engine);
-//! here they are only joined to the session. They do not change the `Game` (so `Action` and
-//! `Change` stay the same): the next one opens with the same replacement as
-//! "Another game", but with the decks already changed and the score up to date.
+//! **The match in the session**: the "best of 1, 3 or 5" score, changing deck or list
+//! between games and moving on to the next one. The counts are pure and live in
+//! `table_engine::matches` (the engine); here they are only joined to the session. They do
+//! not change the `Game` (so `Action` and `Change` stay the same): the next one opens with the
+//! same replacement as "Another game", with the decks as they are and the score up to date.
+//!
+//! 🛑 There is no sideboard (Pablo, 2026-12-09): what is played is the list. If the game was
+//! created allowing it (`TableConfig::deck_change`), between two games (of a match or with
+//! "Another game") a player changes deck or list, and the others are told.
 
-use serde::{Deserialize, Serialize};
-use table_engine::matches::{swap, Match, MatchState};
-use table_engine::setup::TableSection;
+use serde::Serialize;
+use table_engine::matches::{Match, MatchState};
+use table_engine::setup::TableDeck;
 use table_engine::PlayerId;
 use ts_rs::TS;
 
-use super::session::{game, now_ms, seed, NetSession, Session};
+use super::session::{game, now_ms, seed, NetSession, Session, TableMessage};
 use crate::error::{AppError, AppResult, ErrorCode};
-
-/// A card of the deck or sideboard, for the swap dialog.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct SideboardCard {
-    /// The card's id in the deck (what is sent to swap it).
-    pub id: String,
-    #[serde(alias = "nombre")]
-    pub name: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct SideboardView {
-    #[serde(alias = "mazo")]
-    pub deck: Vec<SideboardCard>,
-    #[serde(alias = "banquillo")]
-    pub sideboard: Vec<SideboardCard>,
-}
 
 /// Why whoever starts the current game starts it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -68,6 +50,8 @@ pub struct MatchView {
     /// Who starts the current game and why (`None`: it was drawn).
     #[ts(optional)]
     pub starter: Option<Starter>,
+    /// Whether a player may change deck or list before the next game.
+    pub deck_change: bool,
 }
 
 fn rejection(reason: &str) -> AppError {
@@ -94,6 +78,7 @@ impl Session {
                 .as_ref()
                 .and_then(|_| current.as_deref().and_then(|g| Match::next_first(n, g))),
             starter: self.starter(),
+            deck_change: self.config.deck_change,
         }
     }
 
@@ -119,25 +104,28 @@ impl Session {
         self.starter().map(|e| e.player)
     }
 
-    /// What has to hold to touch the sideboard or go on: being who
-    /// runs the game, there being a match and the game having already
-    /// ended. Returns who won.
+    /// What has to hold to go on to the next game of the match: being who runs the game,
+    /// there being a match and the game having already ended. Returns who won.
     fn between_games(&self) -> AppResult<Vec<PlayerId>> {
-        // Over the network, whoever holds everyone's decks is the host; the
-        // guest swaps its own through the host (`sideboard_of`).
+        // Over the network, whoever holds everyone's decks is the host.
         if matches!(self.net, Some(NetSession::Guest(_))) {
             return Err(rejection("guest"));
         }
         if self.current_match.is_none() {
             return Err(rejection("no_match"));
         }
-        // A host that inherited the game does not have the others' decks
-        // (each one keeps their own): it cannot open the next one.
+        self.have_the_decks()?;
+        self.current_winners()
+            .ok_or_else(|| rejection("unfinished"))
+    }
+
+    /// A host that inherited the game does not have the others' decks (each one keeps their
+    /// own): it cannot open another game.
+    fn have_the_decks(&self) -> AppResult<()> {
         if self.decks.len() != self.game().players.len() {
             return Err(rejection("no_decks"));
         }
-        self.current_winners()
-            .ok_or_else(|| rejection("unfinished"))
+        Ok(())
     }
 
     /// Over the network, whoever plays from this screen only touches their own deck.
@@ -148,64 +136,84 @@ impl Session {
         Ok(())
     }
 
-    /// A player's deck and sideboard, to choose what to swap.
-    pub fn sideboard(&self, player: PlayerId) -> AppResult<SideboardView> {
+    /// Whether `player` may change deck now: the game allows it, the current one has ended
+    /// and there will be another (a decided match has none). Checked before preparing the new
+    /// deck, so as not to make the person wait for nothing. A guest checks it with what the
+    /// host told it; the host checks it again when the deck arrives.
+    pub fn can_change_deck(&self, player: PlayerId) -> AppResult<()> {
         self.require_mine(player)?;
-        self.sideboard_of(player)
-    }
-
-    /// The same, without looking at whose screen this is: the host uses it
-    /// for the guest that asks.
-    pub fn sideboard_of(&self, player: PlayerId) -> AppResult<SideboardView> {
-        self.between_games()?;
-        let deck = self
-            .decks
-            .get(usize::from(player.0))
-            .ok_or_else(|| rejection("missing"))?;
-        let from = |s: TableSection| {
-            let mut v: Vec<SideboardCard> = deck
-                .cards
-                .iter()
-                .filter(|c| c.section == s)
-                .map(|c| SideboardCard {
-                    id: c.deck_card.clone(),
-                    name: c.origin.name.clone(),
-                })
-                .collect();
-            v.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
-            v
+        if !self.config.deck_change {
+            return Err(rejection("deck_change_off"));
+        }
+        if self.game().player(player).is_none() {
+            return Err(rejection("missing"));
+        }
+        let Some(winners) = self.current_winners() else {
+            return Err(rejection("unfinished"));
         };
-        Ok(SideboardView {
-            deck: from(TableSection::Deck),
-            sideboard: from(TableSection::Sideboard),
-        })
+        let n = self.game().players.len();
+        if self
+            .current_match
+            .as_ref()
+            .is_some_and(|e| e.state(n, Some(&winners)).finished)
+        {
+            return Err(rejection("match_over"));
+        }
+        Ok(())
     }
 
-    /// Swaps cards between a player's deck and sideboard for the
-    /// next game (the deck size does not change).
-    pub fn swap_sideboard(
+    /// `player` plays the next game with `deck` (already prepared). `from`: the deck and list
+    /// it comes from in this app's library, to save the history under them (`None` when the
+    /// host receives a guest's deck: it is not in its library).
+    pub fn change_deck(
         &mut self,
         player: PlayerId,
-        leaves: Vec<String>,
-        enters: Vec<String>,
+        deck: TableDeck,
+        from: Option<(String, Option<String>)>,
     ) -> AppResult<()> {
-        self.require_mine(player)?;
-        self.swap_sideboard_of(player, leaves, enters)
+        self.can_change_deck(player)?;
+        self.change_deck_of(player, deck, from)
     }
 
-    /// The same, without looking at whose screen this is (see `sideboard_of`).
-    pub fn swap_sideboard_of(
+    /// The same, without looking at whose screen this is: the host uses it for the guest that
+    /// sends its deck. Tells everyone.
+    pub fn change_deck_of(
         &mut self,
         player: PlayerId,
-        leaves: Vec<String>,
-        enters: Vec<String>,
+        deck: TableDeck,
+        from: Option<(String, Option<String>)>,
     ) -> AppResult<()> {
-        self.between_games()?;
-        let deck = self
-            .decks
-            .get_mut(usize::from(player.0))
-            .ok_or_else(|| rejection("missing"))?;
-        swap(deck, &leaves, &enters).map_err(|e| rejection("swap").with("detail", e.to_string()))
+        if matches!(self.net, Some(NetSession::Guest(_))) {
+            return Err(rejection("guest"));
+        }
+        if !self.config.deck_change {
+            return Err(rejection("deck_change_off"));
+        }
+        self.have_the_decks()?;
+        if self.current_winners().is_none() {
+            return Err(rejection("unfinished"));
+        }
+        let i = usize::from(player.0);
+        let (Some(slot), Some(seat)) = (self.decks.get_mut(i), self.config.players.get_mut(i))
+        else {
+            return Err(rejection("missing"));
+        };
+        let name = deck.name.clone();
+        *slot = deck;
+        if let Some((deck_id, list)) = from {
+            seat.deck_id = deck_id;
+            seat.list = list;
+        }
+        if let Some(NetSession::Host(a)) = &self.net {
+            a.broadcast_deck_changed(player, &name);
+        }
+        self.deck_changed(player, name);
+        Ok(())
+    }
+
+    /// Tells this screen that `player` changed deck (on the guest, when the host says so).
+    pub fn deck_changed(&mut self, player: PlayerId, deck: String) {
+        self.send_message(TableMessage::DeckChanged { player, deck });
     }
 
     /// Closes the current game, adds its result to the score and opens the
@@ -244,12 +252,14 @@ mod tests {
     use crate::table::session::TablePlayer;
     use table_engine::action::Action;
     use table_engine::model::{Outcome, WinMethod, Zone, ZoneRef};
-    use table_engine::setup::TableCard;
+    use table_engine::setup::{TableCard, TableSection};
 
-    /// Two players in a best of three, with 60 cards and 3 sideboard ones each.
+    /// Two players in a best of three, with 60 cards each and changing deck allowed. Their
+    /// decks still bring 3 sideboard cards, like those of a game saved by an earlier version.
     fn two_player_match() -> Session {
         let mut c = config();
         c.best_of = Some(3);
+        c.deck_change = true;
         c.players.push(TablePlayer {
             deck_id: "d2".into(),
             name: "Rival".into(),
@@ -300,14 +310,89 @@ mod tests {
             .collect()
     }
 
+    /// Another deck of 60 cards, with other ids.
+    fn other_deck() -> TableDeck {
+        let mut m = test_deck();
+        m.name = "Otro".into();
+        for c in &mut m.cards {
+            c.deck_card = format!("otro-{}", c.deck_card);
+            c.origin.deck_card = c.deck_card.clone();
+        }
+        m
+    }
+
     #[test]
-    fn unfinished_game_blocks_sideboard_and_next() {
+    fn unfinished_game_blocks_deck_change_and_next() {
         let mut s = two_player_match();
         assert_eq!(
-            s.sideboard(PlayerId(0)).unwrap_err().params["reason"],
+            s.can_change_deck(PlayerId(0)).unwrap_err().params["reason"],
+            "unfinished"
+        );
+        assert_eq!(
+            s.change_deck(PlayerId(0), other_deck(), None)
+                .unwrap_err()
+                .params["reason"],
             "unfinished"
         );
         assert_eq!(s.next_game().unwrap_err().params["reason"], "unfinished");
+    }
+
+    #[test]
+    fn the_sideboard_never_reaches_the_table() {
+        let s = two_player_match();
+        for j in 0..2 {
+            assert_eq!(in_play(&s, j).len(), 60);
+            assert!(!in_play(&s, j).iter().any(|c| c.starts_with("banq")));
+            assert!(s
+                .game()
+                .zone(&ZoneRef::from(PlayerId(j), Zone::Sideboard))
+                .is_empty());
+        }
+    }
+
+    #[test]
+    fn changing_deck_needs_the_game_to_allow_it() {
+        let mut c = config();
+        c.best_of = Some(3);
+        c.players.push(TablePlayer {
+            deck_id: "d2".into(),
+            name: "Rival".into(),
+            color: "#2563eb".into(),
+            list: None,
+            team: None,
+        });
+        let mut s = Session::create(c, vec![test_deck(), test_deck()]).unwrap();
+        for j in 0..2 {
+            s.action(Action::KeepHand { to_bottom: vec![] }, Some(PlayerId(j)))
+                .unwrap();
+        }
+        wins(&mut s, 0);
+        assert_eq!(
+            s.change_deck(PlayerId(0), other_deck(), None)
+                .unwrap_err()
+                .params["reason"],
+            "deck_change_off"
+        );
+    }
+
+    #[test]
+    fn another_game_comes_with_the_new_deck() {
+        let mut c = config();
+        c.deck_change = true;
+        let mut s = Session::create(c, vec![test_deck()]).unwrap();
+        s.action(Action::KeepHand { to_bottom: vec![] }, None)
+            .unwrap();
+        wins(&mut s, 0);
+        s.change_deck(
+            PlayerId(0),
+            other_deck(),
+            Some(("d9".into(), Some("lista".into()))),
+        )
+        .unwrap();
+        assert_eq!(s.config.players[0].deck_id, "d9");
+        assert_eq!(s.config.players[0].list.as_deref(), Some("lista"));
+        s.action(Action::Restart, None).unwrap();
+        assert!(in_play(&s, 0).iter().all(|c| c.starts_with("otro-")));
     }
 
     #[test]
@@ -318,7 +403,7 @@ mod tests {
     }
 
     #[test]
-    fn best_of_three_ends_2_1_with_swaps_in_second() {
+    fn best_of_three_ends_2_1_with_a_deck_change_in_second() {
         let mut s = two_player_match();
         assert_eq!(s.match_view().state.unwrap().score, vec![0, 0]);
 
@@ -331,13 +416,8 @@ mod tests {
         // Whoever lost starts.
         assert_eq!(v.first, Some(PlayerId(1)));
 
-        // 0 swaps two deck cards for two sideboard ones.
-        let b = s.sideboard(PlayerId(0)).unwrap();
-        assert_eq!((b.deck.len(), b.sideboard.len()), (60, 3));
-        let leaves: Vec<String> = b.deck.iter().take(2).map(|c| c.id.clone()).collect();
-        let enters: Vec<String> = b.sideboard.iter().take(2).map(|c| c.id.clone()).collect();
-        s.swap_sideboard(PlayerId(0), leaves.clone(), enters.clone())
-            .unwrap();
+        // 0 changes deck for the next game.
+        s.change_deck(PlayerId(0), other_deck(), None).unwrap();
 
         s.next_game().unwrap();
         // Game 2 starts with the score, a new hand and the loser first.
@@ -353,14 +433,9 @@ mod tests {
         );
         let en = in_play(&s, 0);
         assert_eq!(en.len(), 60);
-        for id in &enters {
-            assert!(en.contains(id), "{id} should be in the library");
-        }
-        for id in &leaves {
-            assert!(!en.contains(id), "{id} should have left");
-        }
+        assert!(en.iter().all(|c| c.starts_with("otro-")));
         // The other one touched nothing.
-        assert!(!in_play(&s, 1).iter().any(|c| c.starts_with("banq")));
+        assert!(!in_play(&s, 1).iter().any(|c| c.starts_with("otro-")));
 
         // Game 2: 1 wins (1–1) and game 3: 0 wins → 2–1.
         for j in 0..2 {
@@ -381,6 +456,11 @@ mod tests {
         assert_eq!(end.winners, vec![PlayerId(0)]);
         // And there is no other one.
         assert_eq!(s.next_game().unwrap_err().params["reason"], "match_over");
+        // Nor a deck change for it.
+        assert_eq!(
+            s.can_change_deck(PlayerId(0)).unwrap_err().params["reason"],
+            "match_over"
+        );
     }
 
     #[test]
@@ -391,22 +471,6 @@ mod tests {
         s.action(Action::Undo { until: None }, None).unwrap();
         assert!(s.game().end.is_none());
         assert_eq!(s.match_view().state.unwrap().score, vec![0, 0]);
-    }
-
-    #[test]
-    fn a_mismatched_swap_changes_nothing() {
-        let mut s = two_player_match();
-        wins(&mut s, 0);
-        let before = s.sideboard(PlayerId(0)).unwrap();
-        let e = s
-            .swap_sideboard(
-                PlayerId(0),
-                vec![before.deck[0].id.clone()],
-                vec![before.deck[1].id.clone()],
-            )
-            .unwrap_err();
-        assert_eq!(e.params["reason"], "swap");
-        assert_eq!(s.sideboard(PlayerId(0)).unwrap(), before);
     }
 
     #[test]

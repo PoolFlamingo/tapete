@@ -183,7 +183,7 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 	);
 }
 
-/** The graveyard, exile, command or sideboard menu: view it and actions on all at once. */
+/** The graveyard, exile or command menu: view it and actions on all at once. */
 export function ZoneMenu({
 	zone,
 	player,
