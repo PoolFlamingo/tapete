@@ -1521,5 +1521,18 @@
 	"Turn control": "Контроль ходу",
 	"Go to their board to play it": "Перейти на його поле, щоб зіграти хід",
 	"End the control": "Завершити контроль",
-	"Another player controls your turn: you can only chat or end their control.": "Інший гравець контролює твій хід: можна лише писати в чат або завершити його контроль."
+	"Another player controls your turn: you can only chat or end their control.": "Інший гравець контролює твій хід: можна лише писати в чат або завершити його контроль.",
+	"Dim radius": "Радіус вуалі",
+	"Blur radius": "Радіус розмиття",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Радіус — наскільки далеко кожен ефект сягає від країв до центру: на 100 % він покриває весь плеймат; менше — центр лишається чистим, як віньєтка.",
+	"Playmat removed.": "Плеймат прибрано.",
+	"Image saved as the general playmat.": "Зображення збережено як загальний плеймат.",
+	"Image saved as this deck's playmat.": "Зображення збережено як плеймат цієї колоди.",
+	"The list needs a name to be saved.": "Щоб зберегти список, дайте йому назву.",
+	"Game lists": "Списки для гри",
+	"Game lists…": "Списки для гри…",
+	"New game list…": "Новий список для гри…",
+	"No game lists: the whole deck is played.": "Списків для гри немає: грається вся колода.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Якщо карт більше 100, для Commander потрібен список для гри.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Якими картами колоди ви граєте. Сама колода не змінюється."
 }

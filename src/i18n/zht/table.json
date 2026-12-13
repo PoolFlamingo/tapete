@@ -1410,5 +1410,18 @@
 	"Turn control": "回合操控",
 	"Go to their board to play it": "前往其牌桌進行操作",
 	"End the control": "結束操控",
-	"Another player controls your turn: you can only chat or end their control.": "另一名玩家正在操控你的回合：你只能聊天或結束其操控。"
+	"Another player controls your turn: you can only chat or end their control.": "另一名玩家正在操控你的回合：你只能聊天或結束其操控。",
+	"Dim radius": "遮罩半徑",
+	"Blur radius": "模糊半徑",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "半徑是每種效果從邊緣向中心延伸的範圍：100 % 時覆蓋整個遊戲墊；更小時中心保持清晰，就像暗角。",
+	"Playmat removed.": "已移除遊戲墊。",
+	"Image saved as the general playmat.": "圖片已儲存為通用遊戲墊。",
+	"Image saved as this deck's playmat.": "圖片已儲存為此套牌的遊戲墊。",
+	"The list needs a name to be saved.": "列表需要名稱才能儲存。",
+	"Game lists": "遊玩列表",
+	"Game lists…": "遊玩列表…",
+	"New game list…": "新增遊玩列表…",
+	"No game lists: the whole deck is played.": "沒有遊玩列表：使用整套牌遊玩。",
+	"With more than 100 cards, Commander needs a game list to be played.": "超過 100 張牌時，Commander 需要遊玩列表才能遊玩。",
+	"Which cards of the deck you play with. The deck doesn't change.": "選擇用套牌中的哪些牌遊玩。套牌本身不會改變。"
 }

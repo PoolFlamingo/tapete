@@ -385,6 +385,16 @@ export function GameListDialog({
 		</span>
 	);
 	const blockingText = t("You can save it unfinished, but then it won't let you start the game.");
+	// Without a name it cannot be saved: it is said in warning colour next to the field, instead of
+	// leaving “Save” off with no explanation.
+	const unnamed = all !== null && !name.trim();
+	const unnamedWarning = unnamed && (
+		<span className="flex min-w-0 items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+			<Icon icon="lucide:alert-triangle" className="size-3.5 shrink-0" />
+			<span className="min-w-0">{t("The list needs a name to be saved.")}</span>
+		</span>
+	);
+	const unnamedField = unnamed && "border-amber-500/70 focus-visible:border-amber-500";
 	const saveButton = (
 		<Button
 			className={cn(mobile && "min-w-0 flex-1")}
@@ -472,8 +482,9 @@ export function GameListDialog({
 					placeholder={t("List name")}
 					aria-label={t("List name")}
 					maxLength={60}
-					className="h-10 w-full shrink-0 text-sm"
+					className={cn("h-10 w-full shrink-0 text-sm", unnamedField)}
 				/>
+				{unnamedWarning}
 				<div className="flex shrink-0 items-center gap-1">
 					<div className="relative min-w-0 flex-1">
 						<Icon
@@ -605,9 +616,11 @@ export function GameListDialog({
 								value={name}
 								onChange={(e) => setName(e.target.value)}
 								placeholder={t("List name")}
+								aria-label={t("List name")}
 								maxLength={60}
-								className="h-8 w-64 text-xs"
+								className={cn("h-8 w-64 text-xs", unnamedField)}
 							/>
+							{unnamedWarning}
 							{tally}
 							<div className="relative ml-auto">
 								<Icon

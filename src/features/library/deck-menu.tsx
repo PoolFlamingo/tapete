@@ -36,6 +36,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DECK_KIND_NAMES } from "@/features/stats/texts";
+import { useGameLists } from "@/features/table/lists/store";
 import { useTransferUi } from "@/features/transfer/store";
 import { useFormFactor } from "@/lib/form-factor";
 import { useDeckName } from "@/lib/use-deck-name";
@@ -240,6 +241,10 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 					<M.Item onSelect={() => a.properties(deck.id)}>
 						<Icon icon="lucide:settings-2" />
 						{t("Properties…")}
+					</M.Item>
+					<M.Item onSelect={() => useGameLists.getState().openManager(deck.id)}>
+						<Icon icon="lucide:list-checks" />
+						{t("Game lists…")}
 					</M.Item>
 					{rename && (
 						<M.Item onSelect={() => rename(deck)}>

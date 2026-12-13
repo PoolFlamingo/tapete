@@ -40,5 +40,9 @@
 	"Minimize": "最小化",
 	"Full screen (F11)": "全画面表示 (F11)",
 	"Exit full screen (F11)": "全画面表示を終了 (F11)",
-	"A place for every player": "すべてのプレイヤーに居場所を"
+	"A place for every player": "すべてのプレイヤーに居場所を",
+	"Show the card list": "カードリストを表示",
+	"Hide the card list": "カードリストを隠す",
+	"Show the export panel": "書き出しパネルを表示",
+	"Hide the export panel": "書き出しパネルを隠す"
 }

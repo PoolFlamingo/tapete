@@ -8,4 +8,13 @@ veil: number,
 /**
  * 0–20 px.
  */
-blur: number, };
+blur: number, 
+/**
+ * 0–100 %: how far the veil reaches from the edges towards the centre, like a vignette.
+ * 100 (also what a playmat saved before it existed reads as) covers it all evenly.
+ */
+veilRadius: number, 
+/**
+ * 0–100 %: the same for the blur.
+ */
+blurRadius: number, };

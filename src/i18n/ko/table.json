@@ -1410,5 +1410,18 @@
 	"Turn control": "턴 조종",
 	"Go to their board to play it": "상대의 판으로 이동해 플레이하기",
 	"End the control": "조종 끝내기",
-	"Another player controls your turn: you can only chat or end their control.": "다른 플레이어가 당신의 턴을 조종 중입니다. 채팅하거나 조종을 끝내는 것만 할 수 있습니다."
+	"Another player controls your turn: you can only chat or end their control.": "다른 플레이어가 당신의 턴을 조종 중입니다. 채팅하거나 조종을 끝내는 것만 할 수 있습니다.",
+	"Dim radius": "베일 반경",
+	"Blur radius": "흐림 반경",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "반경은 각 효과가 가장자리에서 중앙으로 얼마나 들어오는지입니다. 100 %이면 플레이매트 전체를 덮고, 그보다 작으면 비네트처럼 중앙이 깨끗하게 남습니다.",
+	"Playmat removed.": "플레이매트를 제거했습니다.",
+	"Image saved as the general playmat.": "이미지를 일반 플레이매트로 저장했습니다.",
+	"Image saved as this deck's playmat.": "이미지를 이 덱의 플레이매트로 저장했습니다.",
+	"The list needs a name to be saved.": "저장하려면 목록에 이름이 필요합니다.",
+	"Game lists": "플레이용 목록",
+	"Game lists…": "플레이용 목록…",
+	"New game list…": "새 플레이용 목록…",
+	"No game lists: the whole deck is played.": "플레이용 목록이 없습니다. 덱 전체로 플레이합니다.",
+	"With more than 100 cards, Commander needs a game list to be played.": "카드가 100장을 넘으면 Commander로 플레이하려면 플레이용 목록이 필요합니다.",
+	"Which cards of the deck you play with. The deck doesn't change.": "덱의 어떤 카드로 플레이할지 정합니다. 덱은 바뀌지 않습니다."
 }

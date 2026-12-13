@@ -24,7 +24,7 @@ use crate::store::games::{self, DeckHistory, GeneralHistory};
 use crate::table::dice::{self, DiceLook, DiceLookView};
 use crate::table::images;
 use crate::table::matches::MatchView;
-use crate::table::playmat::{self, Playmat, PlaymatSource};
+use crate::table::playmat::{self, Playmat, PlaymatLook, PlaymatSource};
 use crate::table::replay::ReplayView;
 use crate::table::saved_game::{self, SavedGameSummary};
 use crate::table::session::{NetSession, Session, TableConfig, TableMessage};
@@ -985,8 +985,7 @@ pub async fn table_playmat_set(
     state: State<'_, AppState>,
     deck: Option<String>,
     origin: Option<PlaymatSource>,
-    veil: u8,
-    blur: u8,
+    look: PlaymatLook,
 ) -> AppResult<Option<Playmat>> {
     // An Android image arrives as `content://`: it is read through the system and
     // enters the store like any other.
@@ -1002,28 +1001,25 @@ pub async fn table_playmat_set(
         other => other,
     };
     let t = match origin {
-        Some(o) => Some(Playmat {
-            blob: playmat::import_file(&state, state.scryfall.as_ref(), &o).await?,
-            veil: veil.min(90),
-            blur: blur.min(20),
-        }),
+        Some(o) => Some(Playmat::with_look(
+            playmat::import_file(&state, state.scryfall.as_ref(), &o).await?,
+            look,
+        )),
         None => None,
     };
     playmat::save(&state, deck.as_deref(), t.as_ref())?;
     Ok(t)
 }
 
-/// Changes only the veil and the blur of the existing playmat.
+/// Changes only the veil and the blur (intensity and radius) of the existing playmat.
 #[tauri::command]
 pub fn table_playmat_settings(
     state: State<'_, AppState>,
     deck: Option<String>,
-    veil: u8,
-    blur: u8,
+    look: PlaymatLook,
 ) -> AppResult<()> {
     if let Some(mut t) = playmat::own(&state, deck.as_deref())? {
-        t.veil = veil.min(90);
-        t.blur = blur.min(20);
+        t.set_look(look);
         playmat::save(&state, deck.as_deref(), Some(&t))?;
     }
     Ok(())

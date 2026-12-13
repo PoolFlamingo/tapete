@@ -40,5 +40,9 @@
 	"Minimize": "Minimaliseren",
 	"Full screen (F11)": "Volledig scherm (F11)",
 	"Exit full screen (F11)": "Volledig scherm verlaten (F11)",
-	"A place for every player": "Een plek voor elke speler"
+	"A place for every player": "Een plek voor elke speler",
+	"Show the card list": "Kaartlijst tonen",
+	"Hide the card list": "Kaartlijst verbergen",
+	"Show the export panel": "Exportpaneel tonen",
+	"Hide the export panel": "Exportpaneel verbergen"
 }

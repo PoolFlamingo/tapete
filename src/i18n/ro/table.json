@@ -1490,5 +1490,18 @@
 	"Turn control": "Controlul turei",
 	"Go to their board to play it": "Mergi la masa lui ca s-o joci",
 	"End the control": "Încheie controlul",
-	"Another player controls your turn: you can only chat or end their control.": "Alt jucător îți controlează tura: poți doar să scrii în chat sau să-i închei controlul."
+	"Another player controls your turn: you can only chat or end their control.": "Alt jucător îți controlează tura: poți doar să scrii în chat sau să-i închei controlul.",
+	"Dim radius": "Raza voalului",
+	"Blur radius": "Raza estompării",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Raza arată cât de departe ajunge fiecare efect de la margini spre centru: la 100 % acoperă tot playmatul; mai jos, centrul rămâne curat, ca o vignetă.",
+	"Playmat removed.": "Playmat eliminat.",
+	"Image saved as the general playmat.": "Imagine salvată ca playmat general.",
+	"Image saved as this deck's playmat.": "Imagine salvată ca playmat al acestui pachet.",
+	"The list needs a name to be saved.": "Lista are nevoie de un nume pentru a fi salvată.",
+	"Game lists": "Liste de joc",
+	"Game lists…": "Liste de joc…",
+	"New game list…": "Listă de joc nouă…",
+	"No game lists: the whole deck is played.": "Nicio listă de joc: se joacă tot pachetul.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Cu peste 100 de cărți, Commander are nevoie de o listă de joc pentru a fi jucat.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Cu ce cărți din pachet joci. Pachetul nu se schimbă."
 }

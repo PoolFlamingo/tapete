@@ -1472,5 +1472,18 @@
 	"Turn control": "Controle over de beurt",
 	"Go to their board to play it": "Naar zijn speelveld om hem te spelen",
 	"End the control": "Controle beëindigen",
-	"Another player controls your turn: you can only chat or end their control.": "Een andere speler controleert jouw beurt: je kunt alleen chatten of zijn controle beëindigen."
+	"Another player controls your turn: you can only chat or end their control.": "Een andere speler controleert jouw beurt: je kunt alleen chatten of zijn controle beëindigen.",
+	"Dim radius": "Straal van de verduistering",
+	"Blur radius": "Straal van de vervaging",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "De straal is hoe ver elk effect van de randen naar het midden reikt: bij 100 % bedekt het de hele speelmat; lager blijft het midden vrij, zoals een vignet.",
+	"Playmat removed.": "Speelmat verwijderd.",
+	"Image saved as the general playmat.": "Afbeelding opgeslagen als algemene speelmat.",
+	"Image saved as this deck's playmat.": "Afbeelding opgeslagen als speelmat van dit deck.",
+	"The list needs a name to be saved.": "De lijst heeft een naam nodig om opgeslagen te worden.",
+	"Game lists": "Speellijsten",
+	"Game lists…": "Speellijsten…",
+	"New game list…": "Nieuwe speellijst…",
+	"No game lists: the whole deck is played.": "Geen speellijsten: het hele deck wordt gespeeld.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Met meer dan 100 kaarten heeft Commander een speellijst nodig om te spelen.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Met welke kaarten van het deck je speelt. Het deck verandert niet."
 }

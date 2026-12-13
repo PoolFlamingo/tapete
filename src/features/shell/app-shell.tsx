@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useDefaultLayout } from "react-resizable-panels";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type PanelImperativeHandle, useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { ConfirmDialog } from "@/components/confirm";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -17,6 +17,7 @@ import { FriendNoticeTexts, FriendsDialog } from "@/features/friends/friends-dia
 import { useIncomingLinks } from "@/features/friends/links";
 import { useOpenPbdeck } from "@/features/library/open-pbdeck";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
+import { GameListsDialogs } from "@/features/table/lists/game-lists";
 import { TransferDialogs } from "@/features/transfer/transfer-dialogs";
 import { Tutorial, useInitialTutorial } from "@/features/tutorial/tutorial";
 import { registerBack, setDefaultBack } from "@/lib/back";
@@ -86,6 +87,20 @@ export function AppShell({
 		id: "proxybuilder.paneles-tableta",
 		storage: localStorage,
 	});
+	// The side panels of Deck fold away on their own (Pablo, 2026-12-13): with the buttons of the bar
+	// or by dragging the separator past their minimum. The folded state is part of the remembered
+	// layout (size 0), so it comes back as it was left.
+	const leftRef = usePanelRef();
+	const rightRef = usePanelRef();
+	const [leftFolded, setLeftFolded] = useState(false);
+	const [rightFolded, setRightFolded] = useState(false);
+	const tutorial = useUi((s) => s.tutorial);
+	// The Deck tour points at both panels: they are unfolded before it starts.
+	useEffect(() => {
+		if (tutorial !== "deck") return;
+		leftRef.current?.expand();
+		rightRef.current?.expand();
+	}, [tutorial, leftRef, rightRef]);
 	const tableFullscreen = useTableFullscreen();
 	useInitialTutorial();
 	useEffect(() => startFriends(), []);
@@ -157,6 +172,7 @@ export function AppShell({
 			<FriendNoticeTexts />
 			<Tutorial />
 			<TransferDialogs />
+			<GameListsDialogs />
 			<ConfirmClose />
 			<ConfirmDialog
 				isOpen={!!leaveDesign}
@@ -320,6 +336,26 @@ export function AppShell({
 				</ToggleGroup>
 				{view !== "library" && view !== "search" && view !== "table" && <DeckName />}
 				<div className={cn("ml-auto flex items-center gap-2.5", tablet && "gap-1.5")}>
+					{view === "deck" && (
+						<div className="flex items-center">
+							<FoldButton
+								panel={leftRef}
+								folded={leftFolded}
+								side="left"
+								show={t("Show the card list")}
+								hide={t("Hide the card list")}
+							/>
+							{!tablet && (
+								<FoldButton
+									panel={rightRef}
+									folded={rightFolded}
+									side="right"
+									show={t("Show the export panel")}
+									hide={t("Hide the export panel")}
+								/>
+							)}
+						</div>
+					)}
 					<SaveIndicator />
 					<UpdateButton />
 					{tablet && view === "deck" && (
@@ -373,7 +409,14 @@ export function AppShell({
 							defaultLayout={tabletLayout.defaultLayout}
 							onLayoutChanged={tabletLayout.onLayoutChanged}
 						>
-							<ResizablePanel id="left" defaultSize="38" minSize={260}>
+							<ResizablePanel
+								id="left"
+								defaultSize="38"
+								minSize={260}
+								collapsible
+								panelRef={leftRef}
+								onResize={() => setLeftFolded(leftRef.current?.isCollapsed() ?? false)}
+							>
 								{leftPanel}
 							</ResizablePanel>
 							<ResizeHandle withHandle />
@@ -387,7 +430,14 @@ export function AppShell({
 							defaultLayout={layout.defaultLayout}
 							onLayoutChanged={layout.onLayoutChanged}
 						>
-							<ResizablePanel id="left" defaultSize="22" minSize={260}>
+							<ResizablePanel
+								id="left"
+								defaultSize="22"
+								minSize={260}
+								collapsible
+								panelRef={leftRef}
+								onResize={() => setLeftFolded(leftRef.current?.isCollapsed() ?? false)}
+							>
 								{leftPanel}
 							</ResizablePanel>
 							<ResizeHandle withHandle />
@@ -395,7 +445,14 @@ export function AppShell({
 								{centered}
 							</ResizablePanel>
 							<ResizeHandle withHandle />
-							<ResizablePanel id="right" defaultSize="22" minSize={260}>
+							<ResizablePanel
+								id="right"
+								defaultSize="22"
+								minSize={260}
+								collapsible
+								panelRef={rightRef}
+								onResize={() => setRightFolded(rightRef.current?.isCollapsed() ?? false)}
+							>
 								{rightPanel}
 							</ResizablePanel>
 						</ResizablePanelGroup>
@@ -427,6 +484,44 @@ export function AppShell({
 			)}
 			{screenSize}
 		</div>
+	);
+}
+
+/** Folds or unfolds one of the side panels of Deck. */
+function FoldButton({
+	panel,
+	folded,
+	side,
+	show,
+	hide,
+}: {
+	panel: RefObject<PanelImperativeHandle | null>;
+	folded: boolean;
+	side: "left" | "right";
+	show: string;
+	hide: string;
+}) {
+	const label = folded ? show : hide;
+	const icon =
+		side === "left"
+			? folded
+				? "lucide:panel-left-open"
+				: "lucide:panel-left-close"
+			: folded
+				? "lucide:panel-right-open"
+				: "lucide:panel-right-close";
+	return (
+		<WithTooltip content={label}>
+			<Button
+				size="icon-sm"
+				variant="ghost"
+				aria-label={label}
+				aria-pressed={!folded}
+				onClick={() => (folded ? panel.current?.expand() : panel.current?.collapse())}
+			>
+				<Icon icon={icon} className="size-4" />
+			</Button>
+		</WithTooltip>
 	);
 }
 

@@ -1490,5 +1490,18 @@
 	"Turn control": "Controllo del turno",
 	"Go to their board to play it": "Vai al suo tavolo per giocarlo",
 	"End the control": "Termina il controllo",
-	"Another player controls your turn: you can only chat or end their control.": "Un altro giocatore controlla il tuo turno: puoi solo scrivere in chat o terminare il suo controllo."
+	"Another player controls your turn: you can only chat or end their control.": "Un altro giocatore controlla il tuo turno: puoi solo scrivere in chat o terminare il suo controllo.",
+	"Dim radius": "Raggio del velo",
+	"Blur radius": "Raggio della sfocatura",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Il raggio indica fin dove arriva ogni effetto dai bordi verso il centro: al 100 % copre tutto il tappetino; sotto, il centro resta pulito, come una vignettatura.",
+	"Playmat removed.": "Tappetino rimosso.",
+	"Image saved as the general playmat.": "Immagine salvata come tappetino generale.",
+	"Image saved as this deck's playmat.": "Immagine salvata come tappetino di questo mazzo.",
+	"The list needs a name to be saved.": "La lista ha bisogno di un nome per essere salvata.",
+	"Game lists": "Liste di gioco",
+	"Game lists…": "Liste di gioco…",
+	"New game list…": "Nuova lista di gioco…",
+	"No game lists: the whole deck is played.": "Nessuna lista di gioco: si gioca l'intero mazzo.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Con più di 100 carte, Commander ha bisogno di una lista di gioco per giocare.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Con quali carte del mazzo giochi. Il mazzo non cambia."
 }

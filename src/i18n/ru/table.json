@@ -1516,5 +1516,18 @@
 	"Turn control": "Контроль хода",
 	"Go to their board to play it": "Перейти на его поле, чтобы сыграть ход",
 	"End the control": "Завершить контроль",
-	"Another player controls your turn: you can only chat or end their control.": "Другой игрок контролирует твой ход: можно только писать в чат или завершить его контроль."
+	"Another player controls your turn: you can only chat or end their control.": "Другой игрок контролирует твой ход: можно только писать в чат или завершить его контроль.",
+	"Dim radius": "Радиус затемнения",
+	"Blur radius": "Радиус размытия",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Радиус — насколько далеко каждый эффект заходит от краёв к центру: при 100 % он покрывает весь коврик; меньше — центр остаётся чистым, как виньетка.",
+	"Playmat removed.": "Коврик убран.",
+	"Image saved as the general playmat.": "Изображение сохранено как общий коврик.",
+	"Image saved as this deck's playmat.": "Изображение сохранено как коврик этой колоды.",
+	"The list needs a name to be saved.": "Чтобы сохранить список, дайте ему название.",
+	"Game lists": "Списки для игры",
+	"Game lists…": "Списки для игры…",
+	"New game list…": "Новый список для игры…",
+	"No game lists: the whole deck is played.": "Списков для игры нет: играется вся колода.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Если карт больше 100, для Commander нужен список для игры.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Какими картами колоды вы играете. Сама колода не меняется."
 }

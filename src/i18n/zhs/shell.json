@@ -40,5 +40,9 @@
 	"Minimize": "最小化",
 	"Full screen (F11)": "全屏 (F11)",
 	"Exit full screen (F11)": "退出全屏 (F11)",
-	"A place for every player": "每位玩家都有一席之地"
+	"A place for every player": "每位玩家都有一席之地",
+	"Show the card list": "显示卡牌列表",
+	"Hide the card list": "隐藏卡牌列表",
+	"Show the export panel": "显示导出面板",
+	"Hide the export panel": "隐藏导出面板"
 }

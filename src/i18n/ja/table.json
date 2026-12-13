@@ -1410,5 +1410,18 @@
 	"Turn control": "ターンのコントロール",
 	"Go to their board to play it": "相手の盤面に移動してプレイする",
 	"End the control": "コントロールを終える",
-	"Another player controls your turn: you can only chat or end their control.": "別のプレイヤーがあなたのターンをコントロールしています。チャットするか、コントロールを終えることしかできません。"
+	"Another player controls your turn: you can only chat or end their control.": "別のプレイヤーがあなたのターンをコントロールしています。チャットするか、コントロールを終えることしかできません。",
+	"Dim radius": "ベールの半径",
+	"Blur radius": "ぼかしの半径",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "半径は各効果が端から中心へどこまで届くかです。100 % でプレイマット全体を覆い、それより小さいと中心はそのまま残ります（ビネットのように）。",
+	"Playmat removed.": "プレイマットを外しました。",
+	"Image saved as the general playmat.": "画像を共通のプレイマットとして保存しました。",
+	"Image saved as this deck's playmat.": "画像をこのデッキのプレイマットとして保存しました。",
+	"The list needs a name to be saved.": "保存するにはリストに名前が必要です。",
+	"Game lists": "プレイ用リスト",
+	"Game lists…": "プレイ用リスト…",
+	"New game list…": "新しいプレイ用リスト…",
+	"No game lists: the whole deck is played.": "プレイ用リストはありません。デッキ全体で遊びます。",
+	"With more than 100 cards, Commander needs a game list to be played.": "100 枚を超えると、Commander で遊ぶにはプレイ用リストが必要です。",
+	"Which cards of the deck you play with. The deck doesn't change.": "デッキのどのカードで遊ぶか。デッキ自体は変わりません。"
 }

@@ -40,5 +40,9 @@
 	"Minimize": "최소화",
 	"Full screen (F11)": "전체 화면 (F11)",
 	"Exit full screen (F11)": "전체 화면 종료 (F11)",
-	"A place for every player": "모든 플레이어를 위한 자리"
+	"A place for every player": "모든 플레이어를 위한 자리",
+	"Show the card list": "카드 목록 표시",
+	"Hide the card list": "카드 목록 숨기기",
+	"Show the export panel": "내보내기 패널 표시",
+	"Hide the export panel": "내보내기 패널 숨기기"
 }

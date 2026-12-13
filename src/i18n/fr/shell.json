@@ -40,5 +40,9 @@
 	"Minimize": "Réduire",
 	"Full screen (F11)": "Plein écran (F11)",
 	"Exit full screen (F11)": "Quitter le plein écran (F11)",
-	"A place for every player": "Une place pour chaque joueur"
+	"A place for every player": "Une place pour chaque joueur",
+	"Show the card list": "Afficher la liste des cartes",
+	"Hide the card list": "Masquer la liste des cartes",
+	"Show the export panel": "Afficher le panneau d'exportation",
+	"Hide the export panel": "Masquer le panneau d'exportation"
 }

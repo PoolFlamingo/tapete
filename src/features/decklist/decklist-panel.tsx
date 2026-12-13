@@ -19,6 +19,7 @@ import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { WithHelp } from "@/components/with-help";
+import { GameListRows } from "@/features/table/lists/game-lists";
 import { useFormFactor } from "@/lib/form-factor";
 import type { ThumbnailWidth } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
@@ -57,6 +58,14 @@ export function DecklistPanel() {
 	const text = useDeck((s) => s.deck?.decklistText ?? "");
 	const hasCards = useDeck((s) => (s.deck?.cards.length ?? 0) > 0);
 	const setWithoutHistory = useDeck((s) => s.setWithoutHistory);
+	const deckId = useDeck((s) => s.deck?.id ?? null);
+	// The game lists are read again each time the deck has been saved: how many cards count may
+	// have changed (a list is checked against what is in the database).
+	const savedVersion = useDeck((s) => (s.saved === "saved" ? s.version : null));
+	const [listsKey, setListsKey] = useState(0);
+	useEffect(() => {
+		if (savedVersion !== null) setListsKey(savedVersion);
+	}, [savedVersion]);
 	const job = useJob((s) => s.current);
 	const busy = job !== null;
 	const ui = useUi();
@@ -346,6 +355,16 @@ export function DecklistPanel() {
 					)}
 				</p>
 			</FieldSection>
+
+			{deckId && (
+				<FieldSection
+					id="listas-juego"
+					title={t("Game lists")}
+					icon={<Icon icon="lucide:list-checks" className="size-3.5" />}
+				>
+					<GameListRows deckId={deckId} refreshKey={listsKey} />
+				</FieldSection>
+			)}
 
 			<FieldSection
 				id="opciones"

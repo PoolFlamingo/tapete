@@ -1494,5 +1494,18 @@
 	"Turn control": "Contrôle du tour",
 	"Go to their board to play it": "Aller sur son plateau pour le jouer",
 	"End the control": "Mettre fin au contrôle",
-	"Another player controls your turn: you can only chat or end their control.": "Un autre joueur contrôle ton tour : tu peux seulement écrire dans le chat ou mettre fin à son contrôle."
+	"Another player controls your turn: you can only chat or end their control.": "Un autre joueur contrôle ton tour : tu peux seulement écrire dans le chat ou mettre fin à son contrôle.",
+	"Dim radius": "Rayon du voile",
+	"Blur radius": "Rayon du flou",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Le rayon indique jusqu'où chaque effet s'étend depuis les bords vers le centre : à 100 % il couvre tout le tapis ; en dessous, le centre reste net, comme un vignettage.",
+	"Playmat removed.": "Tapis de jeu retiré.",
+	"Image saved as the general playmat.": "Image enregistrée comme tapis de jeu général.",
+	"Image saved as this deck's playmat.": "Image enregistrée comme tapis de jeu de ce deck.",
+	"The list needs a name to be saved.": "La liste a besoin d'un nom pour être enregistrée.",
+	"Game lists": "Listes de jeu",
+	"Game lists…": "Listes de jeu…",
+	"New game list…": "Nouvelle liste de jeu…",
+	"No game lists: the whole deck is played.": "Aucune liste de jeu : on joue le deck entier.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Avec plus de 100 cartes, Commander a besoin d'une liste de jeu pour être joué.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Les cartes du deck avec lesquelles vous jouez. Le deck ne change pas."
 }

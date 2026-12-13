@@ -40,5 +40,9 @@
 	"Minimize": "Minimalizuj",
 	"Full screen (F11)": "Pełny ekran (F11)",
 	"Exit full screen (F11)": "Wyjdź z pełnego ekranu (F11)",
-	"A place for every player": "Miejsce dla każdego gracza"
+	"A place for every player": "Miejsce dla każdego gracza",
+	"Show the card list": "Pokaż listę kart",
+	"Hide the card list": "Ukryj listę kart",
+	"Show the export panel": "Pokaż panel eksportu",
+	"Hide the export panel": "Ukryj panel eksportu"
 }

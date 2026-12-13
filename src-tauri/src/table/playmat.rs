@@ -3,8 +3,8 @@
 //! uploaded image and is protected from deletion in `blob_refs` with
 //! `owner_kind = 'table'` (not `deck`: `store/decks.rs` rewrites a deck's
 //! `deck` references every time it is saved). Its screen
-//! settings (veil and blur) go with it in `app_settings`
-//! (`table.playmat.<deck>` and `table.playmat`).
+//! settings (veil and blur, each with its intensity and its radius) go with it in
+//! `app_settings` (`table.playmat.<deck>` and `table.playmat`).
 
 use proxy_core::model::ImageOrigin;
 use serde::{Deserialize, Serialize};
@@ -31,6 +31,53 @@ pub struct Playmat {
     /// 0–20 px.
     #[serde(alias = "desenfoque")]
     pub blur: u8,
+    /// 0–100 %: how far the veil reaches from the edges towards the centre, like a vignette.
+    /// 100 (also what a playmat saved before it existed reads as) covers it all evenly.
+    #[serde(default = "whole")]
+    pub veil_radius: u8,
+    /// 0–100 %: the same for the blur.
+    #[serde(default = "whole")]
+    pub blur_radius: u8,
+}
+
+/// The radius that covers the whole playmat.
+pub const WHOLE: u8 = 100;
+
+fn whole() -> u8 {
+    WHOLE
+}
+
+/// The screen settings of a playmat, as the dialog sends them.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlaymatLook {
+    pub veil: u8,
+    pub blur: u8,
+    pub veil_radius: u8,
+    pub blur_radius: u8,
+}
+
+impl Playmat {
+    /// This image with these settings, each one brought into its range.
+    pub fn with_look(blob: String, look: PlaymatLook) -> Self {
+        let mut t = Playmat {
+            blob,
+            veil: 0,
+            blur: 0,
+            veil_radius: WHOLE,
+            blur_radius: WHOLE,
+        };
+        t.set_look(look);
+        t
+    }
+
+    pub fn set_look(&mut self, look: PlaymatLook) {
+        self.veil = look.veil.min(90);
+        self.blur = look.blur.min(20);
+        self.veil_radius = look.veil_radius.min(WHOLE);
+        self.blur_radius = look.blur_radius.min(WHOLE);
+    }
 }
 
 /// Where a new playmat comes from.
@@ -183,6 +230,8 @@ mod tests {
             blob: "a".repeat(64),
             veil: 40,
             blur: 2,
+            veil_radius: 60,
+            blur_radius: WHOLE,
         };
         // It used to stay waiting for the connection it already held.
         save(&s, Some("d1"), Some(&t)).unwrap();
@@ -190,5 +239,30 @@ mod tests {
         assert_eq!(of_deck(&s, "d1").unwrap(), Some(t));
         save(&s, Some("d1"), None).unwrap();
         assert_eq!(own(&s, Some("d1")).unwrap(), None);
+    }
+
+    #[test]
+    fn a_playmat_saved_without_radii_covers_everything() {
+        let old: Playmat =
+            serde_json::from_str(r#"{"blob":"b","velo":30,"desenfoque":4}"#).unwrap();
+        assert_eq!((old.veil, old.blur), (30, 4));
+        assert_eq!((old.veil_radius, old.blur_radius), (WHOLE, WHOLE));
+    }
+
+    #[test]
+    fn the_look_is_kept_in_range() {
+        let t = Playmat::with_look(
+            "b".into(),
+            PlaymatLook {
+                veil: 200,
+                blur: 50,
+                veil_radius: 150,
+                blur_radius: 30,
+            },
+        );
+        assert_eq!(
+            (t.veil, t.blur, t.veil_radius, t.blur_radius),
+            (90, 20, WHOLE, 30)
+        );
     }
 }

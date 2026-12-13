@@ -1472,5 +1472,18 @@
 	"Turn control": "Kontrolle über den Zug",
 	"Go to their board to play it": "Zu seinem Spielfeld wechseln, um ihn zu spielen",
 	"End the control": "Kontrolle beenden",
-	"Another player controls your turn: you can only chat or end their control.": "Ein anderer Spieler kontrolliert deinen Zug: Du kannst nur chatten oder seine Kontrolle beenden."
+	"Another player controls your turn: you can only chat or end their control.": "Ein anderer Spieler kontrolliert deinen Zug: Du kannst nur chatten oder seine Kontrolle beenden.",
+	"Dim radius": "Radius der Abdunkelung",
+	"Blur radius": "Radius der Unschärfe",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Der Radius gibt an, wie weit jeder Effekt von den Rändern zur Mitte reicht: Bei 100 % bedeckt er die ganze Spielmatte; darunter bleibt die Mitte frei, wie eine Vignette.",
+	"Playmat removed.": "Spielmatte entfernt.",
+	"Image saved as the general playmat.": "Bild als allgemeine Spielmatte gespeichert.",
+	"Image saved as this deck's playmat.": "Bild als Spielmatte dieses Decks gespeichert.",
+	"The list needs a name to be saved.": "Die Liste braucht einen Namen, um gespeichert zu werden.",
+	"Game lists": "Spiellisten",
+	"Game lists…": "Spiellisten…",
+	"New game list…": "Neue Spielliste…",
+	"No game lists: the whole deck is played.": "Keine Spiellisten: Es wird das ganze Deck gespielt.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Mit mehr als 100 Karten braucht Commander eine Spielliste, um gespielt zu werden.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Mit welchen Karten des Decks du spielst. Das Deck ändert sich nicht."
 }

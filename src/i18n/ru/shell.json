@@ -40,5 +40,9 @@
 	"Minimize": "Свернуть",
 	"Full screen (F11)": "Полный экран (F11)",
 	"Exit full screen (F11)": "Выйти из полноэкранного режима (F11)",
-	"A place for every player": "Место для каждого игрока"
+	"A place for every player": "Место для каждого игрока",
+	"Show the card list": "Показать список карт",
+	"Hide the card list": "Скрыть список карт",
+	"Show the export panel": "Показать панель экспорта",
+	"Hide the export panel": "Скрыть панель экспорта"
 }

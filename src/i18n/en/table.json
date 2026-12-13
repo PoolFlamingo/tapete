@@ -1472,5 +1472,18 @@
 	"Turn control": "Turn control",
 	"Go to their board to play it": "Go to their board to play it",
 	"End the control": "End the control",
-	"Another player controls your turn: you can only chat or end their control.": "Another player controls your turn: you can only chat or end their control."
+	"Another player controls your turn: you can only chat or end their control.": "Another player controls your turn: you can only chat or end their control.",
+	"Dim radius": "Dim radius",
+	"Blur radius": "Blur radius",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.",
+	"Playmat removed.": "Playmat removed.",
+	"Image saved as the general playmat.": "Image saved as the general playmat.",
+	"Image saved as this deck's playmat.": "Image saved as this deck's playmat.",
+	"The list needs a name to be saved.": "The list needs a name to be saved.",
+	"Game lists": "Game lists",
+	"Game lists…": "Game lists…",
+	"New game list…": "New game list…",
+	"No game lists: the whole deck is played.": "No game lists: the whole deck is played.",
+	"With more than 100 cards, Commander needs a game list to be played.": "With more than 100 cards, Commander needs a game list to be played.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Which cards of the deck you play with. The deck doesn't change."
 }

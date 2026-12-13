@@ -40,5 +40,9 @@
 	"Minimize": "Згорнути",
 	"Full screen (F11)": "Повний екран (F11)",
 	"Exit full screen (F11)": "Вийти з повноекранного режиму (F11)",
-	"A place for every player": "Місце для кожного гравця"
+	"A place for every player": "Місце для кожного гравця",
+	"Show the card list": "Показати список карт",
+	"Hide the card list": "Сховати список карт",
+	"Show the export panel": "Показати панель експорту",
+	"Hide the export panel": "Сховати панель експорту"
 }

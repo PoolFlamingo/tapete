@@ -74,6 +74,7 @@ import type { ParsedDecklist } from "@/bindings/ParsedDecklist";
 import type { Platform } from "@/bindings/Platform";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Playmat } from "@/bindings/Playmat";
+import type { PlaymatLook } from "@/bindings/PlaymatLook";
 import type { PlaymatSource } from "@/bindings/PlaymatSource";
 import type { Preset } from "@/bindings/Preset";
 import type { PresetKind } from "@/bindings/PresetKind";
@@ -374,11 +375,11 @@ export interface Commands {
 	table_sparring_card: { args: { name: string }; result: CardOrigin };
 	table_playmat_get: { args: { deck: string | null }; result: Playmat | null };
 	table_playmat_set: {
-		args: { deck: string | null; origin: PlaymatSource | null; veil: number; blur: number };
+		args: { deck: string | null; origin: PlaymatSource | null; look: PlaymatLook };
 		result: Playmat | null;
 	};
 	table_playmat_settings: {
-		args: { deck: string | null; veil: number; blur: number };
+		args: { deck: string | null; look: PlaymatLook };
 		result: null;
 	};
 	table_playmat_in_game: { args: { deck: string }; result: null };

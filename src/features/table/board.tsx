@@ -58,6 +58,8 @@ import * as vivo from "./live/emit";
 import { LiveGhosts } from "./live/ghosts";
 import { BattlefieldMenu, LibraryMenu, OtherHandMenu, ZoneMenu } from "./menus/zone-menus";
 import * as op from "./operations";
+import { PlaymatPicture, PlaymatVeil } from "./playmat-layers";
+import { WHOLE } from "./playmat-look";
 import { handHiddenByTurn, othersBattlefield } from "./privacy";
 import { useScreen } from "./screen";
 import { keyOf, shortcutFor } from "./shortcuts";
@@ -803,23 +805,21 @@ function PlaymatLayer({
 				/>
 			)}
 			{url && (
-				<img
+				<PlaymatPicture
 					src={url}
-					alt=""
-					decoding="async"
+					blur={own?.blur ?? 0}
+					blurRadius={own?.blurRadius ?? WHOLE}
 					onLoad={() => {
 						PAINTED_PLAYMATS.add(url);
 						setLoaded(url);
 					}}
 					className={cn(
-						"size-full object-cover transition-opacity duration-300",
+						"transition-opacity duration-300",
 						loaded === url || PAINTED_PLAYMATS.has(url) ? "opacity-100" : "opacity-0",
 					)}
-					style={own?.blur ? { filter: `blur(${own.blur}px)`, scale: "1.05" } : undefined}
-					draggable={false}
 				/>
 			)}
-			<div className="absolute inset-0 bg-black" style={{ opacity: veil }} />
+			<PlaymatVeil opacity={veil} radius={own?.veilRadius ?? WHOLE} />
 		</div>
 	);
 }

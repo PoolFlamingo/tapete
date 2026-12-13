@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CardSummary } from "@/bindings/CardSummary";
 import type { Playmat } from "@/bindings/Playmat";
+import type { PlaymatLook } from "@/bindings/PlaymatLook";
 import type { PlaymatSource } from "@/bindings/PlaymatSource";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { SliderRow } from "@/components/fields";
@@ -18,12 +19,22 @@ import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui-store";
 import { FACTORY_MAT_NAMES, FACTORY_MATS, hasCloth, matBackground, validMat } from "./factory-mats";
+import { PlaymatPicture, PlaymatVeil } from "./playmat-layers";
+import { WHOLE } from "./playmat-look";
 import { useScreen } from "./screen";
+
+const FACTORY_LOOK: PlaymatLook = { veil: 40, blur: 0, veilRadius: WHOLE, blurRadius: WHOLE };
+
+/** How long the “saved” notice stays after changing the image. */
+const NOTICE_MS = 9000;
 
 /**
  * **A deck's playmat**: an image from the computer or the art of a Scryfall
- * card, with a veil so that the cards read. Free and the user's (it goes into
- * the image store). Without its own playmat, the general one shows.
+ * card, with a veil so that the cards read and a blur, each with its intensity
+ * and its radius (`playmat-look.ts`: from the edges towards the centre, like a
+ * vignette). Free and the user's (it goes into the image store). Without its own
+ * playmat, the general one shows. On changing or removing the image, a notice
+ * says that it was saved and stays some seconds.
  */
 export function PlaymatDialog({
 	isOpen,
@@ -43,21 +54,34 @@ export function PlaymatDialog({
 	const [general, setGeneral] = useState(false);
 	const deck = general ? null : deckId;
 	const [playmat, setPlaymat] = useState<Playmat | null>(null);
-	const [veil, setVeil] = useState(40);
-	const [blur, setBlur] = useState(0);
+	const [look, setLookState] = useState<PlaymatLook>(FACTORY_LOOK);
+	const [notice, setNotice] = useState<"saved" | "removed" | null>(null);
+	const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const showNotice = (n: "saved" | "removed") => {
+		clearTimeout(noticeTimer.current);
+		setNotice(n);
+		noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
+	};
+	useEffect(() => () => clearTimeout(noticeTimer.current), []);
 	const [q, setQ] = useState("");
 	const [results, setResults] = useState<CardSummary[]>([]);
 	const [busy, setBusy] = useState(false);
 
 	useEffect(() => {
+		// Closing or switching between the deck's and the general one leaves the notice behind.
+		clearTimeout(noticeTimer.current);
+		setNotice(null);
 		if (!isOpen) return;
 		call("table_playmat_get", { deck })
 			.then((mat) => {
 				setPlaymat(mat);
-				if (mat) {
-					setVeil(mat.veil);
-					setBlur(mat.blur);
-				}
+				if (mat)
+					setLookState({
+						veil: mat.veil,
+						blur: mat.blur,
+						veilRadius: mat.veilRadius,
+						blurRadius: mat.blurRadius,
+					});
 			})
 			.catch(() => setPlaymat(null));
 	}, [isOpen, deck]);
@@ -65,8 +89,9 @@ export function PlaymatDialog({
 	const put = async (origin: PlaymatSource | null) => {
 		setBusy(true);
 		try {
-			setPlaymat(await call("table_playmat_set", { deck, origin: origin, veil: veil, blur: blur }));
+			setPlaymat(await call("table_playmat_set", { deck, origin: origin, look }));
 			useScreen.getState().notifyPlaymat();
+			showNotice(origin ? "saved" : "removed");
 			if (inGame && deckId) await call("table_playmat_in_game", { deck: deckId });
 		} catch (e) {
 			toast.error(errorMessage(e));
@@ -95,9 +120,13 @@ export function PlaymatDialog({
 		}
 	};
 
-	const settings = (v: number, d: number) => {
+	// While dragging only the preview changes; on releasing, it is saved.
+	const setLook = (part: Partial<PlaymatLook>) => setLookState((l) => ({ ...l, ...part }));
+	const saveLook = (part: Partial<PlaymatLook>) => {
+		const l = { ...look, ...part };
+		setLookState(l);
 		if (playmat)
-			void call("table_playmat_settings", { deck, veil: v, blur: d })
+			void call("table_playmat_settings", { deck, look: l })
 				.then(() => useScreen.getState().notifyPlaymat())
 				.catch(() => {});
 	};
@@ -121,13 +150,12 @@ export function PlaymatDialog({
 					<div className="relative aspect-[16/7] overflow-hidden rounded-lg border bg-muted">
 						{playmat ? (
 							<>
-								<img
+								<PlaymatPicture
 									src={artUrl(playmat.blob, 1000)}
-									alt=""
-									className="size-full object-cover"
-									style={{ filter: `blur(${blur / 2}px)` }}
+									blur={look.blur / 2}
+									blurRadius={look.blurRadius}
 								/>
-								<div className="absolute inset-0 bg-black" style={{ opacity: veil / 100 }} />
+								<PlaymatVeil opacity={look.veil / 100} radius={look.veilRadius} />
 							</>
 						) : (
 							<div className="flex size-full items-center justify-center text-xs text-muted-foreground">
@@ -135,6 +163,19 @@ export function PlaymatDialog({
 							</div>
 						)}
 					</div>
+					{notice && (
+						<p
+							role="status"
+							className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"
+						>
+							<Icon icon="lucide:circle-check" className="size-3.5 shrink-0" />
+							{notice === "removed"
+								? t("Playmat removed.")
+								: general
+									? t("Image saved as the general playmat.")
+									: t("Image saved as this deck's playmat.")}
+						</p>
+					)}
 					<div className="flex flex-col gap-1.5">
 						<span className="text-xs text-foreground/90">
 							{t("When you have no playmat of your own, paint the table with:")}
@@ -166,22 +207,45 @@ export function PlaymatDialog({
 					<div className="grid grid-cols-2 gap-2.5">
 						<SliderRow
 							label={t("Dim")}
-							value={veil}
-							onChange={setVeil}
-							onDrop={(v) => settings(v, blur)}
+							value={look.veil}
+							onChange={(v) => setLook({ veil: v })}
+							onDrop={(v) => saveLook({ veil: v })}
 							min={0}
 							max={90}
 							suffix=" %"
 						/>
 						<SliderRow
 							label={t("Blur")}
-							value={blur}
-							onChange={setBlur}
-							onDrop={(d) => settings(veil, d)}
+							value={look.blur}
+							onChange={(v) => setLook({ blur: v })}
+							onDrop={(v) => saveLook({ blur: v })}
 							min={0}
 							max={20}
 							suffix=" px"
 						/>
+						<SliderRow
+							label={t("Dim radius")}
+							value={look.veilRadius}
+							onChange={(v) => setLook({ veilRadius: v })}
+							onDrop={(v) => saveLook({ veilRadius: v })}
+							min={0}
+							max={WHOLE}
+							suffix=" %"
+						/>
+						<SliderRow
+							label={t("Blur radius")}
+							value={look.blurRadius}
+							onChange={(v) => setLook({ blurRadius: v })}
+							onDrop={(v) => saveLook({ blurRadius: v })}
+							min={0}
+							max={WHOLE}
+							suffix=" %"
+						/>
+						<p className="col-span-full text-[11px] text-muted-foreground">
+							{t(
+								"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.",
+							)}
+						</p>
 					</div>
 					<div className="flex gap-2.5">
 						<Button size="sm" variant="outline" onClick={() => void fromFile()} disabled={busy}>

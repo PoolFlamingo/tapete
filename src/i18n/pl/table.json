@@ -1516,5 +1516,18 @@
 	"Turn control": "Kontrola tury",
 	"Go to their board to play it": "Przejdź do jego planszy, by ją rozegrać",
 	"End the control": "Zakończ kontrolę",
-	"Another player controls your turn: you can only chat or end their control.": "Inny gracz kontroluje twoją turę: możesz tylko pisać na czacie lub zakończyć jego kontrolę."
+	"Another player controls your turn: you can only chat or end their control.": "Inny gracz kontroluje twoją turę: możesz tylko pisać na czacie lub zakończyć jego kontrolę.",
+	"Dim radius": "Promień przyciemnienia",
+	"Blur radius": "Promień rozmycia",
+	"The radius is how far each effect reaches from the edges towards the centre: at 100 % it covers the whole playmat; lower, the centre stays clear, like a vignette.": "Promień określa, jak daleko każdy efekt sięga od krawędzi do środka: przy 100 % obejmuje całą matę; poniżej środek pozostaje czysty, jak winieta.",
+	"Playmat removed.": "Mata usunięta.",
+	"Image saved as the general playmat.": "Obraz zapisany jako ogólna mata.",
+	"Image saved as this deck's playmat.": "Obraz zapisany jako mata tej talii.",
+	"The list needs a name to be saved.": "Lista musi mieć nazwę, aby ją zapisać.",
+	"Game lists": "Listy do gry",
+	"Game lists…": "Listy do gry…",
+	"New game list…": "Nowa lista do gry…",
+	"No game lists: the whole deck is played.": "Brak list do gry: gra się całą talią.",
+	"With more than 100 cards, Commander needs a game list to be played.": "Przy ponad 100 kartach Commander wymaga listy do gry.",
+	"Which cards of the deck you play with. The deck doesn't change.": "Którymi kartami z talii grasz. Talia się nie zmienia."
 }
