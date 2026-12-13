@@ -127,6 +127,8 @@ fn name(a: &Action) -> &'static str {
         Action::SetStep { .. } => "FijarPaso",
         Action::Reminder { .. } => "Recordatorio",
         Action::Proliferate { .. } => "Proliferar",
+        Action::PileLands => "AmontonarTierras",
+        Action::ControlTurn { .. } => "ControlarTurno",
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
@@ -846,6 +848,40 @@ fn every_catalog_action() {
     );
     made.extend(ph.made.clone());
 
+    // v11: piling lands by colour and controlling another player's turn.
+    let (r, random) = started_with_mana(2, false, UndoMode::Unlimited);
+    let mut l = Table {
+        r,
+        random,
+        made: BTreeSet::new(),
+    };
+    let lands: Vec<CardId> = l
+        .zone(ME, Zone::Library)
+        .into_iter()
+        .chain(l.zone(ME, Zone::Hand))
+        .filter(|id| l.c(*id).origin.info.is_land)
+        .take(4)
+        .collect();
+    for id in &lands {
+        l.do_it(Action::Move {
+            cards: vec![*id],
+            to: battlefield(None),
+            how: None,
+        });
+    }
+    l.do_it(Action::PileLands);
+    let piled = lands
+        .iter()
+        .filter(|id| l.c(**id).grouped_under.is_some())
+        .count();
+    assert_eq!(piled, 2, "two green and two red: one under each");
+    l.do_it(Action::ControlTurn {
+        player: OTHER,
+        mode: TurnControlMode::Next,
+    });
+    assert_eq!(l.p().turn.next_controllers, vec![(OTHER, ME)]);
+    made.extend(l.made.clone());
+
     // The solo and Planechase/Archenemy things, at their own table.
     let mut s = Table::is_new(1);
     s.do_it(Action::GhostLife { delta: -5 });
@@ -1006,6 +1042,8 @@ fn every_catalog_action() {
 }
 
 const ALL: &[&str] = &[
+    "AmontonarTierras",
+    "ControlarTurno",
     "FijarPaso",
     "Recordatorio",
     "Proliferar",

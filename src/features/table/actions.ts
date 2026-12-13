@@ -17,6 +17,7 @@ import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { useScreen } from "./screen";
+import { forControlledTurn } from "./turn-control-logic";
 
 /**
  * **Send an action to the table.** Rust resolves it and applies it; what
@@ -32,7 +33,11 @@ function warnViewOnly() {
 	toast.info(standaloneTranslation(VIEW_ONLY));
 }
 
-export async function perform(action: Action): Promise<boolean> {
+export async function perform(
+	action: Action,
+	/** Sent as it is even while I control someone's turn: what is explicitly mine. */
+	asMyself = false,
+): Promise<boolean> {
 	// A replay is only watched: nothing touched reaches the game.
 	if (useReplay.getState().isActive) return false;
 	// Whoever is only watching does not play (the host would reject it too).
@@ -41,7 +46,9 @@ export async function perform(action: Action): Promise<boolean> {
 		return false;
 	}
 	try {
-		await call("table_action", { action: action, asPlayer: null });
+		// While I control someone's turn (Mindslaver, Emrakul), what I do on their board is theirs.
+		const sent = asMyself ? action : forControlledTurn(useTable.getState(), action);
+		await call("table_action", { action: sent, asPlayer: null });
 		return true;
 	} catch (e) {
 		// What was dropped without moving goes back to its place right away, without waiting.

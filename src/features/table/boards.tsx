@@ -20,6 +20,7 @@ import {
 	ratioFromPointer,
 } from "./board-layout";
 import { useBoardLayout } from "./board-layout-selector";
+import { tableKey, useBoardOrder, withCustomOrder } from "./board-order";
 import { ChatBubble, PingBadge } from "./chat";
 import { fallenClasses } from "./fallen";
 import { useNoAnimations } from "./fps";
@@ -138,7 +139,12 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 		return () => ro.disconnect();
 	}, []);
 
-	const order = useMemo(() => boardOrder(seats, realMe, !online), [seats, realMe, online]);
+	// The order chosen by hand in «Board layout», if any (`board-order.ts`).
+	const custom = useBoardOrder((s) => s.orders[tableKey(seats)]);
+	const order = useMemo(
+		() => withCustomOrder(boardOrder(seats, realMe, !online), custom),
+		[seats, realMe, online, custom],
+	);
 	const rects = useMemo(() => {
 		const teams = order.map((id) => teamsByPlayer[seats.indexOf(id)] ?? null);
 		const screen: Rect = { x: 0, y: 0, w: size.w, h: size.h };

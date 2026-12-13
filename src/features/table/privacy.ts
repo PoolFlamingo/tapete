@@ -2,6 +2,7 @@ import type { CardView } from "@/bindings/CardView";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Zone } from "@/bindings/Zone";
 import type { Table } from "@/stores/table-store";
+import { actingSeat } from "./turn-control-logic";
 
 /**
  * 🔒 In a **local** game (several players on the same machine) everyone looks at
@@ -69,17 +70,18 @@ export function nextToRespond(
  * A battlefield card I do not control, with the others' battlefield protected
  * (`Options.campoAjenoProtegido`, over the network): Rust does not let you touch
  * it, so the screen neither drags it nor offers what would be rejected. You only
- * look or take control.
+ * look or take control. While I control someone's turn and look at their board,
+ * I play as them (`actingSeat`).
  */
 export function othersBattlefield(
-	m: Pick<Table, "options" | "me">,
+	m: Pick<Table, "options" | "me"> & { general?: Table["general"]; watching?: PlayerId | null },
 	c: Pick<CardView, "zone" | "controller">,
 ): boolean {
 	return (
 		m.options?.othersBattlefieldProtected === true &&
 		c.zone.type === "owned" &&
 		c.zone.zone === "battlefield" &&
-		c.controller !== m.me
+		c.controller !== actingSeat(m)
 	);
 }
 
@@ -99,12 +101,14 @@ const PUBLIC_ZONES = new Set<Zone>([
  * covering it.
  */
 export function showsIt(
-	m: Pick<Table, "options" | "me">,
+	m: Pick<Table, "options" | "me"> & { general?: Table["general"]; watching?: PlayerId | null },
 	c: Pick<CardView, "zone" | "controller" | "owner" | "faceDown">,
 ): boolean {
 	if (m.options?.everyoneTouchesEverything === true) return true;
+	// While I control someone's turn, on their board I show and cover as them.
+	const me = actingSeat(m);
 	if (c.zone.type !== "owned") return !c.faceDown;
-	if (c.zone.zone === "battlefield") return !c.faceDown || c.controller === m.me;
-	if (PUBLIC_ZONES.has(c.zone.zone)) return !c.faceDown || c.owner === m.me;
-	return c.zone.player === m.me;
+	if (c.zone.zone === "battlefield") return !c.faceDown || c.controller === me;
+	if (PUBLIC_ZONES.has(c.zone.zone)) return !c.faceDown || c.owner === me;
+	return c.zone.player === me;
 }

@@ -109,6 +109,8 @@ export const PHRASES: Record<Action["type"], string> = {
 	// A reminder is private to whoever writes it: the log never shows it (`visibleInLog`).
 	reminder: markForTranslation("{who} sets a reminder"),
 	proliferate: markForTranslation("{who} proliferates"),
+	pileLands: markForTranslation("{who} piles their lands by colour"),
+	controlTurn: markForTranslation("{who} will control {player}'s next turn"),
 	extraTurn: markForTranslation("{player} will take an extra turn"),
 	pause: markForTranslation("{who} pauses or resumes the game"),
 	skipTurn: markForTranslation("{who} skips {player}'s turn"),
@@ -319,6 +321,12 @@ export function eventText(
 		vars.text = a.text;
 	}
 	if (a.type === "setStep") return t(PHRASES.setStep, { who: who, step: t(STEP_NAMES[a.step]) });
+	if (a.type === "controlTurn" && a.mode !== "next") {
+		const player = m.players[a.player]?.name ?? "?";
+		return a.mode === "current"
+			? t("{who} takes control of {player}'s turn", { who: who, player: player })
+			: t("{who} ends the control of {player}'s turn", { who: who, player: player });
+	}
 	if (a.type === "noteOnCard" && a.card === null) return t(PHRASES.addNote, vars);
 	if (a.type === "attachNote" && a.card === null) return t("{who} unpins a note", vars);
 	if (a.type === "removeArrow" && a.from.type === "card")

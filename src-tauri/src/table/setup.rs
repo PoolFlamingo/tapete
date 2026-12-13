@@ -135,6 +135,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
             is_land: front.contains("land"),
             is_creature: front.contains("creature"),
             is_legendary: front.contains("legendary"),
+            mana: mana_of(&[], &front),
             kind,
             ..CardInfo::default()
         };
@@ -178,7 +179,37 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         roles,
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
+        mana: mana_of(&s.produced_mana, &front),
     }
+}
+
+/// The colours of mana a card produces, for piling lands by colour: Scryfall's
+/// `produced_mana` or, without it (a designed card, no cache), the basic land types of a
+/// land's type line (`front`, in lower case). Always in WUBRGC order and without repeats.
+fn mana_of(produced: &[String], front: &str) -> Vec<char> {
+    const BASICS: [(&str, char); 6] = [
+        ("plains", 'W'),
+        ("island", 'U'),
+        ("swamp", 'B'),
+        ("mountain", 'R'),
+        ("forest", 'G'),
+        ("wastes", 'C'),
+    ];
+    let from_scryfall: Vec<char> = produced
+        .iter()
+        .filter_map(|m| m.chars().next())
+        .map(|c| c.to_ascii_uppercase())
+        .collect();
+    let found: Vec<char> = if from_scryfall.is_empty() && front.contains("land") {
+        BASICS
+            .iter()
+            .filter(|(t, _)| front.contains(t))
+            .map(|(_, c)| *c)
+            .collect()
+    } else {
+        from_scryfall
+    };
+    "WUBRGC".chars().filter(|c| found.contains(c)).collect()
 }
 
 /// What is needed from each eligible copy of a deck to make a game
@@ -304,6 +335,7 @@ fn design_info(d: &CardData) -> CardInfo {
         roles,
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
+        mana: mana_of(&[], &front),
     }
 }
 
@@ -775,5 +807,21 @@ pub(crate) mod tests {
             None
         );
         assert_eq!(flat_bonus("Flying"), None);
+    }
+
+    #[test]
+    fn the_mana_of_a_land_is_scryfall_s_or_that_of_its_basic_types() {
+        let from = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        // Scryfall's, in WUBRGC order and without repeats.
+        assert_eq!(
+            mana_of(&from(&["G", "R", "G"]), "land — mountain forest"),
+            vec!['R', 'G']
+        );
+        // Without it, the basic types of a land (a designed card, no cache).
+        assert_eq!(mana_of(&[], "land — forest island"), vec!['U', 'G']);
+        assert_eq!(mana_of(&[], "basic land — wastes"), vec!['C']);
+        // A land that makes no mana, and a creature, nothing.
+        assert!(mana_of(&[], "land").is_empty());
+        assert!(mana_of(&[], "creature — forest dryad").is_empty());
     }
 }

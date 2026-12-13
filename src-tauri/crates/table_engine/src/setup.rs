@@ -282,6 +282,8 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             extra: Vec::new(),
             planar_rolls: 0,
             step: None,
+            controller: None,
+            next_controllers: Vec::new(),
         },
         arrows: Vec::new(),
         markers: Vec::new(),

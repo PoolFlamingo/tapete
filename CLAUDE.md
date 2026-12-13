@@ -395,7 +395,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -461,6 +461,16 @@ lacks a string gets the English one.
   decides when it goes off** (`reminders.ts`, pure and tested; `useReminderWatcher`; a notice before «Pass turn» with «Pass
   anyway»). `Action::Proliferate { cards, players }` adds 1 to each counter kind already there. New fields use
   `skip_serializing_if` so earlier games keep their fingerprint; `compat-4.1` fixtures untouched.
+  **Controlling another player's turn, piles and the hand** (Pablo, 2026-12-12; catalogue v11, `PROTOCOL` 13):
+  `Action::ControlTurn { player, mode }` (Mindslaver, Emrakul): `Turn.next_controllers` → `Turn.controller` at
+  `start_turn`; the controller sees what that player sees (`visibility::controlled_seat`) and acts in their name with
+  `PerPlayer`, which then admits any action. 🛑 Online the controlled player only talks, writes notes, concedes or ends
+  it (`Rejection::TurnControlled`); at a local table nobody is blocked. The screen plays as `actingSeat` and
+  `actions.ts::perform` wraps through `forControlledTurn` (`turn-control-logic.ts`). `Action::PileLands` piles by
+  `CardInfo.mana` (Scryfall's `produced_mana`, `table/setup.rs::mana_of`); a pile of real cards is its base plus those
+  `groupedUnder` it (`piles.ts::pileSize`): the menu splits both kinds. 🛑 No land goes to the command zone
+  (`resolve::fits_in`, in `resolve` so old events still replay). The order of one's own hand (`hand-order.ts`,
+  `table.handSort`) and of the boards (`board-order.ts`) are screen only, never actions.
   **Arrows one by one** (Pablo, 2026-11-17): `Action::RemoveArrow` (catalogue v7, `PROTOCOL` 8) removes
   one specific arrow of mine; “My arrows…” (right click on the empty battlefield, `dialogs/my-arrows.tsx`)
   lists them and highlights on the table the one being pointed at (`highlightedArrow`). With several chosen, “Attack /

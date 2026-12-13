@@ -392,6 +392,12 @@ pub struct CardInfo {
     pub flat_bonus: Option<(i32, i32)>,
     #[serde(alias = "esComandante")]
     pub is_commander: bool,
+    /// The colours of mana it can produce (`W`, `U`, `B`, `R`, `G`, `C`), from Scryfall's
+    /// `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
+    /// empty is not written, so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<char>>", optional)]
+    pub mana: Vec<char>,
 }
 
 impl CardInfo {
@@ -758,6 +764,37 @@ pub struct Turn {
     /// so that earlier games do not change fingerprint. It blocks nothing: it is a marker.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step: Option<TableStep>,
+    /// Who controls this turn instead of the active player (Mindslaver, Emrakul, the Promised
+    /// End): they see the active player's hand and act in their name (`Action::PerPlayer`).
+    /// Catalogue v11, with `skip_serializing_if` like `step`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub controller: Option<PlayerId>,
+    /// The turns already promised: `(player, controller)`, the controller of that player's next
+    /// turn (`start_turn` moves it to `controller`). At most one per player: the last one wins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<(PlayerId, PlayerId)>>", optional)]
+    pub next_controllers: Vec<(PlayerId, PlayerId)>,
+}
+
+impl Turn {
+    /// Whether `me` controls the turn being played now, which is `player`'s.
+    pub fn controlled_by(&self, me: PlayerId, player: PlayerId) -> bool {
+        self.active == player && self.controller == Some(me) && me != player
+    }
+}
+
+/// What `Action::ControlTurn` does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum TurnControlMode {
+    /// Their next turn (the effect of the card: it is played on someone else's turn or before).
+    Next,
+    /// The turn being played now, if it is theirs (it was forgotten when casting it).
+    Current,
+    /// Ends the control, the one under way and the one promised.
+    End,
 }
 
 /// The steps of a turn that the optional indicator shows (Variants.steps). It is only a

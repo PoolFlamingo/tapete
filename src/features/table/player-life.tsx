@@ -29,6 +29,8 @@ import { toggleOriginals } from "./originals";
 import { PlayerMarks } from "./player-marks";
 import { askNumber, useScreen } from "./screen";
 import { useMobileTable } from "./table-format";
+import { ControlTurnItems } from "./turn-control";
+import { controlledTurn, turnTakenFromMe } from "./turn-control-logic";
 
 /** The life "−" and "+" with a finger (44 px) and on mobile (~39 px: two 44 px
  * counters ate into the battlefield of a phone held sideways). */
@@ -62,6 +64,10 @@ export function PlayerLife({
 	const { t } = useLang();
 	const j = useTable((s) => s.players[player]);
 	const active = useTable((s) => s.general?.turn.active === player);
+	// Whoever controls this player's turn (Mindslaver, Emrakul) passes it for them.
+	const controlling = useTable((s) => controlledTurn(s) === player);
+	// And whoever's turn is controlled by someone else online does not pass it.
+	const taken = useTable(turnTakenFromMe);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
 	const team = useTable((s) =>
 		j?.team != null ? s.general?.teams.find((e) => e.id === j.team) : undefined,
@@ -176,7 +182,7 @@ export function PlayerLife({
 						{j.name}
 					</span>
 				)}
-				{active && !mulligan && !isOthers && !mobile && (
+				{active && !mulligan && (!isOthers || controlling) && !(taken && !isOthers) && !mobile && (
 					<Button
 						size="sm"
 						onClick={() => void op.passTurn()}
@@ -380,6 +386,7 @@ function PlayerMenu({
 					)}
 					{designations?.dayNight === "day" ? t("Make it night") : t("Make it day")}
 				</ContextMenuItem>
+				<ControlTurnItems player={player} />
 				<ContextMenuSeparator />
 				{!isOthers && (
 					<ContextMenuItem onSelect={() => perform({ type: "revealHand", value: !j.handRevealed })}>

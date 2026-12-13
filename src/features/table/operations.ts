@@ -56,7 +56,19 @@ export function plusOne(id: CardId, delta: number) {
 }
 
 export function moveToZone(id: CardId, zone: Zone, s = positions.top) {
-	return moveCards(actionTargets(id), destination(zone, s));
+	const ids = zone === "command" ? actionTargets(id).filter(fitsInCommand) : actionTargets(id);
+	if (ids.length === 0) return Promise.resolve(false);
+	return moveCards(ids, destination(zone, s));
+}
+
+/**
+ * Whether a card can go to the command zone: anything but a land (no land is a
+ * commander or a companion). The engine rejects it too; here it is left out of
+ * the menu, the selection and a drop on that zone.
+ */
+export function fitsInCommand(id: CardId): boolean {
+	const info = card(id)?.origin?.info;
+	return !info?.isLand || info.isCommander;
 }
 
 export function putOnStack(id: CardId) {
@@ -217,9 +229,10 @@ export function pileUp(id: CardId) {
  * graveyard…), as if they did it. At a table each one can do whatever they want.
  */
 export function performFor(player: PlayerId | null | undefined, action: Action) {
-	return player == null || player === me()
-		? perform(action)
-		: perform({ type: "perPlayer", player: player, action: action });
+	if (player == null) return perform(action);
+	// Mine by name: as myself, even on the board of someone whose turn I control.
+	if (player === me()) return perform(action, true);
+	return perform({ type: "perPlayer", player: player, action: action });
 }
 
 export function drawCards(n = 1, from?: PlayerId) {

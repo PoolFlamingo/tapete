@@ -12,12 +12,16 @@ import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
+import { WithTooltip } from "@/components/ui/with-tooltip";
 import { searchUrl } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
+import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
+import { useUi } from "@/stores/ui-store";
 import { CardImage } from "../card-image";
 import { performFor } from "../operations";
 import { useScreen } from "../screen";
+import { actingSeat } from "../turn-control-logic";
 import { tokenQuery } from "./token-query";
 
 /** The quick tokens (`capturas/playgroup/75`): looked up on Scryfall by name. */
@@ -35,14 +39,26 @@ const HELP = [
 	"The Initiative",
 ];
 
+/** The token sizes of «Create token», in px of width (the first, the usual one). */
+export const TOKEN_SIZES = [100, 140, 190, 250] as const;
+
+/** The next size up or down (`delta` ±1), within `TOKEN_SIZES`. */
+export function nextTokenSize(current: number, delta: 1 | -1): number {
+	const i = TOKEN_SIZES.findIndex((x) => x >= current);
+	const at = i < 0 ? TOKEN_SIZES.length - 1 : i;
+	return TOKEN_SIZES[Math.max(0, Math.min(TOKEN_SIZES.length - 1, at + delta))] ?? TOKEN_SIZES[0];
+}
+
 /**
  * **Create token**: those of the deck's token section, the quick ones, the
  * helper ones, any from Scryfall (or a real card to copy it) and a free one.
- * Amount and "as a stack".
+ * Amount and "as a stack". The tokens can be enlarged to read them (remembered,
+ * `table.tokenSize`) and the dialog, maximised.
  */
 export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 	const { t, message: errorMessage } = useLang();
-	const me = useTable((s) => s.me ?? 0);
+	// Whoever I play as: myself, or whoever's turn I control on their board.
+	const me = useTable((s) => actingSeat(s) ?? 0);
 	const players = useTable((s) => s.players);
 	// For whom (Beast Within, Forbidden Orchard…): by default, that of the battlefield where it was opened.
 	const [recipient, setRecipient] = useState<PlayerId>(initialRecipient ?? me);
@@ -55,6 +71,11 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 	const [noResults, setNoResults] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [free, setFree] = useState({ name: "", power: "1", toughness: "1" });
+	const size = useUi((s) => s.table.tokenSize);
+	const [large, setLarge] = useState(false);
+	const zoom = (delta: 1 | -1) =>
+		useUi.getState().setTableSettings({ tokenSize: nextTokenSize(size, delta) });
+	const cell = { width: size, height: Math.round(size * 1.4) };
 	const close = () => useScreen.getState().open(null);
 
 	const create = async (from: TokenSource) => {
@@ -103,9 +124,48 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-3xl" unsavedChanges={false} busy={busy}>
+			<AdaptiveDialog
+				className={cn(large ? "sm:h-[92vh] sm:max-w-[94vw]" : "sm:max-w-4xl", "flex flex-col")}
+				unsavedChanges={false}
+				busy={busy}
+			>
 				<DialogHeader>
-					<DialogTitle>{t("Create token")}</DialogTitle>
+					<DialogTitle className="flex items-center gap-1.5 pr-8">
+						<span className="min-w-0 flex-1 truncate">{t("Create token")}</span>
+						<WithTooltip content={t("Smaller tokens")}>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-label={t("Smaller tokens")}
+								disabled={size <= TOKEN_SIZES[0]}
+								onClick={() => zoom(-1)}
+							>
+								<Icon icon="lucide:zoom-out" className="size-4" />
+							</Button>
+						</WithTooltip>
+						<WithTooltip content={t("Larger tokens")}>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-label={t("Larger tokens")}
+								disabled={size >= TOKEN_SIZES[TOKEN_SIZES.length - 1]}
+								onClick={() => zoom(1)}
+							>
+								<Icon icon="lucide:zoom-in" className="size-4" />
+							</Button>
+						</WithTooltip>
+						<WithTooltip content={large ? t("Restore size") : t("Maximise")}>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-label={large ? t("Restore size") : t("Maximise")}
+								className="max-sm:hidden"
+								onClick={() => setLarge(!large)}
+							>
+								<Icon icon={large ? "lucide:minimize-2" : "lucide:maximize-2"} className="size-4" />
+							</Button>
+						</WithTooltip>
+					</DialogTitle>
 					<DialogDescription>
 						{recipient === me
 							? t("It appears on your battlefield. Click the one you want to create.")
@@ -143,7 +203,10 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 						</div>
 					)}
 				</div>
-				<ScrollArea viewportClassName="max-h-[60vh]">
+				<ScrollArea
+					className={cn(large && "min-h-0 flex-1")}
+					viewportClassName={large ? "max-h-[78vh]" : "max-h-[65vh]"}
+				>
 					<div className="flex flex-col gap-2.5 p-1">
 						{fromDeck.length > 0 && (
 							<section className="flex flex-col gap-1.5">
@@ -155,9 +218,14 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 											key={`${f.name}-${i}`}
 											type="button"
 											onClick={() => void create({ type: "fromDeck", index: i })}
-											className="h-[140px] w-[100px] overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
+											className="overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
+											style={cell}
 										>
-											<CardImage image={f.faces[0] ?? f.back} width={244} name={f.name} />
+											<CardImage
+												image={f.faces[0] ?? f.back}
+												width={size > 140 ? 488 : 244}
+												name={f.name}
+											/>
 										</button>
 									))}
 								</div>
@@ -227,7 +295,8 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 											type="button"
 											disabled={busy}
 											onClick={() => void fromScryfall(r.id)}
-											className="w-[100px] overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
+											className="overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
+											style={{ width: size }}
 										>
 											{r.thumb ? (
 												<img src={searchUrl(r.thumb)} alt={r.name} loading="lazy" />

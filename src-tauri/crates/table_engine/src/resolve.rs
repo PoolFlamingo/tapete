@@ -12,11 +12,11 @@
 //! With `Options::others_battlefield_protected` (network) other people's battlefields
 //! are closed: you only touch what you control.
 
-use crate::action::{Action, Actor, Change, Event, Intent, Roll};
+use crate::action::{Action, Actor, Change, Destination, DestinationZone, Event, Intent, Roll};
 use crate::apply::planar_face;
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
-use crate::model::{Endpoint, Game, Zone, ZoneRef};
+use crate::model::{Endpoint, Game, TurnControlMode, Zone, ZoneRef};
 use crate::random::Rng;
 
 /// Die faces that can be rolled.
@@ -30,6 +30,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
     if p.end.is_some() && !matches!(i.action, Action::Chat { .. } | Action::QuickNotice { .. }) {
         return Err(Rejection::NotAllowed);
     }
+    turn_not_yours(p, me, &i.action)?;
     permissions(p, me, &i.action)?;
     let change = match &i.action {
         Action::RollDice { dice } => {
@@ -181,6 +182,26 @@ fn shows_it(p: &Game, me: PlayerId, id: CardId) -> Result<(), Rejection> {
     }
 }
 
+/// A land never goes to the command zone (only a commander or a companion does, and no land is
+/// either): the "To command zone" of its menu, a drop on that zone. Only on asking: events
+/// already written are applied as they are.
+fn fits_in<'a>(
+    p: &Game,
+    cards: impl Iterator<Item = &'a CardId>,
+    to: &Destination,
+) -> Result<(), Rejection> {
+    if to.zone != DestinationZone::Owned(Zone::Command) {
+        return Ok(());
+    }
+    for id in cards {
+        let c = p.cards.get(id).ok_or(Rejection::NotFound)?;
+        if c.origin.info.is_land && !c.origin.info.is_commander {
+            return Err(Rejection::NotAllowed);
+        }
+    }
+    Ok(())
+}
+
 fn all(p: &Game, me: PlayerId, ids: &[CardId]) -> Result<(), Rejection> {
     for id in ids {
         can_touch(p, me, *id)?;
@@ -194,8 +215,53 @@ fn theirs(p: &Game, _me: PlayerId, from: PlayerId) -> Result<(), Rejection> {
     p.player(from).map(|_| ()).ok_or(Rejection::NotFound)
 }
 
+/// Online, whoever has their turn controlled by someone else (Mindslaver, Emrakul) does not
+/// play it: they talk, write notes, concede or end the control. At a local table it is the
+/// same hands anyway, and with "Everyone touches everything" nothing is closed.
+fn turn_not_yours(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
+    let closed = p.options.others_battlefield_protected && !p.options.everyone_touches_everything;
+    let controlled = p.turn.active == me && p.turn.controller.is_some_and(|c| c != me);
+    if !closed || !controlled {
+        return Ok(());
+    }
+    let allowed = a.outside_game_rules()
+        || matches!(
+            a,
+            Action::Signal { .. }
+                | Action::Concede
+                | Action::ControlTurn {
+                    mode: TurnControlMode::End,
+                    ..
+                }
+        );
+    if allowed {
+        Ok(())
+    } else {
+        Err(Rejection::TurnControlled)
+    }
+}
+
 fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
     match a {
+        Action::ControlTurn {
+            player,
+            mode: TurnControlMode::End,
+        } => {
+            let controls = p.turn.controlled_by(me, *player)
+                || p.turn
+                    .next_controllers
+                    .iter()
+                    .any(|(x, c)| x == player && *c == me);
+            if *player == me
+                || controls
+                || p.options.everyone_touches_everything
+                || !p.options.others_battlefield_protected
+            {
+                Ok(())
+            } else {
+                Err(Rejection::NotPermitted)
+            }
+        }
         // What is on the battlefield is public: whoever wants takes it (it shows in the log
         // and, if needed, the owner gets it back the same way).
         Action::TakeControl { cards, .. } => {
@@ -207,6 +273,11 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         Action::PerPlayer { player, action } => {
             if p.player(*player).is_none() {
                 return Err(Rejection::NotFound);
+            }
+            // Whoever controls this player's turn acts as them in everything (what they could
+            // touch and see): what else may be done is up to `apply`.
+            if p.turn.controlled_by(me, *player) {
+                return permissions(p, *player, action);
             }
             if !action.done_on_behalf() {
                 return Err(Rejection::NotAllowed);
@@ -225,7 +296,10 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             }
             // With other people's battlefields closed, theirs is not untapped or arranged for them
             // either (it would be touching their cards without going through `can_touch`).
-            let touches_their_battlefield = matches!(**action, Action::UntapAll | Action::Arrange);
+            let touches_their_battlefield = matches!(
+                **action,
+                Action::UntapAll | Action::Arrange | Action::PileLands
+            );
             if touches_their_battlefield
                 && *player != me
                 && p.options.others_battlefield_protected
@@ -239,8 +313,18 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             let ids: Vec<CardId> = cards.iter().map(|(c, _)| *c).collect();
             all(p, me, &ids)
         }
-        Action::Move { cards, .. }
-        | Action::Tap { cards, .. }
+        Action::Move { cards, to, .. } => {
+            fits_in(p, cards.iter(), to)?;
+            all(p, me, cards)
+        }
+        Action::ResolveDig { chosen, rest, .. } => {
+            for (c, to) in chosen {
+                fits_in(p, [c].into_iter(), to)?;
+                can_touch(p, me, *c)?;
+            }
+            all(p, me, rest)
+        }
+        Action::Tap { cards, .. }
         | Action::FaceDown { cards, .. }
         | Action::Counter { cards, .. }
         | Action::KeywordCounter { cards, .. }
@@ -288,12 +372,6 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         }
         Action::Look { from, .. } | Action::Search { from } | Action::LookAtHand { from, .. } => {
             theirs(p, me, *from)
-        }
-        Action::ResolveDig { chosen, rest, .. } => {
-            for (c, _) in chosen {
-                can_touch(p, me, *c)?;
-            }
-            all(p, me, rest)
         }
         Action::Arrow { from, .. } => match from {
             // An arrow starts from something of mine (or from me).

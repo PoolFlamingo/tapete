@@ -36,4 +36,8 @@ pub enum Rejection {
     #[error("not possible")]
     #[serde(alias = "NoSePuede")]
     NotAllowed,
+    /// Another player controls this turn of the actor (Mindslaver, Emrakul): online the actor
+    /// only talks, writes notes or ends the control. Catalogue v11.
+    #[error("turn controlled")]
+    TurnControlled,
 }

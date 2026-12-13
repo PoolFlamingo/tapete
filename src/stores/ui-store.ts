@@ -105,7 +105,14 @@ export type TablePreferences = {
 	customCounters: string[];
 	/** Favourite card counters (from the catalogue or custom), at the top of «Add counter». */
 	favoriteCounters: string[];
+	/** The width, in px, of each token in «Create token» (it can be enlarged to read them). */
+	tokenSize: number;
+	/** How one's own hand is ordered on screen (`hand-order.ts`): by hand or by a criterion. */
+	handSort: HandSort;
 };
+
+/** How the hand is ordered: as it is dragged («manual») or always by a criterion. */
+export type HandSort = "manual" | "cost" | "type" | "colour" | "name";
 
 export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	cardSize: 100,
@@ -142,6 +149,8 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	boardLayouts: {},
 	customCounters: [],
 	favoriteCounters: [],
+	tokenSize: 100,
+	handSort: "manual",
 };
 
 /**

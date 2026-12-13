@@ -10,13 +10,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { boardOf, cardsIn, NONE, useTable } from "@/stores/table-store";
+import { useUi } from "@/stores/ui-store";
 import { destination, moveCards, positions, zoneOf } from "../actions";
 import { CardImage, visibleFace } from "../card-image";
 import { enlargeHandlers } from "../enlarge";
+import { sortHand, useHandOrder } from "../hand-order";
 import { CardMenu } from "../menus/card-menu";
 import * as op from "../operations";
 import { handHiddenByTurn, othersBattlefield } from "../privacy";
 import { useScreen } from "../screen";
+import { actingSeat } from "../turn-control-logic";
 import { groupHand, type HandGroup, type HandGrouping, MAX_COST } from "./hand-logic";
 
 /** How the hand was grouped last time (remembered for as long as the app lasts). */
@@ -43,17 +46,24 @@ function HandContent() {
 	// Always your own hand, even when viewing another board (with "Focus the active
 	// player" the view jumps to the opponent on their turn). The spectator has no hand:
 	// that of the board being viewed.
-	const me = useTable((s) => s.me ?? boardOf(s));
+	// Whoever's turn I control, on their board: their hand (I play it).
+	const me = useTable((s) => actingSeat(s) ?? boardOf(s));
 	const ids = useTable(useShallow((s) => cardsIn(s, zoneOf(me, "hand"))));
 	const cards = useTable((s) => s.cards);
 	const online = useNet((s) => s.role !== null);
 	const shown = useScreen((s) => s.shownHand);
 	const isPrivate = useTable((s) => handHiddenByTurn(s, me, online, shown));
 	const name = useTable((s) => s.players[me]?.name ?? "");
-	const own = useTable((s) => s.me === me);
+	const own = useTable((s) => actingSeat(s) === me);
 	const chosen = useTable((s) => (s.selection.length === 1 ? (s.selection[0] ?? null) : null));
 	const [by, setBy] = useState<HandGrouping>(savedGrouping);
-	const visibleItems = isPrivate ? NONE : ids;
+	// Within each group, the order chosen for the hand (`hand-order.ts`).
+	const sort = useUi((s) => s.table.handSort);
+	const manual = useHandOrder((s) => s.hands[me]);
+	const visibleItems = useMemo(
+		() => (isPrivate ? NONE : sortHand(ids, cards, sort, manual)),
+		[isPrivate, ids, cards, sort, manual],
+	);
 	const groups = useMemo(
 		() =>
 			groupHand(

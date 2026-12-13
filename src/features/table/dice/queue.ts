@@ -56,8 +56,10 @@ export function rollFrom(ev: Event): DiceRoll | null {
 				id: ev.seq,
 				actor,
 				seed: c.animationSeed,
-				// The last batch is painted (with "until you lose", the one that lost).
-				pieces: (c.coinFlips.at(-1) ?? [])
+				// Several coins at once (Yusri), all of them; with "until you lose", the last batch
+				// (the one that lost).
+				pieces: (c.untilLost ? c.coinFlips.slice(-1) : c.coinFlips)
+					.flat()
 					.slice(0, MAX_PIECES)
 					.map((face) => ({ shape: "coin" as const, face })),
 				change: c,

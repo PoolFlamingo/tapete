@@ -39,10 +39,18 @@ const RECORDED: [(&str, &str); 4] = [
     ("being_viewed: ", "gaze: "),
 ];
 
-// Members added after 4.1.1 (catalogue 10), with the value they have in anything 4.1.1 wrote:
+// Members added after 4.1.1 (catalogues 10 and 11), with the value they have in anything 4.1.1 wrote:
 // those lines did not exist then, so they are left out of what is compared. A different value
 // would show as a difference.
-const ADDED: [&str; 3] = ["step: None,", "steps: false,", "reminder: None,"];
+const ADDED: [&str; 6] = [
+    "step: None,",
+    "steps: false,",
+    "reminder: None,",
+    // Catalogue 11.
+    "mana: [],",
+    "controller: None,",
+    "next_controllers: [],",
+];
 
 fn check<T: Debug>(name: &str, value: &T) {
     // One member per line, without the indentation (it would be most of the file).

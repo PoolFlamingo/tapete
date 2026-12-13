@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { LABEL_COLORS } from "./colors";
 import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
+import { pileSize } from "./piles";
 import { ptOf } from "./pt";
 
 /** Abbreviation of a counter for the badge (the power and toughness ones, whole). */
@@ -31,6 +32,8 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	const notes = useTable(
 		useShallow((s) => (s.general?.notes ?? NONE).filter((n) => n.card === c.id)),
 	);
+	// Identical tokens (`amount`) or real cards piled under it.
+	const pile = useTable((s) => pileSize(s, c));
 	return (
 		<>
 			{c.labels.length > 0 && (
@@ -178,9 +181,9 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 					{pt.f}/{pt.r}
 				</span>
 			)}
-			{c.amount > 1 && (
+			{pile > 1 && (
 				<span className="pointer-events-none absolute -top-2 -right-2 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground shadow">
-					×{c.amount}
+					×{pile}
 				</span>
 			)}
 			{c.ability && (

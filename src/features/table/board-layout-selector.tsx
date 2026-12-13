@@ -1,9 +1,12 @@
+import { useShallow } from "zustand/react/shallow";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
@@ -19,10 +22,12 @@ import {
 	type BoardLayoutMode,
 	boardLayoutFor,
 	boardLayoutKey,
+	boardOrder,
 	MOBILE_BOARD_LAYOUT,
 	modesFor,
 	type StripSide,
 } from "./board-layout";
+import { moveBoard, tableKey, useBoardOrder, withCustomOrder } from "./board-order";
 import { useMobileTable } from "./table-format";
 
 const ICONS: Record<BoardLayoutMode, string> = {
@@ -130,7 +135,65 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 						</DropdownMenuRadioGroup>
 					</>
 				)}
+				{config.mode !== "single" && config.mode !== "mobile" && <BoardOrderSection />}
 			</DropdownMenuContent>
 		</DropdownMenu>
+	);
+}
+
+/**
+ * **The order of the boards**: each player with «earlier» and «later» (split,
+ * grid, the thumbnail strip). Screen only and for this table; «Reset order»
+ * goes back to the factory one (one's own first online).
+ */
+function BoardOrderSection() {
+	const { t } = useLang();
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const realMe = useTable((s) => s.me);
+	const online = useNet((s) => s.role !== null);
+	const key = tableKey(seats);
+	const custom = useBoardOrder((s) => s.orders[key]);
+	const order = withCustomOrder(boardOrder(seats, realMe, !online), custom);
+	const move = (id: PlayerId, delta: -1 | 1) =>
+		useBoardOrder.getState().set(key, moveBoard(order, id, delta));
+	return (
+		<>
+			<DropdownMenuSeparator />
+			<DropdownMenuLabel>{t("Order of the boards")}</DropdownMenuLabel>
+			{order.map((id, i) => (
+				<div key={id} className="flex items-center gap-1.5 px-2 py-0.5 text-xs">
+					<span
+						className="size-2.5 shrink-0 rounded-full"
+						style={{ background: players[id]?.color }}
+					/>
+					<span className="min-w-0 flex-1 truncate">{players[id]?.name ?? "?"}</span>
+					<Button
+						size="icon-sm"
+						variant="ghost"
+						aria-label={t("Move {name} earlier", { name: players[id]?.name ?? "" })}
+						disabled={i === 0}
+						onClick={() => move(id, -1)}
+					>
+						<Icon icon="lucide:arrow-up" className="size-3.5" />
+					</Button>
+					<Button
+						size="icon-sm"
+						variant="ghost"
+						aria-label={t("Move {name} later", { name: players[id]?.name ?? "" })}
+						disabled={i === order.length - 1}
+						onClick={() => move(id, 1)}
+					>
+						<Icon icon="lucide:arrow-down" className="size-3.5" />
+					</Button>
+				</div>
+			))}
+			{custom && (
+				<DropdownMenuItem onSelect={() => useBoardOrder.getState().set(key, null)}>
+					<Icon icon="lucide:rotate-ccw" />
+					{t("Reset order")}
+				</DropdownMenuItem>
+			)}
+		</>
 	);
 }

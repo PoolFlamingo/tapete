@@ -44,14 +44,18 @@ const RECORDED: [(&str, &str); 4] = [
     ("being_viewed: ", "gaze: "),
 ];
 
-/// Members added after 4.1.1 (catalogue 10; changing deck between games, protocol 12), with
+/// Members added after 4.1.1 (catalogue 10; changing deck between games, protocol 12; catalogue 11), with
 /// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
 /// left out of what is compared. A different value would show as a difference.
-const ADDED: [&str; 4] = [
+const ADDED: [&str; 7] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
     "deck_change: false,",
+    // Catalogue 11: lands piled by colour, controlling another player's turn.
+    "mana: [],",
+    "controller: None,",
+    "next_controllers: [],",
 ];
 
 /// Members of several lines added after 4.1.1, as they read with their factory value (the look of

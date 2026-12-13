@@ -18,8 +18,8 @@ use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
     Arrow, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef, Marker,
-    Note, Pos, ReminderMoment, SharedZone, Signal, TableStep, Visibility, Zone, ZoneRef,
-    MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
+    Note, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode, Visibility, Zone,
+    ZoneRef, MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
 };
 use crate::random::Rng;
 use crate::sparring::{Decision, LoggedReaction, ReactionKind};
@@ -115,6 +115,15 @@ fn differences(a: &Game, b: &Game) -> Touched {
         || a.end != b.end
         || a.teams != b.teams
         || a.players.len() != b.players.len();
+    // Whoever controls a turn sees that player's hand and face-down cards: when control starts
+    // or ends, what each viewer knows of those zones changes without the cards changing.
+    let control = |g: &Game| g.turn.controller.map(|c| (c, g.turn.active));
+    if control(a) != control(b) {
+        for (_, j) in [control(a), control(b)].into_iter().flatten() {
+            t.players.insert(j);
+            t.zones.insert(ZoneRef::from(j, Zone::Battlefield));
+        }
+    }
     t
 }
 
@@ -674,6 +683,15 @@ fn proliferate(q: &mut Game, cards: &[CardId], players: &[PlayerId]) -> Result<(
 
 /// The helpers at the start of the turn.
 fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
+    // Whoever was promised this player's turn (Mindslaver, Emrakul) controls it now, if they
+    // are still playing; nobody else's control goes on into another turn.
+    q.turn.controller = None;
+    if let Some(i) = q.turn.next_controllers.iter().position(|(p, _)| *p == j) {
+        let (_, c) = q.turn.next_controllers.remove(i);
+        if q.player(c).is_some_and(|x| x.eliminated.is_none()) {
+            q.turn.controller = Some(c);
+        }
+    }
     // With the optional phases, each turn starts at the first step (the first one too and the
     // first of "Another game").
     if q.variants.steps {
@@ -1158,7 +1176,19 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::PerPlayer { player, action } => {
             player_exists(q, *player)?;
-            if !action.done_on_behalf() {
+            // Whoever controls this player's turn does anything in their name (v11); the rest,
+            // only what is done for another.
+            let controls = ctx.actor.is_some_and(|c| q.turn.controlled_by(c, *player))
+                && !matches!(
+                    **action,
+                    Action::PerPlayer { .. }
+                        | Action::Undo { .. }
+                        | Action::Redo
+                        | Action::Restart
+                        | Action::Finish { .. }
+                        | Action::ControlTurn { .. }
+                );
+            if !action.done_on_behalf() && !controls {
                 return Err(Rejection::NotAllowed);
             }
             let who = ctx.actor;
@@ -2247,6 +2277,8 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             add_note(q, ctx.actor()?, text, false, true, Some(*card), Some(*at))
         }
         Action::Proliferate { cards, players } => proliferate(q, cards, players),
+        Action::PileLands => pile_lands(q, me),
+        Action::ControlTurn { player, mode } => control_turn(q, me, *player, *mode),
         // ── Looks ──
         Action::ChangePlaymat { playmat } => {
             if playmat.as_ref().is_some_and(|t| !valid_playmat(t)) {
@@ -2368,6 +2400,11 @@ fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Resu
         return Err(Rejection::NotAllowed);
     }
     x.eliminated = Some(Elimination { round, by });
+    // Whoever leaves neither controls anyone's turn nor has theirs controlled.
+    q.turn.next_controllers.retain(|(p, c)| *p != j && *c != j);
+    if q.turn.controller == Some(j) {
+        q.turn.controller = None;
+    }
     // In the mulligan, whoever leaves is no longer needed to start.
     if let Some(m) = q.mulligan.clone() {
         let missing = q
@@ -2398,6 +2435,102 @@ fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Resu
     // If the one who dies is the active one, the turn passes by itself.
     if q.turn.active == j && q.players.iter().any(|x| x.eliminated.is_none()) {
         pass_turn(q, t_ms)?;
+    }
+    Ok(())
+}
+
+/// `Action::PileLands`: `j`'s lands, piled by the colours of mana they make and by whether they
+/// are tapped. Each group goes onto the pile it already has (the first one, if there are
+/// several: they join) or onto the first land of the group. Only what moves changes.
+fn pile_lands(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
+    let battlefield = ZoneRef::from(j, Zone::Battlefield);
+    let ids: Vec<CardId> = q.zone(&battlefield).to_vec();
+    // What something is attached to is not piled: it would drag the aura or equipment under.
+    let carries: BTreeSet<CardId> = q.cards.values().filter_map(|c| c.attached_to).collect();
+    let has_pile: BTreeSet<CardId> = q.cards.values().filter_map(|c| c.grouped_under).collect();
+    let mut groups: BTreeMap<(String, bool), Vec<CardId>> = BTreeMap::new();
+    for id in &ids {
+        let Some(c) = q.cards.get(id) else { continue };
+        let i = &c.origin.info;
+        if !i.is_land
+            || i.mana.is_empty()
+            || c.is_token
+            || c.face_down
+            || c.controller != j
+            || c.attached_to.is_some()
+            || c.grouped_under.is_some()
+            || carries.contains(id)
+        {
+            continue;
+        }
+        let key: String = i.mana.iter().collect();
+        groups.entry((key, c.tapped)).or_default().push(*id);
+    }
+    let mut changed = false;
+    for heads in groups.values() {
+        if heads.len() < 2 {
+            continue;
+        }
+        let base = heads
+            .iter()
+            .copied()
+            .find(|id| has_pile.contains(id))
+            .or_else(|| heads.first().copied())
+            .ok_or(Rejection::NotFound)?;
+        let pos = card(q, base)?.pos;
+        for id in heads.iter().copied().filter(|id| *id != base) {
+            for c in q.cards.values_mut() {
+                if c.id == id || c.grouped_under == Some(id) {
+                    c.grouped_under = Some(base);
+                    c.pos = pos;
+                }
+            }
+            changed = true;
+        }
+    }
+    if changed {
+        Ok(())
+    } else {
+        Err(Rejection::NotAllowed)
+    }
+}
+
+/// `Action::ControlTurn`: `me` takes control of `player`'s next turn or of the one under way,
+/// or ends it. Who may end it is checked by `resolve`.
+fn control_turn(
+    q: &mut Game,
+    me: PlayerId,
+    player: PlayerId,
+    mode: TurnControlMode,
+) -> Result<(), Rejection> {
+    let x = q.player(player).ok_or(Rejection::NotFound)?;
+    match mode {
+        TurnControlMode::Next | TurnControlMode::Current => {
+            if player == me || x.eliminated.is_some() {
+                return Err(Rejection::NotAllowed);
+            }
+            if mode == TurnControlMode::Current {
+                if q.turn.active != player || q.mulligan.is_some() {
+                    return Err(Rejection::NotAllowed);
+                }
+                q.turn.controller = Some(me);
+            } else {
+                q.turn.next_controllers.retain(|(p, _)| *p != player);
+                q.turn.next_controllers.push((player, me));
+            }
+        }
+        TurnControlMode::End => {
+            let before = q.turn.next_controllers.len();
+            q.turn.next_controllers.retain(|(p, _)| *p != player);
+            let mut ended = before != q.turn.next_controllers.len();
+            if q.turn.active == player && q.turn.controller.is_some() {
+                q.turn.controller = None;
+                ended = true;
+            }
+            if !ended {
+                return Err(Rejection::NotAllowed);
+            }
+        }
     }
     Ok(())
 }

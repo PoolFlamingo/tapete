@@ -145,6 +145,32 @@ pub fn started_with_steps(players: usize, mode: table_engine::UndoMode) -> (Log,
     )
 }
 
+/// The same with lands that make mana (`CardInfo::mana`): the even ones green and the odd
+/// ones red, for piling them by colour. `protected`: the others' battlefields closed (online).
+pub fn started_with_mana(
+    players: usize,
+    protected: bool,
+    mode: table_engine::UndoMode,
+) -> (Log, Rng) {
+    let mut c = config(players);
+    c.options.others_battlefield_protected = protected;
+    for j in &mut c.players {
+        let lands = j
+            .player_deck
+            .cards
+            .iter_mut()
+            .filter(|c| c.origin.info.is_land);
+        for (i, card) in lands.enumerate() {
+            card.origin.info.mana = vec![if i % 2 == 0 { 'G' } else { 'R' }];
+        }
+    }
+    started_with(
+        initialize("p".into(), c, 1234, 1_000).unwrap(),
+        players,
+        mode,
+    )
+}
+
 fn started_with(game: Game, players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
     let mut r = Log::new_card(game, mode);
     let mut random = Rng::new(99);
@@ -231,7 +257,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(55) {
+    let action = match random.below(57) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -428,10 +454,27 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
             card: of_zone(p, random, battlefield),
             text: "Draw a card".into(),
         },
-        47 => Action::PerPlayer {
-            player: PlayerId(random.below(n as u64) as u8),
-            action: Box::new(Action::Mill { n: 1 }),
-        },
+        47 => {
+            let player = PlayerId(random.below(n as u64) as u8);
+            // Mill for them or, if this turn is under someone's control, play their hand.
+            let action = if random.coin() {
+                Action::Mill { n: 1 }
+            } else {
+                Action::Move {
+                    cards: vec![of_zone(p, random, ZoneRef::from(player, Zone::Hand))],
+                    to: Destination {
+                        zone: DestinationZone::Owned(Zone::Battlefield),
+                        player: Some(player),
+                        position: Position::Top,
+                    },
+                    how: None,
+                }
+            };
+            Action::PerPlayer {
+                player,
+                action: Box::new(action),
+            }
+        }
         49 => Action::HideTop { n: 1 },
         50 => Action::ShowEveryone {
             cards: vec![of_zone(p, random, hand)],
@@ -460,6 +503,15 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
             cards: vec![random_card(p, random)],
             players: vec![PlayerId(random.below(n as u64) as u8)],
         },
+        55 => Action::ControlTurn {
+            player: PlayerId(random.below(n as u64) as u8),
+            mode: match random.below(3) {
+                0 => table_engine::model::TurnControlMode::Next,
+                1 => table_engine::model::TurnControlMode::Current,
+                _ => table_engine::model::TurnControlMode::End,
+            },
+        },
+        56 => Action::PileLands,
         51 => Action::StopShowing {
             cards: vec![of_zone(p, random, hand)],
         },
@@ -492,8 +544,15 @@ fn are_teammates_with_open_hands(p: &Game, me: Option<PlayerId>, owner: PlayerId
     a.is_some() && a == b
 }
 
+/// The player whose turn `me` controls now, written again by hand: the active one, if `me` is
+/// the controller and not that player.
+fn controlled_by_hand(p: &Game, me: Option<PlayerId>) -> Option<PlayerId> {
+    let me = me?;
+    (p.turn.controller == Some(me) && p.turn.active != me).then_some(p.turn.active)
+}
+
 /// Checks, with the rules written again by hand, that the view shows nothing the viewer
-/// should not see.
+/// should not see. Whoever controls someone's turn also sees what that player sees.
 pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
     let me = m.player();
     // Private notes belong to their author and no one else (not even "everything in sight").
@@ -505,9 +564,10 @@ pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
             m
         );
     }
+    let as_them = controlled_by_hand(p, me);
     for z in &v.zones {
         let public = z.zone.is_public();
-        let mine = match z.zone {
+        let open_for = |me: Option<PlayerId>| match z.zone {
             ZoneRef::Owned { player, zone } => {
                 (zone == Zone::Hand || zone == Zone::Sideboard)
                     && (Some(player) == me
@@ -517,6 +577,7 @@ pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
             }
             _ => false,
         };
+        let mine = open_for(me) || as_them.is_some_and(|x| open_for(Some(x)));
         if !public && !mine {
             assert!(z.cards.is_none(), "hidden zone with ids: {:?}", z.zone);
         }
@@ -528,28 +589,31 @@ pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
         if c.origin.is_none() {
             continue;
         }
-        let shown = actual.view_for.includes(me, actual.owner);
-        let ok = match zone {
-            z if z.is_public() => !actual.face_down || shown,
-            ZoneRef::Owned {
-                player,
-                zone: Zone::Hand,
-            } => {
-                shown
-                    || Some(player) == me
-                    || p.player(player).unwrap().hand_revealed
-                    || are_teammates_with_open_hands(p, me, player)
+        let sees = |me: Option<PlayerId>| {
+            let shown = actual.view_for.includes(me, actual.owner);
+            match zone {
+                z if z.is_public() => !actual.face_down || shown,
+                ZoneRef::Owned {
+                    player,
+                    zone: Zone::Hand,
+                } => {
+                    shown
+                        || Some(player) == me
+                        || p.player(player).unwrap().hand_revealed
+                        || are_teammates_with_open_hands(p, me, player)
+                }
+                ZoneRef::Owned {
+                    player,
+                    zone: Zone::Sideboard,
+                } => shown || Some(player) == me,
+                ZoneRef::Owned {
+                    player,
+                    zone: Zone::Library,
+                } => shown || (i == 0 && p.player(player).unwrap().top_revealed),
+                _ => shown,
             }
-            ZoneRef::Owned {
-                player,
-                zone: Zone::Sideboard,
-            } => shown || Some(player) == me,
-            ZoneRef::Owned {
-                player,
-                zone: Zone::Library,
-            } => shown || (i == 0 && p.player(player).unwrap().top_revealed),
-            _ => shown,
         };
+        let ok = sees(me) || as_them.is_some_and(|x| sees(Some(x)));
         assert!(ok, "leak: {:?} in {:?} for {:?}", c.id, zone, m);
     }
 }

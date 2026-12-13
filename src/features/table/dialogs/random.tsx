@@ -11,10 +11,12 @@ import { useTable } from "@/stores/table-store";
 import { perform } from "../actions";
 import { LiveRoll } from "../dice/live";
 import { rollFrom } from "../dice/queue";
-import { useStyleFor } from "../dice/result";
+import { coinTally, useStyleFor } from "../dice/result";
 import { useScreen } from "../screen";
 
 const DICE = [4, 6, 8, 10, 12, 20] as const;
+/** The coins flipped at once at most (the engine's cap, `resolve.rs`). */
+const MAX_COINS = 50;
 
 /**
  * **Dice and coins** (`capturas/pablo/01.jpg`): coins (until losing, with
@@ -26,6 +28,8 @@ export function RandomDialog() {
 	const [n, setN] = useState(2);
 	const [faces, setFaces] = useState<number>(6);
 	const [thumbs, setThumbs] = useState(0);
+	// Several coins at once (Yusri, Fortune's Flame: "flip that many coins").
+	const [coins, setCoins] = useState(1);
 	const [untilLoss, setUntilLoss] = useState(false);
 	// The last random event (with who rolled, to paint their dice).
 	const last = useTable((s) => {
@@ -51,14 +55,30 @@ export function RandomDialog() {
 				<section className="flex flex-col gap-1.5">
 					<h4 className="text-xs font-semibold">{t("Coin")}</h4>
 					<div className="flex flex-wrap items-center gap-2.5 text-xs">
+						{!untilLoss && (
+							<NumberField
+								value={coins}
+								onChange={(v) => setCoins(v ?? 1)}
+								min={1}
+								max={MAX_COINS}
+								step={1}
+								width="w-14"
+								ariaLabel={t("How many coins")}
+							/>
+						)}
 						<Button
 							size="sm"
 							onClick={() =>
-								launch({ type: "coin", count: 1, untilLost: untilLoss, thumbs: thumbs })
+								launch({
+									type: "coin",
+									count: untilLoss ? 1 : Math.max(1, Math.min(MAX_COINS, coins)),
+									untilLost: untilLoss,
+									thumbs: thumbs,
+								})
 							}
 						>
 							<Icon icon="game-icons:two-coins" className="size-3.5" />
-							{t("Flip the coin")}
+							{coins > 1 && !untilLoss ? t("Flip the coins") : t("Flip the coin")}
 						</Button>
 						<label className="flex items-center gap-1.5">
 							<Switch checked={untilLoss} onCheckedChange={setUntilLoss} />
@@ -133,6 +153,7 @@ function LastRoll({ last }: { last: Event | null }) {
 	if (!roll) return null;
 	const c = roll.change;
 	const sum = c.type === "dice" ? c.rolls.reduce((a, x) => a + x.value, 0) : 0;
+	const tally = c.type === "coins" ? coinTally(c.coinFlips) : null;
 	return (
 		<div className="flex flex-col items-center gap-1 rounded-lg bg-muted/50">
 			<LiveRoll roll={roll} style={style} sound={false} className="h-40 w-full" />
@@ -141,6 +162,11 @@ function LastRoll({ last }: { last: Event | null }) {
 					{c.rolls.length > 1 || c.rolls.some((x) => x.faces === 100)
 						? `${c.rolls.map((x) => x.value).join(" · ")} — ${t("Sum: {n}", { n: sum })}`
 						: c.rolls.map((x) => x.value).join(" · ")}
+				</span>
+			)}
+			{tally && c.type === "coins" && c.coinFlips.length > 1 && (
+				<span className="pb-2 text-xs text-muted-foreground">
+					{t("Won: {won} · Lost: {lost}", tally)}
 				</span>
 			)}
 			{c.type === "planarDie" && (

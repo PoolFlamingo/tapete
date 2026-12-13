@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
+import type { PlayerId } from "@/bindings/PlayerId";
 import type { Playmat as SavedPlaymat } from "@/bindings/Playmat";
 import type { Pos } from "@/bindings/Pos";
 import type { Zone } from "@/bindings/Zone";
@@ -48,6 +50,8 @@ import {
 	withView,
 } from "./gestures";
 import { GhostLifePanel } from "./ghost-life";
+import { dropInHand, slotAt, sortHand, useHandOrder } from "./hand-order";
+import { HandSortMenu } from "./hand-sort-menu";
 import { useLibraryEffects } from "./library-effects";
 import { revealedTopCard } from "./library-top";
 import * as vivo from "./live/emit";
@@ -61,6 +65,7 @@ import { cardImageWidth, HAND_3D, type PressHandler, TableCardView } from "./tab
 import { useMobileTable } from "./table-format";
 import { LooseNotes } from "./table-notes";
 import { attackPlayer, attackTargetAt, chooseCard } from "./targeting";
+import { actingSeat } from "./turn-control-logic";
 import { ZONE_ICONS, ZONE_NAME_MIN_WIDTH, ZONE_SLOT } from "./zone-icons";
 
 /** How long a card is held with the mouse to open its menu (if enabled), in ms. */
@@ -628,6 +633,29 @@ export function Board({ deckId }: { deckId: string | null }) {
 	);
 }
 
+/**
+ * A card of one's own hand dropped on the hand itself: the hand goes to «as I
+ * drag them» with that card where it fell, among the centres of the other cards
+ * in the fan as it is seen.
+ */
+function reorderHand(ids: CardId[], player: PlayerId, x: number, layout: BoardLayout) {
+	const m = useTable.getState();
+	const ui = useUi.getState();
+	const hand = useHandOrder.getState();
+	const shown = sortHand(
+		cardsIn(m, zoneOf(player, "hand")),
+		m.cards,
+		ui.table.handSort,
+		hand.hands[player],
+	);
+	// The centres of the fan as it is seen (the carried cards still count), without theirs.
+	const centres = fan(layout.hand, shown.length, layout.smallCard)
+		.map((c) => c.x)
+		.filter((_, i) => !ids.includes(shown[i] ?? -1));
+	hand.setHand(player, dropInHand(shown, ids, slotAt(centres, x)));
+	if (ui.table.handSort !== "manual") ui.setTableSettings({ handSort: "manual" });
+}
+
 /** What happens when the dragged items are dropped. */
 function drop(
 	ids: CardId[],
@@ -639,6 +667,9 @@ function drop(
 ): { toBattlefield: boolean } | null {
 	const d = dropDestination(layout, p.x, p.y, toBottom);
 	if (!d) return null;
+	// A land dropped on the command zone goes back to where it was (no land goes there).
+	if (d.zone.type === "owned" && d.zone.zone === "command" && !ids.every(op.fitsInCommand))
+		return null;
 	const m = useTable.getState();
 	const me = boardOf(m);
 	const toBattlefield = d.zone.type === "owned" && d.zone.zone === "battlefield";
@@ -670,7 +701,8 @@ function drop(
 		void moveCards(ids, { ...d, player: me });
 		return { toBattlefield: toBattlefield };
 	}
-	// To the hand from the hand: it does not move (the order of the hand is screen-only).
+	// To the hand from the hand: it does not move in the engine (the order of the hand is
+	// screen-only, `hand-order.ts`): there it is placed where it was dropped.
 	const start = m.cards[ids[0] ?? -1]?.zone;
 	if (
 		d.zone.type === "owned" &&
@@ -678,6 +710,7 @@ function drop(
 		start.zone === d.zone.zone &&
 		d.zone.zone !== "library"
 	) {
+		if (start.zone === "hand") reorderHand(ids, start.player, p.x, layout);
 		return null;
 	}
 	void moveCards(ids, d);
@@ -891,7 +924,16 @@ function HandLayer({
 	const shown = useScreen((s) => s.shownHand);
 	const isPrivate = useTable((s) => handHiddenByTurn(s, me, online, shown));
 	const name = useTable((s) => s.players[me]?.name ?? "");
-	const ids = isPrivate ? NONE : all;
+	// Someone else's hand (not if I control their turn: then I play it).
+	const isOthers = useTable((s) => s.me !== null && actingSeat(s) !== me);
+	const viewOnly = useNet((s) => s.role === "spectator");
+	// One's own hand, in the order chosen on screen (`hand-order.ts`); someone else's, as it is.
+	const sort = useUi((s) => s.table.handSort);
+	const manual = useHandOrder((s) => s.hands[me]);
+	const ordered = useTable(
+		useShallow((s) => (isOthers || viewOnly ? all : sortHand(all, s.cards, sort, manual))),
+	);
+	const ids = isPrivate ? NONE : ordered;
 	// Someone else's hand (over the network): only how many, face down.
 	const hiddenCount = useTable((s) =>
 		s.zones[`${me}:hand`]?.cards == null ? countIn(s, zoneOf(me, "hand")) : 0,
@@ -900,7 +942,6 @@ function HandLayer({
 	const cardBack = useTable((s) => s.players[me]?.back ?? null);
 	// From someone else's hand, the ones I know (looked at, shown) go face up in their place.
 	const visibleItems = useTable((s) => s.zones[`${me}:hand`]?.visible ?? NO_VISIBLE);
-	const isOthers = useTable((s) => s.me !== null && s.me !== me);
 	const knownCards = new Map(hiddenCount > 0 && !isPrivate ? visibleItems : []);
 	const { w, h } = layout.smallCard;
 	const n = ids.length + totalHidden;
@@ -917,6 +958,15 @@ function HandLayer({
 			>
 				{n === 1 ? t("One card in hand") : t("{n} cards in hand", { n })}
 			</div>
+			{!isOthers && !viewOnly && !isPrivate && ids.length > 1 && (
+				<HandSortMenu
+					style={{
+						left: layout.hand.x + layout.hand.w - 26,
+						top: layout.hand.y - 22,
+						zIndex: 5001,
+					}}
+				/>
+			)}
 			{isPrivate && (
 				// The curtain: whoever responds outside their turn uncovers their hand.
 				<button

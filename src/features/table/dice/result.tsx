@@ -101,6 +101,7 @@ export function RandomResult({
 	}
 	if (change.type === "coins") {
 		// With "until you lose", one row per batch.
+		const tally = coinTally(change.coinFlips);
 		return (
 			<div className="flex flex-col items-center gap-1.5 rounded-lg bg-muted/50 p-2.5">
 				{change.coinFlips.map((l, i) => (
@@ -111,6 +112,11 @@ export function RandomResult({
 						background={background}
 					/>
 				))}
+				{change.coinFlips.length > 1 && (
+					<span className="text-xs text-muted-foreground">
+						{t("Won: {won} · Lost: {lost}", tally)}
+					</span>
+				)}
 			</div>
 		);
 	}
@@ -133,4 +139,14 @@ export function RandomResult({
 			</div>
 		</div>
 	);
+}
+
+/**
+ * How many flips were won and lost (Yusri, Fortune's Flame: one card per win, 2
+ * damage per loss). Each flip is a list of coins flipped at once: with Krark's
+ * Thumbs it is won if any comes up heads.
+ */
+export function coinTally(coinFlips: boolean[][]): { won: number; lost: number } {
+	const won = coinFlips.filter((l) => l.some((x) => x)).length;
+	return { won: won, lost: coinFlips.length - won };
 }

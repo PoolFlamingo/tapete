@@ -28,4 +28,15 @@ planarRolls: number,
  * `Beginning` each turn and the active player moves it). Catalogue v10; `skip_serializing_if`
  * so that earlier games do not change fingerprint. It blocks nothing: it is a marker.
  */
-step?: TableStep | null, };
+step?: TableStep | null, 
+/**
+ * Who controls this turn instead of the active player (Mindslaver, Emrakul, the Promised
+ * End): they see the active player's hand and act in their name (`Action::PerPlayer`).
+ * Catalogue v11, with `skip_serializing_if` like `step`.
+ */
+controller?: PlayerId, 
+/**
+ * The turns already promised: `(player, controller)`, the controller of that player's next
+ * turn (`start_turn` moves it to `controller`). At most one per player: the last one wins.
+ */
+nextControllers?: Array<[PlayerId, PlayerId]>, };

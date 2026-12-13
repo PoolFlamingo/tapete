@@ -23,6 +23,7 @@ import { revealedTopCard } from "../library-top";
 import * as op from "../operations";
 import { askNumber, useScreen } from "../screen";
 import { shortcutKeyFor } from "../shortcuts";
+import { actingSeat } from "../turn-control-logic";
 
 function ShortcutHint({ context, name }: { context: "library" | "table"; name: string }) {
 	const keyName = shortcutKeyFor(context, name);
@@ -291,7 +292,7 @@ export function BattlefieldMenu({
 	const closed = useTable(
 		(s) =>
 			s.options?.othersBattlefieldProtected === true &&
-			s.me !== player &&
+			actingSeat(s) !== player &&
 			!s.options.everyoneTouchesEverything,
 	);
 	if (viewOnly) return <>{children}</>;
@@ -320,6 +321,12 @@ export function BattlefieldMenu({
 					<ContextMenuItem onSelect={() => op.performFor(player, { type: "arrange" })}>
 						<Icon icon="lucide:layout-grid" />
 						{t("Arrange the battlefield")}
+					</ContextMenuItem>
+				)}
+				{!closed && (
+					<ContextMenuItem onSelect={() => op.performFor(player, { type: "pileLands" })}>
+						<Icon icon="lucide:layers" />
+						{t("Pile lands by colour")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "tokens", to: player })}>

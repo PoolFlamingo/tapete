@@ -10,6 +10,9 @@
 //!   everyone, except what is face down (that, only whoever `view_for` says: the
 //!   controller when playing it face down, no one if it was exiled "hidden").
 //!
+//! Whoever controls another player's turn (`Turn::controller`) sees, during it, what that player
+//! sees.
+//!
 //! When changing zones, `view_for` goes back to `Nobody` (`apply.rs`).
 
 use crate::ids::PlayerId;
@@ -43,6 +46,11 @@ pub fn open_zone(p: &Game, zone: &ZoneRef, m: Viewer) -> bool {
         return true;
     }
     let me = m.player();
+    if let Some(x) = controlled_seat(p, me) {
+        if open_zone(p, zone, Viewer::Player(x)) {
+            return true;
+        }
+    }
     match zone {
         ZoneRef::Owned {
             player,
@@ -58,6 +66,15 @@ pub fn open_zone(p: &Game, zone: &ZoneRef, m: Viewer) -> bool {
         } => me == Some(*player),
         _ => false,
     }
+}
+
+/// The player whose turn `me` controls now (Mindslaver, Emrakul): during it `me` sees what that
+/// player sees. Never the viewer themselves, so it does not loop.
+pub fn controlled_seat(p: &Game, me: Option<PlayerId>) -> Option<PlayerId> {
+    let me = me?;
+    p.turn
+        .controlled_by(me, p.turn.active)
+        .then_some(p.turn.active)
 }
 
 /// With teams (and unless made private), a player sees their teammates' hands without
@@ -77,6 +94,12 @@ pub fn sees(p: &Game, c: &Card, zone: &ZoneRef, index: usize, m: Viewer) -> bool
         return true;
     }
     let me = m.player();
+    // Whoever controls someone's turn sees what they see (Mindslaver: their hand too).
+    if let Some(x) = controlled_seat(p, me) {
+        if sees(p, c, zone, index, Viewer::Player(x)) {
+            return true;
+        }
+    }
     let shown = c.view_for.includes(me, c.owner);
     if zone.is_public() {
         return !c.face_down || shown;

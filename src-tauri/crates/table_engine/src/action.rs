@@ -57,6 +57,8 @@
 //! | `SetStep` | the active player moves the step indicator, only in games with `Variants.steps` (v10) |
 //! | `Reminder` | a private reminder attached to a battlefield card, with the moment it goes off (v10) |
 //! | `Proliferate` | +1 to every kind of counter that the chosen cards and players already have (v10) |
+//! | `PileLands` | "Pile lands by colour": the battlefield lands, piled by the mana they make (v11) |
+//! | `ControlTurn` | controlling another player's next turn (Mindslaver, Emrakul), or ending it (v11) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
@@ -65,7 +67,7 @@ use ts_rs::TS;
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
     ArrowKind, CardOrigin, DayNight, Endpoint, Game, ImageRef, Label, Outcome, Pos, ReminderMoment,
-    SharedZone, Signal, Size, TableStep, Zone,
+    SharedZone, Signal, Size, TableStep, TurnControlMode, Zone,
 };
 use crate::sparring::{Decision, Intensity, SparringReaction};
 
@@ -74,7 +76,9 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// versions are still read through aliases (`tests/catalogo/v1.json` to `v8.json`).
 /// 10: `SetStep` (the step indicator of the optional phases), `Reminder` (a private reminder on
 /// a card with its moment) and `Proliferate` (+1 to each kind of counter already there).
-pub const CATALOG_VERSION: u32 = 10;
+/// 11: `PileLands` (the lands, piled by the colours of mana they make) and `ControlTurn`
+/// (controlling another player's turn: Mindslaver, Emrakul, the Promised End).
+pub const CATALOG_VERSION: u32 = 11;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -101,6 +105,7 @@ impl Action {
                 | Action::ExileAll { .. }
                 | Action::RandomFrom { .. }
                 | Action::Arrange
+                | Action::PileLands
         )
     }
 }
@@ -1344,6 +1349,19 @@ pub enum Action {
     Proliferate {
         cards: Vec<CardId>,
         players: Vec<PlayerId>,
+    },
+    /// Piles the actor's battlefield lands by the colours of mana they make (`CardInfo::mana`),
+    /// the tapped ones apart from the untapped ones: each group onto a single pile, the one
+    /// already there if there is one. Lands that make no mana, face-down ones and whatever is
+    /// attached (or has something attached) stay as they are. Catalogue v11.
+    PileLands,
+    /// Controlling another player's turn (Mindslaver, Emrakul, the Promised End): during it
+    /// the controller sees their hand and acts in their name (`PerPlayer` with any action)
+    /// and, online, that player only ends it. `End` is for the player or whoever controls it.
+    /// Catalogue v11.
+    ControlTurn {
+        player: PlayerId,
+        mode: TurnControlMode,
     },
     // ── End ──
     #[serde(alias = "terminar")]

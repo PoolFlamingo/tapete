@@ -30,6 +30,7 @@ import { useScreen } from "./screen";
 import { SparringButton } from "./sparring/button";
 import { useMobileTable } from "./table-format";
 import { StepStrip, TurnChip } from "./turn";
+import { TurnControlChip } from "./turn-control";
 import { useFollowSetting } from "./viewing";
 import { WaitingChip } from "./waiting-chip";
 
@@ -151,6 +152,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				</span>
 			)}
 			<TurnChip />
+			<TurnControlChip />
 			<StepStrip />
 			<WaitingChip />
 			<span className="px-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
@@ -443,6 +445,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 			<span className="flex min-w-16 flex-col justify-center gap-px px-1.5 leading-tight">
 				<span className="flex min-w-0 items-center gap-1">
 					<TurnChip compact />
+					<TurnControlChip compact />
 					<StepStrip compact />
 				</span>
 				<span

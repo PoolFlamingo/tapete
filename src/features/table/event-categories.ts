@@ -111,6 +111,8 @@ export const ACTION_CATEGORIES: Record<Action["type"], EventCategory> = {
 	setStep: "turn",
 	reminder: "other",
 	proliferate: "counters",
+	pileLands: "move",
+	controlTurn: "turn",
 	extraTurn: "turn",
 	pause: "turn",
 	skipTurn: "turn",

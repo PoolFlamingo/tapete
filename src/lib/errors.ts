@@ -79,6 +79,9 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		OutOfTurn: markForTranslation("Only the active player can do that."),
 		Limit: markForTranslation("That's too much (a number or text exceeds the limit)."),
 		NotAllowed: markForTranslation("That can't be done right now."),
+		TurnControlled: markForTranslation(
+			"Another player controls your turn: you can only chat or end their control.",
+		),
 		code: markForTranslation("The code isn't this game's: ask the host for a new one."),
 		version: markForTranslation(
 			"You have different versions of the app: both of you should update.",

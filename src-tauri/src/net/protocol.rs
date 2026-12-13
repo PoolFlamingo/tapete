@@ -41,7 +41,9 @@ use ts_rs::TS;
 /// 10: English names in every message (catalogue v9).
 /// 11: catalogue v10 (optional phases, reminders and proliferate).
 /// 12: no sideboard; changing deck or list between games (`ChangeDeck`, `DeckChanged`).
-pub const PROTOCOL: u32 = 12;
+/// 13: catalogue v11 (lands piled by colour, controlling another player's turn, the
+/// `TurnControlled` rejection).
+pub const PROTOCOL: u32 = 13;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

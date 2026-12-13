@@ -7,6 +7,7 @@ import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import * as op from "../operations";
+import { controlledTurn, turnTakenFromMe } from "../turn-control-logic";
 
 /**
  * **"Pass turn"** on mobile: a round button at the top right, only on my turn
@@ -15,7 +16,12 @@ import * as op from "../operations";
  */
 export function PassTurnButton() {
 	const { t } = useLang();
-	const isMyTurn = useTable((s) => s.me !== null && s.general?.turn.active === s.me);
+	// Mine, or someone else's that I control (Mindslaver, Emrakul).
+	const isMyTurn = useTable(
+		(s) =>
+			(s.me !== null && s.general?.turn.active === s.me && !turnTakenFromMe(s)) ||
+			controlledTurn(s) !== null,
+	);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
 	const looking = useNet((s) => s.role === "spectator");
 	const replaying = useReplay((s) => s.isActive !== null);

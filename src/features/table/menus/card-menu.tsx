@@ -29,10 +29,12 @@ import {
 import { COLORS, KEYWORDS } from "../colors";
 import { counterName, withTemporary } from "../counters";
 import * as op from "../operations";
+import { pileSize } from "../piles";
 import { othersBattlefield } from "../privacy";
 import { askNumber, useScreen } from "../screen";
 import { prettyKey, shortcutKeyFor } from "../shortcuts";
 import { CardMenuNotes } from "../table-notes";
+import { actingSeat } from "../turn-control-logic";
 import { RadialMenu, type RingAction } from "./radial-menu";
 
 function ShortcutHint({ name }: { name: string }) {
@@ -65,7 +67,8 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 	const viewOnly = useNet((s) => s.role === "spectator");
 	// On someone else's (protected) battlefield you only look or take control.
 	const isOthers = useTable((s) => othersBattlefield(s, c));
-	const me = useTable((s) => s.me);
+	// While I control someone's turn, on their board I play as them (their hand included).
+	const me = useTable(actingSeat);
 	// With a finger, a long press on my battlefield card opens the ring (the first level of the menu).
 	const ringable = touch && zone === "battlefield" && !isOthers;
 	const press = useLongPress((x, y) => {
@@ -249,7 +252,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 				{t("Create a token copy")}
 			</ContextMenuItem>
 			<HighlightSubmenu c={c} />
-			{(c.amount > 1 || several) && <PileSubmenu c={c} several={several} />}
+			<PileSubmenu c={c} several={several} />
 		</>
 	);
 }
@@ -288,7 +291,7 @@ function MultiArrowSubmenu({ c }: { c: CardView }) {
  */
 function ControlSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.me);
+	const me = useTable(actingSeat);
 	const players = useTable((s) => s.players);
 	if (me === null) return null;
 	if (c.controller !== me) {
@@ -487,6 +490,10 @@ function HighlightSubmenu({ c }: { c: CardView }) {
 
 function PileSubmenu({ c, several }: { c: CardView; several: boolean }) {
 	const { t } = useLang();
+	// A pile of tokens (`amount`) or of real cards (those under it, even of different colours).
+	const size = useTable((s) => pileSize(s, c));
+	const tokens = c.amount > 1;
+	if (size < 2 && !several) return null;
 	return (
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
@@ -500,7 +507,7 @@ function PileSubmenu({ c, several }: { c: CardView; several: boolean }) {
 						{t("Pile up the selected cards")}
 					</ContextMenuItem>
 				)}
-				{c.amount > 1 && (
+				{size > 1 && (
 					<>
 						<ContextMenuItem onSelect={() => op.takeFromPile(c.id)}>
 							<Icon icon="lucide:move-right" />
@@ -513,16 +520,18 @@ function PileSubmenu({ c, several }: { c: CardView; several: boolean }) {
 							<Icon icon="lucide:move-right" />
 							{t("Take several…")}
 						</ContextMenuItem>
-						<ContextMenuItem
-							onSelect={() =>
-								askNumber(t("Add how many (negative: remove)"), 1, (n) =>
-									perform({ type: "swapPile", pile: c.id, delta: n }),
-								)
-							}
-						>
-							<Icon icon="lucide:plus" />
-							{t("Add or remove tokens…")}
-						</ContextMenuItem>
+						{tokens && (
+							<ContextMenuItem
+								onSelect={() =>
+									askNumber(t("Add how many (negative: remove)"), 1, (n) =>
+										perform({ type: "swapPile", pile: c.id, delta: n }),
+									)
+								}
+							>
+								<Icon icon="lucide:plus" />
+								{t("Add or remove tokens…")}
+							</ContextMenuItem>
+						)}
 						<ContextMenuItem onSelect={() => perform({ type: "detach", pile: c.id })}>
 							<Icon icon="lucide:layers" />
 							{t("Split")}
@@ -629,7 +638,8 @@ function StackCardItems({ c }: { c: CardView }) {
 
 function CommandZoneItems({ c }: { c: CardView }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.me ?? 0);
+	// Whoever I play as: myself, or whoever's turn I control on their board.
+	const me = useTable((s) => actingSeat(s) ?? 0);
 	const castCount = useTable((s) => s.players[c.owner]?.castCount[c.id] ?? 0);
 	const noCost = useTable((s) => s.players[c.owner]?.noExtraCost.includes(c.id) ?? false);
 	const tax = noCost ? 0 : castCount * 2;
@@ -696,7 +706,8 @@ function OtherZoneItems({ c }: { c: CardView }) {
 /** "Move to…": all the zones, with Playgroup's keys. */
 function MoveToSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.me ?? 0);
+	// Whoever I play as: myself, or whoever's turn I control on their board.
+	const me = useTable((s) => actingSeat(s) ?? 0);
 	const ids = () => actionTargets(c.id);
 	const zone = c.zone.type === "owned" ? c.zone.zone : null;
 	return (
@@ -759,10 +770,12 @@ function MoveToSubmenu({ c }: { c: CardView }) {
 						{t("Shuffle into library")}
 						<ShortcutHint name="Shuffle into library" />
 					</ContextMenuItem>
-					<ContextMenuItem onSelect={() => op.moveToZone(c.id, "command")}>
-						<Icon icon="game-icons:crown" />
-						{t("To command zone")}
-					</ContextMenuItem>
+					{op.fitsInCommand(c.id) && (
+						<ContextMenuItem onSelect={() => op.moveToZone(c.id, "command")}>
+							<Icon icon="game-icons:crown" />
+							{t("To command zone")}
+						</ContextMenuItem>
+					)}
 					<ContextMenuItem onSelect={() => op.putOnStack(c.id)}>
 						<Icon icon="lucide:link-2" />
 						{t("To stack")}

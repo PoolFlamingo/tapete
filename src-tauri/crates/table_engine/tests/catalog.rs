@@ -133,6 +133,16 @@ fn sample_events() -> Vec<Event> {
             cards: vec![table_engine::CardId(1)],
             players: vec![PlayerId(0)],
         },
+        // v11: lands piled by colour and controlling another player's turn.
+        Action::PileLands,
+        Action::ControlTurn {
+            player: PlayerId(1),
+            mode: table_engine::model::TurnControlMode::Next,
+        },
+        Action::ControlTurn {
+            player: PlayerId(1),
+            mode: table_engine::model::TurnControlMode::End,
+        },
     ]
     .into_iter()
     .enumerate()

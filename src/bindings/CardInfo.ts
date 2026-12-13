@@ -15,4 +15,10 @@ roles: Array<string>,
 /**
  * The fixed "+N/+N" of an aura or equipment (never "for each").
  */
-flatBonus: [number, number] | null, isCommander: boolean, };
+flatBonus: [number, number] | null, isCommander: boolean, 
+/**
+ * The colours of mana it can produce (`W`, `U`, `B`, `R`, `G`, `C`), from Scryfall's
+ * `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
+ * empty is not written, so earlier games keep their fingerprint.
+ */
+mana?: Array<string>, };

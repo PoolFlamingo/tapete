@@ -23,6 +23,7 @@ import { destination, perform, sharedDestination } from "../actions";
 import { CardImage, visibleFace } from "../card-image";
 import { enlargeHandlers } from "../enlarge";
 import { useScreen } from "../screen";
+import { actingSeat } from "../turn-control-logic";
 
 type Preset = "discover" | "cascade" | "until" | "revealN" | "jodah" | "sunbird" | "custom";
 
@@ -137,7 +138,8 @@ export function kindOf(choice: KindChoice, subtype: string): string {
  */
 export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.me ?? 0);
+	// Whoever I play as: myself, or whoever's turn I control on their board (their library).
+	const me = useTable((s) => actingSeat(s) ?? 0);
 	const library = useTable((s) => s.zones[`${me}:library`]);
 	const cards = useTable((s) => s.cards);
 	const [preset, setPreset] = useState<Preset>(initialPreset ?? "discover");
