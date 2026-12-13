@@ -27,6 +27,7 @@ import {
 	sharedDestination,
 } from "../actions";
 import { COLORS, KEYWORDS } from "../colors";
+import { COMBAT_MARKS } from "../combat-names";
 import { counterName, withTemporary } from "../counters";
 import * as op from "../operations";
 import { pileSize } from "../piles";
@@ -235,6 +236,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 					<ShortcutHint name="Attack / target" />
 				</ContextMenuItem>
 			)}
+			<BlockItem c={c} several={several} />
 			<ContextMenuItem onSelect={() => op.abilityOnStack(c.id)}>
 				<Icon icon="lucide:sparkles" />
 				{t("Put ability on the stack…")}
@@ -254,6 +256,76 @@ function BattlefieldItems({ c }: { c: CardView }) {
 			<HighlightSubmenu c={c} />
 			<PileSubmenu c={c} several={several} />
 		</>
+	);
+}
+
+/**
+ * The combat marks that are not keywords (`Can't block`, `Deals damage by toughness`…) and the
+ * keywords with a number or a type (a small dialog), as keyword counters: only with the combat
+ * assistance, which is what reads them.
+ */
+function CombatMarkItems({ c, temporary }: { c: CardView; temporary: boolean }) {
+	const { t } = useLang();
+	const combat = useTable((s) => s.variants?.combat === true);
+	if (!combat) return null;
+	return (
+		<>
+			<ContextMenuSeparator />
+			{COMBAT_MARKS.map((p) => {
+				const kind = withTemporary(p.kind, temporary);
+				return (
+					<ContextMenuItem
+						key={kind}
+						onSelect={() =>
+							perform({
+								type: "keywordCounter",
+								cards: actionTargets(c.id),
+								keyword: kind,
+								value: !c.keywords.includes(kind),
+							})
+						}
+					>
+						{c.keywords.includes(kind) ? "✓ " : ""}
+						{t(p.name)}
+					</ContextMenuItem>
+				);
+			})}
+			<ContextMenuItem
+				onSelect={() =>
+					useScreen.getState().open({ kind: "combatMark", cards: actionTargets(c.id), temporary })
+				}
+			>
+				<Icon icon="lucide:plus" />
+				{t("Toxic, protection, landwalk…")}
+			</ContextMenuItem>
+		</>
+	);
+}
+
+/**
+ * «Block…» (the combat assistance): with someone else's creatures attacking, my creature (or
+ * all the chosen ones) blocks the attacker that gets clicked next, on its board, its
+ * thumbnail or its row in the combat panel.
+ */
+function BlockItem({ c, several }: { c: CardView; several: boolean }) {
+	const { t } = useLang();
+	const attacked = useTable(
+		(s) =>
+			s.variants?.combat === true &&
+			c.controller === s.me &&
+			(s.general?.arrows ?? []).some(
+				(f) =>
+					f.kind === "attack" &&
+					f.from.type === "card" &&
+					s.cards[f.from.id]?.controller !== c.controller,
+			),
+	);
+	if (!attacked) return null;
+	return (
+		<ContextMenuItem onSelect={() => op.arrow(c.id, "block", several)}>
+			<Icon icon="game-icons:shield" />
+			{several ? t("Block (all selected)…") : t("Block…")}
+		</ContextMenuItem>
 	);
 }
 
@@ -405,6 +477,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 								{t(p.name)}
 							</ContextMenuItem>
 						))}
+						<CombatMarkItems c={c} temporary={false} />
 						<ContextMenuSeparator />
 						<ContextMenuSub>
 							<ContextMenuSubTrigger>
@@ -431,6 +504,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 										</ContextMenuItem>
 									);
 								})}
+								<CombatMarkItems c={c} temporary />
 							</ContextMenuSubContent>
 						</ContextMenuSub>
 					</ContextMenuSubContent>

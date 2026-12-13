@@ -54,6 +54,10 @@ const MINE: ReadonlySet<Action["type"]> = new Set<Action["type"]>([
 	"eliminate",
 	"perPlayer",
 	"controlTurn",
+	// The combat assistance: the defender confirms their own combat and marks effects as
+	// themselves (whoever controls a turn does not defend in that player's name).
+	"resolveCombat",
+	"combatEffect",
 ]);
 
 /**

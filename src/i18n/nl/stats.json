@@ -169,5 +169,8 @@
 	"Optimized": "Geoptimaliseerd",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Zonder beperkingen: meer dan drie Game Changers of massale landvernietiging.",
 	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Apart gezet door hun markering (tellen hier niet mee): {variants} ontwerpvarianten, {optional} optioneel en {sideboard} in de sideboard.",
-	"{n} copies that act as tokens (not counted here).": "{n} kopieën die als token fungeren (hier niet meegeteld)."
+	"{n} copies that act as tokens (not counted here).": "{n} kopieën die als token fungeren (hier niet meegeteld).",
+	"Whole deck##stats": "Hele deck",
+	"Which cards the statistics count": "Welke kaarten de statistieken tellen",
+	"Price breakdown": "Prijsoverzicht"
 }

@@ -36,6 +36,8 @@ import {
 	toggleCommander,
 	withCopies,
 } from "./choice";
+import { ListPricesDialog, useListTotal } from "./list-prices-dialog";
+import { useListPrices } from "./use-list-prices";
 
 type T = (source: string, vars?: Record<string, string | number>) => string;
 
@@ -194,6 +196,12 @@ export function GameListDialog({
 		);
 	}, [all, filter, mobile]);
 	const n = countCards(choice);
+	// The price of what is chosen right now, saved or not.
+	const priced = useMemo(() => (all ? [{ id: "", name: "", ...choice }] : null), [all, choice]);
+	const { prices, error: priceError } = useListPrices(deckId, isOpen ? priced : null, 250);
+	const listPrices = prices?.get("") ?? null;
+	const total = useListTotal(listPrices);
+	const [showPrices, setShowPrices] = useState(false);
 	const requiredCount = commander ? 100 : null;
 	const blocked = warnings.some(blocksStart);
 	const unsaved = all !== null && JSON.stringify([name, choice]) !== atOpen.current;
@@ -384,6 +392,27 @@ export function GameListDialog({
 			{requiredCount !== null ? `${n} / ${requiredCount}` : t("{n} cards", { n })}
 		</span>
 	);
+	const priceButton = (
+		<Button
+			variant="outline"
+			size="sm"
+			className="shrink-0 gap-1.5 tabular-nums"
+			aria-label={total ? `${t("Price breakdown")}: ${total}` : t("Price breakdown")}
+			onClick={() => setShowPrices(true)}
+		>
+			<Icon icon="lucide:coins" className="size-3.5" />
+			{total ?? "…"}
+		</Button>
+	);
+	const priceDialog = (
+		<ListPricesDialog
+			isOpen={showPrices}
+			onClose={() => setShowPrices(false)}
+			name={name}
+			prices={listPrices}
+			error={priceError}
+		/>
+	);
 	const blockingText = t("You can save it unfinished, but then it won't let you start the game.");
 	// Without a name it cannot be saved: it is said in warning colour next to the field, instead of
 	// leaving “Save” off with no explanation.
@@ -550,6 +579,7 @@ export function GameListDialog({
 						</ToggleGroup>
 					)}
 					<span className={cn(!commander && "ml-auto")}>{tally}</span>
+					{priceButton}
 				</div>
 				<ScrollArea className="min-h-0 flex-1 rounded-lg border">
 					{commander && tab === "commander" ? commanderGrid : cardGrid}
@@ -594,6 +624,7 @@ export function GameListDialog({
 						{warningList}
 						{blocked && <p className="text-xs text-muted-foreground">{blockingText}</p>}
 					</MenuSheet>
+					{priceDialog}
 				</AdaptiveDialog>
 			</Dialog>
 		);
@@ -622,6 +653,7 @@ export function GameListDialog({
 							/>
 							{unnamedWarning}
 							{tally}
+							{priceButton}
 							<div className="relative ml-auto">
 								<Icon
 									icon="lucide:search"
@@ -679,6 +711,7 @@ export function GameListDialog({
 					{cancelButton}
 					{saveButton}
 				</DialogFooter>
+				{priceDialog}
 			</AdaptiveDialog>
 		</Dialog>
 	);

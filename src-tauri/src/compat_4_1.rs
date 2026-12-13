@@ -48,7 +48,7 @@ const RECORDED: [(&str, &str); 4] = [
 /// the playmat radii), with
 /// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
 /// left out of what is compared. A different value would show as a difference.
-const ADDED: [&str; 9] = [
+const ADDED: [&str; 17] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -60,6 +60,15 @@ const ADDED: [&str; 9] = [
     // The radius of the playmat's veil and blur: a 4.1.1 playmat covers it all.
     "veil_radius: 100,",
     "blur_radius: 100,",
+    // Catalogue 12: the combat assistance.
+    "combat: false,",
+    "combat_traits: [],",
+    "grants: [],",
+    "combat_effect: None,",
+    "combat_effects: {},",
+    "combat_effects: [],",
+    "combat_deaths: [],",
+    "combat: None,",
 ];
 
 /// Members of several lines added after 4.1.1, as they read with their factory value (the look of

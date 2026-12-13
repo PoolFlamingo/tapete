@@ -178,5 +178,8 @@
 	"Optimized": "Optimizado",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Sin restricciones: más de tres Game Changers o destrucción masiva de tierras.",
 	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Aparte, por su marca (no cuentan aquí): {variants} variantes de diseño, {optional} opcionales y {sideboard} en el banquillo.",
-	"{n} copies that act as tokens (not counted here).": "{n} copias que hacen de ficha (no cuentan aquí)."
+	"{n} copies that act as tokens (not counted here).": "{n} copias que hacen de ficha (no cuentan aquí).",
+	"Whole deck##stats": "Ver completo",
+	"Which cards the statistics count": "Qué cartas cuentan las estadísticas",
+	"Price breakdown": "Desglose de precios"
 }

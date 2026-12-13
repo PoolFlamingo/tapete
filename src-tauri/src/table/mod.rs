@@ -1,6 +1,7 @@
 //! **The game table in the app**: the game session (with the engine of the
 //! `table_engine` crate), the table deck with its images and the saved game.
 
+pub mod combat_text;
 pub mod dice;
 pub mod history;
 pub mod images;

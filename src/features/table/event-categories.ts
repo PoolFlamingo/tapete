@@ -113,6 +113,8 @@ export const ACTION_CATEGORIES: Record<Action["type"], EventCategory> = {
 	proliferate: "counters",
 	pileLands: "move",
 	controlTurn: "turn",
+	resolveCombat: "life",
+	combatEffect: "other",
 	extraTurn: "turn",
 	pause: "turn",
 	skipTurn: "turn",

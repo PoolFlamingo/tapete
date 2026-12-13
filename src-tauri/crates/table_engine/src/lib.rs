@@ -6,9 +6,10 @@
 //! player what they can see.
 //!
 //! What it is not: a judge. 🛑 There are no Magic rules (no mana, no phases, no legal
-//! targets, no combat): it only checks that the action makes sense (the card exists,
-//! the actor may touch it) and offers helpers that can be turned off (drawing and
-//! untapping at the start of the turn, the commander tax).
+//! targets): it only checks that the action makes sense (the card exists, the actor may
+//! touch it) and offers helpers that can be turned off (drawing and untapping at the start
+//! of the turn, the commander tax, and the combat assistance of `combat`, which proposes the
+//! account of a combat and only warns of an illegal block).
 //!
 //! Pure and deterministic, like `proxy-core`: no Tauri, no network, no database, no
 //! clock and no outside randomness. The cycle is always the same:
@@ -22,6 +23,7 @@
 pub mod absence;
 pub mod action;
 pub mod apply;
+pub mod combat;
 pub mod death;
 pub mod error;
 pub mod fingerprint;

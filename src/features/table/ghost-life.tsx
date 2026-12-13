@@ -20,6 +20,7 @@ import { NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
 import { commandersOf, safeDelta } from "./commander-damage";
+import { HoldStepButton } from "./hold-step";
 import { LifeDelta } from "./life-delta";
 import { ghostName } from "./mobile/life-logic";
 import { PLUS_MINUS_MOBILE, PLUS_MINUS_TOUCH } from "./player-life";
@@ -163,16 +164,17 @@ function StatTracker({
 					</span>
 				)}
 				{!compact && (
-					<button
-						type="button"
+					<HoldStepButton
+						sign={-1}
+						onStep={add}
+						label={t("Subtract")}
 						className={cn(
 							"px-1.5 text-lg leading-none",
 							mobile ? PLUS_MINUS_MOBILE : PLUS_MINUS_TOUCH,
 						)}
-						onClick={() => add(-1)}
 					>
 						−
-					</button>
+					</HoldStepButton>
 				)}
 				<div
 					className={cn("relative flex flex-col items-center leading-none", !compact && "min-w-9")}
@@ -181,16 +183,17 @@ function StatTracker({
 					<LifeDelta incoming={null} pending={pending} />
 				</div>
 				{!compact && (
-					<button
-						type="button"
+					<HoldStepButton
+						sign={1}
+						onStep={add}
+						label={t("Add##sum")}
 						className={cn(
 							"px-1.5 text-lg leading-none",
 							mobile ? PLUS_MINUS_MOBILE : PLUS_MINUS_TOUCH,
 						)}
-						onClick={() => add(1)}
 					>
 						+
-					</button>
+					</HoldStepButton>
 				)}
 				{poison > 0 && (
 					<TapHelp help={t("Poison")}>
@@ -287,6 +290,17 @@ function GhostMenu({
 				<ContextMenuItem disabled={poison === 0} onSelect={() => perform(poisonAction(other, -1))}>
 					<Icon icon="game-icons:poison-bottle" />
 					{t("One less poison")}
+				</ContextMenuItem>
+				<ContextMenuItem
+					onSelect={() =>
+						askNumber(t("Poison counters (negative: remove)"), 1, (n) => {
+							const delta = safeDelta(poison, n);
+							if (delta !== 0) void perform(poisonAction(other, delta));
+						})
+					}
+				>
+					<Icon icon="game-icons:poison-bottle" />
+					{t("Poison…")}
 				</ContextMenuItem>
 				{commanders.length > 0 && (
 					<ContextMenuSub>

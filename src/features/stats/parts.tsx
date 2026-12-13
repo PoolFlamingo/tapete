@@ -136,12 +136,15 @@ export function CardList({
 	help,
 	openAtStart = false,
 	className,
+	selectable = true,
 }: {
 	title: string;
 	cards: CardCount[];
 	help?: string;
 	openAtStart?: boolean;
 	className?: string;
+	/** Whether it offers to select those cards in the deck. */
+	selectable?: boolean;
 }) {
 	const { t } = useLang();
 	const [isOpen, setIsOpen] = useState(openAtStart);
@@ -175,19 +178,24 @@ export function CardList({
 				) : (
 					header
 				)}
-				<WithTooltip content={t("Select these cards in the deck")}>
-					<Button
-						size="icon-xs"
-						variant="ghost"
-						disabled={ids.length === 0}
-						aria-label={t("Select these cards in the deck")}
-						onClick={() =>
-							selectInDeck(ids, t("{n} cards selected: {filter}", { n: ids.length, filter: title }))
-						}
-					>
-						<Icon icon="lucide:mouse-pointer-click" />
-					</Button>
-				</WithTooltip>
+				{selectable && (
+					<WithTooltip content={t("Select these cards in the deck")}>
+						<Button
+							size="icon-xs"
+							variant="ghost"
+							disabled={ids.length === 0}
+							aria-label={t("Select these cards in the deck")}
+							onClick={() =>
+								selectInDeck(
+									ids,
+									t("{n} cards selected: {filter}", { n: ids.length, filter: title }),
+								)
+							}
+						>
+							<Icon icon="lucide:mouse-pointer-click" />
+						</Button>
+					</WithTooltip>
+				)}
 			</div>
 			{isOpen && cards.length > 0 && (
 				<ul className="mt-1 mb-1.5 ml-5 columns-1 gap-4 text-[11px] sm:columns-2">

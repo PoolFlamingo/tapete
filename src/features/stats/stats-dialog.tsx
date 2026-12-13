@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { DeckKind } from "@/bindings/DeckKind";
 import type { DeckStats } from "@/bindings/DeckStats";
+import type { GameList } from "@/bindings/GameList";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -21,27 +22,33 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLibrary } from "@/features/library/store";
+import { useGameLists } from "@/features/table/lists/store";
 import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
 import { backOnEscape } from "@/lib/mobile-section";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
+import { useCurrency } from "./currency";
+import { CurrencyToggle } from "./currency-toggle";
 import { LegalityTab } from "./legality";
 import { Mana } from "./mana";
 import { Overview } from "./overview";
 import { PriceList } from "./prices";
 import { ProbabilitiesTab } from "./probabilities";
 import { RolesTab } from "./roles";
-import { type Currency, DECK_KIND_NAMES } from "./texts";
+import { DECK_KIND_NAMES } from "./texts";
 import { TypesTab } from "./types";
 
 type Tab = "summary" | "mana" | "types" | "roles" | "odds" | "prices" | "legality";
 
+/** The value of the list selector that means the whole deck. */
+const WHOLE = "whole";
+
 /**
  * Deck statistics: Rust computes them with the Scryfall data (from the cache; it requests what is
  * missing and refreshes prices older than a day). Here they are only painted, split into tabs.
+ * They are of the whole deck or of one of its game lists.
  */
 export function StatsDialog() {
 	const isOpen = useUi((s) => s.dialog?.kind === "stats");
@@ -71,6 +78,22 @@ function Content() {
 				.then(() => useLibrary.getState().refresh())
 				.catch(() => {});
 	};
+	// The list being looked at: the whole deck each time the statistics are opened.
+	const [lists, setLists] = useState<GameList[]>([]);
+	const [listId, setListId] = useState(WHOLE);
+	const listsVersion = useGameLists((g) => g.version);
+	useEffect(() => {
+		void listsVersion;
+		if (!deckId) return;
+		let isCurrent = true;
+		call("table_lists", { deck: deckId })
+			.then((r) => isCurrent && setLists(r.lists))
+			.catch(() => isCurrent && setLists([]));
+		return () => {
+			isCurrent = false;
+		};
+	}, [deckId, listsVersion]);
+	const list = lists.find((l) => l.id === listId) ?? null;
 	const [s, setS] = useState<DeckStats | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<unknown>(null);
@@ -82,7 +105,7 @@ function Content() {
 	const inSection = mobile && entered !== null;
 	// In landscape, the section bar shares a row with the selector: every row counts.
 	const inlineSection = inSection && horizontal;
-	const [currency, setCurrency] = useState<Currency>("eur");
+	const currency = useCurrency((c) => c.currency);
 	const [attempt, setAttempt] = useState(0);
 
 	useEffect(() => {
@@ -90,14 +113,14 @@ function Content() {
 		let isCurrent = true;
 		setLoading(true);
 		setError(null);
-		call("deck_stats", { cards: cards, kind })
+		call("deck_stats", { cards: cards, kind, list })
 			.then((r) => isCurrent && setS(r))
 			.catch((e) => isCurrent && setError(e))
 			.finally(() => isCurrent && setLoading(false));
 		return () => {
 			isCurrent = false;
 		};
-	}, [cards, kind, attempt]);
+	}, [cards, kind, list, attempt]);
 
 	const tabs: { value: Tab; text: string; icon: string }[] = [
 		{ value: "summary", text: t("Overview"), icon: "lucide:layout-dashboard" },
@@ -161,7 +184,28 @@ function Content() {
 								/>
 							</div>
 						)}
-						<div className="flex w-full items-center gap-1.5 sm:w-auto">
+						<div className="flex w-full flex-wrap items-center gap-1.5 sm:ml-auto sm:w-auto sm:flex-nowrap">
+							{lists.length > 0 && (
+								<Select value={list?.id ?? WHOLE} onValueChange={setListId}>
+									<SelectTrigger
+										size="sm"
+										className="h-7 w-full min-w-0 text-xs sm:w-44"
+										aria-label={t("Which cards the statistics count")}
+									>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={WHOLE} className="text-xs">
+											{t("Whole deck##stats")}
+										</SelectItem>
+										{lists.map((l) => (
+											<SelectItem key={l.id} value={l.id} className="text-xs">
+												{l.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							)}
 							<Select
 								value={kind ?? "auto"}
 								onValueChange={(v) => setKind(v === "auto" ? null : (v as DeckKind))}
@@ -185,20 +229,7 @@ function Content() {
 									))}
 								</SelectContent>
 							</Select>
-							<ToggleGroup
-								type="single"
-								variant="outline"
-								size="sm"
-								value={currency}
-								onValueChange={(v) => v && setCurrency(v as Currency)}
-							>
-								<ToggleGroupItem value="eur" className="h-7 px-2 text-[11px]">
-									€
-								</ToggleGroupItem>
-								<ToggleGroupItem value="usd" className="h-7 px-2 text-[11px]">
-									$
-								</ToggleGroupItem>
-							</ToggleGroup>
+							<CurrencyToggle />
 						</div>
 					</div>
 					<DialogBody>
@@ -237,7 +268,7 @@ function Content() {
 									<ProbabilitiesTab s={s} />
 								</TabsContent>
 								<TabsContent value="prices">
-									<PriceList s={s} coin={currency} />
+									<PriceList prices={s.prices} copies={s.cards} coin={currency} />
 								</TabsContent>
 								<TabsContent value="legality">
 									<LegalityTab s={s} />

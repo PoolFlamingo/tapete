@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::apply::Touched;
+use crate::combat::CombatView;
 use crate::death::{out_of_game, Cause};
 use crate::format::{Format, Options, Variants};
 use crate::ids::{CardId, PlayerId, TeamId};
@@ -76,6 +77,15 @@ pub struct GeneralView {
     pub mulligan: Option<MulliganState>,
     #[serde(alias = "fin")]
     pub end: Option<Outcome>,
+    /// The combat assistance's proposal of each combat going on (`combat::propose`; only with
+    /// `Variants.combat`). It only uses the battlefield, so it is the same for everyone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub combat: Option<CombatView>,
+    /// What the last confirmed combat says would die (`Game.combat_deaths`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<CardId>>", optional)]
+    pub combat_deaths: Vec<CardId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -120,6 +130,10 @@ pub struct PlayerView {
     pub tokens: Vec<CardOrigin>,
     #[serde(alias = "dorso")]
     pub back: ImageRef,
+    /// The effects on combat marked on them (`Player.combat_effects`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub combat_effects: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -244,6 +258,7 @@ fn player_view(p: &Game, j: &Player, m: Viewer) -> PlayerView {
             Vec::new()
         },
         back: j.back.clone(),
+        combat_effects: j.combat_effects.iter().cloned().collect(),
     }
 }
 
@@ -266,6 +281,8 @@ fn general_view(p: &Game, m: Viewer) -> GeneralView {
         sparring: p.sparring.clone(),
         mulligan: p.mulligan.clone(),
         end: p.end.clone(),
+        combat: crate::combat::propose(p),
+        combat_deaths: p.combat_deaths.clone(),
     }
 }
 

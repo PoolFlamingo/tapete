@@ -2,16 +2,20 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { DeckGameLists } from "@/bindings/DeckGameLists";
 import type { Format } from "@/bindings/Format";
+import type { ListPrices } from "@/bindings/ListPrices";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { WithTooltip } from "@/components/ui/with-tooltip";
 import { useLibrary } from "@/features/library/store";
 import { call } from "@/lib/ipc";
 import { useDeckName } from "@/lib/use-deck-name";
 import { GameListDialog } from "./game-list-dialog";
+import { ListPricesDialog, useListTotal } from "./list-prices-dialog";
 import { formatOf, useGameLists } from "./store";
+import { useListPrices } from "./use-list-prices";
 
 /**
  * A deck's game lists, each one opening the editor, and “New game list…”. The same rows in the
@@ -24,6 +28,10 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 	const [lists, setLists] = useState<DeckGameLists | null>(null);
 	const [format, setFormat] = useState<Format | null>(null);
 	const [opening, setOpening] = useState(false);
+	// The list whose price breakdown is open.
+	const [breakdown, setBreakdown] = useState<string | null>(null);
+	const { prices, error } = useListPrices(deckId, lists?.lists ?? null);
+	const shown = lists?.lists.find((l) => l.id === breakdown) ?? null;
 	useEffect(() => {
 		let alive = true;
 		void refreshKey;
@@ -56,12 +64,12 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 			{lists && lists.lists.length > 0 ? (
 				<ul className="flex flex-col gap-1 p-1">
 					{lists.lists.map((l) => (
-						<li key={l.id}>
+						<li key={l.id} className="flex items-stretch gap-1">
 							<button
 								type="button"
 								onClick={() => void edit(l)}
 								disabled={opening}
-								className="flex min-h-8 w-full items-center gap-2 rounded-md border bg-card/40 px-2.5 py-1.5 text-left text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [[data-touch]_&]:min-h-10"
+								className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-card/40 px-2.5 py-1.5 text-left text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [[data-touch]_&]:min-h-10"
 							>
 								{l.commanders.length > 0 ? (
 									<Icon icon="game-icons:crown" className="size-3.5 shrink-0 text-amber-500" />
@@ -77,6 +85,11 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 								</span>
 								<Icon icon="lucide:pencil" className="size-3.5 shrink-0 text-muted-foreground" />
 							</button>
+							<ListPriceButton
+								prices={prices?.get(l.id)}
+								failed={error !== null}
+								onClick={() => setBreakdown(l.id)}
+							/>
 						</li>
 					))}
 				</ul>
@@ -99,7 +112,45 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 				)}
 				{t("New game list…")}
 			</Button>
+			<ListPricesDialog
+				isOpen={shown !== null}
+				onClose={() => setBreakdown(null)}
+				name={shown?.name ?? ""}
+				prices={(shown && prices?.get(shown.id)) || null}
+				error={error}
+			/>
 		</div>
+	);
+}
+
+/** The total price of a list; it opens the breakdown card by card. */
+function ListPriceButton({
+	prices,
+	failed,
+	onClick,
+}: {
+	prices: ListPrices | undefined;
+	failed: boolean;
+	onClick: () => void;
+}) {
+	const { t } = useLang();
+	const total = useListTotal(prices);
+	return (
+		<WithTooltip content={t("Price breakdown")}>
+			<button
+				type="button"
+				onClick={onClick}
+				aria-label={total ? `${t("Price breakdown")}: ${total}` : t("Price breakdown")}
+				className="flex min-h-8 shrink-0 items-center justify-center rounded-md border bg-card/40 px-2 text-xs font-medium tabular-nums outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [[data-touch]_&]:min-h-10"
+			>
+				{total ??
+					(failed ? (
+						"—"
+					) : (
+						<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-muted-foreground" />
+					))}
+			</button>
+		</WithTooltip>
 	);
 }
 

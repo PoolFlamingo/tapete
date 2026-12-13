@@ -925,3 +925,36 @@ html[data-scanner] body {
 html[data-scanner] #root {
   visibility: hidden;
 }
+
+/* ── Sharp text in what is centred with `translate(-50%)` (Pablo, 2026-12-13) ──────────────
+   With «Interface size» other than 100 % (`theme-provider.tsx` changes the root font size),
+   every rem gives fractional pixels. A dialog is centred with `left/top: 50%` and
+   `translate(-50%, -50%)`: half the window plus half the dialog almost never fall on whole
+   pixels, and WebKitGTK paints the text of something translated by a fraction blurred (what
+   is placed without `translate` is aligned to the pixel on painting, which is why the rest of
+   the app looked fine). The larger the dialog, the more visible (Statistics more than
+   Settings). The same computation, rounded to the pixel: the position does not change by more
+   than half a pixel. `components/ui/dialog.tsx` is read-only, hence here.
+   Side panels and the full-screen dialogs of the phone carry `translate-x-0` and are not
+   centred: they are left as they are. Tailwind 4 writes `translate` from `--tw-translate-*`,
+   so changing those variables is enough.
+   🛑 Only where `round()` exists (WebKitGTK, recent Chromium): an older Android WebView
+   (Chrome 124 and earlier) does not know it, and the variables would leave `translate`
+   invalid, so nothing would be centred at all. */
+@supports (left: round(down, 50%, 1px)) {
+  [data-slot="dialog-content"]:not(.translate-x-0) {
+    left: round(down, 50%, 1px);
+    top: round(down, 50%, 1px);
+    --tw-translate-x: round(nearest, -50%, 1px);
+    --tw-translate-y: round(nearest, -50%, 1px);
+  }
+  /* The same for the bars and notices centred on the table (`left-1/2 -translate-x-1/2`). */
+  .left-1\/2.-translate-x-1\/2 {
+    left: round(down, 50%, 1px);
+    --tw-translate-x: round(nearest, -50%, 1px);
+  }
+  .top-1\/2.-translate-y-1\/2 {
+    top: round(down, 50%, 1px);
+    --tw-translate-y: round(nearest, -50%, 1px);
+  }
+}

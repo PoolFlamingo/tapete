@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useTable } from "@/stores/table-store";
 import { perform } from "../actions";
 import { type CommanderInfo, commandersOf, safeDelta, taxOf } from "../commander-damage";
+import { HoldStepButton } from "../hold-step";
 import { useScreen } from "../screen";
 
 const close = () => useScreen.getState().open(null);
@@ -152,13 +153,16 @@ function DamageCell({
 	// A commander does not deal commander damage to its owner: the cell is disabled
 	// (you can only remove what was already there, in case too much was noted).
 	const own = commander.owner === player;
-	const handleMove = (delta: number) =>
+	// Held, it repeats faster than the view may come back: the current value is read each time.
+	const handleMove = (delta: number) => {
+		const now = useTable.getState().players[player]?.commanderDamage[commander.id] ?? 0;
 		void perform({
 			type: "commanderDamage",
 			player: player,
 			commander: commander.id as CardId,
-			delta: safeDelta(damage, delta),
+			delta: safeDelta(now, delta),
 		});
+	};
 	return (
 		<td
 			className={cn(
@@ -168,31 +172,38 @@ function DamageCell({
 			)}
 		>
 			<span className="flex items-center justify-center gap-1">
-				<StepButton
+				<HoldStepButton
+					className={STEP_BUTTON}
+					sign={-1}
 					label={t("Remove {commander} damage from {player}", {
 						commander: commander.name,
 						player: name,
 					})}
 					disabled={damage === 0}
-					onClick={() => handleMove(-1)}
+					onStep={handleMove}
 				>
 					<Icon icon="lucide:minus" className="size-3" />
-				</StepButton>
+				</HoldStepButton>
 				<b className="min-w-5 text-sm tabular-nums">{damage}</b>
-				<StepButton
+				<HoldStepButton
+					className={STEP_BUTTON}
 					label={t("Deal {commander} damage to {player}", {
 						commander: commander.name,
 						player: name,
 					})}
+					sign={1}
 					disabled={own}
-					onClick={() => handleMove(1)}
+					onStep={handleMove}
 				>
 					<Icon icon="lucide:plus" className="size-3" />
-				</StepButton>
+				</HoldStepButton>
 			</span>
 		</td>
 	);
 }
+
+const STEP_BUTTON =
+	"flex size-5 items-center justify-center rounded-full border bg-background/50 hover:bg-accent disabled:opacity-30";
 
 function StepButton({
 	label,
@@ -211,7 +222,7 @@ function StepButton({
 			aria-label={label}
 			disabled={disabled}
 			onClick={onClick}
-			className="flex size-5 items-center justify-center rounded-full border bg-background/50 hover:bg-accent disabled:opacity-30"
+			className={STEP_BUTTON}
 		>
 			{children}
 		</button>

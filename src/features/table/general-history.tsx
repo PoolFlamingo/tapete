@@ -17,6 +17,7 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { winRate } from "@/features/library/deck-games";
 import { useDateFormat } from "@/features/library/parts";
 import { call } from "@/lib/ipc";
+import { useDeckName } from "@/lib/use-deck-name";
 import { cn } from "@/lib/utils";
 import { WIN_METHODS } from "./dialogs/finish";
 import { formatDuration } from "./game-end-logic";
@@ -277,11 +278,12 @@ function HistoryRow({
 /** A seat: who, with which deck and with which list (if it was not the whole deck). */
 function HistorySeat({ j, solo }: { j: HistoryPlayer; solo: boolean }) {
 	const { t } = useLang();
+	const deckName = useDeckName();
 	return (
 		<span className="flex min-w-0 items-center gap-1.5">
 			<span className="size-2 shrink-0 rounded-full" style={{ background: j.color }} />
 			{!solo && <span className="shrink-0 font-medium">{j.name}</span>}
-			<span className="truncate">{j.deck || t("Another player's deck")}</span>
+			<span className="truncate">{j.deck ? deckName(j.deck) : t("Another player's deck")}</span>
 			{j.listName !== "" && (
 				<span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
 					{t("List: {list} · {n} cards", { list: j.listName, n: j.listCards })}

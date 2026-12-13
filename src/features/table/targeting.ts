@@ -1,17 +1,19 @@
 import { toast } from "sonner";
 import type { ArrowKind } from "@/bindings/ArrowKind";
+import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 import type { Endpoint } from "@/bindings/Endpoint";
 import type { PlayerId } from "@/bindings/PlayerId";
 import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
-import { creaturesOf } from "./combat-logic";
+import { endpointOwner } from "./arrow-logic";
+import { alreadyTapped, creaturesOf, toTapOnAttack } from "./combat-logic";
 import * as op from "./operations";
 import { type TargetingMode, useScreen } from "./screen";
 import { shouldEnterCombat } from "./steps";
 import { attacksTeammate } from "./teams";
 
-type Translate = (text: string) => string;
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
 
 /** Warns if an attack goes against a teammate and friendly fire is off. */
 function warnFriendlyFire(
@@ -32,18 +34,61 @@ function warnFriendlyFire(
  * ones (except any that is the target itself). The engine only knows single
  * arrows: they go one after another, in order.
  */
-async function addArrows(mode: Extract<TargetingMode, { kind: "arrow" }>, a: Endpoint) {
+async function addArrows(
+	mode: Extract<TargetingMode, { kind: "arrow" }>,
+	a: Endpoint,
+	t?: Translate,
+) {
 	// With phases on, attacking takes the marker to Combat (the attacker does not have to remember).
 	if (mode.arrow === "attack" && shouldEnterCombat(useTable.getState())) {
 		await op.setStep("combat");
 	}
-	for (const from of [mode.source, ...(mode.others ?? [])]) {
-		if (a.type === "card" && a.id === from) continue;
+	const sources = [mode.source, ...(mode.others ?? [])].filter(
+		(from) => !(a.type === "card" && a.id === from),
+	);
+	// The combat assistance taps who attacks (not with vigilance) and warns of who already was.
+	// An attack arrow to a creature is not an attack (an arrow to an attacker is a block, as it
+	// was drawn before there were block arrows): it taps nothing.
+	const m = useTable.getState();
+	const toCreature =
+		a.type === "card" && !/Planeswalker|Battle/.test(m.cards[a.id]?.origin?.info.kind ?? "");
+	const assisted = mode.arrow === "attack" && m.variants?.combat === true && !toCreature;
+	const tapped = assisted ? alreadyTapped(sources, m.cards) : [];
+	const toTap = assisted ? toTapOnAttack(sources, m.cards) : [];
+	for (const from of sources) {
 		if (
 			!(await perform({ type: "arrow", from: { type: "card", id: from }, to: a, kind: mode.arrow }))
 		)
 			return;
 	}
+	if (toTap.length > 0) await perform({ type: "tap", cards: toTap, tapped: true });
+	if (tapped.length > 0 && t) {
+		toast.warning(
+			t("{name} was already tapped: it probably can't attack.", {
+				name: tapped.map((id) => m.cards[id]?.origin?.name ?? "?").join(", "),
+			}),
+		);
+	}
+}
+
+/** A block from each of my creatures to the attacker (the engine checks that it attacks). */
+async function addBlock(blocker: CardId, attacker: CardId) {
+	// Tapping the same creature twice does not draw the same block twice.
+	const already = (useTable.getState().general?.arrows ?? []).some(
+		(f) =>
+			f.kind === "block" &&
+			f.from.type === "card" &&
+			f.from.id === blocker &&
+			f.to.type === "card" &&
+			f.to.id === attacker,
+	);
+	if (already) return;
+	await perform({
+		type: "arrow",
+		from: { type: "card", id: blocker },
+		to: { type: "card", id: attacker },
+		kind: "block",
+	});
 }
 
 /**
@@ -56,6 +101,17 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 	const screen = useScreen.getState();
 	const mode = screen.mode;
 	if (!mode) return false;
+	// Choosing blockers goes on until «Done»: each creature of mine blocks the attacker.
+	if (mode.kind === "block") {
+		const m = useTable.getState();
+		const me = m.me;
+		if (me !== null && c.id !== mode.attacker && creaturesOf([c.id], m.cards, me).length > 0) {
+			void addBlock(c.id, mode.attacker);
+		} else {
+			toast.warning(t("Choose one of your creatures on the battlefield to block with."));
+		}
+		return true;
+	}
 	screen.setMode(null);
 	if (mode.kind === "note") {
 		if (c.zone.type === "owned" && c.zone.zone === "battlefield") {
@@ -67,7 +123,7 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 		void op.attach(mode.card, c.id);
 	} else if (mode.kind === "arrow" && mode.source !== c.id) {
 		warnFriendlyFire(useTable.getState().cards[mode.source], c.controller, t, mode);
-		void addArrows(mode, { type: "card", id: c.id });
+		void addArrows(mode, { type: "card", id: c.id }, t);
 	}
 	return true;
 }
@@ -81,8 +137,32 @@ export function chooseGhost(_t: Translate, other: number | null = null): boolean
 	const mode = screen.mode;
 	if (mode?.kind !== "arrow") return false;
 	screen.setMode(null);
+	// Blocking is done against a creature, never against a player or ghost.
+	if (mode.arrow === "block") return true;
 	void addArrows(mode, other === null ? { type: "ghost" } : { type: "otherGhost", id: other });
 	return true;
+}
+
+/**
+ * Whether the arrow being drawn from my creature is (or may well be) a block against `player`:
+ * «Block…», or «Attack / target» while `player`'s creatures attack its controller (with the combat
+ * assistance).
+ */
+function isBlockingArrow(
+	mode: Extract<TargetingMode, { kind: "arrow" }>,
+	player: PlayerId,
+): boolean {
+	if (mode.arrow === "block") return true;
+	const m = useTable.getState();
+	const mine = m.cards[mode.source]?.controller;
+	if (m.variants?.combat !== true || mine === undefined || mine === player) return false;
+	return (m.general?.arrows ?? []).some(
+		(f) =>
+			f.kind === "attack" &&
+			f.from.type === "card" &&
+			m.cards[f.from.id]?.controller === player &&
+			endpointOwner(f.to, m.cards) === mine,
+	);
 }
 
 /**
@@ -93,9 +173,12 @@ export function choosePlayer(player: PlayerId, t: Translate): boolean {
 	const screen = useScreen.getState();
 	const mode = screen.mode;
 	if (mode?.kind !== "arrow") return false;
+	// Blocking: the mode stays, so that on the phone (one board at a time) the seat of the
+	// attacker opens their board, where the attacking creature is tapped.
+	if (isBlockingArrow(mode, player)) return false;
 	screen.setMode(null);
 	warnFriendlyFire(useTable.getState().cards[mode.source], player, t, mode);
-	void addArrows(mode, { type: "player", id: player });
+	void addArrows(mode, { type: "player", id: player }, t);
 	return true;
 }
 
@@ -112,8 +195,30 @@ export function attackPlayer(ids: readonly number[], player: PlayerId, t: Transl
 	if (first === undefined || player === m.me) return false;
 	const mode = { kind: "arrow", source: first, arrow: "attack", others: rest } as const;
 	warnFriendlyFire(m.cards[first], player, t, mode);
-	void addArrows(mode, { type: "player", id: player });
+	void addArrows(mode, { type: "player", id: player }, t);
 	return true;
+}
+
+/**
+ * **Blocking in one gesture**: my creatures were dropped on an attacker's row of the combat
+ * panel (`data-block-attacker`). Each one blocks it. Returns `false` if none of the dragged
+ * cards can block (nothing was done).
+ */
+export function blockWith(ids: readonly CardId[], attacker: CardId): boolean {
+	const m = useTable.getState();
+	if (m.me === null) return false;
+	const blockers = creaturesOf(ids, m.cards, m.me).filter((id) => id !== attacker);
+	for (const b of blockers) void addBlock(b, attacker);
+	return blockers.length > 0;
+}
+
+/** The attacker whose row of the combat panel is under a point, if any. */
+export function blockTargetAt(x: number, y: number): CardId | null {
+	for (const el of document.elementsFromPoint(x, y)) {
+		const v = (el as HTMLElement).dataset?.blockAttacker;
+		if (v !== undefined && v !== "" && Number.isFinite(Number(v))) return Number(v);
+	}
+	return null;
 }
 
 /** The player under a point that is the target of an attack (a miniature, a life, a seat), if any. */

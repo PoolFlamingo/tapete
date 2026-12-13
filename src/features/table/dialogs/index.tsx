@@ -3,6 +3,7 @@ import { PlaymatDialog } from "../playmat-dialog";
 import { ReminderDialog } from "../reminder-ui";
 import { useScreen } from "../screen";
 import { NoteDialog } from "../table-notes";
+import { CombatEffectsDialog, CombatMarkDialog } from "./combat-effects";
 import { CommanderDamageDialog } from "./commander-damage";
 import { FinishDialog } from "./finish";
 import { MyArrowsDialog } from "./my-arrows";
@@ -50,6 +51,8 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 			{d?.kind === "reminder" && <ReminderDialog card={d.card} />}
 			{d?.kind === "arrows" && <MyArrowsDialog />}
 			{d?.kind === "overview" && <OverviewDialog />}
+			{d?.kind === "combatEffects" && <CombatEffectsDialog player={d.player} />}
+			{d?.kind === "combatMark" && <CombatMarkDialog cards={d.cards} temporary={d.temporary} />}
 			{d?.kind === "settings" && <TableSettingsDialog />}
 			<PlaymatDialog
 				isOpen={d?.kind === "playmat"}

@@ -3,7 +3,14 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { boardOf, NONE, type Table, useTable } from "@/stores/table-store";
-import { arrowheadId, endpointOwner, entryFrom } from "./arrow-logic";
+import {
+	ARROW_ICONS,
+	ARROW_NAMES,
+	ARROW_STROKES,
+	arrowheadId,
+	endpointOwner,
+	entryFrom,
+} from "./arrow-logic";
 import { type BoardLayout, posToPx } from "./board-layout";
 import { GHOST_ATTRIBUTE } from "./ghost-life";
 import { useScreen } from "./screen";
@@ -165,8 +172,9 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 						x2={b.x}
 						y2={b.y}
 						stroke={color}
-						strokeWidth={(f.kind === "attack" ? 4 : 2.5) + (highlighted === i ? 3 : 0)}
-						strokeDasharray={f.kind === "target" ? "8 5" : undefined}
+						strokeWidth={ARROW_STROKES[f.kind].width + (highlighted === i ? 3 : 0)}
+						strokeDasharray={ARROW_STROKES[f.kind].dash}
+						strokeLinecap={f.kind === "block" ? "round" : undefined}
 						markerEnd={`url(#${arrowheadId(color)})`}
 						opacity={highlighted === null ? 0.9 : highlighted === i ? 1 : 0.2}
 					/>
@@ -181,7 +189,7 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 					// Near the head, not the middle: that is where you look to see what it reaches.
 					const x = a.x + (b.x - a.x) * 0.72;
 					const y = a.y + (b.y - a.y) * 0.72;
-					const icon = f.kind === "attack" ? "game-icons:crossed-swords" : "game-icons:on-target";
+					const icon = ARROW_ICONS[f.kind];
 					return (
 						<div
 							key={`e${i}`}
@@ -195,7 +203,7 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 							}}
 							role="img"
 							aria-label={t("{kind} → {name}", {
-								kind: f.kind === "attack" ? t("Attack") : t("Target"),
+								kind: t(ARROW_NAMES[f.kind]),
 								name: target.name,
 							})}
 						>

@@ -1,4 +1,5 @@
 import { CARD_COUNTERS, KEYWORDS, OTHER_COUNTERS, PLAYER_COUNTERS, PT_COUNTERS } from "./colors";
+import { traitName } from "./combat-names";
 
 /**
  * **Temporary** counters: a kind that starts with `~` is lost at the end of the
@@ -44,14 +45,22 @@ const KNOWN = new Map(
  * The name shown for a counter or keyword kind (without the temporary prefix):
  * the translated one if it is in the catalog and, if the player typed it, as is.
  */
-export function counterName(kind: string, t: (s: string) => string): string {
+export function counterName(
+	kind: string,
+	t: (s: string, vars?: Record<string, string | number>) => string,
+): string {
 	const base = withoutTemporary(kind);
 	const name = KNOWN.get(base);
-	return name ? t(name) : base;
+	if (name) return t(name);
+	// A combat mark or a keyword with a number (`Toxic 2`, `Islandwalk`, `Can't block`).
+	return traitName(base, t) ?? base;
 }
 
 /** The name of a kind for the game log: a temporary one says so. */
-export function logName(kind: string, t: (s: string) => string): string {
+export function logName(
+	kind: string,
+	t: (s: string, vars?: Record<string, string | number>) => string,
+): string {
 	const name = counterName(kind, t);
 	return isTemporary(kind) ? `${name} (${t("Temporary").toLowerCase()})` : name;
 }

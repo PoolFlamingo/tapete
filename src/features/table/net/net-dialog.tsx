@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { call } from "@/lib/ipc";
+import { useDeckName } from "@/lib/use-deck-name";
 import { friendName, useFriends } from "@/stores/friends-store";
 import { useJob } from "@/stores/job-store";
 import { useNet } from "@/stores/net-store";
@@ -122,6 +123,7 @@ export function NetDialog({
 
 function JoinForm({ prepare }: { prepare: Preparation }) {
 	const { t } = useLang();
+	const deckName = useDeckName();
 	const codeHelp = t(
 		"The code is a direct connection between your devices: no account and no server in between. You share it and they paste it to join.",
 	);
@@ -204,7 +206,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 					<p className="text-xs text-muted-foreground">
 						{prepare.deckName
 							? t("You play with “{deck}”. Give the code to the others.", {
-									deck: prepare.deckName,
+									deck: deckName(prepare.deckName),
 								})
 							: t("Choose a deck in the list first.")}
 					</p>
@@ -267,6 +269,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 
 function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const { t } = useLang();
+	const deckName = useDeckName();
 	const netRole = useNet((s) => s.role);
 	const code = useNet((s) => s.code);
 	const room = useNet((s) => s.room);
@@ -288,6 +291,8 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 		...DEFAULT_LOCAL_SETTINGS,
 		format: prepare.format,
 		steps: useUi.getState().table.phases,
+		drawAtStart: prepare.options.assists.drawAtStart,
+		combat: useUi.getState().table.combat,
 	});
 	// Over the network the others' battlefield is closed by default (see `Options`).
 	const [protectedBattlefield, setProtectedBattlefield] = useState(true);
@@ -358,7 +363,13 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 		);
 		// Without teams, the options chosen when preparing the table apply.
 		const base = settings.mode === "none" ? prepare.options : config.options;
-		if (base) config.options = { ...base, othersBattlefieldProtected: protectedBattlefield };
+		if (base) {
+			config.options = {
+				...base,
+				assists: { ...base.assists, drawAtStart: settings.drawAtStart },
+				othersBattlefieldProtected: protectedBattlefield,
+			};
+		}
 		void startNetGame(config, ids.slice(1));
 	};
 
@@ -417,7 +428,9 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 								<ul className="flex flex-col gap-1">
 									{ids.map((id, i) => {
 										const row = room.find((j) => j.id === id);
-										const detail = id === HOST_ID ? (prepare.deckName ?? "") : (row?.deck ?? "");
+										const detail = deckName(
+											id === HOST_ID ? (prepare.deckName ?? "") : (row?.deck ?? ""),
+										);
 										const content = (
 											<>
 												<span
@@ -471,7 +484,9 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 										detail={
 											j.role === "spectator"
 												? t("Watching")
-												: (j.deck ?? t("Preparing their deck…"))
+												: j.deck
+													? deckName(j.deck)
+													: t("Preparing their deck…")
 										}
 										color={j.role === "player" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
 										// The host goes first.
@@ -495,7 +510,9 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 										detail={
 											j.role === "spectator"
 												? t("Watching")
-												: (j.deck ?? t("Preparing their deck…"))
+												: j.deck
+													? deckName(j.deck)
+													: t("Preparing their deck…")
 										}
 										color={null}
 										icon={

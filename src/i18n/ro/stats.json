@@ -186,5 +186,8 @@
 	"Optimized": "Optimizat",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Fără restricții: peste trei Game Changers sau distrugere masivă de terenuri.",
 	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Puse deoparte prin marcaj (nu se numără aici): variante de design {variants}, opționale {optional}, în sideboard {sideboard}.",
-	"{n} copies that act as tokens (not counted here).": "{n} copii care țin loc de jeton (nu se numără aici)."
+	"{n} copies that act as tokens (not counted here).": "{n} copii care țin loc de jeton (nu se numără aici).",
+	"Whole deck##stats": "Tot pachetul",
+	"Which cards the statistics count": "Ce cărți numără statisticile",
+	"Price breakdown": "Detalierea prețurilor"
 }

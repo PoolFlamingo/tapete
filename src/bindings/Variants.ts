@@ -14,4 +14,12 @@ privateHandsInTeam: boolean,
  * when the game is created and fixed for the whole game; it blocks nothing. Catalogue v10:
  * `skip_serializing_if` so that the games saved before keep their fingerprint.
  */
-steps?: boolean, };
+steps?: boolean, 
+/**
+ * The combat assistance (`combat`): who can block whom, the damage, life, poison and
+ * counters of each combat, computed by the engine and confirmed by the defender. Chosen
+ * when the game is created and fixed for the whole game; off by default (without it each
+ * one counts their life by hand). Catalogue 12: `skip_serializing_if`, so earlier games
+ * keep their fingerprint.
+ */
+combat?: boolean, };

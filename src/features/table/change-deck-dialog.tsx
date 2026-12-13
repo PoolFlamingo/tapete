@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { useLibrary } from "@/features/library/store";
 import { call } from "@/lib/ipc";
+import { useDeckName } from "@/lib/use-deck-name";
 import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { useTable } from "@/stores/table-store";
@@ -34,6 +35,7 @@ const NO_DECKS: never[] = [];
  */
 export function ChangeDeckDialog({ onClose }: { onClose: () => void }) {
 	const { t } = useLang();
+	const deckName = useDeckName();
 	const everyone = useTable((s) => s.seats);
 	const me = useTable((s) => s.me);
 	const players = useTable((s) => s.players);
@@ -124,7 +126,7 @@ export function ChangeDeckDialog({ onClose }: { onClose: () => void }) {
 						<SelectField<string>
 							value={deckId ?? ""}
 							onChange={setDeckId}
-							options={decks.map((d) => ({ value: d.id, label: d.name }))}
+							options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
 							width="w-48"
 						/>
 					</Row>

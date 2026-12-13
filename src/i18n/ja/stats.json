@@ -142,5 +142,8 @@
 	"Optimized": "最適化",
 	"No restrictions: more than three Game Changers or mass land destruction.": "制限なし：ゲームチェンジャー 4 枚以上、または大量土地破壊。",
 	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "印により別扱い（ここでは数えません）：デザイン違い {variants} 枚、任意 {optional} 枚、サイドボード {sideboard} 枚。",
-	"{n} copies that act as tokens (not counted here).": "トークンの代わりのコピー {n} 枚（ここには数えません）。"
+	"{n} copies that act as tokens (not counted here).": "トークンの代わりのコピー {n} 枚（ここには数えません）。",
+	"Whole deck##stats": "デッキ全体",
+	"Which cards the statistics count": "統計で数えるカード",
+	"Price breakdown": "価格の内訳"
 }

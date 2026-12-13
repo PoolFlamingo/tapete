@@ -21,4 +21,23 @@ flatBonus: [number, number] | null, isCommander: boolean,
  * `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
  * empty is not written, so earlier games keep their fingerprint.
  */
-mana?: Array<string>, };
+mana?: Array<string>, 
+/**
+ * What matters in combat that the card has **of its own**, one list per face (index =
+ * `Card.face`), in the canonical form of `combat::traits` (`Flying`, `Toxic 2`, `Can't
+ * block`…): from the lines of its rules text that are only keywords or that speak of the
+ * card itself, never from what it gives to others (`table/setup.rs`). Catalogue 12: empty
+ * is not written, so earlier games keep their fingerprint.
+ */
+combatTraits?: Array<Array<string>>, 
+/**
+ * What an Aura or Equipment gives to the creature it is attached to ("Equipped creature
+ * has trample"), in the same form. Catalogue 12.
+ */
+grants?: Array<string>, 
+/**
+ * The card's key in the catalogue of global combat effects (`combat::effects`, its English
+ * name), put when the table is set up: `origin.name` may be a printed name in another
+ * language or that of a proxy. Catalogue 12.
+ */
+combatEffect?: string, };

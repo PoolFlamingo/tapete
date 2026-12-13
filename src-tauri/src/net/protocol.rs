@@ -43,7 +43,9 @@ use ts_rs::TS;
 /// 12: no sideboard; changing deck or list between games (`ChangeDeck`, `DeckChanged`).
 /// 13: catalogue v11 (lands piled by colour, controlling another player's turn, the
 /// `TurnControlled` rejection).
-pub const PROTOCOL: u32 = 13;
+/// 14: catalogue v12 (the combat assistance: blocks, `ResolveCombat`, `CombatEffect`, and the
+/// combat traits of `CardInfo`).
+pub const PROTOCOL: u32 = 14;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
@@ -603,7 +605,16 @@ pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
             && info.cost.as_deref().is_none_or(|t| short_text(t, 100))
             && info.keywords.len() <= 30
             && info.roles.len() <= 30
-            && info.colors.len() <= 6;
+            && info.colors.len() <= 6
+            // The combat assistance (catalogue 12): a face is at most 4, a trait 30 characters.
+            && info.combat_traits.len() <= 4
+            && info
+                .combat_traits
+                .iter()
+                .all(|f| f.len() <= 30 && f.iter().all(|t| short_text(t, 30)))
+            && info.grants.len() <= 30
+            && info.grants.iter().all(|t| short_text(t, 30))
+            && info.combat_effect.as_deref().is_none_or(|t| short_text(t, 200));
         if !ok {
             return Err("card");
         }
@@ -1025,6 +1036,15 @@ mod tests {
         }];
         assert_eq!(validate_deck(&d), Err("card"));
         assert_eq!(validate_deck(&deck(10)), Ok(()));
+        // The combat traits: short, and at most 4 faces.
+        let mut d = deck(1);
+        d.cards[0].origin.info.combat_traits = vec![vec!["Flying".into()]];
+        d.cards[0].origin.info.grants = vec!["Trample".into()];
+        assert_eq!(validate_deck(&d), Ok(()));
+        d.cards[0].origin.info.combat_traits = vec![vec!["x".repeat(200)]];
+        assert_eq!(validate_deck(&d), Err("card"));
+        d.cards[0].origin.info.combat_traits = vec![Vec::new(); 5];
+        assert_eq!(validate_deck(&d), Err("card"));
     }
 
     #[tokio::test]

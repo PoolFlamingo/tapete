@@ -34,6 +34,7 @@ export function LargeView() {
 	const { touch: isTouch } = useFormFactor();
 	const mobile = useMobileTable();
 	const panel = useUi((s) => s.table.statusPanel);
+	const combat = useTable((s) => s.variants?.combat === true);
 	useCloseOnOutsideTap(isTouch && id !== null, closeEnlarged);
 	const sidePanel = useScreen((s) => s.panel !== null) && !mobile;
 	// Where the pointer is: the side is decided with the last known position when
@@ -57,6 +58,8 @@ export function LargeView() {
 	const faces = c.origin ? c.origin.faces : [];
 	const pt = ptOf(c);
 	const counters = Object.entries(c.counters);
+	// With the combat assistance, what the card has in combat of its own (read from its text).
+	const own = combat && !c.faceDown ? (c.origin?.info.combatTraits?.[c.face] ?? []) : [];
 	const isDoubleFaced = faces.length > 1 && !c.faceDown;
 	// What the mouse reads in the card's notices (does not untap, phased out, notes): with a
 	// finger there is no tooltip, so it is also read here. With the mouse, as always.
@@ -71,6 +74,7 @@ export function LargeView() {
 			counters.length > 0 ||
 			pt?.changed ||
 			c.keywords.length > 0 ||
+			own.length > 0 ||
 			c.labels.length > 0 ||
 			c.controller !== c.owner ||
 			c.returnTo !== null ||
@@ -123,6 +127,14 @@ export function LargeView() {
 						</span>
 					)}
 				</div>
+			)}
+			{own.length > 0 && (
+				<span className="flex flex-wrap items-center gap-x-1.5 text-white/80">
+					<Icon icon="game-icons:crossed-swords" className="size-3" />
+					{own.map((p) => (
+						<span key={p}>{counterName(p, t)}</span>
+					))}
+				</span>
 			)}
 			{c.keywords.length > 0 && (
 				<span className="flex flex-wrap items-center gap-x-1.5">

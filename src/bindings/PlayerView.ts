@@ -17,4 +17,8 @@ outOfGame: Cause | null, handRevealed: boolean, topRevealed: boolean, signal: Si
 /**
  * The tokens of their deck (only the viewer's).
  */
-tokens: Array<CardOrigin>, back: ImageRef, };
+tokens: Array<CardOrigin>, back: ImageRef, 
+/**
+ * The effects on combat marked on them (`Player.combat_effects`).
+ */
+combatEffects?: Array<string>, };

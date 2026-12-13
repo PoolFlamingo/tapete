@@ -31,6 +31,17 @@ describe("buildConfig", () => {
 		expect(c.options?.startingLife).toBe(40);
 	});
 
+	it("draws at the start of the turn unless it was turned off", () => {
+		const seats = [seat(1), seat(2)];
+		expect(buildConfig(seats, DEFAULT_LOCAL_SETTINGS, name).options?.assists.drawAtStart).toBe(
+			true,
+		);
+		const off = buildConfig(seats, { ...DEFAULT_LOCAL_SETTINGS, drawAtStart: false }, name);
+		expect(off.options?.assists.drawAtStart).toBe(false);
+		// The other assists keep their factory value.
+		expect(off.options?.assists.untapAtStart).toBe(true);
+	});
+
 	it("by teams: creates only those with people and distributes them", () => {
 		const seats = [seat(1, 0), seat(2, 0), seat(3, 2), seat(4, 2), seat(5)];
 		const c = buildConfig(

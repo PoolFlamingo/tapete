@@ -16,7 +16,7 @@ use crate::action::{Action, Actor, Change, Destination, DestinationZone, Event, 
 use crate::apply::planar_face;
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
-use crate::model::{Endpoint, Game, TurnControlMode, Zone, ZoneRef};
+use crate::model::{ArrowKind, Endpoint, Game, TurnControlMode, Zone, ZoneRef};
 use crate::random::Rng;
 
 /// Die faces that can be rolled.
@@ -373,6 +373,17 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         Action::Look { from, .. } | Action::Search { from } | Action::LookAtHand { from, .. } => {
             theirs(p, me, *from)
         }
+        // A block starts from a creature I may touch (mine; on an open table, any).
+        Action::Arrow {
+            from,
+            kind: ArrowKind::Block,
+            ..
+        } => match from {
+            Endpoint::Card(c) => can_touch(p, me, *c),
+            Endpoint::Player(_) | Endpoint::Ghost | Endpoint::OtherGhost(_) => {
+                Err(Rejection::NotAllowed)
+            }
+        },
         Action::Arrow { from, .. } => match from {
             // An arrow starts from something of mine (or from me).
             Endpoint::Card(c) => {
@@ -381,6 +392,22 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             }
             Endpoint::Player(_) | Endpoint::Ghost | Endpoint::OtherGhost(_) => Ok(()),
         },
+        // A combat is confirmed by whoever it belongs to (the defender; against a ghost or one's
+        // own battle, the attacker); on an open table, by anyone, like everything else there.
+        Action::ResolveCombat { against, .. } => {
+            let m = crate::combat::fight_of(p, *against);
+            let Some(confirmer) = m.confirmer else {
+                return Err(Rejection::NotAllowed);
+            };
+            if confirmer == me
+                || p.options.everyone_touches_everything
+                || !p.options.others_battlefield_protected
+            {
+                Ok(())
+            } else {
+                Err(Rejection::NotPermitted)
+            }
+        }
         // Each one touches only their own notes.
         Action::EditNote { id, .. } | Action::RemoveNote { id } | Action::AttachNote { id, .. } => {
             let n = p

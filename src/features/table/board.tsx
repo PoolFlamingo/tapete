@@ -8,6 +8,7 @@ import type { Pos } from "@/bindings/Pos";
 import type { Zone } from "@/bindings/Zone";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { Button } from "@/components/ui/button";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { useFormFactor } from "@/lib/form-factor";
 import { artUrl, tableUrl } from "@/lib/image-url";
@@ -66,7 +67,7 @@ import { keyOf, shortcutFor } from "./shortcuts";
 import { cardImageWidth, HAND_3D, type PressHandler, TableCardView } from "./table-card";
 import { useMobileTable } from "./table-format";
 import { LooseNotes } from "./table-notes";
-import { attackPlayer, attackTargetAt, chooseCard } from "./targeting";
+import { attackPlayer, attackTargetAt, blockTargetAt, blockWith, chooseCard } from "./targeting";
 import { actingSeat } from "./turn-control-logic";
 import { ZONE_ICONS, ZONE_NAME_MIN_WIDTH, ZONE_SLOT } from "./zone-icons";
 
@@ -403,6 +404,9 @@ export function Board({ deckId }: { deckId: string | null }) {
 				// The cards stay where they were.
 				const attacked = attackTargetAt(ev.clientX, ev.clientY);
 				if (attacked !== null && attackPlayer([...ids, ...together], attacked, t)) return;
+				// Dropped on an attacker's row of the combat panel: they block it.
+				const blocked = blockTargetAt(ev.clientX, ev.clientY);
+				if (blocked !== null && blockWith([...ids, ...together], blocked)) return;
 				const destination = drop(ids, f, p0, onBattlefield, layoutRef.current, ev.shiftKey);
 				if (destination) {
 					markDragged([...ids, ...together]);
@@ -612,21 +616,37 @@ export function Board({ deckId }: { deckId: string | null }) {
 							}}
 						/>
 					)}
-					{mode && (
+					{mode?.kind === "block" && (
+						<div className="absolute top-14 left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow">
+							{t("Tap your creatures that block {name}", {
+								name: useTable.getState().cards[mode.attacker]?.origin?.name ?? "?",
+							})}
+							<Button
+								size="xs"
+								variant="secondary"
+								onClick={() => useScreen.getState().setMode(null)}
+							>
+								{t("Done")}
+							</Button>
+						</div>
+					)}
+					{mode && mode.kind !== "block" && (
 						<div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground shadow">
-							{mode.kind === "attach"
-								? isTouch
-									? t("Choose the card to attach to (tap an empty spot to cancel)")
-									: t("Choose the card to attach to (Esc to cancel)")
-								: mode.kind === "note"
+							{mode.kind === "arrow" && mode.arrow === "block"
+								? t("Choose the attacker to block: on its board or in the combat panel")
+								: mode.kind === "attach"
 									? isTouch
-										? t(
-												"Choose the battlefield card to pin the note to (tap an empty spot to cancel)",
-											)
-										: t("Choose the battlefield card to pin the note to (Esc to cancel)")
-									: isTouch
-										? t("Choose the target card or player (tap an empty spot to cancel)")
-										: t("Choose the target card or player (Esc to cancel)")}
+										? t("Choose the card to attach to (tap an empty spot to cancel)")
+										: t("Choose the card to attach to (Esc to cancel)")
+									: mode.kind === "note"
+										? isTouch
+											? t(
+													"Choose the battlefield card to pin the note to (tap an empty spot to cancel)",
+												)
+											: t("Choose the battlefield card to pin the note to (Esc to cancel)")
+										: isTouch
+											? t("Choose the target card or player (tap an empty spot to cancel)")
+											: t("Choose the target card or player (Esc to cancel)")}
 						</div>
 					)}
 				</>

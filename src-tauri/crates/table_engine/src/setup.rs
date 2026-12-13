@@ -315,6 +315,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
         seq: 0,
         next_id: 1,
         end: None,
+        combat_deaths: Vec::new(),
     };
     let mut planes: Vec<CardId> = Vec::new();
     for (i, j) in config.players.iter().enumerate() {
@@ -397,6 +398,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             signal: None,
             tokens,
             back: j.player_deck.back.clone(),
+            combat_effects: Default::default(),
         });
     }
     // Planechase: everyone's planes in a shared deck and the first one, face up.

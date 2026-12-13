@@ -1,8 +1,31 @@
 import type { Arrow } from "@/bindings/Arrow";
+import type { ArrowKind } from "@/bindings/ArrowKind";
 import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 import type { Endpoint } from "@/bindings/Endpoint";
 import type { PlayerId } from "@/bindings/PlayerId";
+import { markForTranslation } from "@/components/language-provider";
+
+/** The icon of each kind of arrow (on the table, in «My arrows»). */
+export const ARROW_ICONS: Record<ArrowKind, string> = {
+	attack: "game-icons:crossed-swords",
+	target: "game-icons:on-target",
+	block: "game-icons:shield",
+};
+
+/** The name of each kind of arrow. */
+export const ARROW_NAMES: Record<ArrowKind, string> = {
+	attack: markForTranslation("Attack"),
+	target: markForTranslation("Target"),
+	block: markForTranslation("Block##arrow"),
+};
+
+/** How each kind of arrow is drawn: width and dashes (a block, dotted; a target, dashed). */
+export const ARROW_STROKES: Record<ArrowKind, { width: number; dash?: string }> = {
+	attack: { width: 4 },
+	target: { width: 2.5, dash: "8 5" },
+	block: { width: 3.5, dash: "2 5" },
+};
 
 /**
  * Who the end of an arrow belongs to: the targeted player, or whoever controls

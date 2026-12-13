@@ -1,86 +1,23 @@
-import type { Arrow } from "@/bindings/Arrow";
 import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
+import type { CombatOutcome } from "@/bindings/CombatOutcome";
+import type { Endpoint } from "@/bindings/Endpoint";
+import type { Fight } from "@/bindings/Fight";
 import type { PlayerId } from "@/bindings/PlayerId";
 import { ptOf } from "./pt";
 
 /**
- * **Combat in one gesture** (screen only). Dragging my creatures onto a player makes one attack
- * arrow from each (`arrow`, which already exists); the defender sees what is coming (the sum of
- * the power of the creatures pointing at them) and puts the final number. The screen only
- * suggests: nothing here decides damage.
+ * **Combat on the screen** (pure logic). The account of each combat is the engine's
+ * (`table_engine::combat`, `general.combat`, only with the combat assistance): here only
+ * what the screen decides, which combats this seat confirms or watches, the totals that the
+ * defender corrects, which creatures tap when attacking and which of the creatures that
+ * would die are mine.
  */
-export type Attacker = { id: CardId; power: number; commander: boolean };
 
-/** The attackers pointing at a player (a card arrow goes to the player, not to a creature). */
-export function attackersAt(
-	arrows: readonly Arrow[],
-	cards: Record<CardId, CardView | undefined>,
-	player: PlayerId,
-): Attacker[] {
-	const out: Attacker[] = [];
-	const seen = new Set<CardId>();
-	for (const f of arrows) {
-		if (f.kind !== "attack" || f.to.type !== "player" || f.to.id !== player) continue;
-		if (f.from.type !== "card" || seen.has(f.from.id)) continue;
-		const c = cards[f.from.id];
-		if (!c) continue;
-		seen.add(c.id);
-		out.push({
-			id: c.id,
-			power: Math.max(0, ptOf(c)?.f ?? 0),
-			commander: c.origin?.info.isCommander === true,
-		});
-	}
-	return out;
-}
-
-export type Damage = {
-	/** All that is received once what is blocked is taken off. */
-	total: number;
-	/** How much of it comes from commanders (it also goes in the commander damage). */
-	fromCommanders: number;
-	/** What goes as plain `life` (the engine's `CommanderDamage` already takes its own off). */
-	life: number;
-	/** The damage of each commander, in order. */
-	commanders: { id: CardId; damage: number }[];
-};
-
-/**
- * What to receive. What is blocked is taken off the creatures that are not commanders first
- * (the usual: the commander is the one you want to block least), then off the commanders'.
- * The engine's `CommanderDamage` already removes life, so `life` is only the rest.
- */
-export function damageOf(attackers: readonly Attacker[], blocked: number): Damage {
-	let toBlock = Math.max(0, Math.floor(blocked));
-	const plain = attackers.filter((a) => !a.commander).reduce((n, a) => n + a.power, 0);
-	const takenFromPlain = Math.min(plain, toBlock);
-	toBlock -= takenFromPlain;
-	const commanders: Damage["commanders"] = [];
-	for (const a of attackers.filter((x) => x.commander)) {
-		const cut = Math.min(a.power, toBlock);
-		toBlock -= cut;
-		if (a.power - cut > 0) commanders.push({ id: a.id, damage: a.power - cut });
-	}
-	const fromCommanders = commanders.reduce((n, c) => n + c.damage, 0);
-	const life = plain - takenFromPlain;
-	return { total: life + fromCommanders, fromCommanders, life, commanders };
-}
-
-/** A signature of who attacks, so that a panel dismissed does not come back until it changes. */
-export function attackSignature(attackers: readonly Attacker[]): string {
-	return attackers
-		.map((a) => a.id)
-		.sort((a, b) => a - b)
-		.join(",");
-}
+type Cards = Record<CardId, CardView | undefined>;
 
 /** From the cards being dragged, the ones that can attack: mine, on the battlefield, with P/T. */
-export function creaturesOf(
-	ids: readonly CardId[],
-	cards: Record<CardId, CardView | undefined>,
-	me: PlayerId,
-): CardId[] {
+export function creaturesOf(ids: readonly CardId[], cards: Cards, me: PlayerId): CardId[] {
 	return ids.filter((id) => {
 		const c = cards[id];
 		return (
@@ -89,6 +26,135 @@ export function creaturesOf(
 			c.zone.type === "owned" &&
 			c.zone.zone === "battlefield" &&
 			ptOf(c) !== null
+		);
+	});
+}
+
+const strip = (s: string) => s.replace(/^~/, "").trim().toLowerCase();
+
+/**
+ * Whether a card has a trait that the screen can see by itself: its own (of the face it
+ * shows), the keyword counters put by hand and what its Auras and Equipment give. The
+ * catalogue's global effects are only in the engine's proposal.
+ */
+export function hasTrait(c: CardView, cards: Cards, trait: string): boolean {
+	const want = trait.toLowerCase();
+	const own = c.faceDown ? [] : (c.origin?.info.combatTraits?.[c.face] ?? []);
+	const given = Object.values(cards).flatMap((a) =>
+		a?.attachedTo === c.id && !a.faceDown ? (a.origin?.info.grants ?? []) : [],
+	);
+	return [...own, ...c.keywords, ...given].some((x) => strip(x) === want);
+}
+
+/** Of the creatures that attack, the ones the assistance taps: untapped and without vigilance. */
+export function toTapOnAttack(ids: readonly CardId[], cards: Cards): CardId[] {
+	return ids.filter((id) => {
+		const c = cards[id];
+		return c !== undefined && !c.tapped && !hasTrait(c, cards, "Vigilance");
+	});
+}
+
+/** Of the creatures that attack, the ones that were already tapped (only a warning). */
+export function alreadyTapped(ids: readonly CardId[], cards: Cards): CardId[] {
+	return ids.filter((id) => cards[id]?.tapped === true);
+}
+
+/**
+ * The combats this seat confirms, and the rest it is involved in (it attacks or blocks). In a
+ * local game on one device (`anyone`) every combat is confirmed from here, as the engine allows
+ * on an open table: nobody has to switch to the defender's seat.
+ */
+export function fightsFor(
+	fights: readonly Fight[],
+	me: PlayerId | null,
+	cards: Cards,
+	anyone = false,
+): { confirm: Fight[]; watch: Fight[] } {
+	const confirm: Fight[] = [];
+	const watch: Fight[] = [];
+	for (const f of fights) {
+		if ((me !== null && f.confirmer === me) || (anyone && me !== null)) {
+			confirm.push(f);
+			continue;
+		}
+		const ids = f.attackers.flatMap((a) => [a.card, ...a.blockers]);
+		const mine = me === null || ids.some((id) => cards[id]?.controller === me);
+		const defendsIt = f.defender.type === "player" && f.defender.id === me;
+		if (mine || defendsIt) watch.push(f);
+	}
+	return { confirm, watch };
+}
+
+/** Who attacks and who blocks, so that a corrected total starts again when it changes. */
+export function fightSignature(f: Fight): string {
+	return f.attackers
+		.map((a) => `${a.card}:${[...a.blockers].sort((x, y) => x - y).join("+")}`)
+		.sort()
+		.join(",");
+}
+
+/** What a defender receives, in figures: the life it loses (with the commanders'), the poison. */
+export type Received = {
+	life: number;
+	poison: number;
+	/** Of `life`, what comes from commanders (it also goes in the commander damage). */
+	fromCommanders: number;
+};
+
+export function receivedBy(o: CombatOutcome, defender: Endpoint): Received {
+	const h = o.hits.find((x) => sameEndpoint(x.to, defender));
+	if (!h) return { life: 0, poison: 0, fromCommanders: 0 };
+	const fromCommanders = h.commander.filter((c) => c.takesLife).reduce((n, c) => n + c.damage, 0);
+	return { life: h.life + fromCommanders, poison: h.poison, fromCommanders };
+}
+
+export function sameEndpoint(a: Endpoint, b: Endpoint): boolean {
+	if (a.type !== b.type) return false;
+	if (a.type === "ghost" || b.type === "ghost") return true;
+	return a.id === (b as { id: number }).id;
+}
+
+/**
+ * The outcome with the totals the defender corrected: the life lost (commanders included) and
+ * the poison. The commanders' damage stays (it is its own counter); the life of the rest is
+ * what remains, never below 0.
+ */
+export function corrected(
+	o: CombatOutcome,
+	defender: Endpoint,
+	total: { life: number; poison: number },
+): CombatOutcome {
+	if (defender.type === "card") return o;
+	const was = receivedBy(o, defender);
+	const life = Math.max(0, Math.floor(total.life) - was.fromCommanders);
+	const poison = Math.max(0, Math.floor(total.poison));
+	const others = o.hits.filter((h) => !sameEndpoint(h.to, defender));
+	const mine = o.hits.find((h) => sameEndpoint(h.to, defender));
+	if (!mine && life === 0 && poison === 0) return { ...o, hits: others };
+	return {
+		...o,
+		hits: [...others, { to: defender, commander: mine?.commander ?? [], life, poison }],
+	};
+}
+
+/**
+ * Of what the last combat says would die, what I control (everyone's in a local game on one
+ * device, `anyone`) and is still on the battlefield.
+ */
+export function myDeaths(
+	deaths: readonly CardId[],
+	cards: Cards,
+	me: PlayerId | null,
+	anyone = false,
+): CardId[] {
+	if (me === null) return [];
+	return deaths.filter((id) => {
+		const c = cards[id];
+		return (
+			c !== undefined &&
+			(anyone || c.controller === me) &&
+			c.zone.type === "owned" &&
+			c.zone.zone === "battlefield"
 		);
 	});
 }

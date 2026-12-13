@@ -142,5 +142,8 @@
 	"Optimized": "最佳化",
 	"No restrictions: more than three Game Changers or mass land destruction.": "沒有限制：超過三張 Game Changers 或有大量地破壞。",
 	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "依標記另外列出（不計入此處）：{variants} 張設計變體、{optional} 張可選、{sideboard} 張在備牌中。",
-	"{n} copies that act as tokens (not counted here).": "{n} 張充當衍生物的複製品（此處不計）。"
+	"{n} copies that act as tokens (not counted here).": "{n} 張充當衍生物的複製品（此處不計）。",
+	"Whole deck##stats": "整副套牌",
+	"Which cards the statistics count": "統計所計入的牌",
+	"Price breakdown": "價格明細"
 }

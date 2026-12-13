@@ -192,5 +192,8 @@
 	"Optimized": "Оптимизированный",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Без ограничений: больше трёх Game Changers или массовое уничтожение земель.",
 	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Отложены по отметке (здесь не учитываются): вариантов дизайна — {variants}, необязательных — {optional}, в сайдборде — {sideboard}.",
-	"{n} copies that act as tokens (not counted here).": "{n} копий, заменяющих жетоны (здесь не считаются)."
+	"{n} copies that act as tokens (not counted here).": "{n} копий, заменяющих жетоны (здесь не считаются).",
+	"Whole deck##stats": "Вся колода",
+	"Which cards the statistics count": "Какие карты учитывает статистика",
+	"Price breakdown": "Разбивка по ценам"
 }

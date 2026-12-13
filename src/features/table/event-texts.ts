@@ -7,6 +7,7 @@ import type { TableStep } from "@/bindings/TableStep";
 import type { Zone } from "@/bindings/Zone";
 import { markForTranslation } from "@/components/language-provider";
 import type { Table } from "@/stores/table-store";
+import { effectName } from "./combat-names";
 import { logName } from "./counters";
 import { logLine } from "./sparring/texts";
 
@@ -111,6 +112,8 @@ export const PHRASES: Record<Action["type"], string> = {
 	proliferate: markForTranslation("{who} proliferates"),
 	pileLands: markForTranslation("{who} piles their lands by colour"),
 	controlTurn: markForTranslation("{who} will control {player}'s next turn"),
+	resolveCombat: markForTranslation("{who} confirms the combat"),
+	combatEffect: markForTranslation("{who} marks «{effect}» on {player}"),
 	extraTurn: markForTranslation("{player} will take an extra turn"),
 	pause: markForTranslation("{who} pauses or resumes the game"),
 	skipTurn: markForTranslation("{who} skips {player}'s turn"),
@@ -334,6 +337,22 @@ export function eventText(
 			who: who,
 			source: cardName(m, a.from.id, t, markup),
 		});
+	if (a.type === "arrow" && a.from.type === "card" && a.kind === "block" && a.to.type === "card") {
+		return t("{who} blocks {target} with {source}", {
+			who: who,
+			target: cardName(m, a.to.id, t, markup),
+			source: cardName(m, a.from.id, t, markup),
+		});
+	}
+	if (a.type === "resolveCombat") return combatLine(a, who, m, t);
+	if (a.type === "combatEffect") {
+		const effect = effectName(a.effect, t);
+		const player = m.players[a.player]?.name ?? "?";
+		const shown = a.effect.startsWith("~") ? `${effect} (${t("this turn")})` : effect;
+		return a.value
+			? t(PHRASES.combatEffect, { who: who, effect: shown, player: player })
+			: t("{who} removes «{effect}» from {player}", { who: who, effect: shown, player: player });
+	}
 	if (a.type === "arrow" && a.from.type === "card") {
 		const from = cardName(m, a.from.id, t, markup);
 		const isAttack = a.kind === "attack";
@@ -377,4 +396,34 @@ export function eventText(
 	}
 	const singular = vars.n === 1 ? SINGULAR_PHRASES[a.type] : undefined;
 	return t(singular ?? PHRASES[a.type], vars);
+}
+
+/**
+ * A confirmed combat in one line: what the defender received and what was gained. The
+ * deaths are not written: the engine only proposes them (their controller moves them).
+ */
+function combatLine(
+	a: Extract<Action, { type: "resolveCombat" }>,
+	who: string,
+	m: Pick<Table, "cards" | "players">,
+	t: T,
+): string {
+	const parts: string[] = [];
+	for (const h of a.outcome.hits) {
+		const name =
+			h.to.type === "player"
+				? (m.players[h.to.id]?.name ?? "?")
+				: h.to.type === "otherGhost"
+					? t("Ghost {i}", { i: h.to.id + 2 })
+					: t("the ghost");
+		const life = h.life + h.commander.filter((c) => c.takesLife).reduce((n, c) => n + c.damage, 0);
+		if (life > 0) parts.push(t("{name} loses {n} life", { name: name, n: life }));
+		if (h.poison > 0) parts.push(t("{name} gets {n} poison counters", { name: name, n: h.poison }));
+	}
+	for (const [j, n] of a.outcome.gains) {
+		parts.push(t("{name} gains {n} life", { name: m.players[j]?.name ?? "?", n: n }));
+	}
+	return parts.length === 0
+		? t(PHRASES.resolveCombat, { who: who })
+		: t("{who} confirms the combat: {what}", { who: who, what: parts.join(", ") });
 }

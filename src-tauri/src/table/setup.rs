@@ -24,6 +24,7 @@ use table_engine::list::{commander_by_text, unlimited_by_text, GameList, ListCar
 use table_engine::model::{CardInfo, CardOrigin, ImageRef};
 use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck};
 
+use super::combat_text::combat_text;
 use super::images::{self, TABLE_WIDTH};
 use crate::design::paint::{collections_by_id, effective_of, fingerprint_of, paint};
 use crate::error::AppResult;
@@ -143,6 +144,15 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let face = s.card_faces.first();
     let oracle = s.full_text();
     let keywords = s.keywords.clone().unwrap_or_default();
+    let faces: Vec<(String, String)> = if s.card_faces.is_empty() {
+        vec![(s.name.clone(), s.oracle_text.clone().unwrap_or_default())]
+    } else {
+        s.card_faces
+            .iter()
+            .map(|f| (f.name.clone(), f.oracle_text.clone().unwrap_or_default()))
+            .collect()
+    };
+    let combat = combat_text(&faces, &oracle, &keywords, &s.name);
     let is_land = front.contains("land");
     let roles = proxy_core::stats::roles::roles(&proxy_core::stats::roles::Text {
         oracle: &oracle,
@@ -180,6 +190,9 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
         mana: mana_of(&s.produced_mana, &front),
+        combat_traits: combat.traits,
+        grants: combat.grants,
+        combat_effect: combat.effect,
     }
 }
 
@@ -310,6 +323,17 @@ fn design_info(d: &CardData) -> CardInfo {
         .collect::<Vec<_>>()
         .join("\n");
     let is_land = front.contains("land");
+    let faces: Vec<(String, String)> = d
+        .faces
+        .iter()
+        .map(|f| (f.name.clone(), f.rules.en.clone()))
+        .collect();
+    let english = faces
+        .iter()
+        .map(|(n, _)| n.as_str())
+        .collect::<Vec<_>>()
+        .join(" // ");
+    let combat = combat_text(&faces, &oracle, &d.keywords, &english);
     let roles = proxy_core::stats::roles::roles(&proxy_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &d.keywords,
@@ -336,6 +360,9 @@ fn design_info(d: &CardData) -> CardInfo {
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
         mana: mana_of(&[], &front),
+        combat_traits: combat.traits,
+        grants: combat.grants,
+        combat_effect: combat.effect,
     }
 }
 

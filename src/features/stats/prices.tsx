@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DeckStats } from "@/bindings/DeckStats";
+import type { Prices } from "@/bindings/Prices";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,25 @@ import { type Currency, currencyFormat, TYPES } from "./texts";
 /** How many rows show before “Show all”. */
 const FIRST_COUNT = 25;
 
-/** Total price, by type, by price range and card by card. */
-export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency }) {
+/**
+ * Total price, by type, by price range and card by card: the statistics' tab and the breakdown
+ * of a game list. `copies` is how many cards with data there are; `selectable`, whether a row
+ * can select its copies in the deck.
+ */
+export function PriceList({
+	prices: pr,
+	copies,
+	coin: currency,
+	selectable = true,
+}: {
+	prices: Prices;
+	copies: number;
+	coin: Currency;
+	selectable?: boolean;
+}) {
 	const { t, lang } = useLang();
 	const [all, setShowAll] = useState(false);
 	const money = currencyFormat(lang, currency);
-	const pr = s.prices;
 	const total = currency === "eur" ? pr.totalEur : pr.totalUsd;
 	const without = currency === "eur" ? pr.withoutEur : pr.withoutUsd;
 	const unitPrice = (c: (typeof pr.cards)[number]) => (currency === "eur" ? c.eur : c.usd);
@@ -24,7 +37,7 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 	);
 	const visibleList = all ? cards : cards.slice(0, FIRST_COUNT);
 	const more = cards[0];
-	const pricedCount = s.cards - without;
+	const pricedCount = copies - without;
 
 	return (
 		<div className="flex flex-col gap-2.5">
@@ -89,7 +102,7 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 							<th className="py-1 pl-2.5 text-left font-semibold">{t("Card")}</th>
 							<th className="py-1 text-right font-semibold">{t("Each")}</th>
 							<th className="py-1 text-right font-semibold">{t("Total")}</th>
-							<th className="w-8" />
+							{selectable && <th className="w-8" />}
 						</tr>
 					</thead>
 					<tbody>
@@ -107,26 +120,31 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 									<td className="py-1 text-right font-mono font-medium tabular-nums">
 										{u != null ? money.format(u * c.count) : "—"}
 									</td>
-									<td className="py-0.5 text-right">
-										<WithTooltip content={t("Select in the deck")}>
-											<Button
-												size="icon-xs"
-												variant="ghost"
-												aria-label={t("Select in the deck")}
-												// touch: without a mouse there is no row “hover”; the button is always
-												// visible.
-												className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-touch]_&]:opacity-100"
-												onClick={() =>
-													selectInDeck(
-														c.ids,
-														t("{n} cards selected: {filter}", { n: c.ids.length, filter: c.name }),
-													)
-												}
-											>
-												<Icon icon="lucide:mouse-pointer-click" />
-											</Button>
-										</WithTooltip>
-									</td>
+									{selectable && (
+										<td className="py-0.5 text-right">
+											<WithTooltip content={t("Select in the deck")}>
+												<Button
+													size="icon-xs"
+													variant="ghost"
+													aria-label={t("Select in the deck")}
+													// touch: without a mouse there is no row “hover”; the button is
+													// always visible.
+													className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-touch]_&]:opacity-100"
+													onClick={() =>
+														selectInDeck(
+															c.ids,
+															t("{n} cards selected: {filter}", {
+																n: c.ids.length,
+																filter: c.name,
+															}),
+														)
+													}
+												>
+													<Icon icon="lucide:mouse-pointer-click" />
+												</Button>
+											</WithTooltip>
+										</td>
+									)}
 								</tr>
 							);
 						})}

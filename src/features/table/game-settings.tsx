@@ -5,7 +5,9 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useUi } from "@/stores/ui-store";
 import { TEAM_COLORS } from "./colors";
+import { CombatSwitch } from "./combat-switch";
 import {
 	archenemySeat,
 	type BestOf,
@@ -122,6 +124,18 @@ export function GameSettings({
 				onChange={(planechase) => onChange({ planechase })}
 			/>
 			<PhasesSwitch value={settings.steps} onChange={(steps) => onChange({ steps })} />
+			<CombatSwitch value={settings.combat} onChange={(combat) => onChange({ combat })} />
+			<SwitchRow
+				label={t("Draw at the start of the turn")}
+				help={t(
+					"Each player draws a card by themselves when their turn starts. Off, a «Draw» button appears for a few seconds instead.",
+				)}
+				value={settings.drawAtStart}
+				onChange={(drawAtStart) => {
+					useUi.getState().setTableSettings({ drawAtStart });
+					onChange({ drawAtStart });
+				}}
+			/>
 			<SwitchRow
 				label={t("Change deck between games")}
 				help={t(

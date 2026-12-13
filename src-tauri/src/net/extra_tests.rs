@@ -1725,3 +1725,97 @@ async fn transferring_a_deck_does_not_cut_the_game() {
     all_equal(&p).await;
     assert!(seq(&p.host.table).unwrap() > before);
 }
+
+/// A creature of the player's hand (the test deck's, with 3/3 in this game).
+fn creature_in_hand(m: &MemoryTable, who: PlayerId) -> table_engine::CardId {
+    m.with_session(|s| {
+        let g = s.as_ref().unwrap().game();
+        *g.zone(&ZoneRef::from(who, Zone::Hand))
+            .iter()
+            .find(|id| g.cards[*id].origin.info.power.is_some())
+            .unwrap()
+    })
+}
+
+#[tokio::test]
+async fn a_guest_blocks_and_confirms_a_combat_and_everyone_sees_it() {
+    // The combat assistance (catalogue 12, protocol 14) over the network: the host attacks,
+    // the guest blocks and confirms the proposal of its own copy; everyone ends with the same
+    // game, the combat closed and the deaths waiting for their controllers.
+    let mut deck = test_deck();
+    for c in &mut deck.cards {
+        if !c.origin.info.is_land {
+            c.origin.info.power = Some("3".into());
+            c.origin.info.toughness = Some("3".into());
+        }
+    }
+    let p = adjusted_game(vec![deck.clone()], deck, &[], |c| c.variants.combat = true).await;
+    everyone_keeps(&p).await;
+    let battlefield = Destination {
+        zone: DestinationZone::Owned(Zone::Battlefield),
+        player: None,
+        position: Position::Top,
+    };
+    let attacker = creature_in_hand(&p.host.table, PlayerId(0));
+    act(
+        &p.host.table,
+        Action::Move {
+            cards: vec![attacker],
+            to: battlefield,
+            how: None,
+        },
+    )
+    .unwrap();
+    act(
+        &p.host.table,
+        Action::Arrow {
+            from: table_engine::model::Endpoint::Card(attacker),
+            to: table_engine::model::Endpoint::Player(PlayerId(1)),
+            kind: table_engine::model::ArrowKind::Attack,
+        },
+    )
+    .unwrap();
+    all_equal(&p).await;
+    let guest = &p.guests[0].table;
+    let blocker = creature_in_hand(guest, PlayerId(1));
+    act(
+        guest,
+        Action::Move {
+            cards: vec![blocker],
+            to: battlefield,
+            how: None,
+        },
+    )
+    .unwrap();
+    act(
+        guest,
+        Action::Arrow {
+            from: table_engine::model::Endpoint::Card(blocker),
+            to: table_engine::model::Endpoint::Card(attacker),
+            kind: table_engine::model::ArrowKind::Block,
+        },
+    )
+    .unwrap();
+    all_equal(&p).await;
+    let fight = guest.with_session(|s| {
+        table_engine::combat::propose(s.as_ref().unwrap().game())
+            .unwrap()
+            .fights[0]
+            .clone()
+    });
+    assert_eq!(fight.confirmer, PlayerId(1));
+    act(
+        guest,
+        Action::ResolveCombat {
+            against: fight.defender,
+            outcome: fight.outcome,
+        },
+    )
+    .unwrap();
+    all_equal(&p).await;
+    p.host.table.with_session(|s| {
+        let g = s.as_ref().unwrap().game();
+        assert!(g.arrows.is_empty(), "the combat closed");
+        assert_eq!(g.combat_deaths.len(), 2, "two 3/3 trade");
+    });
+}

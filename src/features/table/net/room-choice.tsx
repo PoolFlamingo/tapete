@@ -5,6 +5,7 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Input } from "@/components/ui/input";
 import { useLibrary } from "@/features/library/store";
+import { useDeckName } from "@/lib/use-deck-name";
 import { MAX_NAME_LENGTH, useName } from "../name";
 import type { Preparation } from "./net-dialog";
 
@@ -42,6 +43,7 @@ export function RoomChoice({
 	apply: (e: AppliedChoice) => void;
 }) {
 	const { t } = useLang();
+	const deckName = useDeckName();
 	const name = useName((s) => s.name);
 	const put = useName((s) => s.set);
 	const decks = useLibrary((s) => s.decks) ?? NO_DECKS;
@@ -101,7 +103,7 @@ export function RoomChoice({
 								touched.current = true;
 								prepare.chooseDeck(v);
 							}}
-							options={decks.map((d) => ({ value: d.id, label: d.name }))}
+							options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
 							width="w-44"
 						/>
 					</Row>

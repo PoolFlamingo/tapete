@@ -22,6 +22,7 @@ import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
 import { PLAYER_COUNTERS } from "./colors";
 import { safeDelta } from "./commander-damage";
+import { HoldStepButton } from "./hold-step";
 import { LifeDelta, lifeTone, useLifeDelta } from "./life-delta";
 import { LifeHistory } from "./life-history-view";
 import * as op from "./operations";
@@ -204,29 +205,31 @@ export function PlayerLife({
 						onWheel={(e) => !viewOnly && add(e.deltaY < 0 ? 1 : -1)}
 					>
 						{!viewOnly && (
-							<button
-								type="button"
+							<HoldStepButton
+								sign={-1}
+								onStep={add}
+								label={t("Subtract")}
 								className={cn(
 									"px-1.5 text-lg leading-none",
 									mobile ? PLUS_MINUS_MOBILE : PLUS_MINUS_TOUCH,
 								)}
-								onClick={() => add(-1)}
 							>
 								−
-							</button>
+							</HoldStepButton>
 						)}
 						{mobile ? numberView : <LifeHistory player={player}>{numberView}</LifeHistory>}
 						{!viewOnly && (
-							<button
-								type="button"
+							<HoldStepButton
+								sign={1}
+								onStep={add}
+								label={t("Add##sum")}
 								className={cn(
 									"px-1.5 text-lg leading-none",
 									mobile ? PLUS_MINUS_MOBILE : PLUS_MINUS_TOUCH,
 								)}
-								onClick={() => add(1)}
 							>
 								+
-							</button>
+							</HoldStepButton>
 						)}
 					</div>
 				</PlayerMenu>
@@ -460,10 +463,35 @@ export function LifeOptions({
 				<Icon icon="game-icons:poison-bottle" />
 				{t("One less poison")}
 			</ContextMenuItem>
+			<ContextMenuItem
+				onSelect={() =>
+					askNumber(t("Poison counters (negative: remove)"), 1, (n) => {
+						const delta = safeDelta(poison, n);
+						if (delta !== 0) void perform({ type: "poison", player: player, delta });
+					})
+				}
+			>
+				<Icon icon="game-icons:poison-bottle" />
+				{t("Poison…")}
+			</ContextMenuItem>
+			<CombatEffectsItem player={player} />
 			<ContextMenuItem onSelect={() => void op.proliferate([], [player])}>
 				<Icon icon="lucide:circle-plus" />
 				{t("Proliferate")}
 			</ContextMenuItem>
 		</>
+	);
+}
+
+/** «Combat effects…» (only with the combat assistance): a Fog, Falter… on this player. */
+function CombatEffectsItem({ player }: { player: PlayerId }) {
+	const { t } = useLang();
+	const combat = useTable((s) => s.variants?.combat === true);
+	if (!combat) return null;
+	return (
+		<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "combatEffects", player })}>
+			<Icon icon="game-icons:sword-clash" />
+			{t("Combat effects…")}
+		</ContextMenuItem>
 	);
 }

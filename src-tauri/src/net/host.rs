@@ -1119,6 +1119,9 @@ const CARD_FIELDS: &[&str] = &[
     "choice",
     "chosen",
     "commander",
+    // `ResolveCombat`: `(card, kind, n)` and the cards that would die.
+    "counters",
+    "dies",
     "exile",
     "graveyard",
     "pile",

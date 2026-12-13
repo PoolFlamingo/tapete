@@ -1,0 +1,56 @@
+[
+	{
+		"name": "Arcades, the Strategist",
+		"scope": "own",
+		"filter": { "trait": "Defender" },
+		"grants": ["Damage by toughness", "Attacks despite defender"]
+	},
+	{ "name": "Doran, the Siege Tower", "scope": "all", "grants": ["Damage by toughness"] },
+	{ "name": "Belligerent Brontodon", "scope": "own", "grants": ["Damage by toughness"] },
+	{ "name": "Assault Formation", "scope": "own", "grants": ["Damage by toughness"] },
+	{
+		"name": "High Alert",
+		"scope": "own",
+		"grants": ["Damage by toughness", "Attacks despite defender"]
+	},
+	{
+		"name": "Ancient Lumberknot",
+		"scope": "own",
+		"filter": { "toughnessGreaterThanPower": true },
+		"grants": ["Damage by toughness"]
+	},
+	{
+		"name": "Rolling Stones",
+		"scope": "all",
+		"filter": { "type": "Wall" },
+		"grants": ["Attacks despite defender"]
+	},
+	{ "name": "Levitation", "scope": "own", "grants": ["Flying"] },
+	{
+		"name": "Tetsuko Umezawa, Fugitive",
+		"scope": "own",
+		"filter": { "powerOrToughnessAtMost": 1 },
+		"grants": ["Can't be blocked"]
+	},
+	{ "name": "Archetype of Courage", "scope": "own", "grants": ["First strike"] },
+	{ "name": "Archetype of Aggression", "scope": "own", "grants": ["Trample"] },
+	{
+		"name": "Iroas, God of Victory",
+		"scope": "own",
+		"grants": ["Menace"],
+		"player": ["No damage to my attackers"]
+	},
+	{ "name": "Furnace of Rath", "scope": "all", "player": ["Double damage"] },
+	{ "name": "Dictate of the Twin Gods", "scope": "all", "player": ["Double damage"] },
+	{ "name": "Fiery Emancipation", "scope": "own", "player": ["Triple damage"] },
+	{ "name": "Gratuitous Violence", "scope": "own", "player": ["Double damage"] },
+	{
+		"name": "Torbran, Thane of Red Fell",
+		"scope": "own",
+		"filter": { "color": "R" },
+		"player": ["Damage +2 to opponents"]
+	},
+	{ "name": "Blazing Archon", "scope": "own", "player": ["Can't be attacked"] },
+	{ "name": "Propaganda", "scope": "own", "player": ["Attack tax 2"] },
+	{ "name": "Ghostly Prison", "scope": "own", "player": ["Attack tax 2"] }
+]

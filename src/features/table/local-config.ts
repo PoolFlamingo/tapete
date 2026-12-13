@@ -37,6 +37,10 @@ export type LocalSettings = {
 	planechase: boolean;
 	/** The step indicator (phases): chosen here and fixed for the whole game. */
 	steps: boolean;
+	/** The combat assistance (`Variants.combat`): chosen here and fixed for the whole game. */
+	combat: boolean;
+	/** Each player draws by themselves at the start of their turn (`Assists.drawAtStart`); off, a «Draw» button. */
+	drawAtStart: boolean;
 	/** Games in the match: 1 (a single one), 3 or 5. */
 	bestOf: BestOf;
 	/**
@@ -65,6 +69,8 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	archenemy: 0,
 	planechase: false,
 	steps: false,
+	combat: false,
+	drawAtStart: true,
 	bestOf: 1,
 	deckChange: false,
 	first: null,
@@ -113,6 +119,7 @@ export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants 
 		planechase: a.planechase,
 		privateHandsInTeam: !a.teammateHand,
 		steps: a.steps,
+		combat: a.combat,
 	};
 }
 
@@ -153,7 +160,8 @@ export function buildConfig(
 	heroes?: string,
 ): TableConfig {
 	const variants = variantsFrom(a, seats.length);
-	const options = factoryOptions(a.format, seats.length, variants.teams);
+	const factory = factoryOptions(a.format, seats.length, variants.teams);
+	const options = { ...factory, assists: { ...factory.assists, drawAtStart: a.drawAtStart } };
 	const byTeams = a.mode === "teams";
 	const archenemySide = variants.archenemy;
 	const players: TablePlayer[] = seats.map((s, i) => ({

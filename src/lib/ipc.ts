@@ -59,6 +59,7 @@ import type { LayerInfo } from "@/bindings/LayerInfo";
 import type { LayoutSummary } from "@/bindings/LayoutSummary";
 import type { ListCard } from "@/bindings/ListCard";
 import type { ListFormat } from "@/bindings/ListFormat";
+import type { ListPrices } from "@/bindings/ListPrices";
 import type { ListWarning } from "@/bindings/ListWarning";
 import type { MatchView } from "@/bindings/MatchView";
 import type { MissingPack } from "@/bindings/MissingPack";
@@ -179,7 +180,11 @@ export interface Commands {
 	arrange_cards: { args: { cards: DeckCard[] }; result: string[] };
 	folder_remember: { args: { kind: FolderKind; path: string }; result: null };
 	folder_initial: { args: { kind: FolderKind; name: string | null }; result: string | null };
-	deck_stats: { args: { cards: DeckCard[]; kind: DeckKind | null }; result: DeckStats };
+	deck_stats: {
+		args: { cards: DeckCard[]; kind: DeckKind | null; list: GameList | null };
+		result: DeckStats;
+	};
+	deck_list_prices: { args: { deck: string; lists: GameList[] }; result: ListPrices[] };
 	ocr_ready: { args: Record<string, never>; result: boolean };
 	card_identify: {
 		args: { blob: string; hint: string | null; ocr: boolean };

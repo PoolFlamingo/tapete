@@ -17,6 +17,7 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { perform } from "../actions";
+import { ARROW_ICONS, ARROW_NAMES } from "../arrow-logic";
 import { ghostName } from "../mobile/life-logic";
 import { useScreen } from "../screen";
 
@@ -82,7 +83,6 @@ export function MyArrowsDialog() {
 					) : (
 						<ul className="flex flex-col gap-1 p-1">
 							{ownNotes.map(({ f, i }) => {
-								const isAttack = f.kind === "attack";
 								return (
 									<li
 										key={i}
@@ -100,16 +100,13 @@ export function MyArrowsDialog() {
 											onClick={() => highlight(i)}
 											className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 										>
-											<Icon
-												icon={isAttack ? "game-icons:crossed-swords" : "game-icons:on-target"}
-												className="size-4 shrink-0"
-											/>
+											<Icon icon={ARROW_ICONS[f.kind]} className="size-4 shrink-0" />
 											<span className="flex min-w-0 flex-1 flex-col">
 												<span className="truncate font-medium">
 													{name(f.from)} → {name(f.to)}
 												</span>
 												<span className="text-[10px] text-muted-foreground">
-													{isAttack ? t("Attack") : t("Target")}
+													{t(ARROW_NAMES[f.kind])}
 												</span>
 											</span>
 										</button>

@@ -129,6 +129,8 @@ fn name(a: &Action) -> &'static str {
         Action::Proliferate { .. } => "Proliferar",
         Action::PileLands => "AmontonarTierras",
         Action::ControlTurn { .. } => "ControlarTurno",
+        Action::ResolveCombat { .. } => "ResolverCombate",
+        Action::CombatEffect { .. } => "EfectoDeCombate",
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
@@ -882,6 +884,68 @@ fn every_catalog_action() {
     assert_eq!(l.p().turn.next_controllers, vec![(OTHER, ME)]);
     made.extend(l.made.clone());
 
+    // v12: the combat assistance (blocking, confirming a combat, an effect on a player).
+    let (r, random) = started_with_combat(2, false, UndoMode::Unlimited);
+    let mut k = Table {
+        r,
+        random,
+        made: BTreeSet::new(),
+    };
+    let mine = k.put_on_battlefield("Bear");
+    let theirs = *k
+        .zone(OTHER, Zone::Hand)
+        .iter()
+        .chain(k.zone(OTHER, Zone::Library).iter())
+        .find(|id| k.c(**id).origin.name.starts_with("Bear"))
+        .unwrap();
+    k.how(
+        OTHER,
+        Action::Move {
+            cards: vec![theirs],
+            to: battlefield(None),
+            how: None,
+        },
+    )
+    .unwrap();
+    k.do_it(Action::Arrow {
+        from: Endpoint::Card(mine),
+        to: Endpoint::Player(OTHER),
+        kind: ArrowKind::Attack,
+    });
+    k.how(
+        OTHER,
+        Action::Arrow {
+            from: Endpoint::Card(theirs),
+            to: Endpoint::Card(mine),
+            kind: ArrowKind::Block,
+        },
+    )
+    .unwrap();
+    let fight = table_engine::combat::propose(k.p()).unwrap().fights[0].clone();
+    assert_eq!(fight.confirmer, OTHER);
+    k.how(
+        OTHER,
+        Action::ResolveCombat {
+            against: Endpoint::Player(OTHER),
+            outcome: fight.outcome,
+        },
+    )
+    .unwrap();
+    assert!(k.p().arrows.is_empty(), "the combat closes");
+    assert_eq!(k.p().combat_deaths, vec![mine, theirs], "two 2/2 trade");
+    k.do_it(Action::CombatEffect {
+        player: ME,
+        effect: "~Prevent combat damage".into(),
+        value: true,
+    });
+    assert!(k
+        .p()
+        .player(ME)
+        .unwrap()
+        .combat_effects
+        .contains("~Prevent combat damage"));
+    made.extend(k.made.clone());
+
     // The solo and Planechase/Archenemy things, at their own table.
     let mut s = Table::is_new(1);
     s.do_it(Action::GhostLife { delta: -5 });
@@ -1042,6 +1106,8 @@ fn every_catalog_action() {
 }
 
 const ALL: &[&str] = &[
+    "ResolverCombate",
+    "EfectoDeCombate",
     "AmontonarTierras",
     "ControlarTurno",
     "FijarPaso",

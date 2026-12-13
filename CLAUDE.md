@@ -98,6 +98,8 @@ materials. Radius 14 px, density 10 px (`p-2.5`/`gap-2.5`), base text
 `overflow-auto`), lists whose items have a border or ring get padding
 (`p-1`) so they are not clipped, no native `title=` (it goes with `<Tooltip>`; watched by
 `pnpm check:title`), and scrolling is tested on WebKitGTK, not on Chrome.
+🛑 A CSS `round()` needs `@supports`: an Android WebView of Chrome 124 or older lacks it, and the sharp-text rule of
+`index.css` without the guard left everything centred with `translate(-50%)` out of place (Pablo, 2026-12-13).
 Text is not selectable (`src/index.css`, Pablo, 2026-10-20): only the
 fields and the copy boxes, which carry `select-text`.
 
@@ -279,9 +281,9 @@ lacks a string gets the English one.
   - `src-tauri/crates/table_engine/src/`: the pure engine (`model`, `action`,
     `resolve`, `apply`, `log`, `visibility`, `view`, `random`,
     `fingerprint`, `format`, `matches`, `death`, `absence`, `summary`,
-    `list`, `sparring/`); tests in `crates/table_engine/tests/` (catalogue in
+    `list`, `sparring/`, `combat/`); tests in `crates/table_engine/tests/` (catalogue in
     `tests/catalogo/v<N>.json`).
-  - `src-tauri/src/table/`: the game open in the app (`session`,
+  - `src-tauri/src/table/`: the game open in the app (`session`, `combat_text`,
     `setup`, `saved_game`, `history`, `replay`, `matches`,
     `images`, `playmat`, `dice`, `originals`); commands in
     `commands/table.rs`; history in `store/games.rs`, lists in
@@ -325,7 +327,8 @@ lacks a string gets the English one.
   deck like the tags: autosave does not overwrite it; it travels in the
   `.pbdeck`), `store/game_lists.rs`, `table_list*` commands and
   `features/table/lists/`. Commander with more than 100 that count does not start
-  without a list (`reason: missing_list`).
+  without a list (`reason: missing_list`). Each list shows its price, with the breakdown, in its row and
+  in the editor (`list-prices-dialog.tsx`, `deck_list_prices`; Pablo, 2026-12-13).
   **Sparring** (Phase D): the ghost rival of solo play, like
   Playgroup's (tables, not AI). `table_engine::sparring::react(before, after,
   event, random)` (counters on casting, removes/bounces/sacrifice on
@@ -395,7 +398,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -461,6 +464,24 @@ lacks a string gets the English one.
   decides when it goes off** (`reminders.ts`, pure and tested; `useReminderWatcher`; a notice before «Pass turn» with «Pass
   anyway»). `Action::Proliferate { cards, players }` adds 1 to each counter kind already there. New fields use
   `skip_serializing_if` so earlier games keep their fingerprint; `compat-4.1` fixtures untouched.
+  **Combat assistance** (Pablo, 2026-12-13; plan `plans/20261213 - combate/`; catalogue v12, `PROTOCOL` 14): a switch
+  «Combat assistance» when the game is created (`Variants.combat`, `combat-switch.tsx`, remembered in `table.combat`),
+  🛑 **off by default**, and off there is no combat panel at all (each one counts their life by hand). On, the engine
+  computes each combat in `table_engine::combat` (`propose`, in `GeneralView.combat`; `apply.rs::differences` marks
+  `general` with any card change while there is an attack, so it never goes stale): who blocks whom are arrows
+  (`ArrowKind::Block`), 🛑 an illegal block is only **warned** (`CombatWarning`), never refused; the damage steps,
+  trample, deathtouch, lifelink, infect, wither, toxic, protection, exalted, battle cry, bushido, flanking, rampage,
+  afflict, and the player effects (double damage, Torbran, a Fog…). The traits come from `CardInfo.combat_traits`
+  (own lines of the text only, `table/combat_text.rs`: what a card gives others is never its own), `CardInfo.grants`
+  (Auras/Equipment), the keyword counters by hand (`~` = this turn) and a curated catalogue of global effects
+  (`assets/combat/effects.json`, keyed by the English name put at setup, `CardInfo.combat_effect`: every entry checked
+  against Scryfall's oracle text). One-turn effects of a player (a Fog, Falter) are `CombatEffect` on
+  `Player.combat_effects` (a new field, so `pass_turn` removing the `~` ones changes no old replay). The confirmer (the
+  defender; against a ghost or one's own Siege, the attacker; on a local game, anyone) sends `ResolveCombat` with the
+  proposal or corrected totals: one event, one undo; 🛑 it **closes the combat** (removes its arrows) so it cannot be
+  confirmed twice, and 🛑 it **never moves a creature**: what would die waits in `Game.combat_deaths` for its
+  controller's «To the graveyard». Screen: `combat-panel.tsx` (a sheet on the phone), `combat-logic.ts`,
+  `combat-names.ts`, `dialogs/combat-effects.tsx`, «Block…» in the card menu and the `block` targeting mode.
   **Controlling another player's turn, piles and the hand** (Pablo, 2026-12-12; catalogue v11, `PROTOCOL` 13):
   `Action::ControlTurn { player, mode }` (Mindslaver, Emrakul): `Turn.next_controllers` → `Turn.controller` at
   `start_turn`; the controller sees what that player sees (`visibility::controlled_seat`) and acts in their name with
@@ -563,7 +584,9 @@ lacks a string gets the English one.
   `mana.rs` reads costs; `probability.rs` hypergeometric). `commands/stats.rs` asks
   through `/cards/collection` for what is missing or has prices older than 24 h, and gives
   the printings that are not in English the price of the English one (Scryfall
-  gives them none). The dialog (`features/stats/`) goes in tabs and only paints.
+  gives them none). The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
+  game list (`deck_stats` with `list`; «Ver completo» by default), where everything in the list counts, marked or
+  not, except `copy` cards (Pablo, 2026-12-13). The €/$ choice is shared with the lists (`stats/currency.ts`).
 - Linked custom cards: `CardSource::Custom { scryfallId?, external? }`
   (`external`: `ExternalRef { source, id }`, a card Scryfall does not have;
   an optional field and not a new variant, so that 2.2.0 keeps opening the

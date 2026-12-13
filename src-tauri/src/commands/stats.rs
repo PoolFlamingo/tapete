@@ -5,12 +5,19 @@
 //!
 //! Scryfall gives no price to printings not in English: for those
 //! the price of the same printing in English is used (same set and number).
+//!
+//! The counts are of the whole deck (what `counted` leaves in) or of one of its game
+//! lists: then exactly the list's copies count, marked or not, because the list is
+//! what is played.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use proxy_core::model::{CardSource, DeckCard};
-use proxy_core::stats::{stats, DeckKind, DeckStats, StatInput};
+use proxy_core::model::{CardMarker, CardSource, DeckCard, SetAside};
+use proxy_core::stats::{stats, CardCount, DeckKind, DeckStats, Prices as DeckPrices, StatInput};
+use serde::Serialize;
+use table_engine::list::GameList;
 use tauri::State;
+use ts_rs::TS;
 
 use crate::error::AppResult;
 use crate::scryfall::cache;
@@ -90,13 +97,58 @@ fn stat_input(c: &DeckCard, s: &ScryCard, english: Option<&Prices>, is_token: bo
     }
 }
 
+/// What a game list costs, for the list's row and editor.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ListPrices {
+    pub prices: DeckPrices,
+    /// Copies with data (those that may or may not have a price).
+    pub cards: u32,
+    /// Copies without Scryfall data (unlinked custom ones…): they are not in the price.
+    pub unknown_cards: Vec<CardCount>,
+}
+
+/// The statistics of the whole deck or, with `list`, of that game list.
 #[tauri::command]
 pub async fn deck_stats(
     state: State<'_, AppState>,
     cards: Vec<DeckCard>,
     kind: Option<DeckKind>,
+    list: Option<GameList>,
 ) -> AppResult<DeckStats> {
-    compute(&state.db, state.scryfall.as_ref(), &cards, kind).await
+    let api = state.scryfall.as_ref();
+    match list {
+        Some(list) => compute_list(&state.db, api, &cards, kind, &list).await,
+        None => compute(&state.db, api, &cards, kind).await,
+    }
+}
+
+/// The price of each of `lists` (saved or half chosen in the editor) over the saved deck,
+/// in the same order.
+#[tauri::command]
+pub async fn deck_list_prices(
+    state: State<'_, AppState>,
+    deck: String,
+    lists: Vec<GameList>,
+) -> AppResult<Vec<ListPrices>> {
+    let d = crate::store::decks::open(&state.db, &deck)?;
+    list_prices(&state.db, state.scryfall.as_ref(), &d.cards, &lists).await
+}
+
+/// The copies of a list: all it names, whatever their mark. Those marked as "copy" act as
+/// tokens at the table and do not go with the list; blank slots are nothing.
+fn in_list<'a>(cards: &'a [DeckCard], list: &GameList) -> Vec<&'a DeckCard> {
+    let ids: HashSet<&str> = list
+        .commanders
+        .iter()
+        .chain(&list.cards)
+        .map(String::as_str)
+        .collect();
+    cards
+        .iter()
+        .filter(|c| ids.contains(c.id.as_str()) && c.mark != Some(CardMarker::Copies))
+        .collect()
 }
 
 /// A Scryfall that never answers: the counts come only from the cache.
@@ -132,7 +184,7 @@ pub(crate) async fn compute_offline(db: &Db, cards: &[DeckCard]) -> AppResult<De
     compute(db, &Offline, cards, None).await
 }
 
-/// What `deck_stats` does, with whatever cache and Scryfall it is given.
+/// The statistics of the whole deck, with whatever cache and Scryfall it is given.
 pub(crate) async fn compute<A: CardApi>(
     db: &Db,
     api: &A,
@@ -142,6 +194,59 @@ pub(crate) async fn compute<A: CardApi>(
     // Only what goes into the deck: those marked as optional, sideboard or
     // extra design variants are counted apart.
     let (cards, set_aside) = proxy_core::model::counted(cards);
+    let data = card_data(db, api, &cards).await?;
+    Ok(count(&cards, &data, kind, set_aside))
+}
+
+/// The statistics of one game list. A list with a commander is a Commander one, however
+/// many cards it has so far (unless the format was chosen by hand).
+pub(crate) async fn compute_list<A: CardApi>(
+    db: &Db,
+    api: &A,
+    cards: &[DeckCard],
+    kind: Option<DeckKind>,
+    list: &GameList,
+) -> AppResult<DeckStats> {
+    let cards = in_list(cards, list);
+    let data = card_data(db, api, &cards).await?;
+    let detected = (!list.commanders.is_empty()).then_some(DeckKind::Commander);
+    let mut s = count(&cards, &data, kind.or(detected), SetAside::default());
+    if let Some(d) = detected {
+        s.detected_kind = d;
+    }
+    Ok(s)
+}
+
+/// The price of several lists of a deck, asking Scryfall only once for all of them.
+async fn list_prices<A: CardApi>(
+    db: &Db,
+    api: &A,
+    cards: &[DeckCard],
+    lists: &[GameList],
+) -> AppResult<Vec<ListPrices>> {
+    let picked: Vec<Vec<&DeckCard>> = lists.iter().map(|l| in_list(cards, l)).collect();
+    let data = card_data(db, api, &picked.concat()).await?;
+    Ok(picked
+        .iter()
+        .map(|cards| {
+            let s = count(cards, &data, None, SetAside::default());
+            ListPrices {
+                prices: s.prices,
+                cards: s.cards,
+                unknown_cards: s.unknown_cards,
+            }
+        })
+        .collect())
+}
+
+/// The Scryfall data of some copies, and the English prices of those that need them.
+struct CardsData {
+    cards: HashMap<String, ScryCard>,
+    /// By set and collector number.
+    english: HashMap<(String, String), Prices>,
+}
+
+async fn card_data<A: CardApi>(db: &Db, api: &A, cards: &[&DeckCard]) -> AppResult<CardsData> {
     let mut data: HashMap<String, ScryCard> = HashMap::new();
     let mut to_request: Vec<String> = Vec::new();
     let now = crate::store::now_ms();
@@ -225,13 +330,26 @@ pub(crate) async fn compute<A: CardApi>(
         }
     }
 
+    Ok(CardsData {
+        cards: data,
+        english: english_prices,
+    })
+}
+
+/// Counts some copies with their data.
+fn count(
+    cards: &[&DeckCard],
+    data: &CardsData,
+    kind: Option<DeckKind>,
+    set_aside: SetAside,
+) -> DeckStats {
     let input: Vec<StatInput> = cards
         .iter()
         .copied()
         .filter(|c| !matches!(c.source, CardSource::Blank))
         .map(|c| {
             let is_token = matches!(c.source, CardSource::Token { .. });
-            let card_data = scryfall_id_of(c).and_then(|id| data.get(id));
+            let card_data = scryfall_id_of(c).and_then(|id| data.cards.get(id));
             // A custom one linked to a token is also a token.
             let is_token = is_token
                 || card_data.is_some_and(|s| {
@@ -249,7 +367,8 @@ pub(crate) async fn compute<A: CardApi>(
                 Some(s) => stat_input(
                     c,
                     s,
-                    english_prices.get(&(s.set.clone(), s.collector_number.clone())),
+                    data.english
+                        .get(&(s.set.clone(), s.collector_number.clone())),
                     is_token,
                 ),
                 // Unlinked custom ones count as "no data".
@@ -264,7 +383,7 @@ pub(crate) async fn compute<A: CardApi>(
         .collect();
     let mut s = stats(&input, kind);
     s.set_aside = set_aside;
-    Ok(s)
+    s
 }
 
 #[cfg(test)]
@@ -712,5 +831,114 @@ mod tests {
         let st = compute(&db, &a, &[], None).await.unwrap();
         assert!(a.requests().is_empty());
         assert_eq!((st.cards, st.deck_size, st.unknown), (0, 0, 0));
+    }
+
+    // ── A game list ──
+
+    fn game_list(commanders: &[&str], cards: &[&str]) -> GameList {
+        let owned = |v: &[&str]| v.iter().map(|s| s.to_string()).collect();
+        GameList {
+            id: "l".into(),
+            name: "Lista".into(),
+            commanders: owned(commanders),
+            cards: owned(cards),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_list_counts_exactly_its_cards_marked_or_not() {
+        let db = Db::in_memory().unwrap();
+        let a = api(vec![
+            test_card("cmd", "Legendary Creature — Elf", Some("10.00")),
+            test_card("a", "Instant", Some("1.00")),
+            test_card("b", "Instant", Some("2.00")),
+            test_card("out", "Instant", Some("100.00")),
+        ]);
+        let marked = |id: &str, scry: &str, mark: CardMarker| {
+            let mut c = for_scryfall(id, scry);
+            c.mark = Some(mark);
+            c
+        };
+        let cards = vec![
+            for_scryfall("1", "cmd"),
+            marked("2", "a", CardMarker::Optional),
+            marked("3", "b", CardMarker::Sideboard),
+            marked("4", "b", CardMarker::Variant),
+            for_scryfall("5", "out"),
+            marked("6", "a", CardMarker::Copies),
+        ];
+        let l = game_list(&["1"], &["2", "3", "4", "6", "gone"]);
+        let st = compute_list(&db, &a, &cards, None, &l).await.unwrap();
+        // The commander and the three marked ones; not the "copy" one, nor what is not listed.
+        assert_eq!((st.cards, st.deck_size), (4, 4));
+        assert!((st.prices.total_eur - 15.0).abs() < 1e-9);
+        assert_eq!(st.set_aside, SetAside::default());
+        // It has a commander: a Commander list, although it is far from 100.
+        assert_eq!(st.kind, DeckKind::Commander);
+        assert_eq!(st.detected_kind, DeckKind::Commander);
+        assert!(st.bracket.is_some());
+        // Only the list's cards are asked for.
+        assert!(!a
+            .requests()
+            .concat()
+            .contains(&Identifier::Id { id: "out".into() }));
+        // A format chosen by hand rules.
+        let st = compute_list(&db, &a, &cards, Some(DeckKind::Limited), &l)
+            .await
+            .unwrap();
+        assert_eq!(
+            (st.kind, st.detected_kind),
+            (DeckKind::Limited, DeckKind::Commander)
+        );
+        // Without a commander it is deduced from the list.
+        let l = game_list(&[], &["2", "3"]);
+        let st = compute_list(&db, &a, &cards, None, &l).await.unwrap();
+        assert_eq!(st.kind, DeckKind::Limited);
+        assert_eq!(st.cards, 2);
+    }
+
+    #[tokio::test]
+    async fn several_list_prices_ask_scryfall_once() {
+        let db = Db::in_memory().unwrap();
+        let a = api(vec![
+            test_card("a", "Instant", Some("1.00")),
+            test_card("b", "Instant", Some("2.00")),
+            test_card("c", "Instant", None),
+        ]);
+        let cards = vec![
+            for_scryfall("1", "a"),
+            for_scryfall("2", "b"),
+            for_scryfall("3", "c"),
+            card_copy(
+                "4",
+                CardSource::Custom {
+                    scryfall_id: None,
+                    external: None,
+                },
+            ),
+        ];
+        let lists = [
+            game_list(&[], &["1", "3", "4"]),
+            game_list(&["2"], &["1"]),
+            game_list(&[], &[]),
+        ];
+        let p = list_prices(&db, &a, &cards, &lists).await.unwrap();
+        assert_eq!(a.requests().len(), 1);
+        assert_eq!(a.requests()[0].len(), 3);
+        assert_eq!(p.len(), 3);
+        assert!((p[0].prices.total_eur - 1.0).abs() < 1e-9);
+        assert_eq!((p[0].cards, p[0].prices.without_eur), (2, 1));
+        assert_eq!(p[0].unknown_cards[0].name, "Propia 4");
+        assert!((p[1].prices.total_eur - 3.0).abs() < 1e-9);
+        assert_eq!(
+            p[1].prices
+                .cards
+                .iter()
+                .map(|c| c.name.as_str())
+                .collect::<Vec<_>>(),
+            ["Carta b", "Carta a"],
+            "from most to least expensive"
+        );
+        assert_eq!((p[2].cards, p[2].prices.total_eur), (0, 0.0));
     }
 }

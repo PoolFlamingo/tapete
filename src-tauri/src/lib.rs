@@ -312,6 +312,7 @@ pub fn run() {
             commands::library::preset_delete,
             commands::layout::arrange_cards,
             commands::stats::deck_stats,
+            commands::stats::deck_list_prices,
             commands::identify::ocr_ready,
             commands::identify::card_identify,
             commands::identify::card_link,

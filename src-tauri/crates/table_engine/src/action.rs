@@ -59,11 +59,14 @@
 //! | `Proliferate` | +1 to every kind of counter that the chosen cards and players already have (v10) |
 //! | `PileLands` | "Pile lands by colour": the battlefield lands, piled by the mana they make (v11) |
 //! | `ControlTurn` | controlling another player's next turn (Mindslaver, Emrakul), or ending it (v11) |
+//! | `ResolveCombat` | the defender confirms a combat of the combat assistance (v12; blocking is `ArrowKind::Block`) |
+//! | `CombatEffect` | an effect on combat marked on a player: a Fog, Falter… (v12) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::combat::CombatOutcome;
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
     ArrowKind, CardOrigin, DayNight, Endpoint, Game, ImageRef, Label, Outcome, Pos, ReminderMoment,
@@ -78,7 +81,9 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// a card with its moment) and `Proliferate` (+1 to each kind of counter already there).
 /// 11: `PileLands` (the lands, piled by the colours of mana they make) and `ControlTurn`
 /// (controlling another player's turn: Mindslaver, Emrakul, the Promised End).
-pub const CATALOG_VERSION: u32 = 11;
+/// 12: the combat assistance: `ArrowKind::Block` (who blocks whom), `ResolveCombat` (the
+/// defender confirms a combat) and `CombatEffect` (a Fog, Falter… marked on a player).
+pub const CATALOG_VERSION: u32 = 12;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1362,6 +1367,23 @@ pub enum Action {
     ControlTurn {
         player: PlayerId,
         mode: TurnControlMode,
+    },
+    /// The combat assistance (only with `Variants.combat`): whoever confirms the combat against
+    /// `against` (the defending player; against a ghost or one's own battle, the attacker;
+    /// `combat::propose::Fight`) applies its outcome, the engine's proposal or the one they
+    /// corrected, as one event: life, poison, commander damage, lifelink and counters. What
+    /// would die is kept in `Game.combat_deaths` and the combat closes (its attack and block
+    /// arrows go), so it cannot be confirmed twice. Catalogue v12.
+    ResolveCombat {
+        against: Endpoint,
+        outcome: CombatOutcome,
+    },
+    /// An effect on combat marked on a player (`combat::traits::PlayerEffect`: a Fog, Falter,
+    /// double damage…), on or off; with `~` in front, only this turn. Catalogue v12.
+    CombatEffect {
+        player: PlayerId,
+        effect: String,
+        value: bool,
     },
     // ── End ──
     #[serde(alias = "terminar")]

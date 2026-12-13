@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { call } from "@/lib/ipc";
+import { useDeckName } from "@/lib/use-deck-name";
 import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "./colors";
 import { start } from "./connection";
@@ -75,9 +76,12 @@ export function LocalGameDialog({
 	hasSaved?: boolean;
 }) {
 	const { t, message: errorMessage } = useLang();
+	const deckName = useDeckName();
 	const [settings, setSettings] = useState<LocalSettings>(() => ({
 		...DEFAULT_LOCAL_SETTINGS,
 		steps: useUi.getState().table.phases,
+		drawAtStart: useUi.getState().table.drawAtStart,
+		combat: useUi.getState().table.combat,
 	}));
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
@@ -232,7 +236,7 @@ export function LocalGameDialog({
 												value={a.deckId}
 												onChange={(v) => change(i, { deckId: v, list: undefined })}
 												width="min-w-[8rem] flex-1"
-												options={decks.map((d) => ({ value: d.id, label: d.name }))}
+												options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
 											/>
 											{(lists[a.deckId]?.lists.length ?? 0) > 0 ||
 											requiresList(lists[a.deckId], format) ? (

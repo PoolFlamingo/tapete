@@ -74,6 +74,12 @@ pub struct Game {
     pub next_id: u32,
     #[serde(alias = "fin")]
     pub end: Option<Outcome>,
+    /// The creatures that the last confirmed combat says would die and are still on the
+    /// battlefield (`Action::ResolveCombat`): each controller sends them to the graveyard with
+    /// one tap, or not. Emptied when the turn passes; a card that leaves the battlefield leaves
+    /// the list. Catalogue 12: empty is not written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub combat_deaths: Vec<CardId>,
 }
 
 impl Game {
@@ -398,6 +404,25 @@ pub struct CardInfo {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<char>>", optional)]
     pub mana: Vec<char>,
+    /// What matters in combat that the card has **of its own**, one list per face (index =
+    /// `Card.face`), in the canonical form of `combat::traits` (`Flying`, `Toxic 2`, `Can't
+    /// block`…): from the lines of its rules text that are only keywords or that speak of the
+    /// card itself, never from what it gives to others (`table/setup.rs`). Catalogue 12: empty
+    /// is not written, so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Vec<String>>>", optional)]
+    pub combat_traits: Vec<Vec<String>>,
+    /// What an Aura or Equipment gives to the creature it is attached to ("Equipped creature
+    /// has trample"), in the same form. Catalogue 12.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub grants: Vec<String>,
+    /// The card's key in the catalogue of global combat effects (`combat::effects`, its English
+    /// name), put when the table is set up: `origin.name` may be a printed name in another
+    /// language or that of a proxy. Catalogue 12.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub combat_effect: Option<String>,
 }
 
 impl CardInfo {
@@ -697,6 +722,11 @@ pub struct Player {
     /// The card back of their deck.
     #[serde(alias = "dorso")]
     pub back: ImageRef,
+    /// The effects on combat marked on this player (a Fog, Falter…), in the form of
+    /// `combat::traits::PlayerEffect`; with `~`, only this turn (`pass_turn` removes them).
+    /// Catalogue 12: empty is not written.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub combat_effects: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -893,6 +923,9 @@ pub enum ArrowKind {
     Attack,
     #[serde(alias = "objetivo")]
     Target,
+    /// From a creature of mine to one that attacks (catalogue 12): what the combat assistance
+    /// reads (`combat::propose`). Like any arrow, a marker: an illegal block is only warned.
+    Block,
 }
 
 /// Who has already kept their hand.

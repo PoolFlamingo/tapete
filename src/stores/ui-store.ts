@@ -97,6 +97,10 @@ export type TablePreferences = {
 	waitButton: boolean;
 	/** The last choice of «Phases» (a step indicator) when creating a game; the game fixes it. */
 	phases: boolean;
+	/** The last choice of «Combat assistance» when creating a game (`Variants.combat`); off by default. */
+	combat: boolean;
+	/** The last choice of «Draw at the start of the turn» when creating a game (`Assists.drawAtStart`). */
+	drawAtStart: boolean;
 	/** The player counters shown next to the life total. */
 	trackers: string[];
 	/** How the boards are laid out, remembered by number of players. */
@@ -145,6 +149,8 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	startingRoulette: true,
 	waitButton: true,
 	phases: false,
+	combat: false,
+	drawAtStart: true,
 	trackers: [],
 	boardLayouts: {},
 	customCounters: [],

@@ -328,6 +328,16 @@ export const KEYWORDS: { kind: string; name: string }[] = [
 	{ kind: "Vigilance", name: markForTranslation("Vigilance") },
 	{ kind: "Ward", name: markForTranslation("Ward") },
 	{ kind: "Shroud", name: markForTranslation("Shroud") },
+	// What the combat assistance reads (`table_engine::combat::traits`).
+	{ kind: "Defender", name: markForTranslation("Defender") },
+	{ kind: "Infect", name: markForTranslation("Infect") },
+	{ kind: "Wither", name: markForTranslation("Wither") },
+	{ kind: "Fear", name: markForTranslation("Fear") },
+	{ kind: "Intimidate", name: markForTranslation("Intimidate") },
+	{ kind: "Skulk", name: markForTranslation("Skulk") },
+	{ kind: "Horsemanship", name: markForTranslation("Horsemanship") },
+	{ kind: "Battle cry", name: markForTranslation("Battle cry") },
+	{ kind: "Flanking", name: markForTranslation("Flanking") },
 ];
 
 /** The player counters ("trackers"), with their name. */

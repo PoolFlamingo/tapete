@@ -29,6 +29,7 @@ import { useTagsUi } from "@/features/library/tags-ui";
 import { Toolbar } from "@/features/library/toolbar";
 import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
+import { useDeckName } from "@/lib/use-deck-name";
 import { cn } from "@/lib/utils";
 import { openDeck } from "@/stores/deck-store";
 import { useFriends as useFriendsStore } from "@/stores/friends-store";
@@ -36,6 +37,7 @@ import { useJob } from "@/stores/job-store";
 import { useNet } from "@/stores/net-store";
 import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "./colors";
+import { CombatSwitch } from "./combat-switch";
 import { leave, resumeGame, start } from "./connection";
 import { deckFormat, factoryOptions } from "./factory-options";
 import { GeneralHistoryDialog } from "./general-history";
@@ -49,6 +51,12 @@ import { PhasesSwitch } from "./phases-switch";
 import { PlaymatDialog } from "./playmat-dialog";
 import { INTENSITIES } from "./sparring/texts";
 import { useMobileTable } from "./table-format";
+
+/** The factory options of a single game, with the last choice of «Draw at the start of the turn». */
+function entryOptions(f: Format): Options {
+	const o = factoryOptions(f, 1);
+	return { ...o, assists: { ...o.assists, drawAtStart: useUi.getState().table.drawAtStart } };
+}
 
 /**
  * **The table's entry** ("Play" tab): choose a deck from the library, the format
@@ -67,6 +75,7 @@ const NO_DECKS: never[] = [];
 
 function Entry() {
 	const { t, message: errorMessage } = useLang();
+	const deckName = useDeckName();
 	// On mobile, another layout with the same pieces (`mobile-entry.tsx`).
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
@@ -81,8 +90,9 @@ function Entry() {
 	const sparring = useUi((s) => s.table.sparring);
 	const opponents = useUi((s) => s.table.ghostOpponents);
 	const phases = useUi((s) => s.table.phases);
+	const combat = useUi((s) => s.table.combat);
 	const [format, setFormat] = useState<Format>("commander");
-	const [options, setOptions] = useState<Options>(() => factoryOptions("commander", 1));
+	const [options, setOptions] = useState<Options>(() => entryOptions("commander"));
 	const name = useName((s) => s.name);
 	const setName = useName((s) => s.set);
 	const [playmat, setPlaymat] = useState(false);
@@ -158,7 +168,7 @@ function Entry() {
 				// Another deck of the same format does not undo what was touched (life, mulligan…).
 				if (f === currentFormat.current) return;
 				setFormat(f);
-				setOptions(factoryOptions(f, 1));
+				setOptions(entryOptions(f));
 			})
 			.catch(() => {});
 	}, [chosen]);
@@ -187,6 +197,7 @@ function Entry() {
 				planechase: false,
 				privateHandsInTeam: false,
 				steps: phases,
+				combat: combat,
 			},
 			options: options,
 			intensity: sparring,
@@ -197,10 +208,13 @@ function Entry() {
 
 	const changeFormat = (f: Format) => {
 		setFormat(f);
-		setOptions(factoryOptions(f, 1));
+		setOptions(entryOptions(f));
 	};
-	const help = (k: keyof Options["assists"], v: boolean) =>
+	const help = (k: keyof Options["assists"], v: boolean) => {
+		// Drawing at the start is remembered for the next game (the other assists are not).
+		if (k === "drawAtStart") useUi.getState().setTableSettings({ drawAtStart: v });
 		setOptions({ ...options, assists: { ...options.assists, [k]: v } });
+	};
 
 	// Ctrl+F searches, as in the library.
 	useEffect(() => {
@@ -305,6 +319,7 @@ function Entry() {
 				onChange={(v) => setOptions({ ...options, firstPlayerSkipsDraw: v })}
 			/>
 			<PhasesSwitch value={phases} onChange={() => {}} />
+			<CombatSwitch value={combat} onChange={() => {}} />
 			<SwitchRow
 				label={t("Add commander tax")}
 				value={options.assists.automaticTax}
@@ -539,7 +554,7 @@ function Entry() {
 								savedGame
 									? {
 											text: t("{deck} · turn {turn}", {
-												deck: savedGame.decks.join(", "),
+												deck: savedGame.decks.map(deckName).join(", "),
 												turn: savedGame.turn,
 											}),
 											follow: () => void resumeGame(),
@@ -613,7 +628,7 @@ function Entry() {
 								<h3 className="text-xs font-semibold">{t("Unfinished game")}</h3>
 								<p className="text-xs text-muted-foreground">
 									{t("{deck} · turn {turn}", {
-										deck: savedGame.decks.join(", "),
+										deck: savedGame.decks.map(deckName).join(", "),
 										turn: savedGame.turn,
 									})}
 								</p>

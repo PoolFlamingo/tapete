@@ -17,9 +17,9 @@ use crate::action::{
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
-    Arrow, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef, Marker,
-    Note, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode, Visibility, Zone,
-    ZoneRef, MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
+    Arrow, ArrowKind, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef,
+    Marker, Note, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode, Visibility,
+    Zone, ZoneRef, MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
 };
 use crate::random::Rng;
 use crate::sparring::{Decision, LoggedReaction, ReactionKind};
@@ -114,7 +114,14 @@ fn differences(a: &Game, b: &Game) -> Touched {
         || a.mulligan != b.mulligan
         || a.end != b.end
         || a.teams != b.teams
+        || a.combat_deaths != b.combat_deaths
         || a.players.len() != b.players.len();
+    // With the combat assistance and a combat going on, the proposal (in `general`) depends on
+    // the cards and the players' effects: anything that changes them changes it.
+    let fighting = b.variants.combat && b.arrows.iter().any(|f| f.kind == ArrowKind::Attack);
+    if fighting && (!t.cards.is_empty() || !t.players.is_empty()) {
+        t.general = true;
+    }
     // Whoever controls a turn sees that player's hand and face-down cards: when control starts
     // or ends, what each viewer knows of those zones changes without the cards changing.
     let control = |g: &Game| g.turn.controller.map(|c| (c, g.turn.active));
@@ -418,6 +425,7 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
     if (c.is_token && !a.is_battlefield() && a != stack) || (c.ability.is_some() && a != stack) {
         q.cards.remove(&id);
         q.arrows.retain(|f| !touches_card(f, id));
+        q.combat_deaths.retain(|x| *x != id);
         return Ok(());
     }
     if a.is_battlefield() {
@@ -521,6 +529,7 @@ fn release_from_battlefield(q: &mut Game, id: CardId) {
         }
     }
     q.arrows.retain(|f| !touches_card(f, id));
+    q.combat_deaths.retain(|x| *x != id);
     // A note attached to the card stays, loose.
     for n in q.notes.iter_mut() {
         if n.card == Some(id) {
@@ -736,8 +745,12 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
         c.keywords
             .retain(|keyword| !keyword.starts_with(TEMP_PREFIX));
     }
+    for j in q.players.iter_mut() {
+        j.combat_effects.retain(|e| !e.starts_with(TEMP_PREFIX));
+    }
     q.notes.retain(|n| !n.temporary);
     q.arrows.clear();
+    q.combat_deaths.clear();
     let (next, lap) = if q.turn.extra.is_empty() {
         next_seat(q, q.turn.active).ok_or(Rejection::NotAllowed)?
     } else {
@@ -1251,6 +1264,20 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             if q.arrows.len() >= MAX_ARROWS {
                 return Err(Rejection::Limit);
             }
+            // A block goes from a creature on the battlefield to one that attacks.
+            if *kind == ArrowKind::Block {
+                let (Endpoint::Card(b), Endpoint::Card(t)) = (from, a) else {
+                    return Err(Rejection::NotAllowed);
+                };
+                on_battlefield(q, *b)?;
+                let attacks = q
+                    .arrows
+                    .iter()
+                    .any(|f| f.kind == ArrowKind::Attack && f.from == Endpoint::Card(*t));
+                if !attacks || b == t {
+                    return Err(Rejection::NotAllowed);
+                }
+            }
             q.arrows.push(Arrow {
                 from: *from,
                 to: *a,
@@ -1687,31 +1714,12 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             life(q, me, won.min(MAX_DELTA))
         }
-        Action::Poison { player, delta } => {
-            let d = check_delta(*delta)?;
-            let j = q.player_mut(*player).ok_or(Rejection::NotFound)?;
-            j.poison = j.poison.saturating_add(d).max(0);
-            Ok(())
-        }
+        Action::Poison { player, delta } => poison(q, *player, *delta),
         Action::CommanderDamage {
             player,
             commander,
             delta,
-        } => {
-            let d = check_delta(*delta)?;
-            card(q, *commander)?;
-            let j = q.player_mut(*player).ok_or(Rejection::NotFound)?;
-            let v = j.commander_damage.entry(*commander).or_insert(0);
-            let before = *v;
-            *v = v.saturating_add(d).max(0);
-            // Removing more than was recorded leaves the counter at 0, and life only recovers
-            // what was really removed.
-            let applied = *v - before;
-            if *v == 0 {
-                j.commander_damage.remove(commander);
-            }
-            life(q, *player, -applied)
-        }
+        } => commander_damage(q, *player, *commander, *delta, true),
         Action::PlayerCounter {
             player,
             kind,
@@ -1857,7 +1865,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             let d = check_delta(*delta)?;
             card(q, *commander)?;
             let f = q.ghost.as_mut().ok_or(Rejection::NotFound)?;
-            commander_damage_to(f, *commander, d);
+            commander_damage_to(f, *commander, d, true);
             Ok(())
         }
         Action::GhostPoison { delta } => {
@@ -1912,13 +1920,31 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         } => {
             let d = check_delta(*delta)?;
             card(q, *commander)?;
-            commander_damage_to(other_ghost(q, *ghost)?, *commander, d);
+            commander_damage_to(other_ghost(q, *ghost)?, *commander, d, true);
             Ok(())
         }
         Action::OtherGhostPoison { ghost, delta } => {
             let d = check_delta(*delta)?;
             let f = other_ghost(q, *ghost)?;
             f.poison = f.poison.saturating_add(d).max(0);
+            Ok(())
+        }
+        Action::ResolveCombat { against, outcome } => resolve_combat(q, *against, outcome),
+        Action::CombatEffect {
+            player,
+            effect,
+            value,
+        } => {
+            let e = short_name(effect)?;
+            if crate::combat::traits::PlayerEffect::parse(&e).is_none() {
+                return Err(Rejection::Limit);
+            }
+            let j = q.player_mut(*player).ok_or(Rejection::NotFound)?;
+            if *value {
+                j.combat_effects.insert(e);
+            } else {
+                j.combat_effects.remove(&e);
+            }
             Ok(())
         }
         Action::ShowGhost { value } => {
@@ -2054,6 +2080,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                         v.retain(|x| x != id);
                     }
                     q.arrows.retain(|f| !touches_card(f, *id));
+                    q.combat_deaths.retain(|x| x != id);
                     for o in q.cards.values_mut() {
                         if o.attached_to == Some(*id) {
                             o.attached_to = None;
@@ -2670,8 +2697,9 @@ fn other_ghost(q: &mut Game, i: u8) -> Result<&mut GhostLife, Rejection> {
         .ok_or(Rejection::NotFound)
 }
 
-/// Commander damage also takes away life; it never goes below 0.
-fn commander_damage_to(f: &mut GhostLife, commander: CardId, d: i32) {
+/// Commander damage also takes away life (unless it is infect damage, `takes_life` false,
+/// from the combat assistance); it never goes below 0.
+fn commander_damage_to(f: &mut GhostLife, commander: CardId, d: i32, takes_life: bool) {
     let v = f.commander_damage.entry(commander).or_insert(0);
     let before = *v;
     *v = v.saturating_add(d).max(0);
@@ -2679,7 +2707,158 @@ fn commander_damage_to(f: &mut GhostLife, commander: CardId, d: i32) {
     if *v == 0 {
         f.commander_damage.remove(&commander);
     }
-    f.life = f.life.saturating_sub(applied);
+    if takes_life {
+        f.life = f.life.saturating_sub(applied);
+    }
+}
+
+fn poison(q: &mut Game, player: PlayerId, delta: i32) -> Result<(), Rejection> {
+    let d = check_delta(delta)?;
+    let j = q.player_mut(player).ok_or(Rejection::NotFound)?;
+    j.poison = j.poison.saturating_add(d).max(0);
+    Ok(())
+}
+
+/// A commander's damage to a player: its counter and, unless it is infect damage (`takes_life`
+/// false, from the combat assistance), as much life.
+fn commander_damage(
+    q: &mut Game,
+    player: PlayerId,
+    commander: CardId,
+    delta: i32,
+    takes_life: bool,
+) -> Result<(), Rejection> {
+    let d = check_delta(delta)?;
+    card(q, commander)?;
+    let j = q.player_mut(player).ok_or(Rejection::NotFound)?;
+    let v = j.commander_damage.entry(commander).or_insert(0);
+    let before = *v;
+    *v = v.saturating_add(d).max(0);
+    // Removing more than was recorded leaves the counter at 0, and life only recovers what was
+    // really removed.
+    let applied = *v - before;
+    if *v == 0 {
+        j.commander_damage.remove(&commander);
+    }
+    if takes_life {
+        life(q, player, -applied)
+    } else {
+        Ok(())
+    }
+}
+
+/// The ghost of an endpoint (the first or one of the others).
+fn ghost_mut(q: &mut Game, e: Endpoint) -> Result<&mut GhostLife, Rejection> {
+    match e {
+        Endpoint::Ghost => q.ghost.as_mut().ok_or(Rejection::NotFound),
+        Endpoint::OtherGhost(i) => other_ghost(q, i),
+        Endpoint::Player(_) | Endpoint::Card(_) => Err(Rejection::NotFound),
+    }
+}
+
+/// The most entries of each list of a confirmed combat.
+const MAX_COMBAT_ENTRIES: usize = 200;
+
+/// A combat of the combat assistance, confirmed (`Action::ResolveCombat`).
+fn resolve_combat(
+    q: &mut Game,
+    against: Endpoint,
+    o: &crate::combat::CombatOutcome,
+) -> Result<(), Rejection> {
+    if !q.variants.combat {
+        return Err(Rejection::NotAllowed);
+    }
+    let m = crate::combat::fight_of(q, against);
+    if m.attackers.is_empty() {
+        return Err(Rejection::NotAllowed);
+    }
+    if [o.hits.len(), o.gains.len(), o.counters.len(), o.dies.len()]
+        .iter()
+        .any(|n| *n > MAX_COMBAT_ENTRIES)
+    {
+        return Err(Rejection::Limit);
+    }
+    let in_fight =
+        |id: &CardId| m.attackers.contains(id) || m.blockers.contains(id) || m.targets.contains(id);
+    let positive = |n: i32| -> Result<i32, Rejection> {
+        let n = check_delta(n)?;
+        if n < 0 {
+            Err(Rejection::Limit)
+        } else {
+            Ok(n)
+        }
+    };
+    for h in &o.hits {
+        if h.to != against {
+            return Err(Rejection::NotPermitted);
+        }
+        let lost = positive(h.life)?;
+        let poisoned = positive(h.poison)?;
+        for c in &h.commander {
+            if !m.attackers.contains(&c.card) {
+                return Err(Rejection::NotPermitted);
+            }
+            positive(c.damage)?;
+        }
+        match against {
+            Endpoint::Player(j) => {
+                life(q, j, -lost)?;
+                poison(q, j, poisoned)?;
+                for c in &h.commander {
+                    commander_damage(q, j, c.card, c.damage, c.takes_life)?;
+                }
+            }
+            Endpoint::Ghost | Endpoint::OtherGhost(_) => {
+                for c in &h.commander {
+                    card(q, c.card)?;
+                }
+                let f = ghost_mut(q, against)?;
+                f.life = f.life.saturating_sub(lost);
+                f.poison = f.poison.saturating_add(poisoned);
+                for c in &h.commander {
+                    commander_damage_to(f, c.card, c.damage, c.takes_life);
+                }
+            }
+            Endpoint::Card(_) => return Err(Rejection::NotPermitted),
+        }
+    }
+    for (j, n) in &o.gains {
+        if !m.players.contains(j) {
+            return Err(Rejection::NotPermitted);
+        }
+        let n = positive(*n)?;
+        life(q, *j, n)?;
+    }
+    for (id, kind, n) in &o.counters {
+        if !in_fight(id) {
+            return Err(Rejection::NotPermitted);
+        }
+        let kind = short_name(kind)?;
+        let n = check_delta(*n)?;
+        let c = card_mut(q, *id)?;
+        let v = c.counters.entry(kind.clone()).or_insert(0);
+        *v = v.saturating_add(n);
+        if *v == 0 {
+            c.counters.remove(&kind);
+        }
+    }
+    for id in &o.dies {
+        if in_fight(id) && on_battlefield(q, *id).is_ok() && !q.combat_deaths.contains(id) {
+            q.combat_deaths.push(*id);
+        }
+    }
+    // The combat closes: its attacks and the blocks of its attackers go (also the attack arrows
+    // drawn to an attacker, which count as blocks).
+    q.arrows.retain(|f| {
+        let Endpoint::Card(from) = f.from else {
+            return true;
+        };
+        let attacks = f.kind == ArrowKind::Attack && m.attackers.contains(&from);
+        let blocks = matches!(f.kind, ArrowKind::Block | ArrowKind::Attack)
+            && matches!(f.to, Endpoint::Card(to) if m.attackers.contains(&to));
+        !(attacks || blocks)
+    });
+    Ok(())
 }
 
 /// A playmat coming from another player: only an own image (it travels over the

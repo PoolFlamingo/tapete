@@ -6,6 +6,7 @@ import { TapHelp } from "@/components/tap-help";
 
 import { cn } from "@/lib/utils";
 import { useTable } from "@/stores/table-store";
+import { effectName } from "./combat-names";
 import { commandersOf } from "./commander-damage";
 
 /**
@@ -40,7 +41,16 @@ export function PlayerMarks({
 	const monarch = designations?.monarch === player;
 	const initiative = designations?.initiative === player;
 	const blessing = designations?.blessing.includes(player) ?? false;
-	if (!j.poison && commanders.length === 0 && !monarch && !initiative && !blessing && !first) {
+	const effects = j.combatEffects ?? [];
+	if (
+		!j.poison &&
+		commanders.length === 0 &&
+		!monarch &&
+		!initiative &&
+		!blessing &&
+		!first &&
+		effects.length === 0
+	) {
 		return null;
 	}
 	const icon = small ? "size-3" : "size-3.5";
@@ -83,6 +93,20 @@ export function PlayerMarks({
 					<span className={cn(marker, j.poison >= poisonLimit ? "text-rose-400" : "text-lime-300")}>
 						<Icon icon="game-icons:poison-bottle" className={icon} />
 						{j.poison}
+					</span>
+				</TapHelp>
+			)}
+			{effects.length > 0 && (
+				<TapHelp
+					help={effects
+						.map((e) =>
+							e.startsWith("~") ? `${effectName(e, t)} (${t("this turn")})` : effectName(e, t),
+						)
+						.join(" · ")}
+				>
+					<span className={cn(marker, "text-violet-300")}>
+						<Icon icon="game-icons:sword-clash" className={icon} />
+						{effects.length > 1 && effects.length}
 					</span>
 				</TapHelp>
 			)}

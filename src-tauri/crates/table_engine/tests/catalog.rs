@@ -143,6 +143,35 @@ fn sample_events() -> Vec<Event> {
             player: PlayerId(1),
             mode: table_engine::model::TurnControlMode::End,
         },
+        // v12: the combat assistance: a block, a confirmed combat and an effect on a player.
+        Action::Arrow {
+            from: table_engine::model::Endpoint::Card(table_engine::CardId(2)),
+            to: table_engine::model::Endpoint::Card(table_engine::CardId(1)),
+            kind: table_engine::model::ArrowKind::Block,
+        },
+        Action::ResolveCombat {
+            against: table_engine::model::Endpoint::Player(PlayerId(1)),
+            outcome: table_engine::combat::CombatOutcome {
+                hits: vec![table_engine::combat::Hit {
+                    to: table_engine::model::Endpoint::Player(PlayerId(1)),
+                    life: 3,
+                    poison: 1,
+                    commander: vec![table_engine::combat::CommanderHit {
+                        card: table_engine::CardId(1),
+                        damage: 2,
+                        takes_life: true,
+                    }],
+                }],
+                gains: vec![(PlayerId(0), 3)],
+                counters: vec![(table_engine::CardId(2), "-1/-1".into(), 1)],
+                dies: vec![table_engine::CardId(2)],
+            },
+        },
+        Action::CombatEffect {
+            player: PlayerId(0),
+            effect: "~Prevent combat damage".into(),
+            value: true,
+        },
     ]
     .into_iter()
     .enumerate()

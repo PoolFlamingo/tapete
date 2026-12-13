@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import type { Event } from "@/bindings/Event";
 import type { PlayerId } from "@/bindings/PlayerId";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -37,6 +38,18 @@ function livesOf(s: ReturnType<typeof useTable.getState>): number[] {
 		const e = j?.team != null ? s.general?.teams.find((x) => x.id === j.team) : undefined;
 		return e?.sharedLife ?? j?.life ?? 0;
 	});
+}
+
+/** Whether the last thing done at the table was confirming a combat (chat aside). */
+function fromCombat(log: readonly Event[]): boolean {
+	for (let i = log.length - 1; i >= 0; i--) {
+		const c = log[i]?.change;
+		if (c?.type !== "action") return false;
+		if (c.action.type !== "chat" && c.action.type !== "quickNotice") {
+			return c.action.type === "resolveCombat";
+		}
+	}
+	return false;
 }
 
 /**
@@ -88,6 +101,8 @@ export function DamageSourcePrompt() {
 			const total = accumulated.current;
 			accumulated.current = {};
 			const active = m.general?.turn.active ?? 0;
+			// A combat of the combat assistance says where it came from: the attacking player.
+			const combat = fromCombat(m.log);
 			const living = m.seats.filter((id) => m.players[id]?.eliminated == null);
 			const online = useNet.getState().role !== null;
 			const me = m.me ?? 0;
@@ -99,6 +114,10 @@ export function DamageSourcePrompt() {
 				if (team != null) {
 					if (seen.has(team)) continue;
 					seen.add(team);
+				}
+				if (combat) {
+					if (damage > 0 && id !== active) useDamageSource.getState().note(id, active);
+					continue;
 				}
 				if (
 					shouldAskDamage({

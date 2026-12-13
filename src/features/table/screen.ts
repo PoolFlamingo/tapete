@@ -44,7 +44,11 @@ export type TableDialog =
 	/** My arrows, to remove just one (right click on the empty battlefield). */
 	| { kind: "arrows" }
 	/** The table overview: who to fear at a glance. */
-	| { kind: "overview" };
+	| { kind: "overview" }
+	/** A player's effects on combat (the combat assistance: a Fog, Falter…). */
+	| { kind: "combatEffects"; player: PlayerId }
+	/** A combat keyword with a number or a type (Toxic 2, Protection from red…) on these cards. */
+	| { kind: "combatMark"; cards: CardId[]; temporary: boolean };
 
 /** The side panel's width, in px (the large view moves out of its way). */
 export const PANEL_WIDTH = 320;
@@ -66,7 +70,12 @@ export type TargetingMode =
 			others?: CardId[];
 	  }
 	/** Attach this note to the battlefield card that gets clicked. */
-	| { kind: "note"; note: number };
+	| { kind: "note"; note: number }
+	/**
+	 * The combat assistance: each creature of mine that gets clicked blocks `attacker`, until
+	 * «Done» (one board at a time on the phone: the attacker is chosen in the combat panel).
+	 */
+	| { kind: "block"; attacker: CardId };
 
 export type Drag = {
 	ids: CardId[];

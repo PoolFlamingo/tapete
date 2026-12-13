@@ -33,6 +33,7 @@ vi.mock("@/components/ui/with-tooltip", () => ({
 	WithTooltip: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/components/language-provider", () => ({
+	markForTranslation: <T extends string>(s: T) => s,
 	useLang: () => ({
 		t: (s: string, p?: Record<string, unknown>) =>
 			Object.entries(p ?? {}).reduce((r, [k, v]) => r.replace(`{${k}}`, String(v)), s),

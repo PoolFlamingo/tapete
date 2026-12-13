@@ -145,6 +145,23 @@ pub fn started_with_steps(players: usize, mode: table_engine::UndoMode) -> (Log,
     )
 }
 
+/// The same with the combat assistance chosen when it was created (catalogue 12).
+/// `protected`: the others' battlefields closed (online).
+pub fn started_with_combat(
+    players: usize,
+    protected: bool,
+    mode: table_engine::UndoMode,
+) -> (Log, Rng) {
+    let mut c = config(players);
+    c.variants.combat = true;
+    c.options.others_battlefield_protected = protected;
+    started_with(
+        initialize("p".into(), c, 1234, 1_000).unwrap(),
+        players,
+        mode,
+    )
+}
+
 /// The same with lands that make mana (`CardInfo::mana`): the even ones green and the odd
 /// ones red, for piling them by colour. `protected`: the others' battlefields closed (online).
 pub fn started_with_mana(
@@ -257,7 +274,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(57) {
+    let action = match random.below(60) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -512,6 +529,41 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
             },
         },
         56 => Action::PileLands,
+        // Catalogue 12: blocking, confirming a combat (the engine's proposal or an empty one)
+        // and an effect on a player.
+        57 => Action::Arrow {
+            from: Endpoint::Card(of_zone(p, random, battlefield)),
+            to: Endpoint::Card(random_card(p, random)),
+            kind: ArrowKind::Block,
+        },
+        58 => {
+            let fight = table_engine::combat::propose(p).and_then(|v| one_of(random, &v.fights));
+            match fight {
+                Some(f) => Action::ResolveCombat {
+                    against: f.defender,
+                    outcome: f.outcome,
+                },
+                None => Action::ResolveCombat {
+                    against: Endpoint::Player(PlayerId(random.below(n as u64) as u8)),
+                    outcome: Default::default(),
+                },
+            }
+        }
+        59 => Action::CombatEffect {
+            player: PlayerId(random.below(n as u64) as u8),
+            effect: one_of(
+                random,
+                &[
+                    "~Prevent combat damage",
+                    "Double damage",
+                    "Creatures can't block",
+                    "Nonsense",
+                ],
+            )
+            .unwrap_or_default()
+            .into(),
+            value: random.coin(),
+        },
         51 => Action::StopShowing {
             cards: vec![of_zone(p, random, hand)],
         },
