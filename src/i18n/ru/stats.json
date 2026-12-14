@@ -169,7 +169,6 @@
 	"Most expensive": "Самая дорогая",
 	"No price": "Без цены",
 	"copies with no {currency} price": "копий без цены в {currency}",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Цены Scryfall (Cardmarket в евро, TCGplayer в долларах) для выбранного издания, без фойла. Обновляются раз в день.",
 	"Copies by price (euros)": "Копии по цене (евро)",
 	"Cards, from most to least expensive": "Карты, от самой дорогой к самой дешёвой",
 	"Show fewer": "Показать меньше",
@@ -195,5 +194,10 @@
 	"{n} copies that act as tokens (not counted here).": "{n} копий, заменяющих жетоны (здесь не считаются).",
 	"Whole deck##stats": "Вся колода",
 	"Which cards the statistics count": "Какие карты учитывает статистика",
-	"Price breakdown": "Разбивка по ценам"
+	"Price breakdown": "Разбивка по ценам",
+	"Cheapest printing": "Самое дешёвое издание",
+	"Chosen printing": "Выбранное издание",
+	"Most expensive printing": "Самое дорогое издание",
+	"Which printing each card is priced on": "По какому изданию считается цена каждой карты",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Цены Scryfall (Cardmarket в евро, TCGplayer в долларах), без фойла, если издание не выходило только в фойле. Обновляются раз в день."
 }

@@ -29,7 +29,7 @@ import { call } from "@/lib/ipc";
 import { backOnEscape } from "@/lib/mobile-section";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
-import { useCurrency } from "./currency";
+import { useCurrency, usePriceBasis } from "./currency";
 import { CurrencyToggle } from "./currency-toggle";
 import { LegalityTab } from "./legality";
 import { Mana } from "./mana";
@@ -106,6 +106,7 @@ function Content() {
 	// In landscape, the section bar shares a row with the selector: every row counts.
 	const inlineSection = inSection && horizontal;
 	const currency = useCurrency((c) => c.currency);
+	const basis = usePriceBasis((c) => c.basis);
 	const [attempt, setAttempt] = useState(0);
 
 	useEffect(() => {
@@ -113,14 +114,14 @@ function Content() {
 		let isCurrent = true;
 		setLoading(true);
 		setError(null);
-		call("deck_stats", { cards: cards, kind, list })
+		call("deck_stats", { cards: cards, kind, list, basis })
 			.then((r) => isCurrent && setS(r))
 			.catch((e) => isCurrent && setError(e))
 			.finally(() => isCurrent && setLoading(false));
 		return () => {
 			isCurrent = false;
 		};
-	}, [cards, kind, list, attempt]);
+	}, [cards, kind, list, basis, attempt]);
 
 	const tabs: { value: Tab; text: string; icon: string }[] = [
 		{ value: "summary", text: t("Overview"), icon: "lucide:layout-dashboard" },

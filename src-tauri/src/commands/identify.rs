@@ -18,6 +18,7 @@ use crate::originals::{self, FooterReading};
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::ScryCard;
+use crate::scryfall::price_basis::Currency;
 use crate::scryfall::resolve::meta_of;
 use crate::scryfall::{names, tokens};
 use crate::state::AppState;
@@ -165,12 +166,19 @@ pub fn ocr_ready(state: State<'_, AppState>) -> bool {
 }
 
 /// Searches a text as an English name and, if not, as a printed name in
-/// any language.
-async fn search(state: &AppState, text: &str) -> AppResult<Vec<ScryCard>> {
+/// any language. With `cheapest_in`, the exact name comes on its cheapest printing in that
+/// currency (what is proposed for linking): otherwise Scryfall gives its default printing, which
+/// may be a promo or a foil-only one, and the deck would be priced on it.
+async fn search(
+    state: &AppState,
+    text: &str,
+    cheapest_in: Option<Currency>,
+) -> AppResult<Vec<ScryCard>> {
     let clean = text.replace('"', "");
+    let prefer = cheapest_in.map_or("", Currency::prefer_cheapest);
     let exact_one = state
         .scryfall
-        .search(&format!("!\"{clean}\" {EXTRAS}"), false, 4)
+        .search(&format!("!\"{clean}\" {prefer} {EXTRAS}"), false, 4)
         .await
         .unwrap_or_default();
     if !exact_one.is_empty() {
@@ -218,14 +226,17 @@ fn sort_by_typed(cards: &mut [ScryCard], typed: &str) {
     });
 }
 
+/// `currency`: the proposals come on their cheapest printing in it (euros if not given).
 #[tauri::command]
 pub async fn card_identify(
     state: State<'_, AppState>,
     blob: String,
     hint: Option<String>,
     ocr: bool,
+    currency: Option<Currency>,
 ) -> AppResult<CardIdentify> {
-    identify(&state, &blob, hint.as_deref(), ocr, true).await
+    let currency = currency.unwrap_or_default();
+    identify(&state, &blob, hint.as_deref(), ocr, true, currency).await
 }
 
 /// `typed`: the hint was typed by the person searching (the dialog), so in addition
@@ -236,6 +247,7 @@ async fn identify(
     hint: Option<&str>,
     ocr: bool,
     typed: bool,
+    currency: Currency,
 ) -> AppResult<CardIdentify> {
     let hint_texts: Vec<String> = hint
         .map(ocr::clean_text)
@@ -249,7 +261,7 @@ async fn identify(
     } else {
         ocr::OcrReading::default()
     };
-    propose(state, ocr_reading, &hint_texts, typed).await
+    propose(state, ocr_reading, &hint_texts, typed, Some(currency)).await
 }
 
 /// Reads a whole card with the OCR (downloads the models the first time). Heavy:
@@ -267,11 +279,14 @@ pub async fn read_image(state: &AppState, img: image::RgbaImage) -> AppResult<oc
 /// Proposes the real card for what was read (`ocr_reading`) and the hint (the file
 /// name or what was typed, already clean). `typed`: the hint was typed by the person
 /// searching, so in addition all the cards that have it in the name are searched.
+/// `cheapest_in`: the cards found by name come on their cheapest printing in that currency (for
+/// linking a custom image, whose printing does not matter); the one the footer names stays as is.
 pub async fn propose(
     state: &AppState,
     ocr_reading: ocr::OcrReading,
     hint_texts: &[String],
     typed: bool,
+    cheapest_in: Option<Currency>,
 ) -> AppResult<CardIdentify> {
     let hint_texts: Vec<String> = hint_texts.to_vec();
     // The footer first: when it has the original name, it is the exact English one (the
@@ -370,7 +385,7 @@ pub async fn propose(
         if tried.len() >= MAX_TEXTS || !tried.insert(normalize(t)) {
             continue;
         }
-        for c in search(state, t).await? {
+        for c in search(state, t, cheapest_in).await? {
             if seen.insert(c.id.clone()) {
                 cards.push(c);
             }
@@ -395,7 +410,7 @@ pub async fn propose(
             .collect();
         for t in texts.iter().take(2) {
             for english in crate::sources::english_names(state, t, &language).await {
-                for c in search(state, &english).await? {
+                for c in search(state, &english, cheapest_in).await? {
                     if seen.insert(c.id.clone()) {
                         cards.push(c);
                     }
@@ -516,12 +531,14 @@ pub fn identify_batch(
     state: State<'_, AppState>,
     items: Vec<IdentifyRequest>,
     ocr: bool,
+    currency: Option<Currency>,
 ) -> u32 {
+    let currency = currency.unwrap_or_default();
     let (job_id, cancelled) = state.jobs.register();
     tauri::async_runtime::spawn(async move {
         let app_state = app.state::<AppState>();
         let _running = app_state.start_job();
-        let r = run_batch(&app, &app_state, job_id, &items, ocr, &cancelled).await;
+        let r = run_batch(&app, &app_state, job_id, &items, ocr, currency, &cancelled).await;
         app_state.jobs.unregister(job_id);
         let _ = app.emit(
             "identify://done",
@@ -540,6 +557,7 @@ async fn run_batch(
     job_id: u32,
     items: &[IdentifyRequest],
     ocr: bool,
+    currency: Currency,
     cancelled: &AtomicBool,
 ) -> AppResult<()> {
     // The models, before starting (and only once).
@@ -551,7 +569,15 @@ async fn run_batch(
         if cancelled.load(Ordering::SeqCst) {
             return Err(AppError::new(ErrorCode::Cancelled));
         }
-        let result = identify(app_state, &it.blob, it.hint.as_deref(), ocr, false).await;
+        let result = identify(
+            app_state,
+            &it.blob,
+            it.hint.as_deref(),
+            ocr,
+            false,
+            currency,
+        )
+        .await;
         if let Err(e) = &result {
             // Without a network there is no point continuing card by card.
             if e.code == ErrorCode::Network {
@@ -768,7 +794,7 @@ mod live_tests {
             .iter()
             .zip(state.blobs.import_files(&state.db, &file_paths).unwrap())
         {
-            let r = identify(&state, &img.blob, None, true, false)
+            let r = identify(&state, &img.blob, None, true, false, Currency::Eur)
                 .await
                 .unwrap();
             let chosen = r

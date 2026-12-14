@@ -119,7 +119,6 @@
 	"Most expensive": "最贵",
 	"No price": "无价格",
 	"copies with no {currency} price": "无 {currency} 价格的张数",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Scryfall 价格（Cardmarket 以欧元计，TCGplayer 以美元计），为所选版本的非闪卡价格。每天更新一次。",
 	"Copies by price (euros)": "按价格统计张数（欧元）",
 	"Cards, from most to least expensive": "牌，从最贵到最便宜",
 	"Show fewer": "收起",
@@ -145,5 +144,10 @@
 	"{n} copies that act as tokens (not counted here).": "{n} 张充当衍生物的复制品（此处不计）。",
 	"Whole deck##stats": "整副套牌",
 	"Which cards the statistics count": "统计所计入的牌",
-	"Price breakdown": "价格明细"
+	"Price breakdown": "价格明细",
+	"Cheapest printing": "最便宜的版本",
+	"Chosen printing": "所选版本",
+	"Most expensive printing": "最贵的版本",
+	"Which printing each card is priced on": "按哪个版本计算每张牌的价格",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall 价格（Cardmarket 以欧元计，TCGplayer 以美元计），除非该版本只有闪卡，否则为非闪卡价格。每天更新一次。"
 }

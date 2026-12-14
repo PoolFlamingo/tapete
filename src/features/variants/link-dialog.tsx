@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { cardById } from "@/features/preview/card-actions";
 import { ScrollRootContext } from "@/features/preview/visibility";
+import { useCurrency } from "@/features/stats/currency";
 import { encodeParams, NEUTRAL_EDITS, thumbnailUrl } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
@@ -63,7 +64,15 @@ function Content({ card }: { card: DeckCard }) {
 		if (!card.front) return;
 		setBusy(ocr ? "ocr" : "search");
 		try {
-			const r = await call("card_identify", { blob: card.front.blob, hint: text || null, ocr });
+			// The proposals come on their cheapest printing (the image is custom: its printing does
+			// not matter, but the price would be that printing's).
+			const currency = useCurrency.getState().currency;
+			const r = await call("card_identify", {
+				blob: card.front.blob,
+				hint: text || null,
+				ocr,
+				currency,
+			});
 			setResults(r.candidates);
 			if (ocr) {
 				setReadText(r.lines);

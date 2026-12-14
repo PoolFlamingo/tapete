@@ -21,6 +21,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ScrollRootContext, useVisible } from "@/features/preview/visibility";
+import { useCurrency } from "@/features/stats/currency";
 import { encodeParams, NEUTRAL_EDITS, searchUrl, thumbnailUrl } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
 import { runJob } from "@/lib/jobs";
@@ -126,6 +127,8 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 							c.front ? [{ blob: c.front.blob, hint: c.meta.name || null }] : [],
 						),
 						ocr,
+						// On their cheapest printing, like a single link.
+						currency: useCurrency.getState().currency,
 					}),
 				(p) => {
 					setProgress({ done: p.done, total: p.total });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GameList } from "@/bindings/GameList";
 import type { ListPrices } from "@/bindings/ListPrices";
+import { usePriceBasis } from "@/features/stats/currency";
 import { call } from "@/lib/ipc";
 
 /**
@@ -10,6 +11,7 @@ import { call } from "@/lib/ipc";
 export function useListPrices(deckId: string, lists: GameList[] | null, delayMs = 0) {
 	const [prices, setPrices] = useState<Map<string, ListPrices> | null>(null);
 	const [error, setError] = useState<unknown>(null);
+	const basis = usePriceBasis((b) => b.basis);
 	useEffect(() => {
 		if (!lists || lists.length === 0) {
 			// Nothing to price (or the editor closed): the next one does not start with old figures.
@@ -18,7 +20,7 @@ export function useListPrices(deckId: string, lists: GameList[] | null, delayMs 
 		}
 		let alive = true;
 		const id = window.setTimeout(() => {
-			call("deck_list_prices", { deck: deckId, lists })
+			call("deck_list_prices", { deck: deckId, lists, basis })
 				.then((r) => {
 					if (!alive) return;
 					setPrices(new Map(r.map((p, i) => [lists[i]?.id ?? "", p])));
@@ -30,6 +32,6 @@ export function useListPrices(deckId: string, lists: GameList[] | null, delayMs 
 			alive = false;
 			window.clearTimeout(id);
 		};
-	}, [deckId, lists, delayMs]);
+	}, [deckId, lists, delayMs, basis]);
 	return { prices, error };
 }

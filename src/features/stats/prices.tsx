@@ -5,6 +5,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { FilterBlock, FriendList, StatFigure, selectInDeck } from "./parts";
+import { PriceBasisSelect } from "./price-basis-select";
 import { type Currency, currencyFormat, TYPES } from "./texts";
 
 /** How many rows show before “Show all”. */
@@ -58,11 +59,14 @@ export function PriceList({
 					note={t("copies with no {currency} price", { currency: currency.toUpperCase() })}
 				/>
 			</div>
-			<p className="text-[11px] text-muted-foreground">
-				{t(
-					"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.",
-				)}
-			</p>
+			<div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
+				<PriceBasisSelect />
+				<p className="min-w-0 flex-1 text-[11px] text-muted-foreground">
+					{t(
+						"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.",
+					)}
+				</p>
+			</div>
 			<div className="grid gap-2.5 sm:grid-cols-2">
 				<FilterBlock title={t("By type")}>
 					<FriendList

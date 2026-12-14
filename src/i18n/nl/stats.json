@@ -146,7 +146,6 @@
 	"Most expensive": "De duurste",
 	"No price": "Geen prijs",
 	"copies with no {currency} price": "kopieën zonder prijs in {currency}",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Prijzen van Scryfall (Cardmarket in euro, TCGplayer in dollar) van de gekozen druk, niet-foil. Eén keer per dag bijgewerkt.",
 	"Copies by price (euros)": "Kopieën per prijs (euro)",
 	"Cards, from most to least expensive": "Kaarten, van duurste naar goedkoopste",
 	"Show fewer": "Minder tonen",
@@ -172,5 +171,10 @@
 	"{n} copies that act as tokens (not counted here).": "{n} kopieën die als token fungeren (hier niet meegeteld).",
 	"Whole deck##stats": "Hele deck",
 	"Which cards the statistics count": "Welke kaarten de statistieken tellen",
-	"Price breakdown": "Prijsoverzicht"
+	"Price breakdown": "Prijsoverzicht",
+	"Cheapest printing": "Goedkoopste druk",
+	"Chosen printing": "Gekozen druk",
+	"Most expensive printing": "Duurste druk",
+	"Which printing each card is priced on": "Op welke druk de prijs van elke kaart wordt berekend",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Prijzen van Scryfall (Cardmarket in euro, TCGplayer in dollar), niet-foil tenzij de druk alleen in foil bestaat. Eén keer per dag bijgewerkt."
 }

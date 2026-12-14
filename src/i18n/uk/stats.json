@@ -164,7 +164,6 @@
 	"Most expensive": "Найдорожча",
 	"No price": "Без ціни",
 	"copies with no {currency} price": "копій без ціни в {currency}",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Ціни зі Scryfall (Cardmarket у євро, TCGplayer у доларах) для вибраного випуску, без фольги. Оновлюються раз на день.",
 	"Copies by price (euros)": "Копії за ціною (євро)",
 	"Cards, from most to least expensive": "Карти, від найдорожчої до найдешевшої",
 	"Show fewer": "Показати менше",
@@ -190,5 +189,10 @@
 	"{n} copies that act as tokens (not counted here).": "{n} копій, що замінюють жетони (тут не рахуються).",
 	"Whole deck##stats": "Уся колода",
 	"Which cards the statistics count": "Які карти враховує статистика",
-	"Price breakdown": "Розбивка за цінами"
+	"Price breakdown": "Розбивка за цінами",
+	"Cheapest printing": "Найдешевший випуск",
+	"Chosen printing": "Вибраний випуск",
+	"Most expensive printing": "Найдорожчий випуск",
+	"Which printing each card is priced on": "За яким випуском рахується ціна кожної карти",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Ціни зі Scryfall (Cardmarket у євро, TCGplayer у доларах), без фольги, якщо випуск не існує лише у фользі. Оновлюються раз на день."
 }

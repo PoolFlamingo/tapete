@@ -10,6 +10,7 @@ use ts_rs::TS;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::file_access;
 use crate::optimize::{OptimizableDeck, OptimizeDone, OptimizeEstimate, OptimizeProgress};
+use crate::scryfall::price_basis::PriceBasis;
 use crate::state::AppState;
 use crate::store::blobs::GcReport;
 use crate::store::db::Db;
@@ -49,13 +50,30 @@ pub fn deck_peek(state: State<'_, AppState>, id: String) -> AppResult<Deck> {
 }
 
 /// Colors, class, price, languages… of the decks (all if `ids` is empty),
-/// with the Scryfall cache and without a network.
+/// with the Scryfall cache and without a network. The price, on the printing of `basis` (the
+/// cheapest if not given).
 #[tauri::command]
 pub async fn deck_details(
     state: State<'_, AppState>,
     ids: Vec<String>,
+    basis: Option<PriceBasis>,
 ) -> AppResult<Vec<crate::library::DeckDetails>> {
-    crate::library::details(&state.db, &state.details, &ids).await
+    crate::library::details(&state.db, &state.details, &ids, basis.unwrap_or_default()).await
+}
+
+/// Asks Scryfall, in the background, for the prices on the printing of `basis` of the library cards
+/// that have none yet. `true`: something new, the details are asked for again.
+#[tauri::command]
+pub async fn deck_prices_warm(
+    state: State<'_, AppState>,
+    basis: Option<PriceBasis>,
+) -> AppResult<bool> {
+    crate::library::warm_prices(
+        &state.db,
+        state.scryfall.as_ref(),
+        basis.unwrap_or_default(),
+    )
+    .await
 }
 
 #[tauri::command]

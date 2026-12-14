@@ -132,13 +132,13 @@ async fn read_and_propose(
     card: RgbaImage,
 ) -> AppResult<(RgbaImage, CardIdentify)> {
     let reading = read_image(state, card.clone()).await?;
-    let r = propose(state, reading, &[], false).await?;
+    let r = propose(state, reading, &[], false, None).await?;
     if found_something(&r) {
         return Ok((card, r));
     }
     let rotated_card = photo::rotate180(&card);
     let reading = read_image(state, rotated_card.clone()).await?;
-    let r2 = propose(state, reading, &[], false).await?;
+    let r2 = propose(state, reading, &[], false, None).await?;
     Ok(
         if found_something(&r2) || r2.candidates.len() > r.candidates.len() {
             (rotated_card, r2)

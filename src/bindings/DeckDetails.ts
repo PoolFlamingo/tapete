@@ -26,7 +26,8 @@ unknown: number,
  */
 averageCmc: number, 
 /**
- * Estimated value with the prices of the cache (`None`: none with a price).
+ * Estimated value with the prices of the cache, on the printing of the `PriceBasis` (`None`:
+ * none with a price).
  */
 priceEur: number | null, priceUsd: number | null, 
 /**

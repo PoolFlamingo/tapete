@@ -1,6 +1,8 @@
 //! **The details of each deck for the library**: colors, deck kind, price, languages, designed
 //! cards… They come from the cards and the Scryfall cache, without network, and are kept in memory
-//! while the deck does not change (by its modification date).
+//! while the deck does not change (by its modification date) nor the prices on another printing
+//! (`price_basis::generation`). Those prices are asked for apart, in the background
+//! (`warm_prices`): the library is never kept waiting for the network.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
@@ -11,6 +13,8 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::scryfall::client::CardApi;
+use crate::scryfall::price_basis::{self, PriceBasis};
 use crate::store::db::Db;
 use crate::store::decks;
 
@@ -32,7 +36,8 @@ pub struct DeckDetails {
     pub unknown: u32,
     /// Average cost without lands.
     pub average_cmc: f64,
-    /// Estimated value with the prices of the cache (`None`: none with a price).
+    /// Estimated value with the prices of the cache, on the printing of the `PriceBasis` (`None`:
+    /// none with a price).
     pub price_eur: Option<f64>,
     pub price_usd: Option<f64>,
     /// Copies with an editor design and, of those, the ones ready to print.
@@ -53,10 +58,14 @@ pub struct DeckDetails {
     pub card_names: Vec<String>,
 }
 
-/// What has already been computed: deck → (modification date, details).
+/// When some details were computed: the deck's modification date, the printing the prices are on
+/// and the generation of those prices.
+type Computed = (i64, PriceBasis, u64);
+
+/// What has already been computed: deck → (when, details).
 #[derive(Default)]
 pub struct DetailsCache {
-    m: Mutex<HashMap<String, (i64, DeckDetails)>>,
+    m: Mutex<HashMap<String, (Computed, DeckDetails)>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> AppResult<std::sync::MutexGuard<'_, T>> {
@@ -77,8 +86,8 @@ fn deck_card_language(c: &DeckCard) -> Option<&str> {
 }
 
 /// The details of an already opened deck.
-pub async fn details_of(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
-    let s = crate::commands::stats::compute_offline(db, &deck.cards).await?;
+pub async fn details_of(db: &Db, deck: &Deck, basis: PriceBasis) -> AppResult<DeckDetails> {
+    let s = crate::commands::stats::compute_offline(db, &deck.cards, basis).await?;
     let mut color_identity: Vec<String> = s.color_identity.clone();
     color_identity.sort_by_key(|c| WUBRG.iter().position(|w| w == c).unwrap_or(9));
     let mut languages: BTreeMap<String, u32> = BTreeMap::new();
@@ -147,23 +156,29 @@ pub async fn details_of(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
 
 /// The details of the requested decks (all of them if `ids` is empty), from memory if the deck has
 /// not changed.
-pub async fn details(db: &Db, cache: &DetailsCache, ids: &[String]) -> AppResult<Vec<DeckDetails>> {
+pub async fn details(
+    db: &Db,
+    cache: &DetailsCache,
+    ids: &[String],
+    basis: PriceBasis,
+) -> AppResult<Vec<DeckDetails>> {
     let list = decks::list(db)?;
     let mut out = Vec::new();
     for d in list
         .iter()
         .filter(|d| ids.is_empty() || ids.contains(&d.id))
     {
+        let when = (d.updated_at, basis, price_basis::generation());
         let cached_entry = lock(&cache.m)?
             .get(&d.id)
-            .filter(|(t, _)| *t == d.updated_at)
+            .filter(|(t, _)| *t == when)
             .map(|(_, x)| x.clone());
         let det = match cached_entry {
             Some(x) => x,
             None => {
                 let deck = decks::open(db, &d.id)?;
-                let x = details_of(db, &deck).await?;
-                lock(&cache.m)?.insert(d.id.clone(), (d.updated_at, x.clone()));
+                let x = details_of(db, &deck, basis).await?;
+                lock(&cache.m)?.insert(d.id.clone(), (when, x.clone()));
                 x
             }
         };
@@ -175,6 +190,31 @@ pub async fn details(db: &Db, cache: &DetailsCache, ids: &[String]) -> AppResult
         });
     }
     Ok(out)
+}
+
+/// Asks Scryfall for the prices on the printing of `basis` of the cards of every deck that has none
+/// saved yet (those already saved are refreshed by the statistics). `true` if anything new was
+/// saved: then the details are asked for again.
+pub async fn warm_prices<A: CardApi>(db: &Db, api: &A, basis: PriceBasis) -> AppResult<bool> {
+    if basis == PriceBasis::Chosen {
+        return Ok(false);
+    }
+    let mut oracle_ids: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for d in decks::list(db)? {
+        let deck = decks::open(db, &d.id)?;
+        for c in &deck.cards {
+            let id = crate::commands::stats::scryfall_id_of(c);
+            let Some(id) = id.filter(|id| seen.insert(id.to_string())) else {
+                continue;
+            };
+            if let Some(o) = crate::scryfall::cache::read(db, id)?.and_then(|(c, _)| c.oracle_id) {
+                oracle_ids.push(o);
+            }
+        }
+    }
+    let ids: Vec<&str> = oracle_ids.iter().map(String::as_str).collect();
+    price_basis::fetch(db, api, &ids, basis, false).await
 }
 
 #[cfg(test)]
@@ -257,7 +297,9 @@ mod tests {
         ];
         decks::save(&db, &deck).unwrap();
         let cache = DetailsCache::default();
-        let v = details(&db, &cache, &[]).await.unwrap();
+        let v = details(&db, &cache, &[], PriceBasis::Cheapest)
+            .await
+            .unwrap();
         assert_eq!(v.len(), 1);
         let d = &v[0];
         assert_eq!(d.langs, vec!["es", "en"]);
@@ -280,12 +322,24 @@ mod tests {
             DeckKind::Commander
         };
         crate::store::tags::set_kind(&db, std::slice::from_ref(&deck.id), Some(other)).unwrap();
-        assert_eq!(details(&db, &cache, &[]).await.unwrap()[0].kind, other);
+        assert_eq!(
+            details(&db, &cache, &[], PriceBasis::Cheapest)
+                .await
+                .unwrap()[0]
+                .kind,
+            other
+        );
         assert_eq!(decks::kind_of(&db, &deck.id).unwrap(), Some(other));
         crate::store::tags::set_kind(&db, std::slice::from_ref(&deck.id), None).unwrap();
-        assert_eq!(details(&db, &cache, &[]).await.unwrap()[0].kind, deduced);
+        assert_eq!(
+            details(&db, &cache, &[], PriceBasis::Cheapest)
+                .await
+                .unwrap()[0]
+                .kind,
+            deduced
+        );
         // Only the requested ones.
-        assert!(details(&db, &cache, &["otro".into()])
+        assert!(details(&db, &cache, &["otro".into()], PriceBasis::Cheapest)
             .await
             .unwrap()
             .is_empty());

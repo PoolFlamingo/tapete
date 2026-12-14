@@ -163,7 +163,6 @@
 	"Most expensive": "Cea mai scumpă",
 	"No price": "Fără preț",
 	"copies with no {currency} price": "copii fără preț pe {currency}",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Prețuri Scryfall (Cardmarket în euro, TCGplayer în dolari) pentru tipărirea aleasă, non-foil. Se actualizează o dată pe zi.",
 	"Copies by price (euros)": "Copii după preț (euro)",
 	"Cards, from most to least expensive": "Cărți, de la cea mai scumpă la cea mai ieftină",
 	"Show fewer": "Arată mai puține",
@@ -189,5 +188,10 @@
 	"{n} copies that act as tokens (not counted here).": "{n} copii care țin loc de jeton (nu se numără aici).",
 	"Whole deck##stats": "Tot pachetul",
 	"Which cards the statistics count": "Ce cărți numără statisticile",
-	"Price breakdown": "Detalierea prețurilor"
+	"Price breakdown": "Detalierea prețurilor",
+	"Cheapest printing": "Cea mai ieftină tipărire",
+	"Chosen printing": "Tipărirea aleasă",
+	"Most expensive printing": "Cea mai scumpă tipărire",
+	"Which printing each card is priced on": "După ce tipărire se calculează prețul fiecărei cărți",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Prețuri Scryfall (Cardmarket în euro, TCGplayer în dolari), non-foil, cu excepția cazului în care tipărirea există doar în foil. Se actualizează o dată pe zi."
 }

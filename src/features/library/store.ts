@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { DeckKind } from "@/bindings/DeckKind";
 import type { DeckSummary } from "@/bindings/DeckSummary";
 import type { Tag } from "@/bindings/Tag";
+import { usePriceBasis } from "@/features/stats/currency";
 import { call } from "@/lib/ipc";
 import { saveNow } from "@/stores/deck-store";
 import type { DetailsById } from "./organize";
@@ -38,6 +39,19 @@ type Store = {
 	cover: (id: string, card: string | null) => Promise<void>;
 };
 
+/** The details of every deck, with the prices on the chosen printing. */
+async function loadDetails() {
+	const v = await call("deck_details", { ids: [], basis: usePriceBasis.getState().basis });
+	useLibrary.setState({ details: Object.fromEntries(v.map((d) => [d.id, d])) });
+}
+
+// Another printing to price on: the library's figures change too (if it was loaded).
+usePriceBasis.subscribe((s, before) => {
+	if (s.basis !== before.basis && useLibrary.getState().decks !== null) {
+		void useLibrary.getState().load();
+	}
+});
+
 export const useLibrary = create<Store>((set, get) => ({
 	decks: null,
 	details: {},
@@ -48,11 +62,18 @@ export const useLibrary = create<Store>((set, get) => ({
 		await get().refresh();
 		set({ counting: true });
 		try {
-			const v = await call("deck_details", { ids: [] });
-			set({ details: Object.fromEntries(v.map((d) => [d.id, d])) });
+			await loadDetails();
 		} finally {
 			set({ counting: false });
 		}
+		// The prices on another printing of the cards that have none yet, in the background: then
+		// the details again (the library does not wait for the network).
+		const basis = usePriceBasis.getState().basis;
+		call("deck_prices_warm", { basis })
+			.then(async (changed) => {
+				if (changed && usePriceBasis.getState().basis === basis) await loadDetails();
+			})
+			.catch(() => {});
 	},
 	refresh: async () => {
 		const [decks, tags] = await Promise.all([call("deck_list", {}), call("tag_list", {})]);

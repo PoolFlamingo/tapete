@@ -24,6 +24,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (12, include_str!("migrations/0012_clase_deck.sql")),
     (13, include_str!("migrations/0013_english_names.sql")),
     (14, include_str!("migrations/0014_english_settings.sql")),
+    (15, include_str!("migrations/0015_price_basis.sql")),
 ];
 
 /// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
@@ -322,6 +323,9 @@ mod tests {
         let applied = now.remove("schema_migrations").unwrap();
         assert_eq!(applied.len(), MIGRATIONS.len());
         expected.remove("schema_migrations");
+        // A table created after 4.1, empty.
+        let price_basis = now.remove("scryfall_price_basis");
+        assert!(price_basis.is_some_and(|rows| rows.is_empty()));
         assert_eq!(now, expected);
         // No key of the sample is left in Spanish (and none was missed above).
         for row in &now["app_settings"] {

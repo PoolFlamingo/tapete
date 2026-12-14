@@ -236,6 +236,7 @@ pub fn run() {
             commands::library::deck_create,
             commands::library::deck_open,
             commands::library::deck_details,
+            commands::library::deck_prices_warm,
             commands::library::deck_peek,
             commands::library::tag_list,
             commands::library::tag_create,

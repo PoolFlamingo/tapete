@@ -19,6 +19,7 @@ import type { CardSourceKind } from "@/bindings/CardSourceKind";
 import type { CardSummary } from "@/bindings/CardSummary";
 import type { CatalogTheme } from "@/bindings/CatalogTheme";
 import type { Collection } from "@/bindings/Collection";
+import type { Currency } from "@/bindings/Currency";
 import type { Deck } from "@/bindings/Deck";
 import type { DeckCard } from "@/bindings/DeckCard";
 import type { DeckDetails } from "@/bindings/DeckDetails";
@@ -79,6 +80,7 @@ import type { PlaymatLook } from "@/bindings/PlaymatLook";
 import type { PlaymatSource } from "@/bindings/PlaymatSource";
 import type { Preset } from "@/bindings/Preset";
 import type { PresetKind } from "@/bindings/PresetKind";
+import type { PriceBasis } from "@/bindings/PriceBasis";
 import type { PrintSettings } from "@/bindings/PrintSettings";
 import type { ReadPackage } from "@/bindings/ReadPackage";
 import type { ReceiverState } from "@/bindings/ReceiverState";
@@ -139,7 +141,9 @@ export interface Commands {
 	deck_duplicate: { args: { id: string; name: string }; result: Deck };
 	deck_delete: { args: { id: string }; result: null };
 	deck_peek: { args: { id: string }; result: Deck };
-	deck_details: { args: { ids: string[] }; result: DeckDetails[] };
+	/** `basis`: the printing the price is on (the cheapest if not given). */
+	deck_details: { args: { ids: string[]; basis?: PriceBasis }; result: DeckDetails[] };
+	deck_prices_warm: { args: { basis: PriceBasis }; result: boolean };
 	tag_list: { args: Record<string, never>; result: Tag[] };
 	tag_create: { args: { name: string; color: string }; result: Tag };
 	tag_update: { args: { id: string; name: string; color: string }; result: Tag };
@@ -181,13 +185,16 @@ export interface Commands {
 	folder_remember: { args: { kind: FolderKind; path: string }; result: null };
 	folder_initial: { args: { kind: FolderKind; name: string | null }; result: string | null };
 	deck_stats: {
-		args: { cards: DeckCard[]; kind: DeckKind | null; list: GameList | null };
+		args: { cards: DeckCard[]; kind: DeckKind | null; list: GameList | null; basis: PriceBasis };
 		result: DeckStats;
 	};
-	deck_list_prices: { args: { deck: string; lists: GameList[] }; result: ListPrices[] };
+	deck_list_prices: {
+		args: { deck: string; lists: GameList[]; basis: PriceBasis };
+		result: ListPrices[];
+	};
 	ocr_ready: { args: Record<string, never>; result: boolean };
 	card_identify: {
-		args: { blob: string; hint: string | null; ocr: boolean };
+		args: { blob: string; hint: string | null; ocr: boolean; currency: Currency };
 		result: CardIdentify;
 	};
 	card_link: { args: { scryfallId: string }; result: CardMeta };
@@ -202,7 +209,10 @@ export interface Commands {
 		result: string;
 	};
 	card_link_external: { args: { source: CardSourceKind; id: string }; result: CardMeta };
-	identify_batch: { args: { items: IdentifyRequest[]; ocr: boolean }; result: number };
+	identify_batch: {
+		args: { items: IdentifyRequest[]; ocr: boolean; currency: Currency };
+		result: number;
+	};
 	recognize_photo: { args: { path: string }; result: RecognizedCard };
 	recognize_live_open: { args: { channel: Channel<ScannerState> }; result: null };
 	recognize_live_close: { args: Record<string, never>; result: null };

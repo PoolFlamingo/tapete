@@ -119,7 +119,6 @@
 	"Most expensive": "最も高いカード",
 	"No price": "価格なし",
 	"copies with no {currency} price": "{currency} の価格がないコピー",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "選んだ版の Scryfall の価格（Cardmarket はユーロ、TCGplayer はドル、フォイルなし）です。1 日に 1 回更新されます。",
 	"Copies by price (euros)": "価格帯ごとのコピー数（ユーロ）",
 	"Cards, from most to least expensive": "カード（高い順）",
 	"Show fewer": "少なく表示",
@@ -145,5 +144,10 @@
 	"{n} copies that act as tokens (not counted here).": "トークンの代わりのコピー {n} 枚（ここには数えません）。",
 	"Whole deck##stats": "デッキ全体",
 	"Which cards the statistics count": "統計で数えるカード",
-	"Price breakdown": "価格の内訳"
+	"Price breakdown": "価格の内訳",
+	"Cheapest printing": "最も安い版",
+	"Chosen printing": "選んだ版",
+	"Most expensive printing": "最も高い版",
+	"Which printing each card is priced on": "各カードの価格をどの版で計算するか",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall の価格（Cardmarket はユーロ、TCGplayer はドル）で、フォイルのみの版でなければフォイルなしです。1 日に 1 回更新されます。"
 }

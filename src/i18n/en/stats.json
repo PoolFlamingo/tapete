@@ -146,7 +146,6 @@
 	"Most expensive": "Most expensive",
 	"No price": "No price",
 	"copies with no {currency} price": "copies with no {currency} price",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.",
 	"Copies by price (euros)": "Copies by price (euros)",
 	"Cards, from most to least expensive": "Cards, from most to least expensive",
 	"Show fewer": "Show fewer",
@@ -172,5 +171,10 @@
 	"{n} copies that act as tokens (not counted here).": "{n} copies that act as tokens (not counted here).",
 	"Whole deck##stats": "Whole deck",
 	"Which cards the statistics count": "Which cards the statistics count",
-	"Price breakdown": "Price breakdown"
+	"Price breakdown": "Price breakdown",
+	"Cheapest printing": "Cheapest printing",
+	"Chosen printing": "Chosen printing",
+	"Most expensive printing": "Most expensive printing",
+	"Which printing each card is priced on": "Which printing each card is priced on",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day."
 }
