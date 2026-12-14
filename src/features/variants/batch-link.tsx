@@ -168,7 +168,7 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 				if (stop.current) break;
 				if (f.chosen) {
 					const c = f.result?.candidates.find((x) => x.id === f.chosen);
-					await link(f.card.id, c ?? f.chosen, f.result?.footer?.language);
+					await link(f.card.id, c ?? f.chosen, f.result?.footer?.language, f.result?.imagePrinting);
 				}
 				completed++;
 				setProgress({ done: completed, total: toLink.length });

@@ -1,6 +1,7 @@
 import type { CardSource } from "@/bindings/CardSource";
 import type { CardSourceKind } from "@/bindings/CardSourceKind";
 import type { DeckCard } from "@/bindings/DeckCard";
+import type { ImagePrinting } from "@/bindings/ImagePrinting";
 import { externalRefOf, removeDesign, scryfallIdOf } from "@/features/design/groups";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
@@ -36,6 +37,7 @@ export async function link(
 	id: string,
 	destination: LinkTarget,
 	imageLanguage?: string | null,
+	imagePrinting?: ImagePrinting | null,
 ): Promise<string> {
 	const d = typeof destination === "string" ? { id: destination, source: null } : destination;
 	const meta = d.source
@@ -60,12 +62,30 @@ export async function link(
 							highres: c.meta.highres,
 							langFallback: false,
 							imageLang: imageLanguage ?? c.meta.imageLang,
+							imagePrinting: printingOfImage(c, destination, meta.name, imagePrinting),
 						},
 					}
 				: c,
 		),
 	);
 	return meta.name;
+}
+
+/**
+ * The printing the image shows (read in its footer), kept apart from the linked one, which is the
+ * cheapest playable printing: only if it is the same card. Without a new reading, the one it had,
+ * while the card does not change.
+ */
+function printingOfImage(
+	c: DeckCard,
+	destination: LinkTarget,
+	name: string,
+	read: ImagePrinting | null | undefined,
+): string | undefined {
+	const d = typeof destination === "string" ? { id: destination, source: null } : destination;
+	if (d.source) return undefined;
+	if (read) return read.name === name && read.id !== d.id ? read.id : undefined;
+	return changesCard(c, destination) ? undefined : (c.meta.imagePrinting ?? undefined);
 }
 
 /** Removes the link (from this card and its copies with the same image). */

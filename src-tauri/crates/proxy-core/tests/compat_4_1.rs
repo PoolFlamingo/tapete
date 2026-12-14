@@ -33,10 +33,12 @@ fn read<T: DeserializeOwned>(name: &str) -> T {
 }
 
 /// Members added after 4.1.1, as they read with their factory value (the look of the Tapete seal in
-/// the print settings): they did not exist then, so they are left out of what is compared. A
-/// different value would show as a difference.
-const ADDED_BLOCKS: [&str; 1] =
-    ["seal: SealStyle {\nsize: 100,\nweight: Normal,\nposition: Auto,\npill: false,\n},\n"];
+/// the print settings, the printing a linked custom image shows): they did not exist then, so they
+/// are left out of what is compared. A different value would show as a difference.
+const ADDED_BLOCKS: [&str; 2] = [
+    "seal: SealStyle {\nsize: 100,\nweight: Normal,\nposition: Auto,\npill: false,\n},\n",
+    "image_printing: None,\n",
+];
 
 fn check<T: Debug>(name: &str, value: &T) {
     // One member per line, without the indentation (it would be most of the file).

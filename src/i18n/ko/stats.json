@@ -149,5 +149,26 @@
 	"Chosen printing": "선택한 판본",
 	"Most expensive printing": "가장 비싼 판본",
 	"Which printing each card is priced on": "각 카드의 가격을 어느 판본으로 계산할지",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall 가격(Cardmarket은 유로, TCGplayer는 달러)이며 포일로만 나온 판본이 아니면 포일 제외예요. 하루에 한 번 갱신돼요."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"other": "다른 판본의 {n}장 가격을 백그라운드에서 Scryfall에 요청하고 있어요. 도착하는 대로 수치가 갱신돼요."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"other": "{n}장은 해당 판본에 가격이 없어서 플레이 가능한 가장 싼 판본의 가격으로 계산해요(표시됨)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "‘내 이미지’는 직접 만든 이미지가 보여 주는 판본의 가격이에요. 외형의 가격이라 합계에는 들어가지 않아요.",
+	"The printing this price is from (set code).": "이 가격의 출처 판본(세트 코드).",
+	"English printing": "영어 판본",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall은 다른 언어 판본에 가격을 주지 않아서, 같은 판본의 영어판 가격이에요.",
+	"Your printing has no price": "내 판본에는 가격이 없어요",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall에 덱의 판본 가격이 없어서 0이 아니라 플레이 가능한 가장 싼 판본 가격으로 계산해요.",
+	"Foil only": "포일 전용",
+	"That printing only has a foil price, which is usually higher.": "그 판본은 포일 가격만 있고, 보통 더 비싸요.",
+	"Collector printing": "수집용 판본",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "보더리스, 쇼케이스, 프로모, 특수 포일 등: 가격은 외형과 희소성 때문이지, 게임에서 하는 일 때문이 아니에요.",
+	"Your image: {set} {price}": "내 이미지: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "내 이미지가 보여 주는 판본(하단에서 읽음)의 가격이에요. 외형이나 수집 가치의 가격이라 합계에는 들어가지 않아요. 계산하는 건 카드를 플레이하는 데 드는 비용이에요.",
+	"Update prices": "가격 업데이트",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "이미 받은 가격은 저장되고 저절로 다시 요청하지 않아요. 새 카드나 판본이 바뀐 카드만 요청해요. 이 버튼은 Scryfall에서 모든 가격을 조금씩 다시 받아요.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall 가격(Cardmarket은 유로, TCGplayer는 달러)이며 포일로만 나온 판본이 아니면 포일 제외예요.",
+	"Prices from {date}.": "{date} 기준 가격이에요."
 }

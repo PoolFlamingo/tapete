@@ -10,7 +10,7 @@ use ts_rs::TS;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::file_access;
 use crate::optimize::{OptimizableDeck, OptimizeDone, OptimizeEstimate, OptimizeProgress};
-use crate::scryfall::price_basis::PriceBasis;
+use crate::scryfall::price_basis::{Currency, PriceBasis};
 use crate::state::AppState;
 use crate::store::blobs::GcReport;
 use crate::store::db::Db;
@@ -61,19 +61,23 @@ pub async fn deck_details(
     crate::library::details(&state.db, &state.details, &ids, basis.unwrap_or_default()).await
 }
 
-/// Asks Scryfall, in the background, for the prices on the printing of `basis` of the library cards
-/// that have none yet. `true`: something new, the details are asked for again.
+/// Queues, in the background, the prices on the printing of `basis` of the library cards that have
+/// none saved yet (first those of `currency`). How many were queued; they arrive with
+/// `prices://updated`.
 #[tauri::command]
-pub async fn deck_prices_warm(
+pub fn deck_prices_warm(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     basis: Option<PriceBasis>,
-) -> AppResult<bool> {
+    currency: Option<Currency>,
+) -> AppResult<u32> {
+    state.prices.start(&app);
     crate::library::warm_prices(
         &state.db,
-        state.scryfall.as_ref(),
+        &state.prices,
         basis.unwrap_or_default(),
+        currency.unwrap_or_default(),
     )
-    .await
 }
 
 #[tauri::command]

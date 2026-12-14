@@ -185,5 +185,30 @@
 	"Chosen printing": "Impresión elegida",
 	"Most expensive printing": "Impresión más cara",
 	"Which printing each card is priced on": "Con qué impresión se calcula el precio de cada carta",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Precios de Scryfall (Cardmarket en euros, TCGplayer en dólares), sin foil salvo que la impresión solo exista en foil. Se actualizan una vez al día."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"one": "Pidiendo a Scryfall, en segundo plano, el precio de {n} copia en otras impresiones: las cifras se actualizan según llegan.",
+		"many": "Pidiendo a Scryfall, en segundo plano, el precio de {n} copias en otras impresiones: las cifras se actualizan según llegan.",
+		"other": "Pidiendo a Scryfall, en segundo plano, el precio de {n} copias en otras impresiones: las cifras se actualizan según llegan."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"one": "{n} copia no tiene precio en su impresión: cuenta con su impresión jugable más barata (marcada).",
+		"many": "{n} copias no tienen precio en su impresión: cuentan con su impresión jugable más barata (marcadas).",
+		"other": "{n} copias no tienen precio en su impresión: cuentan con su impresión jugable más barata (marcadas)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "«Tu imagen» es lo que cuesta la impresión que muestra una imagen propia: el precio de su estética, no entra en el total.",
+	"The printing this price is from (set code).": "La impresión de la que sale este precio (código del set).",
+	"English printing": "Impresión inglesa",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall no da precio a las impresiones en otros idiomas: este es el precio de la misma impresión en inglés.",
+	"Your printing has no price": "Tu impresión no tiene precio",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall no tiene precio para la impresión de tu mazo, así que cuenta con su impresión jugable más barata en vez de como 0.",
+	"Foil only": "Solo foil",
+	"That printing only has a foil price, which is usually higher.": "Esa impresión solo tiene precio en foil, que suele ser más alto.",
+	"Collector printing": "Impresión de coleccionista",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "Sin borde, showcase, promo, foil especial…: su precio se debe a su estética y escasez, no a lo que hace la carta en partida.",
+	"Your image: {set} {price}": "Tu imagen: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "La impresión que muestra tu imagen propia (leída de su pie) cuesta esto. Es el precio de su estética o de coleccionismo, así que no entra en el total: lo que cuenta es lo que cuesta jugar la carta.",
+	"Update prices": "Actualizar precios",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Los precios ya obtenidos se guardan y no se vuelven a pedir solos: solo se piden las cartas nuevas o las que cambian de impresión. Esto vuelve a pedirlos todos a Scryfall, poco a poco.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Precios de Scryfall (Cardmarket en euros, TCGplayer en dólares), sin foil salvo que la impresión solo exista en foil.",
+	"Prices from {date}.": "Precios del {date}."
 }

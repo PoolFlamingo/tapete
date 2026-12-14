@@ -144,6 +144,14 @@ pub struct ScryCard {
     pub hand_modifier: Option<String>,
     #[serde(default)]
     pub life_modifier: Option<String>,
+    // For telling a collector printing (its price is for its look, not for the game).
+    #[serde(default)]
+    pub promo: bool,
+    /// `serialized`, `textured`, `galaxyfoil`… (Scryfall omits it if empty).
+    #[serde(default)]
+    pub promo_types: Vec<String>,
+    #[serde(default)]
+    pub set_type: Option<String>,
 }
 
 impl ScryCard {

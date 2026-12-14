@@ -149,5 +149,26 @@
 	"Chosen printing": "所選印刷版本",
 	"Most expensive printing": "最貴的印刷版本",
 	"Which printing each card is priced on": "依哪個印刷版本計算每張牌的價格",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall 價格（Cardmarket 以歐元、TCGplayer 以美元計），除非該印刷版本只有閃卡，否則為非閃卡價格。每天更新一次。"
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"other": "正在背景向 Scryfall 取得 {n} 張複製品在其他印刷版本上的價格：資料到達後會隨即更新。"
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"other": "{n} 張在其印刷版本上沒有價格：依可用於遊戲的最便宜印刷版本計算（已標示）。"
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "「你的圖片」是自訂圖片所顯示印刷版本的價格：屬於外觀價格，不計入總額。",
+	"The printing this price is from (set code).": "此價格所屬的印刷版本（系列代碼）。",
+	"English printing": "英文印刷版本",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall 不為其他語言的印刷版本提供價格：這是同一印刷版本英文版的價格。",
+	"Your printing has no price": "你的印刷版本沒有價格",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall 沒有你套牌中該印刷版本的價格，因此依可用於遊戲的最便宜印刷版本計算，而不是計為 0。",
+	"Foil only": "僅閃卡",
+	"That printing only has a foil price, which is usually higher.": "該印刷版本只有閃卡價格，通常較高。",
+	"Collector printing": "收藏印刷版本",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "無邊框、展示框、宣傳、特殊閃等：價格來自外觀與稀缺性，而不是牌在對局中的作用。",
+	"Your image: {set} {price}": "你的圖片：{set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "你的自訂圖片所顯示的印刷版本（從底部讀取）售價如此。這是外觀或收藏價值的價格，因此不計入總額：計入的是用這張牌遊戲的成本。",
+	"Update prices": "更新價格",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "已取得的價格會保存，不會自動重新取得：只取得新牌或更換了印刷版本的牌。此操作會逐步向 Scryfall 重新取得全部價格。",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall 價格（Cardmarket 以歐元、TCGplayer 以美元計），除非該印刷版本只有閃卡，否則為非閃卡價格。",
+	"Prices from {date}.": "{date} 的價格。"
 }

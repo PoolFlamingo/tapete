@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CardSummary } from "@/bindings/CardSummary";
 import type { DeckCard } from "@/bindings/DeckCard";
+import type { ImagePrinting } from "@/bindings/ImagePrinting";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -49,6 +50,8 @@ function Content({ card }: { card: DeckCard }) {
 	const [readText, setReadText] = useState<string[]>([]);
 	// The image language read from the footer with OCR (“NEO • SP” → es).
 	const [footerLanguage, setFooterLanguage] = useState<string | null>(null);
+	// The printing the footer names: the link goes to the cheapest one, this one is kept apart.
+	const [imagePrinting, setImagePrinting] = useState<ImagePrinting | null>(null);
 	const [chosen, setChosen] = useState<CardSummary | null>(null);
 	const [busy, setBusy] = useState<"search" | "ocr" | "link" | null>(null);
 	const [ocrReady, setOcrReady] = useState(true);
@@ -77,6 +80,7 @@ function Content({ card }: { card: DeckCard }) {
 			if (ocr) {
 				setReadText(r.lines);
 				setFooterLanguage(r.footer?.language ?? null);
+				setImagePrinting(r.imagePrinting ?? null);
 				setOcrReady(true);
 			}
 			setChosen(r.candidates.find((c) => c.id === r.best) ?? r.candidates[0] ?? null);
@@ -99,7 +103,7 @@ function Content({ card }: { card: DeckCard }) {
 		setBusy("link");
 		try {
 			const withoutDesign = !!card.design && changesCard(card, c);
-			const name = await link(card.id, c, footerLanguage);
+			const name = await link(card.id, c, footerLanguage, imagePrinting);
 			useUi
 				.getState()
 				.announce(

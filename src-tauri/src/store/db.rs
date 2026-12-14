@@ -25,6 +25,10 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (13, include_str!("migrations/0013_english_names.sql")),
     (14, include_str!("migrations/0014_english_settings.sql")),
     (15, include_str!("migrations/0015_price_basis.sql")),
+    (
+        16,
+        include_str!("migrations/0016_price_basis_by_currency.sql"),
+    ),
 ];
 
 /// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
@@ -147,6 +151,44 @@ fn migrate(conn: &mut Connection) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A 4.2.6 database (migration 15, both currencies in one row) gets the table by currency, and
+    /// the prices it had are asked for again: the app no longer failed with `Db` on counting them.
+    #[test]
+    fn the_4_2_6_price_table_is_rebuilt() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);",
+        )
+        .unwrap();
+        for (version, sql) in MIGRATIONS.iter().filter(|(v, _)| *v <= 15) {
+            conn.execute_batch(sql).unwrap();
+            conn.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, 0)",
+                [version],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO scryfall_price_basis (oracle_id, basis, eur, usd, fetched_at)
+             VALUES ('o', 'cheapest', '1.00', '2.00', 0)",
+            [],
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let rows: i64 = conn
+            .query_row("SELECT COUNT(*) FROM scryfall_price_basis", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(rows, 0);
+        conn.execute(
+            "INSERT INTO scryfall_price_basis (oracle_id, pick, currency, price, fetched_at)
+             VALUES ('o', 'cheapest', 'eur', '1.00', 0)",
+            [],
+        )
+        .unwrap();
+    }
 
     #[test]
     fn opening_twice_applies_migration_once() {

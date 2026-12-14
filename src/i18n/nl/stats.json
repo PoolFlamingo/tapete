@@ -176,5 +176,28 @@
 	"Chosen printing": "Gekozen druk",
 	"Most expensive printing": "Duurste druk",
 	"Which printing each card is priced on": "Op welke druk de prijs van elke kaart wordt berekend",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Prijzen van Scryfall (Cardmarket in euro, TCGplayer in dollar), niet-foil tenzij de druk alleen in foil bestaat. Eén keer per dag bijgewerkt."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"one": "De prijs van {n} kopie in andere drukken wordt op de achtergrond bij Scryfall opgevraagd: de cijfers worden bijgewerkt zodra hij binnenkomt.",
+		"other": "De prijzen van {n} kopieën in andere drukken worden op de achtergrond bij Scryfall opgevraagd: de cijfers worden bijgewerkt zodra ze binnenkomen."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"one": "{n} kopie heeft geen prijs in zijn druk: hij telt met zijn goedkoopste speelbare druk (gemarkeerd).",
+		"other": "{n} kopieën hebben geen prijs in hun druk: ze tellen met hun goedkoopste speelbare druk (gemarkeerd)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "‘Jouw afbeelding’ is wat de druk kost die een eigen afbeelding toont: de prijs van het uiterlijk, niet in het totaal.",
+	"The printing this price is from (set code).": "De druk waar deze prijs van komt (setcode).",
+	"English printing": "Engelse druk",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall geeft geen prijs aan drukken in andere talen: dit is de prijs van dezelfde druk in het Engels.",
+	"Your printing has no price": "Jouw druk heeft geen prijs",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall heeft geen prijs voor de druk in je deck, dus telt hij met zijn goedkoopste speelbare druk in plaats van als 0.",
+	"Foil only": "Alleen foil",
+	"That printing only has a foil price, which is usually higher.": "Die druk heeft alleen een foilprijs, die meestal hoger is.",
+	"Collector printing": "Verzamelaarsdruk",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "Randloos, showcase, promo, speciale foil…: de prijs komt door uiterlijk en zeldzaamheid, niet door wat de kaart in het spel doet.",
+	"Your image: {set} {price}": "Jouw afbeelding: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "De druk die jouw eigen afbeelding toont (gelezen uit de voettekst) kost dit. Dat is de prijs van het uiterlijk of de verzamelwaarde, dus telt niet mee in het totaal: het gaat om wat de kaart kost om mee te spelen.",
+	"Update prices": "Prijzen bijwerken",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Al opgehaalde prijzen blijven bewaard en worden niet vanzelf opnieuw opgevraagd: alleen nieuwe kaarten of kaarten met een andere druk. Dit vraagt ze allemaal opnieuw op bij Scryfall, beetje bij beetje.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Prijzen van Scryfall (Cardmarket in euro, TCGplayer in dollar), niet-foil tenzij de druk alleen in foil bestaat.",
+	"Prices from {date}.": "Prijzen van {date}."
 }

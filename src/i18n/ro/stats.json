@@ -193,5 +193,30 @@
 	"Chosen printing": "Tipărirea aleasă",
 	"Most expensive printing": "Cea mai scumpă tipărire",
 	"Which printing each card is priced on": "După ce tipărire se calculează prețul fiecărei cărți",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Prețuri Scryfall (Cardmarket în euro, TCGplayer în dolari), non-foil, cu excepția cazului în care tipărirea există doar în foil. Se actualizează o dată pe zi."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"one": "Se cere de la Scryfall, în fundal, prețul a {n} copie pe alte tipăriri: cifrele se actualizează pe măsură ce sosesc.",
+		"few": "Se cere de la Scryfall, în fundal, prețul a {n} copii pe alte tipăriri: cifrele se actualizează pe măsură ce sosesc.",
+		"other": "Se cere de la Scryfall, în fundal, prețul a {n} de copii pe alte tipăriri: cifrele se actualizează pe măsură ce sosesc."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"one": "{n} copie nu are preț pe tipărirea sa: se numără cu cea mai ieftină tipărire jucabilă (marcată).",
+		"few": "{n} copii nu au preț pe tipărirea lor: se numără cu cea mai ieftină tipărire jucabilă (marcate).",
+		"other": "{n} de copii nu au preț pe tipărirea lor: se numără cu cea mai ieftină tipărire jucabilă (marcate)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "„Imaginea ta” este cât costă tipărirea pe care o arată o imagine proprie: prețul aspectului, nu intră în total.",
+	"The printing this price is from (set code).": "Tipărirea din care provine acest preț (codul setului).",
+	"English printing": "Tipărirea engleză",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall nu dă preț tipăririlor în alte limbi: acesta este prețul aceleiași tipăriri în engleză.",
+	"Your printing has no price": "Tipărirea ta nu are preț",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall nu are preț pentru tipărirea din pachetul tău, așa că se numără cu cea mai ieftină tipărire jucabilă în loc de 0.",
+	"Foil only": "Doar foil",
+	"That printing only has a foil price, which is usually higher.": "Acea tipărire are doar preț foil, de obicei mai mare.",
+	"Collector printing": "Tipărire de colecție",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "Fără margine, showcase, promo, foil special…: prețul ține de aspect și raritate, nu de ce face cartea în joc.",
+	"Your image: {set} {price}": "Imaginea ta: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "Tipărirea pe care o arată imaginea ta (citită din subsol) costă atât. E prețul aspectului sau al valorii de colecție, deci nu intră în total: contează cât costă să joci cartea.",
+	"Update prices": "Actualizează prețurile",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Prețurile deja obținute se păstrează și nu se cer din nou singure: doar cărțile noi sau cele care își schimbă tipărirea. Asta le cere pe toate din nou de la Scryfall, puțin câte puțin.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Prețuri Scryfall (Cardmarket în euro, TCGplayer în dolari), non-foil, cu excepția cazului în care tipărirea există doar în foil.",
+	"Prices from {date}.": "Prețuri din {date}."
 }

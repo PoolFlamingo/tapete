@@ -30,7 +30,7 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 	const [opening, setOpening] = useState(false);
 	// The list whose price breakdown is open.
 	const [breakdown, setBreakdown] = useState<string | null>(null);
-	const { prices, error } = useListPrices(deckId, lists?.lists ?? null);
+	const { prices, error, refresh } = useListPrices(deckId, lists?.lists ?? null);
 	const shown = lists?.lists.find((l) => l.id === breakdown) ?? null;
 	useEffect(() => {
 		let alive = true;
@@ -118,6 +118,7 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 				name={shown?.name ?? ""}
 				prices={(shown && prices?.get(shown.id)) || null}
 				error={error}
+				onRefresh={refresh}
 			/>
 		</div>
 	);

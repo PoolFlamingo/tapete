@@ -81,6 +81,7 @@ import type { PlaymatSource } from "@/bindings/PlaymatSource";
 import type { Preset } from "@/bindings/Preset";
 import type { PresetKind } from "@/bindings/PresetKind";
 import type { PriceBasis } from "@/bindings/PriceBasis";
+import type { PriceOptions } from "@/bindings/PriceOptions";
 import type { PrintSettings } from "@/bindings/PrintSettings";
 import type { ReadPackage } from "@/bindings/ReadPackage";
 import type { ReceiverState } from "@/bindings/ReceiverState";
@@ -143,7 +144,8 @@ export interface Commands {
 	deck_peek: { args: { id: string }; result: Deck };
 	/** `basis`: the printing the price is on (the cheapest if not given). */
 	deck_details: { args: { ids: string[]; basis?: PriceBasis }; result: DeckDetails[] };
-	deck_prices_warm: { args: { basis: PriceBasis }; result: boolean };
+	/** Queues the prices the library lacks; how many. They arrive with `prices://updated`. */
+	deck_prices_warm: { args: { basis: PriceBasis; currency: Currency }; result: number };
 	tag_list: { args: Record<string, never>; result: Tag[] };
 	tag_create: { args: { name: string; color: string }; result: Tag };
 	tag_update: { args: { id: string; name: string; color: string }; result: Tag };
@@ -185,11 +187,20 @@ export interface Commands {
 	folder_remember: { args: { kind: FolderKind; path: string }; result: null };
 	folder_initial: { args: { kind: FolderKind; name: string | null }; result: string | null };
 	deck_stats: {
-		args: { cards: DeckCard[]; kind: DeckKind | null; list: GameList | null; basis: PriceBasis };
+		args: {
+			cards: DeckCard[];
+			kind: DeckKind | null;
+			list: GameList | null;
+			prices: PriceOptions;
+		};
 		result: DeckStats;
 	};
 	deck_list_prices: {
-		args: { deck: string; lists: GameList[]; basis: PriceBasis };
+		args: {
+			deck: string;
+			lists: GameList[];
+			prices: PriceOptions;
+		};
 		result: ListPrices[];
 	};
 	ocr_ready: { args: Record<string, never>; result: boolean };
@@ -513,6 +524,8 @@ export interface Events {
 	"friends://messages": string[];
 	/** A friend is typing (their key), via `/events`. */
 	"friends://typing": string;
+	/** The background queue saved prices on another printing (`scryfall/price_queue.rs`). */
+	"prices://updated": import("@/bindings/PricesUpdated").PricesUpdated;
 }
 
 /** Listens to a Rust event. Returns the function that stops listening. */

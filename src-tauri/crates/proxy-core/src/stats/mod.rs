@@ -42,10 +42,64 @@ pub struct StatInput {
     /// Scryfall prices (text, `"1.23"`).
     pub price_eur: Option<String>,
     pub price_usd: Option<String>,
+    /// Which printing each price is from, and why (to say it next to the price).
+    pub eur_from: Option<PriceFrom>,
+    pub usd_from: Option<PriceFrom>,
+    /// Its price on another printing is still being asked for (it counts meanwhile with what
+    /// there is).
+    pub price_pending: bool,
+    /// The price of the printing its custom image shows (read in its footer): only shown, never
+    /// added (what counts is what it costs to play the card).
+    pub image_price: Option<ImagePrice>,
     pub legalities: BTreeMap<String, String>,
     /// On the Commander Game Changers list.
     pub game_changer: bool,
     pub is_token: bool,
+}
+
+/// Which printing a price is from and why that one: the person compares totals, and a price that
+/// does not come from the printing they expect has to say so.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PriceFrom {
+    /// Set code of the printing (`sds`).
+    pub set: String,
+    pub why: PriceWhy,
+    /// The foil price: that printing has no normal one.
+    pub foil: bool,
+    /// A collector printing (borderless, showcase, promo, special foil…): its price is for its
+    /// look and scarcity, not for what it does in a game.
+    pub collector: bool,
+}
+
+/// What the printing a custom image shows costs: its look's price (aesthetic or collector), apart
+/// from what the card costs to play.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ImagePrice {
+    pub set: String,
+    pub eur: Option<f64>,
+    pub usd: Option<f64>,
+    /// A collector printing (borderless, showcase, promo, special foil…).
+    pub collector: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum PriceWhy {
+    /// The printing the deck has.
+    Chosen,
+    /// The English one of the deck's printing (Scryfall gives no price to other languages).
+    English,
+    /// The cheapest printing.
+    Cheapest,
+    /// The most expensive printing.
+    Highest,
+    /// The deck's printing has no price: the cheapest printing's, so it does not count as 0.
+    ChosenHasNone,
 }
 
 /// What class of deck it is: it changes the copy rules, the expected size and the land
@@ -123,6 +177,11 @@ pub struct CardPrice {
     /// Price of one copy.
     pub eur: Option<f64>,
     pub usd: Option<f64>,
+    /// Which printing each price is from (that of the first copy, like the price).
+    pub eur_from: Option<PriceFrom>,
+    pub usd_from: Option<PriceFrom>,
+    /// What the printing of its custom image costs (the first copy with one): not in the totals.
+    pub image_price: Option<ImagePrice>,
     pub ids: Vec<String>,
 }
 
@@ -144,6 +203,13 @@ pub struct Prices {
     /// Copies without a price in each currency.
     pub without_eur: u32,
     pub without_usd: u32,
+    /// Copies whose price on another printing is still being asked for (they count meanwhile with
+    /// their own printing's).
+    pub pending: u32,
+    /// When the oldest price counted was got (ms since 1970; the app fills it in): prices are not
+    /// asked for again by themselves, so the person sees how old they are.
+    #[ts(type = "number | null")]
+    pub as_of: Option<i64>,
     /// All cards with a price, from most to least expensive (by the total of their copies, in
     /// euros and otherwise in dollars).
     pub cards: Vec<CardPrice>,
@@ -541,7 +607,15 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     let mut by_power = vec![0u32; 8];
     // Prices.
     let (mut total_eur, mut total_usd, mut without_eur, mut without_usd) = (0.0, 0.0, 0u32, 0u32);
-    let mut card_price: HashMap<String, (Option<f64>, Option<f64>)> = HashMap::new();
+    type PriceRow = (
+        Option<f64>,
+        Option<f64>,
+        Option<PriceFrom>,
+        Option<PriceFrom>,
+    );
+    let mut card_price: HashMap<String, PriceRow> = HashMap::new();
+    let mut pending = 0u32;
+    let mut image_prices: HashMap<String, ImagePrice> = HashMap::new();
     let mut by_type: BTreeMap<String, (f64, f64)> = BTreeMap::new();
     let mut runs = [0u32; 5];
     let mut legality: BTreeMap<&str, Vec<String>> =
@@ -706,7 +780,22 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
 
         // Prices.
         let (eur, usd) = (price(&c.price_eur), price(&c.price_usd));
-        card_price.entry(c.name.clone()).or_insert((eur, usd));
+        card_price.entry(c.name.clone()).or_insert_with(|| {
+            (
+                eur,
+                usd,
+                eur.and(c.eur_from.clone()),
+                usd.and(c.usd_from.clone()),
+            )
+        });
+        if c.price_pending {
+            pending += 1;
+        }
+        if let Some(p) = &c.image_price {
+            image_prices
+                .entry(c.name.clone())
+                .or_insert_with(|| p.clone());
+        }
         match eur {
             Some(p) => {
                 total_eur += p;
@@ -763,12 +852,15 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         .iter()
         .filter_map(|n| {
             let g = all.map.get(n)?;
-            let (eur, usd) = card_price.get(n).copied().unwrap_or((None, None));
+            let (eur, usd, eur_from, usd_from) = card_price.get(n).cloned()?;
             (eur.is_some() || usd.is_some()).then(|| CardPrice {
                 name: n.clone(),
                 count: g.count,
                 eur,
                 usd,
+                eur_from,
+                usd_from,
+                image_price: image_prices.get(n).cloned(),
                 ids: g.ids.clone(),
             })
         })
@@ -963,6 +1055,8 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             total_usd: cents(total_usd),
             without_eur,
             without_usd,
+            pending,
+            as_of: None,
             cards: with_price,
             by_type: by_type_v,
             buckets: ["<1", "1-5", "5-20", "20-50", "50+"]

@@ -176,5 +176,28 @@
 	"Chosen printing": "Chosen printing",
 	"Most expensive printing": "Most expensive printing",
 	"Which printing each card is priced on": "Which printing each card is priced on",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"one": "Getting the price of {n} copy on other printings from Scryfall, in the background: the figures update as they arrive.",
+		"other": "Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"one": "{n} copy has no price on its printing: it counts with its cheapest playable printing (marked).",
+		"other": "{n} copies have no price on their printing: they count with their cheapest playable printing (marked)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "«Your image» is what the printing of a custom image costs: the price of its look, not in the total.",
+	"The printing this price is from (set code).": "The printing this price is from (set code).",
+	"English printing": "English printing",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall gives no price to printings in other languages: this is the price of the same printing in English.",
+	"Your printing has no price": "Your printing has no price",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.",
+	"Foil only": "Foil only",
+	"That printing only has a foil price, which is usually higher.": "That printing only has a foil price, which is usually higher.",
+	"Collector printing": "Collector printing",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.",
+	"Your image: {set} {price}": "Your image: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.",
+	"Update prices": "Update prices",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.",
+	"Prices from {date}.": "Prices from {date}."
 }

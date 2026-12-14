@@ -582,9 +582,18 @@ lacks a string gets the English one.
 - Statistics: all the computing in `proxy-core::stats` (`mod.rs` counts;
   `roles.rs` deduces ramp/draw/removal… from the rules text;
   `mana.rs` reads costs; `probability.rs` hypergeometric). `commands/stats.rs` asks
-  through `/cards/collection` for what is missing or has prices older than 24 h, and gives
+  through `/cards/collection` for what is missing, and gives
   the printings that are not in English the price of the English one (Scryfall
-  gives them none). The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
+  gives them none). Each card is priced by default on its **cheapest playable printing**
+  (`scryfall/price_basis.rs`; «chosen» and «most expensive» can be picked, and a chosen printing
+  without a price takes the cheapest one's, never 0), and every price says which printing it is
+  from and why (`PriceFrom`). 🛑 **A price already got is never asked for again by itself**
+  (Pablo, 2026-12-14): only what is missing (a new card, another printing); everything again only
+  with «Update prices». 🛑 **These prices never go out from a screen**: one background worker
+  (`scryfall/price_queue.rs`) asks for them by priority with a pause, and after a 429 the client
+  leaves the search endpoints alone for a minute (Scryfall blocked the app at 3–5 searches/s). A
+  custom image is always linked on its cheapest playable printing; the printing its footer shows is
+  kept apart (`CardMeta.imagePrinting`) and its price only shown, never added. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
   game list (`deck_stats` with `list`; «Ver completo» by default), where everything in the list counts, marked or
   not, except `copy` cards (Pablo, 2026-12-13). The €/$ choice is shared with the lists (`stats/currency.ts`).
 - Linked custom cards: `CardSource::Custom { scryfallId?, external? }`

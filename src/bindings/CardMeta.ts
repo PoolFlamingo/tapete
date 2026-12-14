@@ -21,4 +21,10 @@ imageStatus: string | null, highres: boolean, typeLine: string | null,
  * card (`lang`): a custom one in Spanish linked to the English printing. Set by whoever
  * links it (the footer read by OCR) or chosen in "Edit card".
  */
-imageLang?: string, };
+imageLang?: string, 
+/**
+ * Of a custom image linked to Scryfall: the printing its footer shows (Scryfall id), read by
+ * OCR on linking. The card is linked on its cheapest playable printing, which is what it costs
+ * to play; this one's price is only shown, as the image's look (aesthetic or collector).
+ */
+imagePrinting?: string, };

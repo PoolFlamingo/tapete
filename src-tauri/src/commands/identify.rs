@@ -18,7 +18,7 @@ use crate::originals::{self, FooterReading};
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::ScryCard;
-use crate::scryfall::price_basis::Currency;
+use crate::scryfall::price_basis::{self, Currency};
 use crate::scryfall::resolve::meta_of;
 use crate::scryfall::{names, tokens};
 use crate::state::AppState;
@@ -62,6 +62,21 @@ pub struct CardIdentify {
     /// The set, number and language read in the footer (with OCR). The
     /// language is the image's: it is saved on linking.
     pub footer: Option<FooterReading>,
+    /// The printing the footer names, when linking: the card is linked on its cheapest printing
+    /// (what it costs to play it), and this one is kept apart as the printing of the image
+    /// (`CardMeta.imagePrinting`), whose price is only shown, as its look's.
+    pub image_printing: Option<ImagePrinting>,
+}
+
+/// The printing an image shows, read in its footer.
+#[derive(Debug, Clone, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ImagePrinting {
+    /// Scryfall id of that printing.
+    pub id: String,
+    /// Its card's name (it is kept only if the card linked is that one).
+    pub name: String,
 }
 
 /// To compare names: lowercase, without accents or signs.
@@ -175,7 +190,10 @@ async fn search(
     cheapest_in: Option<Currency>,
 ) -> AppResult<Vec<ScryCard>> {
     let clean = text.replace('"', "");
-    let prefer = cheapest_in.map_or("", Currency::prefer_cheapest);
+    // Cheapest among the printings that can be played (not memorabilia).
+    let prefer = cheapest_in.map_or(String::new(), |c| {
+        format!("{} {}", c.prefer_cheapest(), price_basis::PLAYABLE)
+    });
     let exact_one = state
         .scryfall
         .search(&format!("!\"{clean}\" {prefer} {EXTRAS}"), false, 4)
@@ -346,8 +364,25 @@ pub async fn propose(
     let mut cards = Vec::new();
 
     let mut from_footer: Option<String> = None;
+    let mut image_printing: Option<ImagePrinting> = None;
     if let Some(p) = &footer {
         if let Ok(Some(c)) = state.scryfall.card_lang(&p.set, &p.number, "en").await {
+            // Linking: the footer only says which card it is; it is proposed on its cheapest
+            // playable printing, and the footer's is kept as the image's.
+            let cheapest = match cheapest_in {
+                Some(_) if tried.insert(normalize(&c.name)) => search(state, &c.name, cheapest_in)
+                    .await?
+                    .into_iter()
+                    .find(|x| x.oracle_id.is_some() && x.oracle_id == c.oracle_id),
+                _ => None,
+            };
+            if cheapest.is_some() {
+                image_printing = Some(ImagePrinting {
+                    id: c.id.clone(),
+                    name: c.name.clone(),
+                });
+            }
+            let c = cheapest.unwrap_or(c);
             from_footer = Some(c.id.clone());
             seen.insert(c.id.clone());
             cards.push(c);
@@ -490,6 +525,7 @@ pub async fn propose(
         best,
         confidence,
         footer,
+        image_printing,
     })
 }
 

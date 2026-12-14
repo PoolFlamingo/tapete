@@ -204,5 +204,32 @@
 	"Chosen printing": "Wybrane wydanie",
 	"Most expensive printing": "Najdroższe wydanie",
 	"Which printing each card is priced on": "Według którego wydania liczona jest cena każdej karty",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Ceny ze Scryfall (Cardmarket w euro, TCGplayer w dolarach), bez foil, chyba że wydanie istnieje tylko w foil. Aktualizowane raz dziennie."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"one": "Pobieranie ze Scryfall, w tle, ceny {n} kopii w innych wydaniach: liczby aktualizują się na bieżąco.",
+		"few": "Pobieranie ze Scryfall, w tle, cen {n} kopii w innych wydaniach: liczby aktualizują się na bieżąco.",
+		"many": "Pobieranie ze Scryfall, w tle, cen {n} kopii w innych wydaniach: liczby aktualizują się na bieżąco.",
+		"other": "Pobieranie ze Scryfall, w tle, cen {n} kopii w innych wydaniach: liczby aktualizują się na bieżąco."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"one": "{n} kopia nie ma ceny w swoim wydaniu: liczy się według najtańszego grywalnego wydania (oznaczona).",
+		"few": "{n} kopie nie mają ceny w swoim wydaniu: liczą się według najtańszego grywalnego wydania (oznaczone).",
+		"many": "{n} kopii nie ma ceny w swoim wydaniu: liczą się według najtańszego grywalnego wydania (oznaczone).",
+		"other": "{n} kopii nie ma ceny w swoim wydaniu: liczą się według najtańszego grywalnego wydania (oznaczone)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "„Twój obraz” to cena wydania, które pokazuje własny obraz: cena jego wyglądu, nie wchodzi do sumy.",
+	"The printing this price is from (set code).": "Wydanie, z którego pochodzi ta cena (kod dodatku).",
+	"English printing": "Wydanie angielskie",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall nie podaje cen wydań w innych językach: to cena tego samego wydania po angielsku.",
+	"Your printing has no price": "Twoje wydanie nie ma ceny",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall nie ma ceny wydania z twojej talii, więc liczy się według najtańszego grywalnego wydania zamiast jako 0.",
+	"Foil only": "Tylko foil",
+	"That printing only has a foil price, which is usually higher.": "To wydanie ma tylko cenę foil, zwykle wyższą.",
+	"Collector printing": "Wydanie kolekcjonerskie",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "Bez ramki, showcase, promo, specjalny foil…: cena wynika z wyglądu i rzadkości, a nie z tego, co karta robi w grze.",
+	"Your image: {set} {price}": "Twój obraz: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "Wydanie, które pokazuje twój własny obraz (odczytane ze stopki), kosztuje tyle. To cena wyglądu lub wartości kolekcjonerskiej, więc nie wchodzi do sumy: liczy się, ile kosztuje granie tą kartą.",
+	"Update prices": "Zaktualizuj ceny",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Pobrane ceny są zachowywane i nie są pobierane ponownie same: tylko nowe karty lub te, które zmieniły wydanie. To pobiera je wszystkie ze Scryfall od nowa, stopniowo.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Ceny ze Scryfall (Cardmarket w euro, TCGplayer w dolarach), bez foil, chyba że wydanie istnieje tylko w foil.",
+	"Prices from {date}.": "Ceny z {date}."
 }

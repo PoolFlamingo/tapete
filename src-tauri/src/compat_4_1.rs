@@ -45,10 +45,10 @@ const RECORDED: [(&str, &str); 4] = [
 ];
 
 /// Members added after 4.1.1 (catalogue 10; changing deck between games, protocol 12; catalogue 11;
-/// the playmat radii), with
+/// the playmat radii; the printing of a custom image), with
 /// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
 /// left out of what is compared. A different value would show as a difference.
-const ADDED: [&str; 17] = [
+const ADDED: [&str; 21] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -69,6 +69,12 @@ const ADDED: [&str; 17] = [
     "combat_effects: [],",
     "combat_deaths: [],",
     "combat: None,",
+    // The printing a linked custom image shows (read in its footer), kept apart from the linked one.
+    "image_printing: None,",
+    // What tells a collector printing, read from Scryfall's cached cards.
+    "promo: false,",
+    "promo_types: [],",
+    "set_type: None,",
 ];
 
 /// Members of several lines added after 4.1.1, as they read with their factory value (the look of

@@ -36,6 +36,7 @@ export function ListPricesDialog({
 	name,
 	prices,
 	error,
+	onRefresh,
 }: {
 	isOpen: boolean;
 	onClose: () => void;
@@ -43,6 +44,8 @@ export function ListPricesDialog({
 	name: string;
 	prices: ListPrices | null;
 	error: unknown;
+	/** «Update prices»: asks Scryfall for every price of the lists again. */
+	onRefresh: () => void;
 }) {
 	const { t, message } = useLang();
 	const currency = useCurrency((c) => c.currency);
@@ -78,6 +81,7 @@ export function ListPricesDialog({
 									copies={prices.cards}
 									coin={currency}
 									selectable={false}
+									onRefresh={onRefresh}
 								/>
 								{prices.unknownCards.length > 0 && (
 									<CardList

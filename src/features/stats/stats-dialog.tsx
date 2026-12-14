@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DeckKind } from "@/bindings/DeckKind";
 import type { DeckStats } from "@/bindings/DeckStats";
 import type { GameList } from "@/bindings/GameList";
@@ -39,6 +39,7 @@ import { ProbabilitiesTab } from "./probabilities";
 import { RolesTab } from "./roles";
 import { DECK_KIND_NAMES } from "./texts";
 import { TypesTab } from "./types";
+import { usePricesArriving } from "./use-prices-arriving";
 
 type Tab = "summary" | "mana" | "types" | "roles" | "odds" | "prices" | "legality";
 
@@ -108,20 +109,26 @@ function Content() {
 	const currency = useCurrency((c) => c.currency);
 	const basis = usePriceBasis((c) => c.basis);
 	const [attempt, setAttempt] = useState(0);
+	// The next count asks for every price again («Update prices»).
+	const refreshNext = useRef(false);
 
 	useEffect(() => {
 		if (!cards) return;
 		let isCurrent = true;
 		setLoading(true);
 		setError(null);
-		call("deck_stats", { cards: cards, kind, list, basis })
+		const refresh = refreshNext.current;
+		refreshNext.current = false;
+		call("deck_stats", { cards: cards, kind, list, prices: { basis, currency, refresh } })
 			.then((r) => isCurrent && setS(r))
 			.catch((e) => isCurrent && setError(e))
 			.finally(() => isCurrent && setLoading(false));
 		return () => {
 			isCurrent = false;
 		};
-	}, [cards, kind, list, basis, attempt]);
+	}, [cards, kind, list, basis, currency, attempt]);
+	// The prices still coming from Scryfall in the background: counted again as they arrive.
+	usePricesArriving(s?.prices.pending ?? 0, () => setAttempt((n) => n + 1));
 
 	const tabs: { value: Tab; text: string; icon: string }[] = [
 		{ value: "summary", text: t("Overview"), icon: "lucide:layout-dashboard" },
@@ -269,7 +276,15 @@ function Content() {
 									<ProbabilitiesTab s={s} />
 								</TabsContent>
 								<TabsContent value="prices">
-									<PriceList prices={s.prices} copies={s.cards} coin={currency} />
+									<PriceList
+										prices={s.prices}
+										copies={s.cards}
+										coin={currency}
+										onRefresh={() => {
+											refreshNext.current = true;
+											setAttempt((n) => n + 1);
+										}}
+									/>
 								</TabsContent>
 								<TabsContent value="legality">
 									<LegalityTab s={s} />

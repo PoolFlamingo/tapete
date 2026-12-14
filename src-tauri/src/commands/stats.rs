@@ -1,11 +1,18 @@
 //! Deck statistics: Rust reads the Scryfall data from the cache (and
-//! requests in one go, through `/cards/collection`, what is missing, what has
-//! prices older than 24 h and what was saved before the app read rules
-//! text) and the core counts.
+//! requests in one go, through `/cards/collection`, what is missing and what was saved before the
+//! app read rules text) and the core counts.
+//!
+//! 🛑 **A price already got is never asked for again by itself**, however old: only what is
+//! missing (a new card, a card that changed printing) goes to Scryfall. Everything is asked for
+//! again only when the person presses «Update prices» (`refresh`). `Prices.asOf` says how old the
+//! oldest price counted is, so the person knows when it is worth it.
 //!
 //! Each card is priced on the printing `PriceBasis` says (`scryfall::price_basis`): by default
 //! the cheapest one, not the one the deck has (often a promo or a foil-only printing). With the
-//! chosen printing, or for a card none of whose printings Scryfall prices, the deck's printing.
+//! chosen printing, a card whose printing has no price takes the cheapest one's instead of
+//! counting as 0; each price says which printing it is from and why (`PriceFrom`). Those prices
+//! are asked for in the background (`scryfall::price_queue`): the statistics wait a moment for
+//! the currency on screen and then count with what there is, saying how many are still coming.
 //!
 //! Scryfall gives no price to printings not in English: for those
 //! the price of the same printing in English is used (same set and number).
@@ -17,24 +24,62 @@
 use std::collections::{HashMap, HashSet};
 
 use proxy_core::model::{CardMarker, CardSource, DeckCard, SetAside};
-use proxy_core::stats::{stats, CardCount, DeckKind, DeckStats, Prices as DeckPrices, StatInput};
+use proxy_core::stats::{
+    stats, CardCount, DeckKind, DeckStats, ImagePrice, PriceFrom, PriceWhy, Prices as DeckPrices,
+    StatInput,
+};
 use serde::Serialize;
 use table_engine::list::GameList;
-use tauri::State;
+use tauri::{AppHandle, State};
 use ts_rs::TS;
 
 use crate::error::AppResult;
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{Identifier, Prices, ScryCard};
-use crate::scryfall::price_basis::{self, price_pair, BasisPrice, PriceBasis};
+use crate::scryfall::price_basis::{
+    self, is_collector, is_oracle_id, price_in, price_pair, Currency, Pick, Picked, PriceBasis,
+    PriceOptions,
+};
+use crate::scryfall::price_queue::{Key, PriceQueue};
 use crate::state::AppState;
 use crate::store::db::Db;
 
-/// Prices are refreshed if older than a day.
-const PRICES_TTL_MS: i64 = 24 * 60 * 60 * 1000;
 /// What `/cards/collection` accepts per request.
 const PER_BATCH: usize = 75;
+/// How long the statistics wait for the prices of the currency on screen before counting with
+/// what there is (the rest arrives with `prices://updated`).
+const WAIT_FOR_PRICES: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// How the prices on another printing are got.
+pub(crate) enum Fetch<'a> {
+    /// Through the background queue, the currency on screen first (the app).
+    Queue(&'a PriceQueue, Currency),
+    /// One search after another, right now (the tests).
+    #[cfg_attr(not(test), allow(dead_code))]
+    Now,
+    /// Only what is saved (the library).
+    Saved,
+}
+
+/// On which printing, and how its prices are got.
+pub(crate) struct Pricing<'a> {
+    pub basis: PriceBasis,
+    pub fetch: Fetch<'a>,
+    /// Ask for every price again («Update prices»), not only the missing ones.
+    pub refresh: bool,
+}
+
+impl<'a> Pricing<'a> {
+    /// What a screen asks for: through the background queue.
+    fn queued(queue: &'a PriceQueue, o: PriceOptions) -> Pricing<'a> {
+        Pricing {
+            basis: o.basis,
+            fetch: Fetch::Queue(queue, o.currency),
+            refresh: o.refresh,
+        }
+    }
+}
 
 /// The Scryfall card that counts for the statistics: the Scryfall one, the token's
 /// or the one linked to a custom image.
@@ -53,21 +98,75 @@ fn has_no_price(s: &ScryCard) -> bool {
     eur.is_none() && usd.is_none()
 }
 
+/// The deck printing's price in one currency (or, if it has none in any, its English
+/// printing's), with where it is from.
+fn chosen_price(
+    s: &ScryCard,
+    english: Option<&Prices>,
+    currency: Currency,
+) -> Option<(String, PriceFrom)> {
+    let from = |why, foil| PriceFrom {
+        set: s.set.clone(),
+        why,
+        foil,
+        collector: is_collector(s),
+    };
+    if has_no_price(s) {
+        let e = english?;
+        return price_in(e, currency).map(|(p, foil)| (p, from(PriceWhy::English, foil)));
+    }
+    price_in(&s.prices, currency).map(|(p, foil)| (p, from(PriceWhy::Chosen, foil)))
+}
+
+/// The price of a card in one currency on the printing of the basis, where it is from, and
+/// whether that price is still being asked for.
+fn price_for(
+    s: &ScryCard,
+    english: Option<&Prices>,
+    data: &CardsData,
+    currency: Currency,
+) -> (Option<(String, PriceFrom)>, bool) {
+    let basis = data.basis;
+    let key = s
+        .oracle_id
+        .as_ref()
+        .map(|o| (basis.pick(), currency, o.clone()));
+    let picked = |why| {
+        let p = data.picked.get(key.as_ref()?)?;
+        let price = p.price.clone()?;
+        Some((
+            price,
+            PriceFrom {
+                set: p.set.clone(),
+                why,
+                foil: p.foil,
+                collector: p.collector,
+            },
+        ))
+    };
+    let chosen = chosen_price(s, english, currency);
+    let price = match basis {
+        PriceBasis::Chosen => chosen.or_else(|| picked(PriceWhy::ChosenHasNone)),
+        PriceBasis::Cheapest => picked(PriceWhy::Cheapest).or(chosen),
+        PriceBasis::Highest => picked(PriceWhy::Highest).or(chosen),
+    };
+    let pending = key.is_some_and(|k| data.pending.contains(&k));
+    (price, pending)
+}
+
 fn stat_input(
     c: &DeckCard,
     s: &ScryCard,
     english: Option<&Prices>,
-    on_basis: Option<&BasisPrice>,
+    data: &CardsData,
     is_token: bool,
 ) -> StatInput {
     let face = s.card_faces.first();
-    let (chosen_eur, chosen_usd) = match english {
-        Some(p) if has_no_price(s) => price_pair(p),
-        _ => price_pair(&s.prices),
-    };
     // Each currency on its own: the cheapest in euros may have no price in dollars.
-    let price_eur = on_basis.and_then(|p| p.eur.clone()).or(chosen_eur);
-    let price_usd = on_basis.and_then(|p| p.usd.clone()).or(chosen_usd);
+    let (eur, eur_pending) = price_for(s, english, data, Currency::Eur);
+    let (usd, usd_pending) = price_for(s, english, data, Currency::Usd);
+    let (price_eur, eur_from) = eur.unzip();
+    let (price_usd, usd_from) = usd.unzip();
     StatInput {
         id: c.id.clone(),
         name: s.name.clone(),
@@ -97,6 +196,10 @@ fn stat_input(
         released_at: s.released_at.clone(),
         price_eur,
         price_usd,
+        eur_from,
+        usd_from,
+        price_pending: eur_pending || usd_pending,
+        image_price: None,
         legalities: s.legalities.clone(),
         game_changer: s.game_changer,
         is_token,
@@ -116,20 +219,24 @@ pub struct ListPrices {
 }
 
 /// The statistics of the whole deck or, with `list`, of that game list, with the prices on the
-/// printing `basis` says (the cheapest if not given).
+/// printing `basis` says (the cheapest if not given); `currency` is the one on screen, whose prices
+/// are asked for first. With `refresh` («Update prices») every price is asked for again; without
+/// it, only the missing ones.
 #[tauri::command]
 pub async fn deck_stats(
+    app: AppHandle,
     state: State<'_, AppState>,
     cards: Vec<DeckCard>,
     kind: Option<DeckKind>,
     list: Option<GameList>,
-    basis: Option<PriceBasis>,
+    prices: Option<PriceOptions>,
 ) -> AppResult<DeckStats> {
     let api = state.scryfall.as_ref();
-    let basis = basis.unwrap_or_default();
+    state.prices.start(&app);
+    let pricing = Pricing::queued(&state.prices, prices.unwrap_or_default());
     match list {
-        Some(list) => compute_list(&state.db, api, &cards, kind, &list, basis).await,
-        None => compute(&state.db, api, &cards, kind, basis).await,
+        Some(list) => compute_list(&state.db, api, &cards, kind, &list, pricing).await,
+        None => compute(&state.db, api, &cards, kind, pricing).await,
     }
 }
 
@@ -137,18 +244,21 @@ pub async fn deck_stats(
 /// in the same order.
 #[tauri::command]
 pub async fn deck_list_prices(
+    app: AppHandle,
     state: State<'_, AppState>,
     deck: String,
     lists: Vec<GameList>,
-    basis: Option<PriceBasis>,
+    prices: Option<PriceOptions>,
 ) -> AppResult<Vec<ListPrices>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
+    state.prices.start(&app);
+    let pricing = Pricing::queued(&state.prices, prices.unwrap_or_default());
     list_prices(
         &state.db,
         state.scryfall.as_ref(),
         &d.cards,
         &lists,
-        basis.unwrap_or_default(),
+        pricing,
     )
     .await
 }
@@ -202,7 +312,12 @@ pub(crate) async fn compute_offline(
     cards: &[DeckCard],
     basis: PriceBasis,
 ) -> AppResult<DeckStats> {
-    compute(db, &Offline, cards, None, basis).await
+    let pricing = Pricing {
+        basis,
+        fetch: Fetch::Saved,
+        refresh: false,
+    };
+    compute(db, &Offline, cards, None, pricing).await
 }
 
 /// The statistics of the whole deck, with whatever cache and Scryfall it is given.
@@ -211,12 +326,12 @@ pub(crate) async fn compute<A: CardApi>(
     api: &A,
     cards: &[DeckCard],
     kind: Option<DeckKind>,
-    basis: PriceBasis,
+    pricing: Pricing<'_>,
 ) -> AppResult<DeckStats> {
     // Only what goes into the deck: those marked as optional, sideboard or
     // extra design variants are counted apart.
     let (cards, set_aside) = proxy_core::model::counted(cards);
-    let data = card_data(db, api, &cards, basis).await?;
+    let data = card_data(db, api, &cards, pricing).await?;
     Ok(count(&cards, &data, kind, set_aside))
 }
 
@@ -228,10 +343,10 @@ pub(crate) async fn compute_list<A: CardApi>(
     cards: &[DeckCard],
     kind: Option<DeckKind>,
     list: &GameList,
-    basis: PriceBasis,
+    pricing: Pricing<'_>,
 ) -> AppResult<DeckStats> {
     let cards = in_list(cards, list);
-    let data = card_data(db, api, &cards, basis).await?;
+    let data = card_data(db, api, &cards, pricing).await?;
     let detected = (!list.commanders.is_empty()).then_some(DeckKind::Commander);
     let mut s = count(&cards, &data, kind.or(detected), SetAside::default());
     if let Some(d) = detected {
@@ -246,10 +361,10 @@ async fn list_prices<A: CardApi>(
     api: &A,
     cards: &[DeckCard],
     lists: &[GameList],
-    basis: PriceBasis,
+    pricing: Pricing<'_>,
 ) -> AppResult<Vec<ListPrices>> {
     let picked: Vec<Vec<&DeckCard>> = lists.iter().map(|l| in_list(cards, l)).collect();
-    let data = card_data(db, api, &picked.concat(), basis).await?;
+    let data = card_data(db, api, &picked.concat(), pricing).await?;
     Ok(picked
         .iter()
         .map(|cards| {
@@ -269,32 +384,42 @@ struct CardsData {
     cards: HashMap<String, ScryCard>,
     /// By set and collector number.
     english: HashMap<(String, String), Prices>,
-    /// By oracle id (empty with the chosen printing).
-    on_basis: HashMap<String, BasisPrice>,
+    basis: PriceBasis,
+    /// The prices on another printing that are saved.
+    picked: HashMap<Key, Picked>,
+    /// Those still queued (missing, or being updated).
+    pending: HashSet<Key>,
+    /// When the oldest price counted was got (ms).
+    as_of: Option<i64>,
 }
 
 async fn card_data<A: CardApi>(
     db: &Db,
     api: &A,
     cards: &[&DeckCard],
-    basis: PriceBasis,
+    pricing: Pricing<'_>,
 ) -> AppResult<CardsData> {
     let mut data: HashMap<String, ScryCard> = HashMap::new();
     let mut to_request: Vec<String> = Vec::new();
-    let now = crate::store::now_ms();
-    for c in cards.iter().copied() {
-        let Some(id) = scryfall_id_of(c) else {
-            continue;
-        };
+    // When each card's data was got, for `as_of`.
+    let mut got_at: HashMap<String, i64> = HashMap::new();
+    let refresh = pricing.refresh;
+    // The linked card and, of a custom image, the printing its footer shows.
+    let ids = cards
+        .iter()
+        .flat_map(|c| [scryfall_id_of(c), image_printing_of(c)])
+        .flatten();
+    for id in ids {
         if data.contains_key(id) || to_request.iter().any(|p| p == id) {
             continue;
         }
         match cache::read(db, id)? {
             Some((card, t)) => {
-                let fresh = now - t < PRICES_TTL_MS && card.keywords.is_some();
-                if !fresh {
+                // Asked for again only if saved before the app read rules text, or by hand.
+                if refresh || card.keywords.is_none() {
                     to_request.push(id.to_string());
                 }
+                got_at.insert(id.to_string(), t);
                 // Meanwhile (and if there is no network), whatever there is will do.
                 data.insert(id.to_string(), card);
             }
@@ -311,6 +436,7 @@ async fn card_data<A: CardApi>(
             Ok(r) => {
                 for fresh_card in r.data {
                     cache::save(db, &fresh_card)?;
+                    got_at.insert(fresh_card.id.clone(), crate::store::now_ms());
                     data.insert(fresh_card.id.clone(), fresh_card);
                 }
             }
@@ -334,7 +460,7 @@ async fn card_data<A: CardApi>(
             continue;
         }
         match cache::read_printing(db, &key.0, &key.1, "en")? {
-            Some((c, t)) if now - t < PRICES_TTL_MS => {
+            Some((c, _)) if !refresh => {
                 english_prices.insert(key, c.prices);
             }
             _ => english_to_request.push(key),
@@ -362,22 +488,128 @@ async fn card_data<A: CardApi>(
         }
     }
 
-    // The prices on another printing: one search for many cards (offline, the saved ones).
-    let oracle_ids: Vec<&str> = data
-        .values()
-        .filter_map(|c| c.oracle_id.as_deref())
+    // The prices on another printing: every card in both currencies, or with the chosen
+    // printing only those whose printing has none.
+    let basis = pricing.basis;
+    let mut wanted: Vec<Key> = Vec::new();
+    for s in data.values() {
+        let Some(o) = s.oracle_id.as_deref().filter(|o| is_oracle_id(o)) else {
+            continue;
+        };
+        let english = english_prices.get(&(s.set.clone(), s.collector_number.clone()));
+        for currency in Currency::ALL {
+            let needed =
+                basis != PriceBasis::Chosen || chosen_price(s, english, currency).is_none();
+            let k = (basis.pick(), currency, o.to_string());
+            if needed && !wanted.contains(&k) {
+                wanted.push(k);
+            }
+        }
+    }
+    let mut saved = read_picked(db, &wanted)?;
+    // Only what is missing (a new card, another printing), or everything by hand.
+    let missing: Vec<Key> = wanted
+        .iter()
+        .filter(|k| refresh || !saved.contains_key(*k))
+        .cloned()
         .collect();
-    price_basis::fetch(db, api, &oracle_ids, basis, true).await?;
-    let on_basis = price_basis::read(db, &oracle_ids, basis)?
-        .into_iter()
-        .map(|(id, (p, _))| (id, p))
-        .collect();
+    let mut pending = HashSet::new();
+    match pricing.fetch {
+        Fetch::Saved => {}
+        Fetch::Now => {
+            for pick in [Pick::Cheapest, Pick::Highest] {
+                for currency in Currency::ALL {
+                    let ids: Vec<&str> = wanted
+                        .iter()
+                        .filter(|k| k.0 == pick && k.1 == currency)
+                        .map(|k| k.2.as_str())
+                        .collect();
+                    price_basis::fetch_now(db, api, &ids, pick, currency, refresh).await?;
+                }
+            }
+            saved = read_picked(db, &wanted)?;
+        }
+        Fetch::Queue(queue, on_screen) => {
+            let (first, later): (Vec<Key>, Vec<Key>) =
+                missing.into_iter().partition(|k| k.1 == on_screen);
+            let new = queue.enqueue(first.clone(), true);
+            queue.enqueue(later, false);
+            // A moment for the currency on screen (only if this asked for it, and not when
+            // updating: the old prices count meanwhile, and a later count, after
+            // `prices://updated`, does not wait again).
+            if new > 0 && !refresh {
+                queue.wait_for(&first, WAIT_FOR_PRICES).await;
+            }
+            saved = read_picked(db, &wanted)?;
+            pending = wanted
+                .iter()
+                .filter(|k| queue.is_pending(k))
+                .cloned()
+                .collect();
+        }
+    }
 
+    // How old the oldest price counted is: the cards' own data and, on another printing, the
+    // saved prices.
+    let as_of = got_at
+        .values()
+        .chain(saved.values().map(|(_, t)| t))
+        .copied()
+        .min();
     Ok(CardsData {
         cards: data,
         english: english_prices,
-        on_basis,
+        basis,
+        picked: saved.into_iter().map(|(k, (p, _))| (k, p)).collect(),
+        pending,
+        as_of,
     })
+}
+
+/// The printing a custom image shows (read in its footer when linking), if it is not the one
+/// linked.
+fn image_printing_of(c: &DeckCard) -> Option<&str> {
+    match &c.source {
+        CardSource::Custom {
+            scryfall_id: Some(linked),
+            ..
+        } => c.meta.image_printing.as_deref().filter(|p| p != linked),
+        _ => None,
+    }
+}
+
+/// What the printing of a custom image costs, to show it apart.
+fn image_price(c: &DeckCard, data: &CardsData) -> Option<ImagePrice> {
+    let p = data.cards.get(image_printing_of(c)?)?;
+    let parse = |currency| price_in(&p.prices, currency).and_then(|(v, _)| v.parse::<f64>().ok());
+    let (eur, usd) = (parse(Currency::Eur), parse(Currency::Usd));
+    (eur.is_some() || usd.is_some()).then(|| ImagePrice {
+        set: p.set.clone(),
+        eur,
+        usd,
+        collector: is_collector(p),
+    })
+}
+
+/// What is saved of these cards, whatever its age.
+fn read_picked(db: &Db, keys: &[Key]) -> AppResult<HashMap<Key, (Picked, i64)>> {
+    let mut out = HashMap::new();
+    for pick in [Pick::Cheapest, Pick::Highest] {
+        for currency in Currency::ALL {
+            let ids: Vec<&str> = keys
+                .iter()
+                .filter(|k| k.0 == pick && k.1 == currency)
+                .map(|k| k.2.as_str())
+                .collect();
+            if ids.is_empty() {
+                continue;
+            }
+            for (id, row) in price_basis::read(db, &ids, pick, currency)? {
+                out.insert((pick, currency, id), row);
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// Counts some copies with their data.
@@ -408,14 +640,17 @@ fn count(
                         .as_deref()
                         .is_some_and(|t| t.starts_with("Token")));
             match card_data {
-                Some(s) => stat_input(
-                    c,
-                    s,
-                    data.english
-                        .get(&(s.set.clone(), s.collector_number.clone())),
-                    s.oracle_id.as_ref().and_then(|o| data.on_basis.get(o)),
-                    is_token,
-                ),
+                Some(s) => StatInput {
+                    image_price: image_price(c, data),
+                    ..stat_input(
+                        c,
+                        s,
+                        data.english
+                            .get(&(s.set.clone(), s.collector_number.clone())),
+                        data,
+                        is_token,
+                    )
+                },
                 // Unlinked custom ones count as "no data".
                 None => StatInput {
                     id: c.id.clone(),
@@ -428,6 +663,7 @@ fn count(
         .collect();
     let mut s = stats(&input, kind);
     s.set_aside = set_aside;
+    s.prices.as_of = data.as_of;
     s
 }
 
@@ -563,6 +799,27 @@ mod tests {
         }))
     }
 
+    /// Prices on another printing asked for right now, without a queue.
+    fn now(basis: PriceBasis) -> Pricing<'static> {
+        Pricing {
+            basis,
+            fetch: Fetch::Now,
+            refresh: false,
+        }
+    }
+
+    /// Nothing about other printings: the deck's printing's price.
+    fn no_data() -> CardsData {
+        CardsData {
+            cards: HashMap::new(),
+            english: HashMap::new(),
+            basis: PriceBasis::Chosen,
+            picked: HashMap::new(),
+            pending: HashSet::new(),
+            as_of: None,
+        }
+    }
+
     /// A Scryfall card with what the statistics look at.
     fn test_card(id: &str, kind: &str, eur: Option<&str>) -> ScryCard {
         sample_card(json!({
@@ -673,7 +930,7 @@ mod tests {
             &card_copy("c1", CardSource::Blank),
             &s,
             Some(&english),
-            None,
+            &no_data(),
             true,
         );
         assert_eq!(e.id, "c1");
@@ -703,7 +960,7 @@ mod tests {
             &card_copy("c", CardSource::Blank),
             &s,
             Some(&english),
-            None,
+            &no_data(),
             false,
         );
         assert_eq!(e.price_eur.as_deref(), Some("3.00"));
@@ -727,7 +984,7 @@ mod tests {
             for_scryfall("2", "a"),
             for_scryfall("3", "b"),
         ];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(
@@ -739,7 +996,7 @@ mod tests {
         assert_eq!(st.unknown, 0);
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
         // What was requested stays in the cache: the second time nothing is requested.
-        let st2 = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st2 = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(a.requests().len(), 1);
@@ -747,11 +1004,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn old_prices_and_old_cache_are_refetched() {
+    async fn old_prices_are_kept_until_updated_by_hand() {
         let db = Db::in_memory().unwrap();
         cache::save(&db, &test_card("viejo", "Instant", Some("1.00"))).unwrap();
         age_cache(&db, "viejo");
-        // Saved before the app read keywords.
+        // Saved before the app read keywords: that one is asked for (data, not price).
         let mut old_card = test_card("antigua", "Instant", Some("1.00"));
         old_card.keywords = None;
         cache::save(&db, &old_card).unwrap();
@@ -760,22 +1017,57 @@ mod tests {
             test_card("antigua", "Instant", Some("1.00")),
         ]);
         let cards = vec![for_scryfall("1", "viejo"), for_scryfall("2", "antigua")];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
-        let mut requested = a.requests().concat();
-        requested.sort_by_key(|i| format!("{i:?}"));
         assert_eq!(
-            requested,
-            vec![
-                Identifier::Id {
-                    id: "antigua".into()
-                },
-                Identifier::Id { id: "viejo".into() }
-            ]
+            a.requests().concat(),
+            vec![Identifier::Id {
+                id: "antigua".into()
+            }],
+            "an old price is not asked for again by itself"
         );
-        // The new price counts.
+        assert!((st.prices.total_eur - 2.0).abs() < 1e-9);
+        // How old the oldest price counted is (the aged one: 0).
+        assert_eq!(st.prices.as_of, Some(0));
+
+        // «Update prices»: everything again, and the new price counts.
+        let pricing = Pricing {
+            refresh: true,
+            ..now(PriceBasis::Chosen)
+        };
+        let st = compute(&db, &a, &cards, None, pricing).await.unwrap();
+        assert_eq!(a.requests().len(), 2);
+        assert_eq!(a.requests()[1].len(), 2);
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
+        assert!(st.prices.as_of.is_some_and(|t| t > 0));
+    }
+
+    #[tokio::test]
+    async fn printing_prices_are_not_asked_for_twice() {
+        let db = Db::in_memory().unwrap();
+        let a = talon_api();
+        let cards = vec![for_scryfall("1", "m3c")];
+        compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
+            .await
+            .unwrap();
+        let searches = a.searches.lock().unwrap().len();
+        // However old they are.
+        db.conn()
+            .unwrap()
+            .execute("UPDATE scryfall_price_basis SET fetched_at = 0", [])
+            .unwrap();
+        compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
+            .await
+            .unwrap();
+        assert_eq!(a.searches.lock().unwrap().len(), searches);
+        // Only by hand.
+        let pricing = Pricing {
+            refresh: true,
+            ..now(PriceBasis::Cheapest)
+        };
+        compute(&db, &a, &cards, None, pricing).await.unwrap();
+        assert_eq!(a.searches.lock().unwrap().len(), searches * 2);
     }
 
     #[tokio::test]
@@ -786,7 +1078,7 @@ mod tests {
         let mut a = api(Vec::new());
         a.offline = true;
         let cards = vec![for_scryfall("1", "b"), for_scryfall("2", "nueva")];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         // The old stuff will do; what was never requested stays as "no data".
@@ -803,7 +1095,7 @@ mod tests {
         let ids: Vec<String> = (0..80).map(|i| format!("c{i}")).collect();
         let a = api(ids.iter().map(|i| test_card(i, "Instant", None)).collect());
         let cards: Vec<DeckCard> = ids.iter().map(|i| for_scryfall(i, i)).collect();
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         let sizes: Vec<usize> = a.requests().iter().map(Vec::len).collect();
@@ -821,7 +1113,7 @@ mod tests {
         english.collector_number = "28".into();
         let a = api(vec![spanish, english]);
         let cards = vec![for_scryfall("1", "x-es"), for_scryfall("2", "x-es")];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
@@ -835,7 +1127,7 @@ mod tests {
             "the English one, once even with two copies"
         );
         // The English one stays in the cache: next time it is not requested.
-        compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(a.requests().len(), 2);
@@ -894,7 +1186,7 @@ mod tests {
                 k
             },
         ];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(st.tokens, 3);
@@ -930,7 +1222,7 @@ mod tests {
             &a,
             &cards,
             Some(DeckKind::Commander),
-            PriceBasis::Chosen,
+            now(PriceBasis::Chosen),
         )
         .await
         .unwrap();
@@ -954,7 +1246,7 @@ mod tests {
     async fn an_empty_deck_requests_nothing() {
         let db = Db::in_memory().unwrap();
         let a = api(Vec::new());
-        let st = compute(&db, &a, &[], None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &[], None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert!(a.requests().is_empty());
@@ -996,7 +1288,7 @@ mod tests {
             marked("6", "a", CardMarker::Copies),
         ];
         let l = game_list(&["1"], &["2", "3", "4", "6", "gone"]);
-        let st = compute_list(&db, &a, &cards, None, &l, PriceBasis::Chosen)
+        let st = compute_list(&db, &a, &cards, None, &l, now(PriceBasis::Chosen))
             .await
             .unwrap();
         // The commander and the three marked ones; not the "copy" one, nor what is not listed.
@@ -1019,7 +1311,7 @@ mod tests {
             &cards,
             Some(DeckKind::Limited),
             &l,
-            PriceBasis::Chosen,
+            now(PriceBasis::Chosen),
         )
         .await
         .unwrap();
@@ -1029,7 +1321,7 @@ mod tests {
         );
         // Without a commander it is deduced from the list.
         let l = game_list(&[], &["2", "3"]);
-        let st = compute_list(&db, &a, &cards, None, &l, PriceBasis::Chosen)
+        let st = compute_list(&db, &a, &cards, None, &l, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(st.kind, DeckKind::Limited);
@@ -1061,7 +1353,7 @@ mod tests {
             game_list(&["2"], &["1"]),
             game_list(&[], &[]),
         ];
-        let p = list_prices(&db, &a, &cards, &lists, PriceBasis::Chosen)
+        let p = list_prices(&db, &a, &cards, &lists, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(a.requests().len(), 1);
@@ -1116,7 +1408,7 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let a = talon_api();
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Cheapest)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
             .await
             .unwrap();
         // Each currency on its own cheapest printing.
@@ -1129,7 +1421,7 @@ mod tests {
         assert!(searches[0].contains("prefer:eur-low"));
         assert!(searches[1].contains("prefer:usd-low"));
         // Saved for a day: the second time nothing is searched, and the library (offline) has it.
-        compute(&db, &a, &cards, None, PriceBasis::Cheapest)
+        compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
             .await
             .unwrap();
         assert_eq!(a.searches.lock().unwrap().len(), 2);
@@ -1144,7 +1436,7 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let a = talon_api();
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Chosen)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert!(
@@ -1155,7 +1447,7 @@ mod tests {
             a.searches.lock().unwrap().is_empty(),
             "the chosen one searches nothing"
         );
-        let st = compute(&db, &a, &cards, None, PriceBasis::Highest)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Highest))
             .await
             .unwrap();
         assert!((st.prices.total_eur - 87.23).abs() < 1e-9);
@@ -1173,7 +1465,7 @@ mod tests {
         }
         a.cards[0].prices.usd = Some("41.29".into());
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, PriceBasis::Cheapest)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
             .await
             .unwrap();
         assert!((st.prices.total_eur - 16.34).abs() < 1e-9);
@@ -1184,9 +1476,100 @@ mod tests {
         let mut a = talon_api();
         cache::save(&db, &a.cards[0]).unwrap();
         a.offline = true;
-        let st = compute(&db, &a, &cards, None, PriceBasis::Cheapest)
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
             .await
             .unwrap();
         assert!((st.prices.total_eur - 87.23).abs() < 1e-9);
+    }
+
+    #[tokio::test]
+    async fn each_price_says_where_it_is_from() {
+        let db = Db::in_memory().unwrap();
+        let a = talon_api();
+        let cards = vec![for_scryfall("1", "m3c")];
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
+            .await
+            .unwrap();
+        let c = &st.prices.cards[0];
+        let from = c.eur_from.as_ref().unwrap();
+        assert_eq!((from.set.as_str(), from.why), ("sds", PriceWhy::Cheapest));
+        assert!(!from.foil);
+        // On the chosen printing: the foil one, said so.
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
+            .await
+            .unwrap();
+        let from = st.prices.cards[0].eur_from.clone().unwrap();
+        assert_eq!(
+            (from.set.as_str(), from.why, from.foil),
+            ("m3c", PriceWhy::Chosen, true)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_chosen_printing_without_a_price_takes_the_cheapest() {
+        let db = Db::in_memory().unwrap();
+        let mut a = talon_api();
+        // The deck's printing has no price at all (Scryfall gives none to some printings).
+        a.cards[0].prices = Prices::default();
+        let cards = vec![for_scryfall("1", "m3c")];
+        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
+            .await
+            .unwrap();
+        assert_eq!(st.prices.without_eur, 0, "it does not count as 0");
+        assert!((st.prices.total_eur - 16.34).abs() < 1e-9);
+        let from = st.prices.cards[0].eur_from.clone().unwrap();
+        assert_eq!(
+            (from.set.as_str(), from.why),
+            ("sds", PriceWhy::ChosenHasNone)
+        );
+    }
+
+    #[tokio::test]
+    async fn from_the_queue_it_counts_with_what_there_is_and_says_what_is_coming() {
+        let db = Db::in_memory().unwrap();
+        let a = talon_api();
+        let queue = PriceQueue::default();
+        cache::save(&db, &a.cards[0]).unwrap();
+        let cards = vec![for_scryfall("1", "m3c")];
+        let pricing = Pricing {
+            basis: PriceBasis::Cheapest,
+            fetch: Fetch::Queue(&queue, Currency::Eur),
+            refresh: false,
+        };
+        // Nobody empties the queue here: it waits its moment and counts with the chosen one.
+        let st = compute(&db, &a, &cards, None, pricing).await.unwrap();
+        assert!((st.prices.total_eur - 87.23).abs() < 1e-9);
+        assert_eq!(st.prices.pending, 1);
+        assert_eq!(queue.pending(), 2, "both currencies are queued");
+        assert!(
+            a.searches.lock().unwrap().is_empty(),
+            "the screen asks Scryfall nothing"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_image_printing_price_is_shown_but_not_added() {
+        let db = Db::in_memory().unwrap();
+        let mut a = talon_api();
+        // Linked on the cheapest; its image shows the foil-only `m3c`.
+        a.cards.push(a.printings[1].clone());
+        let mut copy = card_copy(
+            "1",
+            CardSource::Custom {
+                scryfall_id: Some("sds".into()),
+                external: None,
+            },
+        );
+        copy.meta.image_printing = Some("m3c".into());
+        let st = compute(&db, &a, &[copy], None, now(PriceBasis::Chosen))
+            .await
+            .unwrap();
+        assert!(
+            (st.prices.total_eur - 16.34).abs() < 1e-9,
+            "what it costs to play it"
+        );
+        let image = st.prices.cards[0].image_price.clone().unwrap();
+        assert_eq!(image.set, "m3c");
+        assert_eq!(image.eur, Some(87.23));
     }
 }

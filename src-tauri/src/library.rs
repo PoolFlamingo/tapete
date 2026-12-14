@@ -13,8 +13,8 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::scryfall::client::CardApi;
-use crate::scryfall::price_basis::{self, PriceBasis};
+use crate::scryfall::price_basis::{self, Currency, Pick, PriceBasis};
+use crate::scryfall::price_queue::{Key, PriceQueue};
 use crate::store::db::Db;
 use crate::store::decks;
 
@@ -192,14 +192,17 @@ pub async fn details(
     Ok(out)
 }
 
-/// Asks Scryfall for the prices on the printing of `basis` of the cards of every deck that has none
-/// saved yet (those already saved are refreshed by the statistics). `true` if anything new was
-/// saved: then the details are asked for again.
-pub async fn warm_prices<A: CardApi>(db: &Db, api: &A, basis: PriceBasis) -> AppResult<bool> {
-    if basis == PriceBasis::Chosen {
-        return Ok(false);
-    }
-    let mut oracle_ids: Vec<String> = Vec::new();
+/// Queues, behind whatever a screen asks for, the prices on the printing of `basis` of the cards of
+/// every deck that has none saved yet (never again those already saved: only «Update prices»); first those
+/// of the currency on screen. How many were queued: as they arrive (`prices://updated`) the
+/// details are asked for again.
+pub fn warm_prices(
+    db: &Db,
+    queue: &PriceQueue,
+    basis: PriceBasis,
+    on_screen: Currency,
+) -> AppResult<u32> {
+    let mut wanted: Vec<Key> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for d in decks::list(db)? {
         let deck = decks::open(db, &d.id)?;
@@ -208,13 +211,43 @@ pub async fn warm_prices<A: CardApi>(db: &Db, api: &A, basis: PriceBasis) -> App
             let Some(id) = id.filter(|id| seen.insert(id.to_string())) else {
                 continue;
             };
-            if let Some(o) = crate::scryfall::cache::read(db, id)?.and_then(|(c, _)| c.oracle_id) {
-                oracle_ids.push(o);
+            let Some((card, _)) = crate::scryfall::cache::read(db, id)? else {
+                continue;
+            };
+            let Some(o) = card.oracle_id.filter(|o| price_basis::is_oracle_id(o)) else {
+                continue;
+            };
+            for currency in [on_screen, on_screen.other()] {
+                // With the chosen printing, only those whose printing has no price.
+                if basis == PriceBasis::Chosen
+                    && price_basis::price_in(&card.prices, currency).is_some()
+                {
+                    continue;
+                }
+                wanted.push((basis.pick(), currency, o.clone()));
             }
         }
     }
-    let ids: Vec<&str> = oracle_ids.iter().map(String::as_str).collect();
-    price_basis::fetch(db, api, &ids, basis, false).await
+    let mut missing: Vec<Key> = Vec::new();
+    for currency in [on_screen, on_screen.other()] {
+        for pick in [Pick::Cheapest, Pick::Highest] {
+            let ids: Vec<&str> = wanted
+                .iter()
+                .filter(|k| k.0 == pick && k.1 == currency)
+                .map(|k| k.2.as_str())
+                .collect();
+            if ids.is_empty() {
+                continue;
+            }
+            let saved = price_basis::read(db, &ids, pick, currency)?;
+            missing.extend(
+                ids.into_iter()
+                    .filter(|id| !saved.contains_key(*id))
+                    .map(|id| (pick, currency, id.to_string())),
+            );
+        }
+    }
+    Ok(queue.enqueue(missing, false) as u32)
 }
 
 #[cfg(test)]

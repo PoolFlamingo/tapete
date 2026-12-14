@@ -4,8 +4,13 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { WithTooltip } from "@/components/ui/with-tooltip";
+import { WithHelp } from "@/components/with-help";
+import { isLang, localeOf } from "@/lib/languages";
+import { cn } from "@/lib/utils";
+import { usePriceBasis } from "./currency";
 import { FilterBlock, FriendList, StatFigure, selectInDeck } from "./parts";
 import { PriceBasisSelect } from "./price-basis-select";
+import { PriceOrigin, priceFrom } from "./price-origin";
 import { type Currency, currencyFormat, TYPES } from "./texts";
 
 /** How many rows show before “Show all”. */
@@ -21,11 +26,17 @@ export function PriceList({
 	copies,
 	coin: currency,
 	selectable = true,
+	onRefresh,
 }: {
 	prices: Prices;
 	copies: number;
 	coin: Currency;
 	selectable?: boolean;
+	/**
+	 * «Update prices»: asks Scryfall for every price again. Prices already got are never asked for
+	 * again by themselves (only what is missing: a new card, another printing).
+	 */
+	onRefresh: () => void;
 }) {
 	const { t, lang } = useLang();
 	const [all, setShowAll] = useState(false);
@@ -39,6 +50,15 @@ export function PriceList({
 	const visibleList = all ? cards : cards.slice(0, FIRST_COUNT);
 	const more = cards[0];
 	const pricedCount = copies - without;
+	const basis = usePriceBasis((b) => b.basis);
+	const dateFormat = new Intl.DateTimeFormat(localeOf(isLang(lang) ? lang : "en"), {
+		dateStyle: "medium",
+	});
+	// Copies whose printing has no price and count with the cheapest one.
+	const withoutOwn = pr.cards
+		.filter((c) => priceFrom(c, currency)?.why === "chosenHasNone")
+		.reduce((n, c) => n + c.count, 0);
+	const withImagePrice = pr.cards.some((c) => c.imagePrice);
 
 	return (
 		<div className="flex flex-col gap-2.5">
@@ -60,13 +80,62 @@ export function PriceList({
 				/>
 			</div>
 			<div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
-				<PriceBasisSelect />
+				<div className="flex items-center gap-1.5">
+					<PriceBasisSelect />
+					<WithHelp
+						content={t(
+							"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.",
+						)}
+					>
+						<Button
+							size="sm"
+							variant="outline"
+							className="h-7 shrink-0 text-xs"
+							disabled={pr.pending > 0}
+							onClick={onRefresh}
+						>
+							<Icon icon="lucide:refresh-cw" className={cn(pr.pending > 0 && "animate-spin")} />
+							{t("Update prices")}
+						</Button>
+					</WithHelp>
+				</div>
 				<p className="min-w-0 flex-1 text-[11px] text-muted-foreground">
 					{t(
-						"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.",
+						"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.",
+					)}
+					{pr.asOf != null && (
+						<> {t("Prices from {date}.", { date: dateFormat.format(new Date(pr.asOf)) })}</>
 					)}
 				</p>
 			</div>
+			{(pr.pending > 0 || (basis === "chosen" && withoutOwn > 0) || withImagePrice) && (
+				<div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+					{pr.pending > 0 && (
+						<p className="flex items-center gap-1.5">
+							<Icon icon="lucide:loader-2" className="size-3 shrink-0 animate-spin" />
+							{t(
+								"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.",
+								{ n: pr.pending },
+							)}
+						</p>
+					)}
+					{basis === "chosen" && withoutOwn > 0 && (
+						<p>
+							{t(
+								"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).",
+								{ n: withoutOwn },
+							)}
+						</p>
+					)}
+					{withImagePrice && (
+						<p>
+							{t(
+								"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.",
+							)}
+						</p>
+					)}
+				</div>
+			)}
 			<div className="grid gap-2.5 sm:grid-cols-2">
 				<FilterBlock title={t("By type")}>
 					<FriendList
@@ -117,7 +186,12 @@ export function PriceList({
 									<td className="py-1 text-right font-mono text-muted-foreground tabular-nums">
 										{c.count}
 									</td>
-									<td className="max-w-0 truncate py-1 pl-2.5">{c.name}</td>
+									<td className="max-w-0 py-1 pl-2.5">
+										<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+											<span className="min-w-0 truncate">{c.name}</span>
+											<PriceOrigin card={c} currency={currency} />
+										</span>
+									</td>
 									<td className="py-1 text-right font-mono tabular-nums">
 										{u != null ? money.format(u) : "—"}
 									</td>

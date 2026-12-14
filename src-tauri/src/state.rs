@@ -40,6 +40,8 @@ pub struct AppState {
     pub images: crate::design::resources::ImageCache,
     /// Details of each deck for the library, while it does not change.
     pub details: crate::library::DetailsCache,
+    /// The prices on another printing asked for in the background (`scryfall::price_queue`).
+    pub prices: crate::scryfall::price_queue::PriceQueue,
     /// How many thumbnails are processed at once (one per core).
     pub renders: tokio::sync::Semaphore,
     /// The game of the game table, if one is open.
@@ -89,6 +91,7 @@ impl AppState {
             views: Mutex::new(Default::default()),
             images: Default::default(),
             details: Default::default(),
+            prices: Default::default(),
             renders: tokio::sync::Semaphore::new(
                 std::thread::available_parallelism()
                     .map(|n| n.get())

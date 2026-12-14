@@ -241,6 +241,12 @@ pub struct CardMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub image_lang: Option<String>,
+    /// Of a custom image linked to Scryfall: the printing its footer shows (Scryfall id), read by
+    /// OCR on linking. The card is linked on its cheapest playable printing, which is what it costs
+    /// to play; this one's price is only shown, as the image's look (aesthetic or collector).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_printing: Option<String>,
 }
 
 /// A physical copy of the deck.

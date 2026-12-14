@@ -7,6 +7,7 @@ pub mod client;
 pub mod models;
 pub mod names;
 pub mod price_basis;
+pub mod price_queue;
 pub mod rate;
 pub mod resolve;
 pub mod search_cache;

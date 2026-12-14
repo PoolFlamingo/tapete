@@ -2,6 +2,7 @@
 import type { CardSummary } from "./CardSummary";
 import type { Confidence } from "./Confidence";
 import type { FooterReading } from "./FooterReading";
+import type { ImagePrinting } from "./ImagePrinting";
 
 export type CardIdentify = { 
 /**
@@ -20,4 +21,10 @@ best: string | null, confidence: Confidence,
  * The set, number and language read in the footer (with OCR). The
  * language is the image's: it is saved on linking.
  */
-footer: FooterReading | null, };
+footer: FooterReading | null, 
+/**
+ * The printing the footer names, when linking: the card is linked on its cheapest printing
+ * (what it costs to play it), and this one is kept apart as the printing of the image
+ * (`CardMeta.imagePrinting`), whose price is only shown, as its look's.
+ */
+imagePrinting: ImagePrinting | null, };

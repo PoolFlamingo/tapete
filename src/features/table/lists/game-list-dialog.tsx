@@ -198,7 +198,11 @@ export function GameListDialog({
 	const n = countCards(choice);
 	// The price of what is chosen right now, saved or not.
 	const priced = useMemo(() => (all ? [{ id: "", name: "", ...choice }] : null), [all, choice]);
-	const { prices, error: priceError } = useListPrices(deckId, isOpen ? priced : null, 250);
+	const {
+		prices,
+		error: priceError,
+		refresh: refreshPrices,
+	} = useListPrices(deckId, isOpen ? priced : null, 250);
 	const listPrices = prices?.get("") ?? null;
 	const total = useListTotal(listPrices);
 	const [showPrices, setShowPrices] = useState(false);
@@ -411,6 +415,7 @@ export function GameListDialog({
 			name={name}
 			prices={listPrices}
 			error={priceError}
+			onRefresh={refreshPrices}
 		/>
 	);
 	const blockingText = t("You can save it unfinished, but then it won't let you start the game.");

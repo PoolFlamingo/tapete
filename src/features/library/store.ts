@@ -2,8 +2,8 @@ import { create } from "zustand";
 import type { DeckKind } from "@/bindings/DeckKind";
 import type { DeckSummary } from "@/bindings/DeckSummary";
 import type { Tag } from "@/bindings/Tag";
-import { usePriceBasis } from "@/features/stats/currency";
-import { call } from "@/lib/ipc";
+import { useCurrency, usePriceBasis } from "@/features/stats/currency";
+import { call, on } from "@/lib/ipc";
 import { saveNow } from "@/stores/deck-store";
 import type { DetailsById } from "./organize";
 
@@ -39,6 +39,36 @@ type Store = {
 	cover: (id: string, card: string | null) => Promise<void>;
 };
 
+/** How often the library counts again while prices arrive (it counts every deck). */
+const RECOUNT_MS = 5000;
+let following: Promise<() => void> | null = null;
+
+/**
+ * Counts the library again as the background queue saves prices: at most every `RECOUNT_MS`, and
+ * once more when it empties; then it stops listening.
+ */
+function followPrices() {
+	if (following) return;
+	let last = 0;
+	let timer: number | null = null;
+	const recount = () => {
+		timer = null;
+		last = Date.now();
+		void loadDetails().catch(() => {});
+	};
+	following = on("prices://updated", (p) => {
+		if (p.pending === 0) {
+			if (timer !== null) window.clearTimeout(timer);
+			recount();
+			void following?.then((stop) => stop());
+			following = null;
+			return;
+		}
+		if (timer === null)
+			timer = window.setTimeout(recount, Math.max(0, last + RECOUNT_MS - Date.now()));
+	});
+}
+
 /** The details of every deck, with the prices on the chosen printing. */
 async function loadDetails() {
 	const v = await call("deck_details", { ids: [], basis: usePriceBasis.getState().basis });
@@ -66,13 +96,13 @@ export const useLibrary = create<Store>((set, get) => ({
 		} finally {
 			set({ counting: false });
 		}
-		// The prices on another printing of the cards that have none yet, in the background: then
-		// the details again (the library does not wait for the network).
+		// The prices on another printing of the cards that have none yet, queued in the background
+		// behind whatever a screen asks for: the details again as they arrive (the library never
+		// waits for the network).
 		const basis = usePriceBasis.getState().basis;
-		call("deck_prices_warm", { basis })
-			.then(async (changed) => {
-				if (changed && usePriceBasis.getState().basis === basis) await loadDetails();
-			})
+		const currency = useCurrency.getState().currency;
+		call("deck_prices_warm", { basis, currency })
+			.then((queued) => queued > 0 && followPrices())
 			.catch(() => {});
 	},
 	refresh: async () => {

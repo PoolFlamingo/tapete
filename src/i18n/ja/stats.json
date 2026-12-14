@@ -149,5 +149,26 @@
 	"Chosen printing": "選んだ版",
 	"Most expensive printing": "最も高い版",
 	"Which printing each card is priced on": "各カードの価格をどの版で計算するか",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Scryfall の価格（Cardmarket はユーロ、TCGplayer はドル）で、フォイルのみの版でなければフォイルなしです。1 日に 1 回更新されます。"
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"other": "他の版での {n} 枚の価格をバックグラウンドで Scryfall から取得しています。届きしだい数字が更新されます。"
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"other": "{n} 枚は自分の版に価格がないため、プレイ可能な最も安い版の価格で数えています（印付き）。"
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "「あなたの画像」は自作画像が示す版の価格です。見た目の価格なので合計には含めません。",
+	"The printing this price is from (set code).": "この価格の元になった版（セットコード）。",
+	"English printing": "英語版",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall は他言語の版に価格を付けないため、同じ版の英語版の価格です。",
+	"Your printing has no price": "あなたの版には価格がありません",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "Scryfall にデッキの版の価格がないため、0 ではなくプレイ可能な最も安い版の価格で数えています。",
+	"Foil only": "フォイルのみ",
+	"That printing only has a foil price, which is usually higher.": "その版にはフォイルの価格しかなく、通常は高めです。",
+	"Collector printing": "コレクター版",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "フチなし、ショーケース、プロモ、特殊フォイルなど：価格は見た目と希少性によるもので、ゲームでの働きによるものではありません。",
+	"Your image: {set} {price}": "あなたの画像：{set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "自作画像が示す版（下部から読み取り）はこの価格です。見た目やコレクション価値の価格なので合計には含めません。数えるのはカードを遊ぶのにかかる費用です。",
+	"Update prices": "価格を更新",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "取得済みの価格は保存され、自動では再取得しません。新しいカードや版が変わったカードだけを取得します。これはすべての価格を Scryfall から少しずつ取り直します。",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall の価格（Cardmarket はユーロ、TCGplayer はドル）で、フォイルのみの版でなければフォイルなしです。",
+	"Prices from {date}.": "{date} 時点の価格です。"
 }

@@ -194,5 +194,32 @@
 	"Chosen printing": "Вибраний випуск",
 	"Most expensive printing": "Найдорожчий випуск",
 	"Which printing each card is priced on": "За яким випуском рахується ціна кожної карти",
-	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil. Updated once a day.": "Ціни зі Scryfall (Cardmarket у євро, TCGplayer у доларах), без фольги, якщо випуск не існує лише у фользі. Оновлюються раз на день."
+	"Getting the price of {n} copies on other printings from Scryfall, in the background: the figures update as they arrive.": {
+		"one": "Запитуємо в Scryfall у фоні ціну {n} копії в інших випусках: цифри оновлюються в міру надходження.",
+		"few": "Запитуємо в Scryfall у фоні ціни {n} копій в інших випусках: цифри оновлюються в міру надходження.",
+		"many": "Запитуємо в Scryfall у фоні ціни {n} копій в інших випусках: цифри оновлюються в міру надходження.",
+		"other": "Запитуємо в Scryfall у фоні ціни {n} копії в інших випусках: цифри оновлюються в міру надходження."
+	},
+	"{n} copies have no price on their printing: they count with their cheapest playable printing (marked).": {
+		"one": "{n} копія не має ціни у своєму випуску: вона рахується за найдешевшим ігровим випуском (позначено).",
+		"few": "{n} копії не мають ціни у своєму випуску: вони рахуються за найдешевшим ігровим випуском (позначено).",
+		"many": "{n} копій не мають ціни у своєму випуску: вони рахуються за найдешевшим ігровим випуском (позначено).",
+		"other": "{n} копії не мають ціни у своєму випуску: вони рахуються за найдешевшим ігровим випуском (позначено)."
+	},
+	"«Your image» is what the printing of a custom image costs: the price of its look, not in the total.": "«Ваше зображення» — ціна випуску, який показує власне зображення: ціна зовнішнього вигляду, до підсумку не входить.",
+	"The printing this price is from (set code).": "Випуск, з якого взято цю ціну (код випуску).",
+	"English printing": "Англійський випуск",
+	"Scryfall gives no price to printings in other languages: this is the price of the same printing in English.": "Scryfall не дає цін випускам іншими мовами: це ціна того самого випуску англійською.",
+	"Your printing has no price": "Ваш випуск не має ціни",
+	"Scryfall has no price for the printing in your deck, so it counts with its cheapest playable printing instead of as 0.": "У Scryfall немає ціни випуску з вашої колоди, тому він рахується за найдешевшим ігровим випуском, а не як 0.",
+	"Foil only": "Лише фольга",
+	"That printing only has a foil price, which is usually higher.": "Цей випуск має лише ціну фольги, зазвичай вищу.",
+	"Collector printing": "Колекційний випуск",
+	"Borderless, showcase, promo, special foil…: its price is for its look and scarcity, not for what the card does in a game.": "Без рамки, showcase, промо, особлива фольга…: ціна за вигляд і рідкість, а не за те, що карта робить у грі.",
+	"Your image: {set} {price}": "Ваше зображення: {set} {price}",
+	"The printing your custom image shows (read from its footer) costs this. It is the price of its look or collectability, so it is not in the total: what counts is what the card costs to play.": "Випуск, який показує ваше зображення (прочитано в нижньому рядку), коштує стільки. Це ціна вигляду або колекційної цінності, тому до підсумку не входить: важить, скільки коштує грати картою.",
+	"Update prices": "Оновити ціни",
+	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Уже отримані ціни зберігаються й самі не запитуються знову: лише нові карти або ті, що змінили випуск. Це знову запитує всі ціни в Scryfall, потроху.",
+	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Ціни зі Scryfall (Cardmarket у євро, TCGplayer у доларах), без фольги, якщо випуск не існує лише у фользі.",
+	"Prices from {date}.": "Ціни на {date}."
 }

@@ -249,6 +249,7 @@ pub(crate) fn meta_of(c: &ScryCard, fallback: bool) -> CardMeta {
         highres: c.highres_image,
         type_line: c.type_line.clone(),
         image_lang: None,
+        image_printing: None,
     }
 }
 

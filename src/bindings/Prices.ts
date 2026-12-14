@@ -9,6 +9,16 @@ export type Prices = { totalEur: number, totalUsd: number,
  */
 withoutEur: number, withoutUsd: number, 
 /**
+ * Copies whose price on another printing is still being asked for (they count meanwhile with
+ * their own printing's).
+ */
+pending: number, 
+/**
+ * When the oldest price counted was got (ms since 1970; the app fills it in): prices are not
+ * asked for again by themselves, so the person sees how old they are.
+ */
+asOf: number | null, 
+/**
  * All cards with a price, from most to least expensive (by the total of their copies, in
  * euros and otherwise in dollars).
  */

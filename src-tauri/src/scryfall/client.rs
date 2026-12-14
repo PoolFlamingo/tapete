@@ -2,6 +2,14 @@
 //!
 //! - Every request to `api.scryfall.com` goes through the limiter (≥ 100 ms between requests); the
 //!   `*.scryfall.io` images have no such limit, but go at most 6 at a time.
+//! - Searches and collections (`/cards/search`, `/cards/collection`, `/cards/named`,
+//!   `/cards/random`) also go through a slower one (≥ 600 ms, under two per second with room for the
+//!   network's jitter): at 3–5 per second Scryfall answered
+//!   429 after about 25 searches and blocked the app for a minute (the prices of the cheapest
+//!   printing of a whole library are many searches in a row). After a 429 on one of them nothing
+//!   more is sent to those endpoints for a minute (`COOLDOWN`): Scryfall's answer asks for it and
+//!   warns that insisting ends in a network block. They fail at once with `RateLimited` and each
+//!   caller goes on with what it has (the cache, the chosen printing's price).
 //! - 429 and 5xx are retried up to 3 times (0.5 s, 1 s, 2 s), respecting `Retry-After`.
 //! - Every real request stays in the log (`tracing`), so that it can be checked that a saved deck
 //!   downloads nothing.
@@ -54,9 +62,31 @@ pub trait CardApi: Send + Sync {
     fn download(&self, url: &str) -> impl Future<Output = AppResult<Vec<u8>>> + Send;
 }
 
+/// Spacing of the Scryfall endpoints with a stricter limit (under two per second: two requests
+/// sent 500 ms apart can arrive closer together).
+const HEAVY_SPACING: Duration = Duration::from_millis(600);
+/// How long those endpoints are left alone after a 429 ("try again after 60 seconds").
+const COOLDOWN: Duration = Duration::from_secs(60);
+
+/// Is this one of the endpoints with the stricter limit?
+fn is_heavy(path: &str) -> bool {
+    [
+        "/cards/search",
+        "/cards/collection",
+        "/cards/named",
+        "/cards/random",
+    ]
+    .iter()
+    .any(|p| path.starts_with(p))
+}
+
 pub struct Scryfall {
     http: Client,
     limiter: RateLimiter,
+    /// For the endpoints of `is_heavy`, on top of `limiter`.
+    heavy: RateLimiter,
+    /// Until when the endpoints of `is_heavy` are not called, after a 429.
+    cooldown: std::sync::Mutex<Option<std::time::Instant>>,
     downloads: Arc<Semaphore>,
     searches: SearchCache,
 }
@@ -74,6 +104,8 @@ impl Scryfall {
         Ok(Scryfall {
             http,
             limiter: RateLimiter::new(Duration::from_millis(100)),
+            heavy: RateLimiter::new(HEAVY_SPACING),
+            cooldown: std::sync::Mutex::new(None),
             downloads: Arc::new(Semaphore::new(CONCURRENT_DOWNLOADS)),
             searches: SearchCache::new(SEARCH_TTL, search_cache::cards_for_memory()),
         })
@@ -87,13 +119,20 @@ impl Scryfall {
     ) -> AppResult<Option<reqwest::Response>> {
         let mut delay = Duration::from_millis(500);
         for attempt in 0..=MAX_RETRIES {
-            if rate_limited {
-                self.limiter.wait_turn().await;
-            }
             let request = build_request()
                 .header(reqwest::header::ACCEPT, "application/json;q=0.9,*/*;q=0.8")
                 .build()
                 .map_err(network_error)?;
+            let heavy = rate_limited && is_heavy(request.url().path());
+            if heavy && self.cooling_down() {
+                return Err(AppError::new(ErrorCode::RateLimited));
+            }
+            if rate_limited {
+                if heavy {
+                    self.heavy.wait_turn().await;
+                }
+                self.limiter.wait_turn().await;
+            }
             let (method, url) = (request.method().clone(), request.url().clone());
             let r = self.http.execute(request).await.map_err(network_error)?;
             let app_state = r.status();
@@ -103,6 +142,13 @@ impl Scryfall {
             }
             if app_state.is_success() {
                 return Ok(Some(r));
+            }
+            if heavy && app_state == StatusCode::TOO_MANY_REQUESTS {
+                if let Ok(mut c) = self.cooldown.lock() {
+                    *c = Some(std::time::Instant::now() + COOLDOWN);
+                }
+                tracing::warn!("Scryfall rate limit: searches paused for a minute");
+                return Err(AppError::new(ErrorCode::RateLimited));
             }
             let retryable =
                 app_state == StatusCode::TOO_MANY_REQUESTS || app_state.is_server_error();
@@ -123,6 +169,14 @@ impl Scryfall {
             delay *= 2;
         }
         Err(AppError::new(ErrorCode::Network))
+    }
+
+    /// Is it still the minute after a 429?
+    fn cooling_down(&self) -> bool {
+        self.cooldown
+            .lock()
+            .map(|c| c.is_some_and(|until| std::time::Instant::now() < until))
+            .unwrap_or(false)
     }
 
     async fn json<T: DeserializeOwned>(
@@ -317,6 +371,14 @@ fn urlencode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn searches_and_collections_go_slower() {
+        assert!(is_heavy("/cards/search"));
+        assert!(is_heavy("/cards/collection"));
+        assert!(!is_heavy("/cards/m3c/82/en"));
+        assert!(!is_heavy("/sets"));
+    }
 
     #[test]
     fn path_is_encoded() {
