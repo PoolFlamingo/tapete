@@ -8,6 +8,7 @@ import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { NumberField } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { LegalStatus } from "@/components/legal-status";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -24,7 +25,6 @@ import { insertCards, newId } from "@/lib/deck-ops";
 import { searchUrl } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
 import { localeOf } from "@/lib/languages";
-import { cn } from "@/lib/utils";
 import { useDeck } from "@/stores/deck-store";
 import { useSearch } from "@/stores/search-store";
 import { FORMATS, RARITIES } from "./filters-panel";
@@ -322,19 +322,6 @@ function PriceList({ details }: { details: CardDetails }) {
 			</div>
 		</DetailSection>
 	);
-}
-
-function LegalStatus({ state }: { state: string }) {
-	const { t } = useLang();
-	const [text, className] =
-		state === "legal"
-			? [t("Legal"), "text-green-700 dark:text-green-400"]
-			: state === "restricted"
-				? [t("Restricted"), "text-amber-700 dark:text-amber-400"]
-				: state === "banned"
-					? [t("Banned"), "text-destructive"]
-					: [t("Not legal"), "text-muted-foreground"];
-	return <span className={cn("shrink-0 text-[10px] font-medium", className)}>{text}</span>;
 }
 
 function rarityName(rarity: string, t: (es: string) => string): string {

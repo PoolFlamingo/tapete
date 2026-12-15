@@ -168,6 +168,43 @@ pub struct Role {
     pub cards: Vec<CardCount>,
 }
 
+/// The lowest Commander bracket a card lets its deck be in. The official brackets are the
+/// deck's, not the card's: this is what the card imposes by itself, with the same rules as
+/// `Bracket` (which also counts what several cards add up to: more than three Game Changers,
+/// chained extra turns, many tutors).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CardBracket {
+    /// 1 to 4; `None` if it cannot be played in Commander.
+    pub level: Option<u8>,
+    pub why: BracketWhy,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum BracketWhy {
+    /// Nothing in it raises the bracket.
+    Nothing,
+    ExtraTurn,
+    GameChanger,
+    LandDenial,
+    /// Banned or not legal in Commander.
+    NotLegal,
+}
+
+/// The state of a card in a format, as Scryfall says it (`legal`, `not_legal`, `banned`,
+/// `restricted`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CardLegality {
+    pub format: String,
+    pub status: String,
+}
+
+/// A card of the price table: what it costs and, next to it, its bracket and legal formats.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -182,6 +219,10 @@ pub struct CardPrice {
     pub usd_from: Option<PriceFrom>,
     /// What the printing of its custom image costs (the first copy with one): not in the totals.
     pub image_price: Option<ImagePrice>,
+    /// Only in a Commander deck.
+    pub bracket: Option<CardBracket>,
+    /// In the order of `CARD_FORMATS` (empty without data).
+    pub legalities: Vec<CardLegality>,
     pub ids: Vec<String>,
 }
 
@@ -210,8 +251,8 @@ pub struct Prices {
     /// asked for again by themselves, so the person sees how old they are.
     #[ts(type = "number | null")]
     pub as_of: Option<i64>,
-    /// All cards with a price, from most to least expensive (by the total of their copies, in
-    /// euros and otherwise in dollars).
+    /// All cards with data, from most to least expensive (by the total of their copies, in
+    /// euros and otherwise in dollars); those without a price, at the end.
     pub cards: Vec<CardPrice>,
     pub by_type: Vec<TypePrice>,
     /// Copies by price bracket in euros: `<1`, `1-5`, `5-20`, `20-50`, `50+`.
@@ -380,6 +421,24 @@ pub const FORMATS: [&str; 9] = [
     "brawl",
 ];
 
+/// The formats shown for each card, in this order (Scryfall gives some more).
+pub const CARD_FORMATS: [&str; 14] = [
+    "standard",
+    "pioneer",
+    "modern",
+    "legacy",
+    "vintage",
+    "commander",
+    "oathbreaker",
+    "alchemy",
+    "historic",
+    "brawl",
+    "competitivebrawl",
+    "timeless",
+    "pauper",
+    "penny",
+];
+
 const TYPES: [&str; 8] = [
     "Creature",
     "Planeswalker",
@@ -439,6 +498,35 @@ fn is_land(c: &StatInput) -> bool {
 
 fn is_permanent(card_type: &str) -> bool {
     !matches!(card_type, "Instant" | "Sorcery")
+}
+
+/// What a card imposes by itself on a Commander deck (see `CardBracket`); `roles`, what it does.
+fn card_bracket(c: &StatInput, roles: &[&str]) -> CardBracket {
+    let legal = c.legalities.get("commander").map(String::as_str);
+    let (level, why) = if matches!(legal, Some("not_legal" | "banned")) {
+        (None, BracketWhy::NotLegal)
+    } else if roles.contains(&"landDenial") {
+        (Some(4), BracketWhy::LandDenial)
+    } else if c.game_changer {
+        (Some(3), BracketWhy::GameChanger)
+    } else if roles.contains(&"extraTurn") {
+        (Some(2), BracketWhy::ExtraTurn)
+    } else {
+        (Some(1), BracketWhy::Nothing)
+    };
+    CardBracket { level, why }
+}
+
+fn card_legalities(c: &StatInput) -> Vec<CardLegality> {
+    CARD_FORMATS
+        .iter()
+        .filter_map(|f| {
+            c.legalities.get(*f).map(|s| CardLegality {
+                format: (*f).to_string(),
+                status: s.clone(),
+            })
+        })
+        .collect()
 }
 
 fn is_basic(c: &StatInput) -> bool {
@@ -614,6 +702,7 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         Option<PriceFrom>,
     );
     let mut card_price: HashMap<String, PriceRow> = HashMap::new();
+    let mut card_brackets: HashMap<String, (CardBracket, Vec<CardLegality>)> = HashMap::new();
     let mut pending = 0u32;
     let mut image_prices: HashMap<String, ImagePrice> = HashMap::new();
     let mut by_type: BTreeMap<String, (f64, f64)> = BTreeMap::new();
@@ -769,6 +858,9 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         if c.game_changer {
             game_changers.add_up(c);
         }
+        card_brackets
+            .entry(c.name.clone())
+            .or_insert_with(|| (card_bracket(c, &f), card_legalities(c)));
 
         // Copies.
         let free = is_basic(c) || roles::no_copy_limit(&c.oracle_text);
@@ -846,14 +938,15 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         (!v.is_empty()).then(|| cents(v.iter().sum::<f64>() / v.len() as f64))
     };
 
-    // Prices: all cards, from most to least expensive.
+    // Prices: all cards with data, from most to least expensive.
     let mut with_price: Vec<CardPrice> = all
         .order
         .iter()
         .filter_map(|n| {
             let g = all.map.get(n)?;
             let (eur, usd, eur_from, usd_from) = card_price.get(n).cloned()?;
-            (eur.is_some() || usd.is_some()).then(|| CardPrice {
+            let (bracket, legalities) = card_brackets.remove(n)?;
+            Some(CardPrice {
                 name: n.clone(),
                 count: g.count,
                 eur,
@@ -861,6 +954,8 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
                 eur_from,
                 usd_from,
                 image_price: image_prices.get(n).cloned(),
+                bracket: (kind == DeckKind::Commander).then_some(bracket),
+                legalities,
                 ids: g.ids.clone(),
             })
         })
@@ -1285,6 +1380,45 @@ mod tests {
         let b = stats(&v, None).bracket.unwrap();
         assert_eq!(b.level, 4);
         assert_eq!(b.mass_land_denial[0].name, "C5");
+    }
+
+    #[test]
+    fn each_card_says_its_bracket_and_formats() {
+        let mut v: Vec<StatInput> = (0..100)
+            .map(|i| card(&format!("C{i}"), 2.0, "Instant", &["U"], None))
+            .collect();
+        v[0].game_changer = true;
+        v[1].oracle_text = "Destroy all lands.".into();
+        v[2].oracle_text = "Take an extra turn after this one.".into();
+        // Like Teyo, Aegis Adept: only on Arena. It has no price either, and it is listed.
+        v[3].legalities = BTreeMap::from([
+            ("commander".to_string(), "not_legal".to_string()),
+            ("historic".to_string(), "legal".to_string()),
+            ("future".to_string(), "legal".to_string()),
+        ]);
+        // Banned rules over what it does.
+        v[4].game_changer = true;
+        v[4].legalities = BTreeMap::from([("commander".to_string(), "banned".to_string())]);
+        let s = stats(&v, None);
+        let of = |n: &str| s.prices.cards.iter().find(|c| c.name == n).unwrap();
+        let bracket = |n: &str| of(n).bracket.map(|b| (b.level, b.why)).unwrap();
+        assert_eq!(bracket("C0"), (Some(3), BracketWhy::GameChanger));
+        assert_eq!(bracket("C1"), (Some(4), BracketWhy::LandDenial));
+        assert_eq!(bracket("C2"), (Some(2), BracketWhy::ExtraTurn));
+        assert_eq!(bracket("C3"), (None, BracketWhy::NotLegal));
+        assert_eq!(bracket("C4"), (None, BracketWhy::NotLegal));
+        assert_eq!(bracket("C5"), (Some(1), BracketWhy::Nothing));
+        // Only the shown formats, in their order.
+        let formats: Vec<_> = of("C3")
+            .legalities
+            .iter()
+            .map(|l| (l.format.as_str(), l.status.as_str()))
+            .collect();
+        assert_eq!(formats, [("commander", "not_legal"), ("historic", "legal")]);
+        // The brackets are Commander's.
+        let s = stats(&v, Some(DeckKind::Constructed));
+        assert!(s.prices.cards.iter().all(|c| c.bracket.is_none()));
+        assert!(s.prices.cards.iter().any(|c| !c.legalities.is_empty()));
     }
 
     #[test]

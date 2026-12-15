@@ -170,5 +170,22 @@
 	"Update prices": "가격 업데이트",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "이미 받은 가격은 저장되고 저절로 다시 요청하지 않아요. 새 카드나 판본이 바뀐 카드만 요청해요. 이 버튼은 Scryfall에서 모든 가격을 조금씩 다시 받아요.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall 가격(Cardmarket은 유로, TCGplayer는 달러)이며 포일로만 나온 판본이 아니면 포일 제외예요.",
-	"Prices from {date}.": "{date} 기준 가격이에요."
+	"Prices from {date}.": "{date} 기준 가격이에요.",
+	"Bracket": "브래킷",
+	"Formats": "포맷",
+	"Sort by price": "가격순 정렬",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "각 카드가 덱에 허용하는 가장 낮은 브래킷이에요. 누르면 브래킷순으로 정렬돼요.",
+	"Cards, from highest to lowest bracket": "카드, 브래킷 높은 순",
+	"Any bracket": "모든 브래킷",
+	"Nothing in this card raises the deck's bracket by itself.": "이 카드만으로는 덱의 브래킷이 올라가지 않아요.",
+	"Bracket 2 or higher": "브래킷 2 이상",
+	"Bracket 3 or higher": "브래킷 3 이상",
+	"Bracket 4 or higher": "브래킷 4 이상",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "추가 턴을 주는 카드예요. 한 장은 브래킷 2부터 괜찮고, 두 장 이상이면 덱이 3이 돼요.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "게임 체인저예요. 세 장까지는 브래킷 3이고, 그보다 많으면 덱이 브래킷 4예요.",
+	"It's mass land destruction, which only fits from bracket 4.": "대량 대지 파괴라서 브래킷 4부터만 쓸 수 있어요.",
+	"No bracket": "브래킷 없음",
+	"It can't be played in Commander.": "커맨더에서는 쓸 수 없어요.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. 사용 가능한 포맷 보기",
+	"{card}: see its legal formats": "{card}: 사용 가능한 포맷 보기"
 }

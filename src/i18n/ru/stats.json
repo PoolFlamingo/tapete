@@ -226,5 +226,22 @@
 	"Update prices": "Обновить цены",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Уже полученные цены сохраняются и сами не запрашиваются заново: только новые карты или карты, сменившие издание. Это заново запрашивает все цены у Scryfall, понемногу.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Цены Scryfall (Cardmarket в евро, TCGplayer в долларах), без фойла, если издание не выходило только в фойле.",
-	"Prices from {date}.": "Цены на {date}."
+	"Prices from {date}.": "Цены на {date}.",
+	"Bracket": "Брекет",
+	"Formats": "Форматы",
+	"Sort by price": "Сортировать по цене",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "Самый низкий брекет, который карта допускает для колоды. Нажмите, чтобы сортировать по брекету.",
+	"Cards, from highest to lowest bracket": "Карты, от высшего брекета к низшему",
+	"Any bracket": "Любой брекет",
+	"Nothing in this card raises the deck's bracket by itself.": "Сама по себе эта карта не повышает брекет колоды.",
+	"Bracket 2 or higher": "Брекет 2 или выше",
+	"Bracket 3 or higher": "Брекет 3 или выше",
+	"Bracket 4 or higher": "Брекет 4 или выше",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Даёт дополнительные ходы: одна такая карта подходит с брекета 2; две и более поднимают колоду до 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "Это Game Changer: до трёх подходят для брекета 3; если больше, у колоды брекет 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "Это массовое уничтожение земель, которое подходит только с брекета 4.",
+	"No bracket": "Без брекета",
+	"It can't be played in Commander.": "Её нельзя играть в Commander.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. Показать разрешённые форматы",
+	"{card}: see its legal formats": "{card}: показать разрешённые форматы"
 }

@@ -19,8 +19,8 @@ pending: number,
  */
 asOf: number | null, 
 /**
- * All cards with a price, from most to least expensive (by the total of their copies, in
- * euros and otherwise in dollars).
+ * All cards with data, from most to least expensive (by the total of their copies, in
+ * euros and otherwise in dollars); those without a price, at the end.
  */
 cards: Array<CardPrice>, byType: Array<TypePrice>, 
 /**

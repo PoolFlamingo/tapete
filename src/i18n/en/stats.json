@@ -199,5 +199,22 @@
 	"Update prices": "Update prices",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.",
-	"Prices from {date}.": "Prices from {date}."
+	"Prices from {date}.": "Prices from {date}.",
+	"Bracket": "Bracket",
+	"Formats": "Formats",
+	"Sort by price": "Sort by price",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "The lowest bracket each card lets the deck be in. Press to sort by bracket.",
+	"Cards, from highest to lowest bracket": "Cards, from highest to lowest bracket",
+	"Any bracket": "Any bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "Nothing in this card raises the deck's bracket by itself.",
+	"Bracket 2 or higher": "Bracket 2 or higher",
+	"Bracket 3 or higher": "Bracket 3 or higher",
+	"Bracket 4 or higher": "Bracket 4 or higher",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "It's mass land destruction, which only fits from bracket 4.",
+	"No bracket": "No bracket",
+	"It can't be played in Commander.": "It can't be played in Commander.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. See its legal formats",
+	"{card}: see its legal formats": "{card}: see its legal formats"
 }

@@ -170,5 +170,22 @@
 	"Update prices": "更新價格",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "已取得的價格會保存，不會自動重新取得：只取得新牌或更換了印刷版本的牌。此操作會逐步向 Scryfall 重新取得全部價格。",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall 價格（Cardmarket 以歐元、TCGplayer 以美元計），除非該印刷版本只有閃卡，否則為非閃卡價格。",
-	"Prices from {date}.": "{date} 的價格。"
+	"Prices from {date}.": "{date} 的價格。",
+	"Bracket": "分級",
+	"Formats": "賽制",
+	"Sort by price": "依價格排序",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "每張牌允許套牌所處的最低分級。點擊可依分級排序。",
+	"Cards, from highest to lowest bracket": "牌，分級從高到低",
+	"Any bracket": "任何分級",
+	"Nothing in this card raises the deck's bracket by itself.": "這張牌本身不會提高套牌的分級。",
+	"Bracket 2 or higher": "分級 2 或更高",
+	"Bracket 3 or higher": "分級 3 或更高",
+	"Bracket 4 or higher": "分級 4 或更高",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "提供額外回合：一張這樣的牌從分級 2 起可用；兩張以上會使套牌升至 3。",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "這是 Game Changer：分級 3 最多三張；超過則套牌為分級 4。",
+	"It's mass land destruction, which only fits from bracket 4.": "這是大量地破壞，只適合分級 4 以上。",
+	"No bracket": "無分級",
+	"It can't be played in Commander.": "不能在指揮官賽制中使用。",
+	"{card}: {bracket}. See its legal formats": "{card}：{bracket}。查看合法賽制",
+	"{card}: see its legal formats": "{card}：查看合法賽制"
 }

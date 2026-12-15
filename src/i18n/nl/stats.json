@@ -199,5 +199,22 @@
 	"Update prices": "Prijzen bijwerken",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Al opgehaalde prijzen blijven bewaard en worden niet vanzelf opnieuw opgevraagd: alleen nieuwe kaarten of kaarten met een andere druk. Dit vraagt ze allemaal opnieuw op bij Scryfall, beetje bij beetje.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Prijzen van Scryfall (Cardmarket in euro, TCGplayer in dollar), niet-foil tenzij de druk alleen in foil bestaat.",
-	"Prices from {date}.": "Prijzen van {date}."
+	"Prices from {date}.": "Prijzen van {date}.",
+	"Bracket": "Bracket",
+	"Formats": "Formaten",
+	"Sort by price": "Sorteren op prijs",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "Het laagste bracket dat elke kaart het deck toestaat. Druk om op bracket te sorteren.",
+	"Cards, from highest to lowest bracket": "Kaarten, van hoogste naar laagste bracket",
+	"Any bracket": "Elk bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "Niets op deze kaart verhoogt op zichzelf het bracket van het deck.",
+	"Bracket 2 or higher": "Bracket 2 of hoger",
+	"Bracket 3 or higher": "Bracket 3 of hoger",
+	"Bracket 4 or higher": "Bracket 4 of hoger",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Geeft extra beurten: één zo'n kaart past vanaf bracket 2; twee of meer tillen het deck naar 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "Het is een Game Changer: tot drie passen in bracket 3; met meer is het deck bracket 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "Het is massale landvernietiging, die pas vanaf bracket 4 past.",
+	"No bracket": "Geen bracket",
+	"It can't be played in Commander.": "Hij mag niet in Commander worden gespeeld.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. Bekijk de legale formaten",
+	"{card}: see its legal formats": "{card}: bekijk de legale formaten"
 }

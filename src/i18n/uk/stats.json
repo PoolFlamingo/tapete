@@ -221,5 +221,22 @@
 	"Update prices": "Оновити ціни",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Уже отримані ціни зберігаються й самі не запитуються знову: лише нові карти або ті, що змінили випуск. Це знову запитує всі ціни в Scryfall, потроху.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Ціни зі Scryfall (Cardmarket у євро, TCGplayer у доларах), без фольги, якщо випуск не існує лише у фользі.",
-	"Prices from {date}.": "Ціни на {date}."
+	"Prices from {date}.": "Ціни на {date}.",
+	"Bracket": "Бракет",
+	"Formats": "Формати",
+	"Sort by price": "Сортувати за ціною",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "Найнижчий бракет, який карта дозволяє колоді. Натисніть, щоб сортувати за бракетом.",
+	"Cards, from highest to lowest bracket": "Карти, від найвищого бракета до найнижчого",
+	"Any bracket": "Будь-який бракет",
+	"Nothing in this card raises the deck's bracket by itself.": "Сама по собі ця карта не підвищує бракет колоди.",
+	"Bracket 2 or higher": "Бракет 2 або вище",
+	"Bracket 3 or higher": "Бракет 3 або вище",
+	"Bracket 4 or higher": "Бракет 4 або вище",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Дає додаткові ходи: одна така карта підходить з бракета 2; дві й більше піднімають колоду до 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "Це Game Changer: до трьох підходять для бракета 3; якщо більше, у колоди бракет 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "Це масове знищення земель, яке підходить лише з бракета 4.",
+	"No bracket": "Без бракета",
+	"It can't be played in Commander.": "Її не можна грати в Commander.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. Показати дозволені формати",
+	"{card}: see its legal formats": "{card}: показати дозволені формати"
 }

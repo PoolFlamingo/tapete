@@ -7,18 +7,26 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { WithHelp } from "@/components/with-help";
 import { isLang, localeOf } from "@/lib/languages";
 import { cn } from "@/lib/utils";
+import { bracketRank, CardBracketButton } from "./card-bracket";
 import { usePriceBasis } from "./currency";
 import { FilterBlock, FriendList, StatFigure, selectInDeck } from "./parts";
 import { PriceBasisSelect } from "./price-basis-select";
 import { PriceOrigin, priceFrom } from "./price-origin";
 import { type Currency, currencyFormat, TYPES } from "./texts";
 
+/**
+ * The price of one copy, in its own column; upright on a phone it has no room (the names were cut
+ * to four letters) and goes under the total, only where there are several copies.
+ */
+const EACH_COLUMN = "portrait:[[data-form-factor=phone]_&]:hidden";
+const EACH_UNDER_TOTAL = "hidden portrait:[[data-form-factor=phone]_&]:block";
+
 /** How many rows show before “Show all”. */
 const FIRST_COUNT = 25;
 
 /**
- * Total price, by type, by price range and card by card: the statistics' tab and the breakdown
- * of a game list. `copies` is how many cards with data there are; `selectable`, whether a row
+ * Total price, by type, by price range and card by card (with its bracket and legal formats): the
+ * statistics' tab and the breakdown of a game list. `copies` is how many cards with data there are; `selectable`, whether a row
  * can select its copies in the deck.
  */
 export function PriceList({
@@ -40,15 +48,23 @@ export function PriceList({
 }) {
 	const { t, lang } = useLang();
 	const [all, setShowAll] = useState(false);
+	const [byBracket, setByBracket] = useState(false);
 	const money = currencyFormat(lang, currency);
 	const total = currency === "eur" ? pr.totalEur : pr.totalUsd;
 	const without = currency === "eur" ? pr.withoutEur : pr.withoutUsd;
 	const unitPrice = (c: (typeof pr.cards)[number]) => (currency === "eur" ? c.eur : c.usd);
-	const cards = [...pr.cards].sort(
+	const byPrice = [...pr.cards].sort(
 		(a, b) => (unitPrice(b) ?? 0) * b.count - (unitPrice(a) ?? 0) * a.count,
 	);
+	// Only in Commander (the other formats have no brackets).
+	const withBracket = pr.cards.some((c) => c.bracket);
+	const sortedByBracket = withBracket && byBracket;
+	// The sort is stable: within a bracket, from most to least expensive.
+	const cards = sortedByBracket
+		? [...byPrice].sort((a, b) => bracketRank(b) - bracketRank(a))
+		: byPrice;
 	const visibleList = all ? cards : cards.slice(0, FIRST_COUNT);
-	const more = cards[0];
+	const more = byPrice[0];
 	const pricedCount = copies - without;
 	const basis = usePriceBasis((b) => b.basis);
 	const dateFormat = new Intl.DateTimeFormat(localeOf(isLang(lang) ? lang : "en"), {
@@ -159,7 +175,11 @@ export function PriceList({
 				</FilterBlock>
 			</div>
 			<FilterBlock
-				title={t("Cards, from most to least expensive")}
+				title={
+					sortedByBracket
+						? t("Cards, from highest to lowest bracket")
+						: t("Cards, from most to least expensive")
+				}
 				extra={
 					cards.length > FIRST_COUNT && (
 						<Button size="xs" variant="ghost" onClick={() => setShowAll((v) => !v)}>
@@ -173,8 +193,41 @@ export function PriceList({
 						<tr className="text-[10px] text-muted-foreground uppercase">
 							<th className="w-8 py-1 text-right font-semibold">#</th>
 							<th className="py-1 pl-2.5 text-left font-semibold">{t("Card")}</th>
-							<th className="py-1 text-right font-semibold">{t("Each")}</th>
-							<th className="py-1 text-right font-semibold">{t("Total")}</th>
+							<th className="px-1 py-1 text-center font-semibold">
+								{withBracket ? (
+									<WithTooltip
+										content={
+											sortedByBracket
+												? t("Sort by price")
+												: t(
+														"The lowest bracket each card lets the deck be in. Press to sort by bracket.",
+													)
+										}
+									>
+										<button
+											type="button"
+											aria-pressed={sortedByBracket}
+											className={cn(
+												"inline-flex items-center gap-0.5 uppercase hover:text-foreground",
+												sortedByBracket && "text-foreground",
+											)}
+											onClick={() => setByBracket((v) => !v)}
+										>
+											{t("Bracket")}
+											<Icon
+												icon={sortedByBracket ? "lucide:arrow-down" : "lucide:arrow-up-down"}
+												className="size-3"
+											/>
+										</button>
+									</WithTooltip>
+								) : (
+									t("Formats")
+								)}
+							</th>
+							<th className={cn("py-1 pl-2.5 text-right font-semibold sm:pl-8", EACH_COLUMN)}>
+								{t("Each")}
+							</th>
+							<th className="py-1 pl-2.5 text-right font-semibold sm:pl-8">{t("Total")}</th>
 							{selectable && <th className="w-8" />}
 						</tr>
 					</thead>
@@ -186,17 +239,37 @@ export function PriceList({
 									<td className="py-1 text-right font-mono text-muted-foreground tabular-nums">
 										{c.count}
 									</td>
-									<td className="max-w-0 py-1 pl-2.5">
+									<td className="w-full max-w-0 py-1 pl-2.5">
 										<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-											<span className="min-w-0 truncate">{c.name}</span>
+											<span className="min-w-0 truncate [[data-form-factor=phone]_&]:whitespace-normal">
+												{c.name}
+											</span>
 											<PriceOrigin card={c} currency={currency} />
 										</span>
 									</td>
-									<td className="py-1 text-right font-mono tabular-nums">
+									<td className="px-1 py-1 text-center">
+										<CardBracketButton card={c} />
+									</td>
+									<td
+										className={cn(
+											"whitespace-nowrap py-1 pl-2.5 text-right font-mono tabular-nums sm:pl-8",
+											EACH_COLUMN,
+										)}
+									>
 										{u != null ? money.format(u) : "—"}
 									</td>
-									<td className="py-1 text-right font-mono font-medium tabular-nums">
+									<td className="whitespace-nowrap py-1 pl-2.5 text-right font-mono font-medium tabular-nums sm:pl-8">
 										{u != null ? money.format(u * c.count) : "—"}
+										{u != null && c.count > 1 && (
+											<span
+												className={cn(
+													"text-[10px] font-normal text-muted-foreground",
+													EACH_UNDER_TOTAL,
+												)}
+											>
+												{c.count} × {money.format(u)}
+											</span>
+										)}
 									</td>
 									{selectable && (
 										<td className="py-0.5 text-right">

@@ -199,5 +199,22 @@
 	"Update prices": "Preise aktualisieren",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Bereits abgerufene Preise werden behalten und nicht von selbst neu abgefragt: nur neue Karten oder solche mit geänderter Druckversion. Das fragt alle erneut bei Scryfall ab, nach und nach.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall-Preise (Cardmarket in Euro, TCGplayer in Dollar), nicht foil, außer die Druckversion gibt es nur in Foil.",
-	"Prices from {date}.": "Preise vom {date}."
+	"Prices from {date}.": "Preise vom {date}.",
+	"Bracket": "Bracket",
+	"Formats": "Formate",
+	"Sort by price": "Nach Preis sortieren",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "Das niedrigste Bracket, das jede Karte dem Deck erlaubt. Drücken, um nach Bracket zu sortieren.",
+	"Cards, from highest to lowest bracket": "Karten, vom höchsten zum niedrigsten Bracket",
+	"Any bracket": "Jedes Bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "Nichts an dieser Karte erhöht für sich allein das Bracket des Decks.",
+	"Bracket 2 or higher": "Bracket 2 oder höher",
+	"Bracket 3 or higher": "Bracket 3 oder höher",
+	"Bracket 4 or higher": "Bracket 4 oder höher",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Sie gibt Zusatzzüge: Eine solche Karte passt ab Bracket 2; zwei oder mehr heben das Deck auf 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "Sie ist ein Game Changer: Bis zu drei passen in Bracket 3; mit mehr ist das Deck Bracket 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "Sie ist Massenlandzerstörung, die erst ab Bracket 4 passt.",
+	"No bracket": "Kein Bracket",
+	"It can't be played in Commander.": "Sie kann in Commander nicht gespielt werden.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. Legale Formate ansehen",
+	"{card}: see its legal formats": "{card}: legale Formate ansehen"
 }

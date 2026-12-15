@@ -218,5 +218,22 @@
 	"Update prices": "Actualizează prețurile",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Prețurile deja obținute se păstrează și nu se cer din nou singure: doar cărțile noi sau cele care își schimbă tipărirea. Asta le cere pe toate din nou de la Scryfall, puțin câte puțin.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Prețuri Scryfall (Cardmarket în euro, TCGplayer în dolari), non-foil, cu excepția cazului în care tipărirea există doar în foil.",
-	"Prices from {date}.": "Prețuri din {date}."
+	"Prices from {date}.": "Prețuri din {date}.",
+	"Bracket": "Bracket",
+	"Formats": "Formate",
+	"Sort by price": "Sortează după preț",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "Cel mai mic bracket pe care fiecare carte îl permite pachetului. Apasă pentru a sorta după bracket.",
+	"Cards, from highest to lowest bracket": "Cărți, de la cel mai mare la cel mai mic bracket",
+	"Any bracket": "Orice bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "Nimic din această carte nu crește de una singură bracketul pachetului.",
+	"Bracket 2 or higher": "Bracket 2 sau mai mare",
+	"Bracket 3 or higher": "Bracket 3 sau mai mare",
+	"Bracket 4 or higher": "Bracket 4 sau mai mare",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Dă ture extra: o astfel de carte încape de la bracketul 2; două sau mai multe urcă pachetul la 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "Este un Game Changer: până la trei încap în bracketul 3; cu mai multe, pachetul este bracket 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "Este distrugere masivă de terenuri, care încape doar de la bracketul 4.",
+	"No bracket": "Fără bracket",
+	"It can't be played in Commander.": "Nu se poate juca în Commander.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. Vezi formatele în care e legală",
+	"{card}: see its legal formats": "{card}: vezi formatele în care e legală"
 }

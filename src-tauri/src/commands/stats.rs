@@ -253,14 +253,9 @@ pub async fn deck_list_prices(
     let d = crate::store::decks::open(&state.db, &deck)?;
     state.prices.start(&app);
     let pricing = Pricing::queued(&state.prices, prices.unwrap_or_default());
-    list_prices(
-        &state.db,
-        state.scryfall.as_ref(),
-        &d.cards,
-        &lists,
-        pricing,
-    )
-    .await
+    let kind = crate::store::decks::kind_of(&state.db, &deck)?;
+    let api = state.scryfall.as_ref();
+    list_prices(&state.db, api, &d.cards, kind, &lists, pricing).await
 }
 
 /// The copies of a list: all it names, whatever their mark. Those marked as "copy" act as
@@ -347,7 +342,7 @@ pub(crate) async fn compute_list<A: CardApi>(
 ) -> AppResult<DeckStats> {
     let cards = in_list(cards, list);
     let data = card_data(db, api, &cards, pricing).await?;
-    let detected = (!list.commanders.is_empty()).then_some(DeckKind::Commander);
+    let detected = kind_of_list(list);
     let mut s = count(&cards, &data, kind.or(detected), SetAside::default());
     if let Some(d) = detected {
         s.detected_kind = d;
@@ -355,11 +350,17 @@ pub(crate) async fn compute_list<A: CardApi>(
     Ok(s)
 }
 
+/// A list with a commander is a Commander one; otherwise its cards say it.
+fn kind_of_list(list: &GameList) -> Option<DeckKind> {
+    (!list.commanders.is_empty()).then_some(DeckKind::Commander)
+}
+
 /// The price of several lists of a deck, asking Scryfall only once for all of them.
 async fn list_prices<A: CardApi>(
     db: &Db,
     api: &A,
     cards: &[DeckCard],
+    kind: Option<DeckKind>,
     lists: &[GameList],
     pricing: Pricing<'_>,
 ) -> AppResult<Vec<ListPrices>> {
@@ -367,8 +368,14 @@ async fn list_prices<A: CardApi>(
     let data = card_data(db, api, &picked.concat(), pricing).await?;
     Ok(picked
         .iter()
-        .map(|cards| {
-            let s = count(cards, &data, None, SetAside::default());
+        .zip(lists)
+        .map(|(cards, list)| {
+            let s = count(
+                cards,
+                &data,
+                kind.or(kind_of_list(list)),
+                SetAside::default(),
+            );
             ListPrices {
                 prices: s.prices,
                 cards: s.cards,
@@ -1353,7 +1360,7 @@ mod tests {
             game_list(&["2"], &["1"]),
             game_list(&[], &[]),
         ];
-        let p = list_prices(&db, &a, &cards, &lists, now(PriceBasis::Chosen))
+        let p = list_prices(&db, &a, &cards, None, &lists, now(PriceBasis::Chosen))
             .await
             .unwrap();
         assert_eq!(a.requests().len(), 1);
@@ -1363,6 +1370,9 @@ mod tests {
         assert_eq!((p[0].cards, p[0].prices.without_eur), (2, 1));
         assert_eq!(p[0].unknown_cards[0].name, "Propia 4");
         assert!((p[1].prices.total_eur - 3.0).abs() < 1e-9);
+        // Only the one with a commander is a Commander list: its cards say their bracket.
+        assert!(p[1].prices.cards.iter().all(|c| c.bracket.is_some()));
+        assert!(p[0].prices.cards.iter().all(|c| c.bracket.is_none()));
         assert_eq!(
             p[1].prices
                 .cards

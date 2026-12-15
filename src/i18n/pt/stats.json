@@ -210,5 +210,22 @@
 	"Update prices": "Atualizar preços",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Os preços já obtidos guardam-se e não voltam a ser pedidos sozinhos: só as cartas novas ou que mudam de impressão. Isto volta a pedi-los todos ao Scryfall, aos poucos.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Preços do Scryfall (Cardmarket em euros, TCGplayer em dólares), sem foil, a menos que a impressão só exista em foil.",
-	"Prices from {date}.": "Preços de {date}."
+	"Prices from {date}.": "Preços de {date}.",
+	"Bracket": "Bracket",
+	"Formats": "Formatos",
+	"Sort by price": "Ordenar por preço",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "O bracket mais baixo que cada card permite ao deck. Pressione para ordenar por bracket.",
+	"Cards, from highest to lowest bracket": "Cards, do bracket mais alto ao mais baixo",
+	"Any bracket": "Qualquer bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "Nada neste card aumenta por si só o bracket do deck.",
+	"Bracket 2 or higher": "Bracket 2 ou superior",
+	"Bracket 3 or higher": "Bracket 3 ou superior",
+	"Bracket 4 or higher": "Bracket 4 ou superior",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Dá turnos extras: um card assim cabe a partir do bracket 2; dois ou mais levam o deck ao 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "É um Game Changer: até três cabem no bracket 3; com mais, o deck é bracket 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "É destruição em massa de terrenos, que só cabe a partir do bracket 4.",
+	"No bracket": "Sem bracket",
+	"It can't be played in Commander.": "Não pode ser jogado em Commander.",
+	"{card}: {bracket}. See its legal formats": "{card}: {bracket}. Ver seus formatos válidos",
+	"{card}: see its legal formats": "{card}: ver seus formatos válidos"
 }

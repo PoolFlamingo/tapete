@@ -222,5 +222,22 @@
 	"Update prices": "Mettre à jour les prix",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "Les prix déjà obtenus sont conservés et ne sont pas redemandés d'eux-mêmes : seules les nouvelles cartes ou celles qui changent d'impression le sont. Ceci les redemande tous à Scryfall, petit à petit.",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Prix Scryfall (Cardmarket en euros, TCGplayer en dollars), non foil sauf si l'impression n'existe qu'en foil.",
-	"Prices from {date}.": "Prix du {date}."
+	"Prices from {date}.": "Prix du {date}.",
+	"Bracket": "Bracket",
+	"Formats": "Formats",
+	"Sort by price": "Trier par prix",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "Le bracket le plus bas que chaque carte permet au deck. Appuie pour trier par bracket.",
+	"Cards, from highest to lowest bracket": "Cartes, du bracket le plus haut au plus bas",
+	"Any bracket": "N'importe quel bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "Rien dans cette carte ne fait monter à lui seul le bracket du deck.",
+	"Bracket 2 or higher": "Bracket 2 ou plus",
+	"Bracket 3 or higher": "Bracket 3 ou plus",
+	"Bracket 4 or higher": "Bracket 4 ou plus",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "Elle donne des tours supplémentaires : une telle carte convient dès le bracket 2 ; deux ou plus font monter le deck au 3.",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "C'est un Game Changer : jusqu'à trois conviennent au bracket 3 ; au-delà, le deck est bracket 4.",
+	"It's mass land destruction, which only fits from bracket 4.": "C'est de la destruction massive de terrains, qui ne convient qu'à partir du bracket 4.",
+	"No bracket": "Sans bracket",
+	"It can't be played in Commander.": "Elle ne peut pas être jouée en Commander.",
+	"{card}: {bracket}. See its legal formats": "{card} : {bracket}. Voir ses formats légaux",
+	"{card}: see its legal formats": "{card} : voir ses formats légaux"
 }

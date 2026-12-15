@@ -593,7 +593,9 @@ lacks a string gets the English one.
   (`scryfall/price_queue.rs`) asks for them by priority with a pause, and after a 429 the client
   leaves the search endpoints alone for a minute (Scryfall blocked the app at 3–5 searches/s). A
   custom image is always linked on its cheapest playable printing; the printing its footer shows is
-  kept apart (`CardMeta.imagePrinting`) and its price only shown, never added. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
+  kept apart (`CardMeta.imagePrinting`) and its price only shown, never added. The same table says each card's **bracket** (the lowest
+  it lets the deck be in by itself, `CardBracket`: the official ones are the deck's) and, in its popover, its legal
+  formats (`card-bracket.tsx`; Pablo, 2026-12-15), both from the data already saved. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
   game list (`deck_stats` with `list`; «Ver completo» by default), where everything in the list counts, marked or
   not, except `copy` cards (Pablo, 2026-12-13). The €/$ choice is shared with the lists (`stats/currency.ts`).
 - Linked custom cards: `CardSource::Custom { scryfallId?, external? }`

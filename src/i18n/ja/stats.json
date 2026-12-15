@@ -170,5 +170,22 @@
 	"Update prices": "価格を更新",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "取得済みの価格は保存され、自動では再取得しません。新しいカードや版が変わったカードだけを取得します。これはすべての価格を Scryfall から少しずつ取り直します。",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall の価格（Cardmarket はユーロ、TCGplayer はドル）で、フォイルのみの版でなければフォイルなしです。",
-	"Prices from {date}.": "{date} 時点の価格です。"
+	"Prices from {date}.": "{date} 時点の価格です。",
+	"Bracket": "ブラケット",
+	"Formats": "フォーマット",
+	"Sort by price": "価格順に並べる",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "各カードがデッキに許す最も低いブラケットです。押すとブラケット順に並びます。",
+	"Cards, from highest to lowest bracket": "カード（ブラケットの高い順）",
+	"Any bracket": "どのブラケットでも可",
+	"Nothing in this card raises the deck's bracket by itself.": "このカード単体でデッキのブラケットが上がることはありません。",
+	"Bracket 2 or higher": "ブラケット 2 以上",
+	"Bracket 3 or higher": "ブラケット 3 以上",
+	"Bracket 4 or higher": "ブラケット 4 以上",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "追加ターンを得るカードです。1 枚ならブラケット 2 から使え、2 枚以上でデッキは 3 になります。",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "ゲームチェンジャーです。3 枚まではブラケット 3、それより多いとデッキはブラケット 4 になります。",
+	"It's mass land destruction, which only fits from bracket 4.": "大量土地破壊で、ブラケット 4 からしか使えません。",
+	"No bracket": "ブラケットなし",
+	"It can't be played in Commander.": "統率者戦では使用できません。",
+	"{card}: {bracket}. See its legal formats": "{card}：{bracket}。使用可能なフォーマットを見る",
+	"{card}: see its legal formats": "{card}：使用可能なフォーマットを見る"
 }

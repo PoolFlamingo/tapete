@@ -170,5 +170,22 @@
 	"Update prices": "更新价格",
 	"Prices already got are kept and not asked for again by themselves: only new cards or cards that changed printing are. This asks Scryfall for all of them again, little by little.": "已获取的价格会保存，不会自动重新获取：只获取新牌或更换了版本的牌。此操作会逐步向 Scryfall 重新获取全部价格。",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars), non-foil unless the printing only exists in foil.": "Scryfall 价格（Cardmarket 以欧元计，TCGplayer 以美元计），除非该版本只有闪卡，否则为非闪卡价格。",
-	"Prices from {date}.": "{date} 的价格。"
+	"Prices from {date}.": "{date} 的价格。",
+	"Bracket": "Bracket",
+	"Formats": "赛制",
+	"Sort by price": "按价格排序",
+	"The lowest bracket each card lets the deck be in. Press to sort by bracket.": "每张牌允许套牌所处的最低 Bracket。点击可按 Bracket 排序。",
+	"Cards, from highest to lowest bracket": "牌，Bracket 从高到低",
+	"Any bracket": "任意 Bracket",
+	"Nothing in this card raises the deck's bracket by itself.": "这张牌本身不会提高套牌的 Bracket。",
+	"Bracket 2 or higher": "Bracket 2 或更高",
+	"Bracket 3 or higher": "Bracket 3 或更高",
+	"Bracket 4 or higher": "Bracket 4 或更高",
+	"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.": "提供额外回合：一张这样的牌从 Bracket 2 起可用；两张或更多会使套牌升至 3。",
+	"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.": "这是 Game Changer：Bracket 3 最多三张；超过则套牌为 Bracket 4。",
+	"It's mass land destruction, which only fits from bracket 4.": "这是大规模破坏地，只适合 Bracket 4 及以上。",
+	"No bracket": "无 Bracket",
+	"It can't be played in Commander.": "不能在指挥官赛制中使用。",
+	"{card}: {bracket}. See its legal formats": "{card}：{bracket}。查看合法赛制",
+	"{card}: see its legal formats": "{card}：查看合法赛制"
 }
