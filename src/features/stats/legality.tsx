@@ -91,7 +91,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 					title={t("Commander bracket (estimate)")}
 					extra={
 						<span className="rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-							{b.level} · {t(BRACKETS[b.level]?.name ?? "")}
+							{b.level} · {BRACKETS[b.level]?.name ?? ""}
 						</span>
 					}
 				>
@@ -103,9 +103,9 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 					</p>
 					<div className="flex flex-col gap-1">
 						<CardList title={t("Game Changers")} cards={b.gameChangers} openAtStart />
-						<CardList title={t("Tutors")} cards={b.tutors} />
+						<CardList title={t("Game Changers of fast mana")} cards={b.fastMana} />
 						<CardList title={t("Extra turns")} cards={b.extraTurns} />
-						<CardList title={t("Mass land destruction")} cards={b.massLandDenial} />
+						<CardList title={t("Mass land denial")} cards={b.massLandDenial} />
 					</div>
 				</FilterBlock>
 			)}

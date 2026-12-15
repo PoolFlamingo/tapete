@@ -21,7 +21,7 @@
 //! lists: then exactly the list's copies count, marked or not, because the list is
 //! what is played.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use proxy_core::model::{CardMarker, CardSource, DeckCard, SetAside};
 use proxy_core::stats::{
@@ -34,6 +34,7 @@ use tauri::{AppHandle, State};
 use ts_rs::TS;
 
 use crate::error::AppResult;
+use crate::scryfall::bracket_lists::{self, BracketLists};
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{Identifier, Prices, ScryCard};
@@ -154,6 +155,20 @@ fn price_for(
     (price, pending)
 }
 
+/// The card's formats, with Commander's bans as they are now (the saved data of a card is not
+/// asked for again by itself, and the bans change).
+fn legalities(s: &ScryCard, lists: &BracketLists) -> BTreeMap<String, String> {
+    let mut l = s.legalities.clone();
+    if let Some(state) = l.get_mut("commander") {
+        if lists.banned_in_commander.contains(&s.name) {
+            *state = "banned".into();
+        } else if state == "banned" {
+            *state = "legal".into();
+        }
+    }
+    l
+}
+
 fn stat_input(
     c: &DeckCard,
     s: &ScryCard,
@@ -200,8 +215,12 @@ fn stat_input(
         usd_from,
         price_pending: eur_pending || usd_pending,
         image_price: None,
-        legalities: s.legalities.clone(),
-        game_changer: s.game_changer,
+        legalities: legalities(s, &data.lists),
+        // From the lists, not from the card's saved data, which may be older than the rules.
+        game_changer: data.lists.game_changers.contains(&s.name),
+        fast_mana: data.lists.is_fast_mana(&s.name),
+        land_denial: data.lists.land_denial.contains(&s.name),
+        extra_turn: data.lists.extra_turns.contains(&s.name),
         is_token,
     }
 }
@@ -233,6 +252,7 @@ pub async fn deck_stats(
 ) -> AppResult<DeckStats> {
     let api = state.scryfall.as_ref();
     state.prices.start(&app);
+    bracket_lists::refresh_if_old(&app);
     let pricing = Pricing::queued(&state.prices, prices.unwrap_or_default());
     match list {
         Some(list) => compute_list(&state.db, api, &cards, kind, &list, pricing).await,
@@ -252,6 +272,7 @@ pub async fn deck_list_prices(
 ) -> AppResult<Vec<ListPrices>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
     state.prices.start(&app);
+    bracket_lists::refresh_if_old(&app);
     let pricing = Pricing::queued(&state.prices, prices.unwrap_or_default());
     let kind = crate::store::decks::kind_of(&state.db, &deck)?;
     let api = state.scryfall.as_ref();
@@ -398,6 +419,7 @@ struct CardsData {
     pending: HashSet<Key>,
     /// When the oldest price counted was got (ms).
     as_of: Option<i64>,
+    lists: BracketLists,
 }
 
 async fn card_data<A: CardApi>(
@@ -570,6 +592,7 @@ async fn card_data<A: CardApi>(
         picked: saved.into_iter().map(|(k, (p, _))| (k, p)).collect(),
         pending,
         as_of,
+        lists: bracket_lists::read(db)?,
     })
 }
 
@@ -824,6 +847,7 @@ mod tests {
             picked: HashMap::new(),
             pending: HashSet::new(),
             as_of: None,
+            lists: BracketLists::default(),
         }
     }
 
@@ -1581,5 +1605,35 @@ mod tests {
         let image = st.prices.cards[0].image_price.clone().unwrap();
         assert_eq!(image.set, "m3c");
         assert_eq!(image.eur, Some(87.23));
+    }
+
+    /// The saved data of a card may be from before a change of the rules: the lists say it.
+    #[tokio::test]
+    async fn the_bracket_comes_from_the_lists_not_from_old_card_data() {
+        let db = Db::in_memory().unwrap();
+        let named = |id: &str, name: &str, state: &str| {
+            let mut c = test_card(id, "Land", Some("1.00"));
+            c.name = name.into();
+            c.legalities.insert("commander".into(), state.into());
+            c
+        };
+        let a = api(vec![
+            named("caverns", "Gemstone Caverns", "legal"),
+            named("gris", "Griselbrand", "banned"),
+            named("cataclysm", "Cataclysm", "legal"),
+        ]);
+        let cards = ["caverns", "gris", "cataclysm"].map(|id| for_scryfall(id, id));
+        let kind = Some(DeckKind::Commander);
+        let st = compute(&db, &a, &cards, kind, now(PriceBasis::Chosen))
+            .await
+            .unwrap();
+        let level = |name: &str| {
+            let c = st.prices.cards.iter().find(|c| c.name == name).unwrap();
+            c.bracket.unwrap().level
+        };
+        assert_eq!(level("Gemstone Caverns"), Some(4));
+        assert_eq!(level("Griselbrand"), Some(3), "no longer banned");
+        assert_eq!(level("Cataclysm"), Some(5));
+        assert_eq!(st.bracket.unwrap().level, 5);
     }
 }

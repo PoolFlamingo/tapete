@@ -25,7 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibrary } from "@/features/library/store";
 import { useGameLists } from "@/features/table/lists/store";
 import { useFormFactor } from "@/lib/form-factor";
-import { call } from "@/lib/ipc";
+import { call, on } from "@/lib/ipc";
 import { backOnEscape } from "@/lib/mobile-section";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
@@ -129,6 +129,13 @@ function Content() {
 	}, [cards, kind, list, basis, currency, attempt]);
 	// The prices still coming from Scryfall in the background: counted again as they arrive.
 	usePricesArriving(s?.prices.pending ?? 0, () => setAttempt((n) => n + 1));
+	// The lists behind the brackets are renewed once a week, in the background.
+	useEffect(() => {
+		const stop = on("brackets://updated", () => setAttempt((n) => n + 1));
+		return () => {
+			void stop.then((f) => f());
+		};
+	}, []);
 
 	const tabs: { value: Tab; text: string; icon: string }[] = [
 		{ value: "summary", text: t("Overview"), icon: "lucide:layout-dashboard" },

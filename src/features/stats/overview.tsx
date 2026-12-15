@@ -69,7 +69,7 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 					<StatFigure
 						title={t("Bracket (estimate)")}
 						value={String(s.bracket.level)}
-						note={`${t(BRACKETS[s.bracket.level]?.name ?? "")} · ${t("{n} Game Changers", {
+						note={`${BRACKETS[s.bracket.level]?.name ?? ""} · ${t("{n} Game Changers", {
 							n: s.bracket.gameChangers.length,
 						})}`}
 						help={t(BRACKETS[s.bracket.level]?.help ?? "")}

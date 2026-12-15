@@ -595,7 +595,10 @@ lacks a string gets the English one.
   custom image is always linked on its cheapest playable printing; the printing its footer shows is
   kept apart (`CardMeta.imagePrinting`) and its price only shown, never added. The same table says each card's **bracket** (the lowest
   it lets the deck be in by itself, `CardBracket`: the official ones are the deck's) and, in its popover, its legal
-  formats (`card-bracket.tsx`; Pablo, 2026-12-15), both from the data already saved. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
+  formats (`card-bracket.tsx`; Pablo, 2026-12-15), both without asking Scryfall for anything. 🛑 The brackets follow the
+  **official rules of 14 December 2026** (limits in `proxy-core::stats`, `Bracket`) with lists renewed once a week
+  (`scryfall/bracket_lists.rs`, built in as `assets/bracket-lists.json`), never with each card's saved data or its rules
+  text; on an official update, look again at the limits, the names (`BRACKETS`) and `FAST_MANA`, which is by hand. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
   game list (`deck_stats` with `list`; «Ver completo» by default), where everything in the list counts, marked or
   not, except `copy` cards (Pablo, 2026-12-13). The €/$ choice is shared with the lists (`stats/currency.ts`).
 - Linked custom cards: `CardSource::Custom { scryfallId?, external? }`

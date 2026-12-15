@@ -15,20 +15,26 @@ const WHY: Record<BracketWhy, { name: string; help: string }> = {
 		help: markForTranslation("Nothing in this card raises the deck's bracket by itself."),
 	},
 	extraTurn: {
-		name: markForTranslation("Bracket 2 or higher"),
+		name: markForTranslation("Any bracket"),
 		help: markForTranslation(
-			"It gives extra turns: one such card fits from bracket 2; two or more raise the deck to 3.",
+			"It gives extra turns: one such card fits in any bracket; two or more raise the deck to 4.",
 		),
 	},
 	gameChanger: {
 		name: markForTranslation("Bracket 3 or higher"),
 		help: markForTranslation(
-			"It's a Game Changer: up to three fit in bracket 3; with more, the deck is bracket 4.",
+			"It's a Game Changer: up to three fit in bracket 3 and up to six in bracket 4; with more, the deck is bracket 5.",
+		),
+	},
+	fastMana: {
+		name: markForTranslation("Bracket 4 or higher"),
+		help: markForTranslation(
+			"It's a fast-mana Game Changer: none fit in bracket 3 and up to three in bracket 4; with more, the deck is bracket 5.",
 		),
 	},
 	landDenial: {
-		name: markForTranslation("Bracket 4 or higher"),
-		help: markForTranslation("It's mass land destruction, which only fits from bracket 4."),
+		name: markForTranslation("Bracket 5"),
+		help: markForTranslation("It's mass land denial, which only fits in bracket 5."),
 	},
 	notLegal: {
 		name: markForTranslation("No bracket"),
@@ -40,6 +46,7 @@ const COLOR: Record<BracketWhy, string> = {
 	nothing: "text-muted-foreground",
 	extraTurn: "border-sky-600/40 text-sky-700 dark:text-sky-400",
 	gameChanger: "border-amber-600/50 text-amber-700 dark:text-amber-400",
+	fastMana: "border-orange-600/50 text-orange-700 dark:text-orange-400",
 	landDenial: "border-destructive/50 text-destructive",
 	notLegal: "border-destructive/50 text-destructive",
 };
@@ -62,9 +69,9 @@ const FORMAT_NAMES: Record<string, string> = {
 	penny: "Penny",
 };
 
-/** To sort by bracket: what cannot be played first (it has to be taken out), then 4, 3, 2 and 1. */
+/** To sort by bracket: what cannot be played first (it has to be taken out), then from 5 to 1. */
 export function bracketRank(c: CardPrice): number {
-	return c.bracket ? (c.bracket.level ?? 5) : 0;
+	return c.bracket ? (c.bracket.level ?? 6) : 0;
 }
 
 /**
@@ -102,7 +109,7 @@ export function CardBracketButton({ card }: { card: CardPrice }) {
 					) : b.level === null ? (
 						<Icon icon="lucide:ban" />
 					) : (
-						`${b.level}+`
+						`${b.level}${b.level < 5 ? "+" : ""}`
 					)}
 				</Button>
 			</PopoverTrigger>

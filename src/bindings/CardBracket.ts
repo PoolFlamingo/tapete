@@ -4,11 +4,11 @@ import type { BracketWhy } from "./BracketWhy";
 /**
  * The lowest Commander bracket a card lets its deck be in. The official brackets are the
  * deck's, not the card's: this is what the card imposes by itself, with the same rules as
- * `Bracket` (which also counts what several cards add up to: more than three Game Changers,
- * chained extra turns, many tutors).
+ * `Bracket` (which also counts what several cards add up to: more Game Changers than fit, two
+ * extra turns).
  */
 export type CardBracket = { 
 /**
- * 1 to 4; `None` if it cannot be played in Commander.
+ * 1 to 5; `None` if it cannot be played in Commander.
  */
 level: number | null, why: BracketWhy, };

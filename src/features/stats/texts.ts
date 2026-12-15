@@ -115,8 +115,10 @@ export const ROLES: Record<string, { name: string; help: string }> = {
 		help: markForTranslation("Gives an extra turn."),
 	},
 	landDenial: {
-		name: markForTranslation("Land destruction"),
-		help: markForTranslation("Destroys or sacrifices lands en masse, or stops them untapping."),
+		name: markForTranslation("Mass land denial"),
+		help: markForTranslation(
+			"Destroys, sacrifices or returns lands en masse, stops them untapping or changes their mana.",
+		),
 	},
 };
 
@@ -126,24 +128,33 @@ export const DECK_KIND_NAMES: Record<string, string> = {
 	limited: markForTranslation("Limited (40)"),
 };
 
-/** The Commander brackets (the official ones). */
+/**
+ * The Commander brackets (the official ones, of December 2026). The names are Wizards' and are not
+ * translated. 1 (Exhibition) is never given: its limits are those of 2 and only the theme differs.
+ */
 export const BRACKETS: Record<number, { name: string; help: string }> = {
 	2: {
-		name: markForTranslation("Core"),
+		name: "Battlecruiser",
 		help: markForTranslation(
-			"No Game Changers, no mass land destruction and no chained extra turns. (Bracket 1, Exhibition, depends on the deck's theme and can't be worked out.)",
+			"No Game Changers, no mass land denial and at most one extra-turn card. (Bracket 1, Exhibition, has the same limits: what sets it apart is the deck's theme, which can't be worked out.)",
 		),
 	},
 	3: {
-		name: markForTranslation("Upgraded"),
+		name: "Clash",
 		help: markForTranslation(
-			"Up to three Game Changers, no mass land destruction and no early two-card combos.",
+			"Up to three Game Changers, none of them fast mana; no mass land denial, no two-card combos and at most one extra-turn card.",
 		),
 	},
 	4: {
-		name: markForTranslation("Optimized"),
+		name: "High-Power",
 		help: markForTranslation(
-			"No restrictions: more than three Game Changers or mass land destruction.",
+			"Up to six Game Changers, at most three of them fast mana. Extra turns and two-card combos are allowed; mass land denial isn't.",
+		),
+	},
+	5: {
+		name: "Unlimited",
+		help: markForTranslation(
+			"No restrictions: mass land denial, more than six Game Changers or more than three of fast mana.",
 		),
 	},
 };

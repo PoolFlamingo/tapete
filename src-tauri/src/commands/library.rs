@@ -72,6 +72,7 @@ pub fn deck_prices_warm(
     currency: Option<Currency>,
 ) -> AppResult<u32> {
     state.prices.start(&app);
+    crate::scryfall::bracket_lists::refresh_if_old(&app);
     crate::library::warm_prices(
         &state.db,
         &state.prices,

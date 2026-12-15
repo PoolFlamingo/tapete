@@ -3,10 +3,24 @@ import type { CardCount } from "./CardCount";
 
 /**
  * Commander bracket estimate from what can be seen in the cards (it does not detect
- * combos).
+ * combos), with the official limits of 14 December 2026:
+ *
+ * | Bracket | Game Changers | Fast mana among them | Extra turns | Mass land denial |
+ * |---|---|---|---|---|
+ * | 1 and 2 | 0 | 0 | one card | no |
+ * | 3 | 3 | 0 | one card | no |
+ * | 4 | 6 | 3 | any | no |
+ * | 5 | any | any | any | yes |
+ *
+ * Brackets 1 and 2 only differ in the deck's theme, so 1 is never given. Tutors do not count
+ * (the strongest ones are Game Changers).
  */
 export type Bracket = { 
 /**
- * The minimum bracket the cards allow: 2, 3 or 4.
+ * The minimum bracket the cards allow: 2 to 5.
  */
-level: number, gameChangers: Array<CardCount>, tutors: Array<CardCount>, extraTurns: Array<CardCount>, massLandDenial: Array<CardCount>, };
+level: number, gameChangers: Array<CardCount>, 
+/**
+ * Those of `game_changers` that are permanent fast mana.
+ */
+fastMana: Array<CardCount>, extraTurns: Array<CardCount>, massLandDenial: Array<CardCount>, };

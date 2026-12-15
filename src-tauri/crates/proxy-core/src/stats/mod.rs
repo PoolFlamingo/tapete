@@ -54,6 +54,12 @@ pub struct StatInput {
     pub legalities: BTreeMap<String, String>,
     /// On the Commander Game Changers list.
     pub game_changer: bool,
+    /// A Game Changer of the «Permanent Fast Mana» category, which has its own limits.
+    pub fast_mana: bool,
+    /// It denies lands en masse or gives extra turns: from lists, like the Game Changers (the rules
+    /// text is not enough to tell them).
+    pub land_denial: bool,
+    pub extra_turn: bool,
     pub is_token: bool,
 }
 
@@ -170,13 +176,13 @@ pub struct Role {
 
 /// The lowest Commander bracket a card lets its deck be in. The official brackets are the
 /// deck's, not the card's: this is what the card imposes by itself, with the same rules as
-/// `Bracket` (which also counts what several cards add up to: more than three Game Changers,
-/// chained extra turns, many tutors).
+/// `Bracket` (which also counts what several cards add up to: more Game Changers than fit, two
+/// extra turns).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardBracket {
-    /// 1 to 4; `None` if it cannot be played in Commander.
+    /// 1 to 5; `None` if it cannot be played in Commander.
     pub level: Option<u8>,
     pub why: BracketWhy,
 }
@@ -187,8 +193,10 @@ pub struct CardBracket {
 pub enum BracketWhy {
     /// Nothing in it raises the bracket.
     Nothing,
+    /// One fits in any bracket; what counts is having several.
     ExtraTurn,
     GameChanger,
+    FastMana,
     LandDenial,
     /// Banned or not legal in Commander.
     NotLegal,
@@ -339,15 +347,26 @@ pub struct Problem {
 }
 
 /// Commander bracket estimate from what can be seen in the cards (it does not detect
-/// combos).
+/// combos), with the official limits of 14 December 2026:
+///
+/// | Bracket | Game Changers | Fast mana among them | Extra turns | Mass land denial |
+/// |---|---|---|---|---|
+/// | 1 and 2 | 0 | 0 | one card | no |
+/// | 3 | 3 | 0 | one card | no |
+/// | 4 | 6 | 3 | any | no |
+/// | 5 | any | any | any | yes |
+///
+/// Brackets 1 and 2 only differ in the deck's theme, so 1 is never given. Tutors do not count
+/// (the strongest ones are Game Changers).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Bracket {
-    /// The minimum bracket the cards allow: 2, 3 or 4.
+    /// The minimum bracket the cards allow: 2 to 5.
     pub level: u8,
     pub game_changers: Vec<CardCount>,
-    pub tutors: Vec<CardCount>,
+    /// Those of `game_changers` that are permanent fast mana.
+    pub fast_mana: Vec<CardCount>,
     pub extra_turns: Vec<CardCount>,
     pub mass_land_denial: Vec<CardCount>,
 }
@@ -500,17 +519,19 @@ fn is_permanent(card_type: &str) -> bool {
     !matches!(card_type, "Instant" | "Sorcery")
 }
 
-/// What a card imposes by itself on a Commander deck (see `CardBracket`); `roles`, what it does.
-fn card_bracket(c: &StatInput, roles: &[&str]) -> CardBracket {
+/// What a card imposes by itself on a Commander deck (see `CardBracket`).
+fn card_bracket(c: &StatInput) -> CardBracket {
     let legal = c.legalities.get("commander").map(String::as_str);
     let (level, why) = if matches!(legal, Some("not_legal" | "banned")) {
         (None, BracketWhy::NotLegal)
-    } else if roles.contains(&"landDenial") {
-        (Some(4), BracketWhy::LandDenial)
+    } else if c.land_denial {
+        (Some(5), BracketWhy::LandDenial)
+    } else if c.fast_mana {
+        (Some(4), BracketWhy::FastMana)
     } else if c.game_changer {
         (Some(3), BracketWhy::GameChanger)
-    } else if roles.contains(&"extraTurn") {
-        (Some(2), BracketWhy::ExtraTurn)
+    } else if c.extra_turn {
+        (Some(1), BracketWhy::ExtraTurn)
     } else {
         (Some(1), BracketWhy::Nothing)
     };
@@ -681,7 +702,7 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     let (mut oldest, mut newest): (Option<String>, Option<String>) = (None, None);
     let mut roles: BTreeMap<&'static str, Groups> =
         ROLES.iter().map(|f| (*f, Groups::default())).collect();
-    let mut tutor_count = Groups::default();
+    let mut fast_mana = Groups::default();
     let mut game_changers = Groups::default();
     let mut unknown = Groups::default();
     let mut tokens = Groups::default();
@@ -838,19 +859,24 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         }
 
         // Roles.
-        let f = roles::roles(&Text {
+        let mut f = roles::roles(&Text {
             oracle: &c.oracle_text,
             keywords: &c.keywords,
             produced_mana: &c.produced_mana,
             is_land: land,
         });
+        // These two, from the lists: the patterns miss most of the cards that deny lands.
+        f.retain(|k| !matches!(*k, "extraTurn" | "landDenial"));
+        if c.extra_turn {
+            f.push("extraTurn");
+        }
+        if c.land_denial {
+            f.push("landDenial");
+        }
         for k in &f {
             if let Some(g) = roles.get_mut(k) {
                 g.add_up(c);
             }
-        }
-        if f.contains(&"tutor") {
-            tutor_count.add_up(c);
         }
         if !land && c.cmc.unwrap_or(9.0) <= 2.0 && (f.contains(&"ramp") || f.contains(&"draw")) {
             cheap += 1;
@@ -858,9 +884,12 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         if c.game_changer {
             game_changers.add_up(c);
         }
+        if c.fast_mana {
+            fast_mana.add_up(c);
+        }
         card_brackets
             .entry(c.name.clone())
-            .or_insert_with(|| (card_bracket(c, &f), card_legalities(c)));
+            .or_insert_with(|| (card_bracket(c), card_legalities(c)));
 
         // Copies.
         let free = is_basic(c) || roles::no_copy_limit(&c.oracle_text);
@@ -1070,10 +1099,12 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         let gc = game_changers.list();
         let turns = roles.get("extraTurn").cloned().unwrap_or_default().list();
         let mld = roles.get("landDenial").cloned().unwrap_or_default().list();
-        let tut = tutor_count.list();
-        let level = if !mld.is_empty() || gc.len() > 3 {
+        let fast = fast_mana.list();
+        let level = if !mld.is_empty() || gc.len() > 6 || fast.len() > 3 {
+            5
+        } else if gc.len() > 3 || !fast.is_empty() || turns.len() >= 2 {
             4
-        } else if !gc.is_empty() || turns.len() >= 2 || tut.len() > 3 {
+        } else if !gc.is_empty() {
             3
         } else {
             2
@@ -1081,7 +1112,7 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         Bracket {
             level,
             game_changers: gc,
-            tutors: tut,
+            fast_mana: fast,
             extra_turns: turns,
             mass_land_denial: mld,
         }
@@ -1367,18 +1398,42 @@ mod tests {
         let mut v: Vec<StatInput> = (0..100)
             .map(|i| card(&format!("C{i}"), 2.0, "Instant", &["U"], None))
             .collect();
-        v[0].game_changer = true;
-        assert_eq!(stats(&v, None).bracket.unwrap().level, 3);
-        for c in v.iter_mut().take(4) {
-            c.game_changer = true;
+        let level = |v: &[StatInput]| stats(v, None).bracket.unwrap().level;
+        // Up to three Game Changers in 3 and up to six in 4.
+        for (n, expected) in [(0, 2), (1, 3), (3, 3), (4, 4), (6, 4), (7, 5)] {
+            for (i, c) in v.iter_mut().enumerate() {
+                c.game_changer = i < n;
+            }
+            assert_eq!(level(&v), expected, "{n} Game Changers");
         }
-        assert_eq!(stats(&v, None).bracket.unwrap().level, 4);
-        for c in v.iter_mut().take(4) {
+        // Fast mana ones: none in 3, up to three in 4.
+        for (n, expected) in [(1, 4), (3, 4), (4, 5)] {
+            for (i, c) in v.iter_mut().enumerate() {
+                c.game_changer = i < n;
+                c.fast_mana = i < n;
+            }
+            assert_eq!(level(&v), expected, "{n} of fast mana");
+        }
+        for c in &mut v {
             c.game_changer = false;
+            c.fast_mana = false;
         }
-        v[5].oracle_text = "Destroy all lands.".into();
+        // One extra turn fits anywhere; two do not.
+        v[7].extra_turn = true;
+        assert_eq!(level(&v), 2);
+        v[8].extra_turn = true;
+        assert_eq!(level(&v), 4);
+        // Tutors do not count.
+        let mut tutors = v.clone();
+        tutors[7].extra_turn = false;
+        tutors[8].extra_turn = false;
+        for c in tutors.iter_mut().take(10) {
+            c.oracle_text = "Search your library for a card, put it into your hand.".into();
+        }
+        assert_eq!(level(&tutors), 2);
+        v[5].land_denial = true;
         let b = stats(&v, None).bracket.unwrap();
-        assert_eq!(b.level, 4);
+        assert_eq!(b.level, 5);
         assert_eq!(b.mass_land_denial[0].name, "C5");
     }
 
@@ -1388,8 +1443,10 @@ mod tests {
             .map(|i| card(&format!("C{i}"), 2.0, "Instant", &["U"], None))
             .collect();
         v[0].game_changer = true;
-        v[1].oracle_text = "Destroy all lands.".into();
-        v[2].oracle_text = "Take an extra turn after this one.".into();
+        v[1].land_denial = true;
+        v[2].extra_turn = true;
+        v[6].game_changer = true;
+        v[6].fast_mana = true;
         // Like Teyo, Aegis Adept: only on Arena. It has no price either, and it is listed.
         v[3].legalities = BTreeMap::from([
             ("commander".to_string(), "not_legal".to_string()),
@@ -1403,8 +1460,9 @@ mod tests {
         let of = |n: &str| s.prices.cards.iter().find(|c| c.name == n).unwrap();
         let bracket = |n: &str| of(n).bracket.map(|b| (b.level, b.why)).unwrap();
         assert_eq!(bracket("C0"), (Some(3), BracketWhy::GameChanger));
-        assert_eq!(bracket("C1"), (Some(4), BracketWhy::LandDenial));
-        assert_eq!(bracket("C2"), (Some(2), BracketWhy::ExtraTurn));
+        assert_eq!(bracket("C1"), (Some(5), BracketWhy::LandDenial));
+        assert_eq!(bracket("C2"), (Some(1), BracketWhy::ExtraTurn));
+        assert_eq!(bracket("C6"), (Some(4), BracketWhy::FastMana));
         assert_eq!(bracket("C3"), (None, BracketWhy::NotLegal));
         assert_eq!(bracket("C4"), (None, BracketWhy::NotLegal));
         assert_eq!(bracket("C5"), (Some(1), BracketWhy::Nothing));

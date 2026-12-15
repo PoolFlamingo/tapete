@@ -113,8 +113,8 @@ describe("the tables cover what Rust sends", () => {
 		expect(Object.keys(DECK_KIND_NAMES).sort()).toEqual([...all].sort());
 	});
 
-	it("brackets: the ones Rust can deduce (2, 3 and 4)", () => {
-		expect(Object.keys(BRACKETS).map(Number)).toEqual([2, 3, 4]);
+	it("brackets: the ones Rust can deduce (2 to 5)", () => {
+		expect(Object.keys(BRACKETS).map(Number)).toEqual([2, 3, 4, 5]);
 		for (const b of Object.values(BRACKETS)) {
 			expect(b.name).toBeTruthy();
 			expect(b.help).toBeTruthy();

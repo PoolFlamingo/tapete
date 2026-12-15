@@ -135,9 +135,14 @@ const FILTERS: &str = concat!(
     " -layout:art_series -layout:front_card"
 );
 
-/// Bumped each time prices are saved: what was computed with the previous ones (the details of
+/// Bumped each time prices (or the bracket lists) are saved: what was computed with the previous ones (the details of
 /// the library) is computed again.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
+
+/// What is kept computed (the library's details) has to be counted again.
+pub fn bump_generation() {
+    GENERATION.fetch_add(1, Ordering::SeqCst);
+}
 
 pub fn generation() -> u64 {
     GENERATION.load(Ordering::SeqCst)
@@ -263,7 +268,7 @@ pub fn save(
             ))?;
         }
     }
-    GENERATION.fetch_add(1, Ordering::SeqCst);
+    bump_generation();
     Ok(())
 }
 

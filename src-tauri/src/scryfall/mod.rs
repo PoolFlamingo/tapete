@@ -2,6 +2,7 @@
 //! lists into cards with an image.
 
 pub mod auto_tokens;
+pub mod bracket_lists;
 pub mod cache;
 pub mod client;
 pub mod models;

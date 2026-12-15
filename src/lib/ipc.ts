@@ -526,6 +526,8 @@ export interface Events {
 	"friends://typing": string;
 	/** The background queue saved prices on another printing (`scryfall/price_queue.rs`). */
 	"prices://updated": import("@/bindings/PricesUpdated").PricesUpdated;
+	/** The weekly lists behind the Commander brackets changed (`scryfall/bracket_lists.rs`). */
+	"brackets://updated": null;
 }
 
 /** Listens to a Rust event. Returns the function that stops listening. */
