@@ -11,7 +11,7 @@
 //! would throw the proof away.
 //!
 //! Frame packs of versions 1 to 3 are renamed as they are loaded; that they still paint the same
-//! is checked in `proxy-core/tests/frame_packs.rs`.
+//! is checked in `tapete-core/tests/frame_packs.rs`.
 
 #![allow(clippy::unwrap_used)]
 
@@ -203,10 +203,10 @@ fn snapshot(st: &AppState) -> String {
         for p in presets::list(&st.db, kind).unwrap() {
             let content = match kind {
                 presets::PresetKind::Print => flat(
-                    &serde_json::from_str::<proxy_core::model::PrintSettings>(&p.json).unwrap(),
+                    &serde_json::from_str::<tapete_core::model::PrintSettings>(&p.json).unwrap(),
                 ),
                 _ => {
-                    flat(&serde_json::from_str::<Vec<proxy_core::model::Offset>>(&p.json).unwrap())
+                    flat(&serde_json::from_str::<Vec<tapete_core::model::Offset>>(&p.json).unwrap())
                 }
             };
             put(
@@ -380,7 +380,7 @@ fn snapshot(st: &AppState) -> String {
     put("symbols", flat(&st.design.symbols_info().unwrap()));
     let resources = st.design.snapshot("mi-pack").unwrap();
     // As its file says it (the engine's copy has the version 4 identifiers).
-    let user_pack: proxy_core::design::pack::PackDef =
+    let user_pack: tapete_core::design::pack::PackDef =
         serde_json::from_str(&resources.pack.files["pack.json"]).unwrap();
     put(
         "user pack and cjk fonts",

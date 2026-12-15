@@ -98,18 +98,14 @@ function versionIn(text, pattern, where) {
 const read = (f) => readFileSync(f, "utf8");
 const JSON_PATTERN = /"version":\s*"([^"]+)"/;
 const CARGO_PATTERN = /^version = "([^"]+)"/m;
-const LOCK_PATTERN = /(name = "proxy-builder"\nversion = ")([^"]+)(")/;
+const LOCK_PATTERN = /(name = "tapete"\nversion = ")([^"]+)(")/;
 
 function currentVersion() {
 	const versions = {
 		"package.json": versionIn(read(PACKAGE_JSON), JSON_PATTERN, "package.json"),
 		"tauri.conf.json": versionIn(read(TAURI_CONF), JSON_PATTERN, "tauri.conf.json"),
 		"Cargo.toml": versionIn(read(CARGO_TOML), CARGO_PATTERN, "Cargo.toml"),
-		"Cargo.lock": versionIn(
-			read(CARGO_LOCK),
-			/name = "proxy-builder"\nversion = "([^"]+)"/,
-			"Cargo.lock",
-		),
+		"Cargo.lock": versionIn(read(CARGO_LOCK), /name = "tapete"\nversion = "([^"]+)"/, "Cargo.lock"),
 	};
 	if (new Set(Object.values(versions)).size !== 1) {
 		throw new Failure(

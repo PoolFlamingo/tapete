@@ -1,7 +1,7 @@
 //! **Identifying a real card from a photo** (one from the gallery, one dropped on desktop or, on
 //! Android, the live scanner).
 //!
-//! 1. `proxy_core::photo::detect` looks for the card in the photo and `rectify` leaves it flat and
+//! 1. `tapete_core::photo::detect` looks for the card in the photo and `rectify` leaves it flat and
 //!    upright (without a card in sight, the whole photo).
 //! 2. The usual OCR (`commands::identify::read_image`) reads title and footer, and `propose` looks
 //!    for the card as with a custom one. If nothing comes out, the card was upside down: it is
@@ -14,8 +14,8 @@ pub mod printing;
 
 use base64::Engine;
 use image::RgbaImage;
-use proxy_core::photo::{self, Point};
 use serde::Serialize;
+use tapete_core::photo::{self, Point};
 use ts_rs::TS;
 
 use crate::commands::cards::CardSummary;
@@ -108,7 +108,7 @@ fn thumbnail(card: &RgbaImage) -> String {
         height.max(1),
         image::imageops::FilterType::Triangle,
     );
-    match proxy_core::imaging::encode::jpeg(&p, 80) {
+    match tapete_core::imaging::encode::jpeg(&p, 80) {
         Ok(b) => format!(
             "data:image/jpeg;base64,{}",
             base64::engine::general_purpose::STANDARD.encode(b)
@@ -230,15 +230,16 @@ mod tests {
     }
 
     /// Step 0 of the plan: how long OCR takes to read a rectified card, to decide whether it is
-    /// enough for the live scanner. By hand and on the phone: `PB_DATOS=<folder with modelos/>
-    /// PB_FOTO=<photo> cargo test --lib benchmark_ocr -- --ignored --nocapture` (on Android, the
+    /// enough for the live scanner. By hand and on the phone: `TAPETE_DATOS=<folder with modelos/>
+    /// TAPETE_FOTO=<photo> cargo test --lib benchmark_ocr -- --ignored --nocapture` (on Android, the
     /// test binary compiled with `--target aarch64-linux-android --no-run` and `adb push`).
     #[test]
     #[ignore]
     fn benchmark_ocr() {
-        let data = std::path::PathBuf::from(std::env::var("PB_DATOS").expect("PB_DATOS"));
-        let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("photo");
-        let img = proxy_core::imaging::decode::decode(&photo).expect("decode");
+        let data = std::path::PathBuf::from(std::env::var("TAPETE_DATOS").expect("TAPETE_DATOS"));
+        let photo =
+            std::fs::read(std::env::var("TAPETE_FOTO").expect("TAPETE_FOTO")).expect("photo");
+        let img = tapete_core::imaging::decode::decode(&photo).expect("decode");
         let t = std::time::Instant::now();
         let (corners, card) = prepare(&img);
         println!(
@@ -281,13 +282,15 @@ mod tests {
     }
 
     /// The whole chain against the real Scryfall (network), in a temporary folder:
-    /// `PB_MODELOS=<modelos/ folder of the OCR> PB_FOTO=<photo> cargo test --lib
+    /// `TAPETE_MODELOS=<modelos/ folder of the OCR> TAPETE_FOTO=<photo> cargo test --lib
     /// recognizes_a_real_photo -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn recognizes_a_real_photo() {
-        let models = std::path::PathBuf::from(std::env::var("PB_MODELOS").expect("PB_MODELOS"));
-        let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("photo");
+        let models =
+            std::path::PathBuf::from(std::env::var("TAPETE_MODELOS").expect("TAPETE_MODELOS"));
+        let photo =
+            std::fs::read(std::env::var("TAPETE_FOTO").expect("TAPETE_FOTO")).expect("photo");
         let dir = tempfile::tempdir().expect("tmp");
         let data = dir.path().join("data");
         std::fs::create_dir_all(data.join("models")).expect("models");
@@ -302,7 +305,7 @@ mod tests {
             cache: dir.path().join("cache"),
         })
         .expect("state");
-        let img = proxy_core::imaging::decode::decode(&photo).expect("decode");
+        let img = tapete_core::imaging::decode::decode(&photo).expect("decode");
         let t = std::time::Instant::now();
         let r = tauri::async_runtime::block_on(recognize(&state, img)).expect("recognize");
         println!("{:?} en {:?}", r.matched_by, t.elapsed());

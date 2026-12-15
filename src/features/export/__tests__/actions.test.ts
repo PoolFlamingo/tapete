@@ -345,8 +345,8 @@ describe("on Android", () => {
 		expect(share).toEqual(["file_share", { path: "/cache/fichero/y/Mi deck.txt" }]);
 	});
 
-	it("sharing the deck exports a .pbdeck to the cache and shares it", async () => {
-		rust(null, { file_temp: "/cache/fichero/z/Mi deck.pbdeck" });
+	it("sharing the deck exports a .tapdeck to the cache and shares it", async () => {
+		rust(null, { file_temp: "/cache/fichero/z/Mi deck.tapdeck" });
 		await sharePackage();
 		const commands = vi.mocked(call).mock.calls.map((c) => c[0]);
 		expect(commands.slice(-3)).toEqual(["file_temp", "deck_export_package", "file_share"]);

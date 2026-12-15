@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::model::DeckCard;
+use tapete_core::model::DeckCard;
 
 use super::client::CardApi;
 use super::models::{Identifier, ScryCard};
@@ -253,15 +253,15 @@ mod tests {
         assert_eq!(f.len(), 1);
     }
 
-    fn card_in_deck(source: proxy_core::model::CardSource, name: &str, kind: &str) -> DeckCard {
+    fn card_in_deck(source: tapete_core::model::CardSource, name: &str, kind: &str) -> DeckCard {
         DeckCard {
             id: name.into(),
             source,
             front: None,
-            back: proxy_core::model::BackSpec::DeckDefault,
+            back: tapete_core::model::BackSpec::DeckDefault,
             edits: Default::default(),
             locked: false,
-            meta: proxy_core::model::CardMeta {
+            meta: tapete_core::model::CardMeta {
                 name: name.into(),
                 type_line: Some(kind.into()),
                 ..Default::default()
@@ -273,7 +273,7 @@ mod tests {
 
     #[tokio::test]
     async fn missing_ones_include_linked_custom_cards() {
-        use proxy_core::model::CardSource;
+        use tapete_core::model::CardSource;
         let api = fake();
         // A custom one linked to Dragon Fodder (English, not in the cache).
         let deck = vec![card_in_deck(
@@ -321,7 +321,7 @@ mod tests {
 
     #[tokio::test]
     async fn uses_cache_before_scryfall() {
-        use proxy_core::model::CardSource;
+        use tapete_core::model::CardSource;
         let api = fake();
         let fodder = api.cards.iter().find(|c| c.id == "fodder").cloned();
         let deck = vec![card_in_deck(
@@ -341,7 +341,7 @@ mod tests {
     }
 }
 
-/// Live test with a copy of the database: `PB_DB=<library.db> PB_DECK=<name> cargo test --lib
+/// Live test with a copy of the database: `TAPETE_DB=<library.db> TAPETE_DECK=<name> cargo test --lib
 /// auto_tokens::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
@@ -355,9 +355,9 @@ mod live_tests {
     async fn tokens_of_a_real_deck() {
         let dir = tempfile::tempdir().unwrap();
         let copy = dir.path().join("copia.db");
-        std::fs::copy(std::env::var("PB_DB").unwrap(), &copy).unwrap();
+        std::fs::copy(std::env::var("TAPETE_DB").unwrap(), &copy).unwrap();
         let db = Db::open(&copy).unwrap();
-        let name = std::env::var("PB_DECK").unwrap();
+        let name = std::env::var("TAPETE_DECK").unwrap();
         let id = decks::list(&db)
             .unwrap()
             .into_iter()

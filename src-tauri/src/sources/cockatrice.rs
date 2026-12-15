@@ -11,8 +11,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use proxy_core::model::CardSourceKind;
 use sha2::{Digest, Sha256};
+use tapete_core::model::CardSourceKind;
 use tokio::sync::Mutex;
 
 use super::ExternalFetcher;

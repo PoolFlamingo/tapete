@@ -9,7 +9,7 @@ export type InstalledTheme = {
  */
 id: string, name: string, 
 /**
- * The theme variables and its `@font-face` (with `{{PBIMG}}` in the URLs).
+ * The theme variables and its `@font-face` (with `{{TAPIMG}}` in the URLs).
  */
 css: string, 
 /**

@@ -390,7 +390,7 @@ pub struct CardInfo {
     pub loyalty: Option<String>,
     #[serde(alias = "palabrasClave")]
     pub keywords: Vec<String>,
-    /// `ramp`, `draw`, `removal`… (`proxy_core::stats::roles`).
+    /// `ramp`, `draw`, `removal`… (`tapete_core::stats::roles`).
     #[serde(alias = "funciones")]
     pub roles: Vec<String>,
     /// The fixed "+N/+N" of an aura or equipment (never "for each").

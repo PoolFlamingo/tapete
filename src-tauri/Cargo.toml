@@ -1,5 +1,5 @@
 [package]
-name = "proxy-builder"
+name = "tapete"
 version = "4.2.9"
 description = "Tapete — prepare, test and play your Magic decks"
 authors = ["Pablo"]
@@ -10,23 +10,23 @@ rust-version = "1.92"
 [lib]
 # The `_lib` suffix keeps the library name from clashing with the binary's
 # on Windows (https://github.com/rust-lang/cargo/issues/8519).
-name = "proxy_builder_lib"
+name = "tapete_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
-# The pure core (`crates/proxy-core`: parser, geometry, imaging and PDF) lives in
+# The pure core (`crates/tapete-core`: parser, geometry, imaging and PDF) lives in
 # its own crate, without Tauri, network or database, so that it can be tested in
-# seconds with `cargo test -p proxy-core`. Same pattern as `crates/ai` in
+# seconds with `cargo test -p tapete-core`. Same pattern as `crates/ai` in
 # judlex. The profiles go here, at the root: in a workspace only these count.
 [workspace]
-members = [".", "crates/proxy-core", "crates/table_engine", "plugins/android-extra"]
+members = [".", "crates/tapete-core", "crates/table_engine", "plugins/android-extra"]
 resolver = "2"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-proxy-core = { path = "crates/proxy-core" }
-# The game table engine (`crates/table_engine`): pure like `proxy-core`.
+tapete-core = { path = "crates/tapete-core" }
+# The game table engine (`crates/table_engine`): pure like `tapete-core`.
 table_engine = { path = "crates/table_engine" }
 tauri = { version = "2.12", features = [] }
 tauri-plugin-dialog = "2"
@@ -73,7 +73,7 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # Log of what the app does (every network request is recorded).
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
-# `.pbdeck` packages. Deflate only (in pure Rust); no encryption and none of the
+# `.tapdeck` packages. Deflate only (in pure Rust); no encryption and none of the
 # other compressors.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Optional OCR of the name on custom cards (pure Rust; the models are downloaded
@@ -86,7 +86,7 @@ image = { version = "0.25.10", default-features = false }
 sysinfo = { version = "0.38.4", default-features = false, features = ["system", "disk"] }
 # Card sources other than Scryfall (`sources/`): the Cockatrice token catalog is
 # XML, and outside images are measured before decoding them. Both were already in
-# the tree (through usvg and proxy-core).
+# the tree (through usvg and tapete-core).
 roxmltree = "0.21"
 imagesize = "0.14"
 # In-app updates (`updater.rs`). Only Rust uses it: it looks at the `latest.json`
@@ -94,7 +94,7 @@ imagesize = "0.14"
 # `tauri.conf.json`) and installs it. It uses the same reqwest 0.13 with rustls
 # as the rest (no OpenSSL).
 tauri-plugin-updater = "2"
-# The `proxybuilder://` links (`deep_link.rs`): on desktop and on Android.
+# The `tapete://` links (`deep_link.rs`): on desktop and on Android.
 tauri-plugin-deep-link = "2"
 # Transferring decks between devices (`transfer/`): finding the devices on the
 # same local network through mDNS (n0's crate; iroh does not include it) and
@@ -114,7 +114,7 @@ tauri-plugin-notification = "2"
 
 [features]
 # 🛑 Only to test the updater in an emulator (`updater.rs`): updates read the
-# `latest.json` from `PB_ACTUALIZAR_URL`. CI and releases never enable it (a
+# `latest.json` from `TAPETE_ACTUALIZAR_URL`. CI and releases never enable it (a
 # test in `updater.rs` watches it).
 actualizar-local = []
 

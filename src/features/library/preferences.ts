@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import { createContext, useContext } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { readUpgraded, upgradeLibraryPrefs } from "@/lib/stored-prefs";
@@ -15,8 +16,8 @@ export type LibraryPrefs = {
 	favoritesFirst: boolean;
 };
 
-const STORAGE_KEY = "proxybuilder.biblioteca";
-const PLAY_STORAGE_KEY = "proxybuilder.jugar";
+const STORAGE_KEY = "tapete.biblioteca";
+const PLAY_STORAGE_KEY = "tapete.jugar";
 
 export const DEFAULT_PREFS: LibraryPrefs = {
 	view: "grid",

@@ -1,15 +1,15 @@
 //! **Live preview** of the editor: the frontend registers the design being edited and requests the
-//! image through `pbimg://…/d/<fingerprint>/<width>`. This way no bytes travel through IPC and
+//! image through `tapimg://…/d/<fingerprint>/<width>`. This way no bytes travel through IPC and
 //! WebKit caches by URL. The 64 most recent designs are kept (it grows with every keystroke).
 
 use std::collections::{HashMap, VecDeque};
 
 use image::RgbaImage;
-use proxy_core::design::effective::EffectiveDesign;
-use proxy_core::design::layout_engine::card_layout;
-use proxy_core::design::model::{ArtFraming, CardDesign, DesignLang, DesignStatus, DesignWarning};
-use proxy_core::design::render::RenderTarget;
-use proxy_core::model::{BackSpec, CardEdits, CardSize, CardSource, DeckCard, ImageOrigin};
+use tapete_core::design::effective::EffectiveDesign;
+use tapete_core::design::layout_engine::card_layout;
+use tapete_core::design::model::{ArtFraming, CardDesign, DesignLang, DesignStatus, DesignWarning};
+use tapete_core::design::render::RenderTarget;
+use tapete_core::model::{BackSpec, CardEdits, CardSize, CardSource, DeckCard, ImageOrigin};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -88,13 +88,13 @@ pub fn image(state: &AppState, fingerprint: &str, width: u32) -> AppResult<Vec<u
         width,
         RenderTarget::Screen,
     )?;
-    let bytes = proxy_core::imaging::encode::png(&r.image)?;
+    let bytes = tapete_core::imaging::encode::png(&r.image)?;
     let _ = crate::store::blobs::write_atomic(&path, &bytes);
     Ok(bytes)
 }
 
 /// For moving the art without waiting for Rust: the card without the art
-/// (`pbimg://…/c/<fingerprint>/<width>`) and where the art goes. The fingerprint does not depend on
+/// (`tapimg://…/c/<fingerprint>/<width>`) and where the art goes. The fingerprint does not depend on
 /// the framing, so it stays valid while only the framing changes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -197,7 +197,7 @@ pub fn layer(
         face: c.face as u32,
         rotation: c.rotation,
     };
-    let _ = crate::store::blobs::write_atomic(&path, &proxy_core::imaging::encode::png(&c.image)?);
+    let _ = crate::store::blobs::write_atomic(&path, &tapete_core::imaging::encode::png(&c.image)?);
     if let Ok(b) = serde_json::to_vec(&info) {
         let _ = crate::store::blobs::write_atomic(&info_path, &b);
     }
@@ -218,7 +218,7 @@ pub fn layer_image(state: &AppState, fingerprint: &str, width: u32) -> AppResult
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("design", fingerprint))?;
     let c = paint_layer(state, &e, face, lang, width)?
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("design", fingerprint))?;
-    let bytes = proxy_core::imaging::encode::png(&c.image)?;
+    let bytes = tapete_core::imaging::encode::png(&c.image)?;
     let _ = crate::store::blobs::write_atomic(&path, &bytes);
     Ok(bytes)
 }
@@ -226,7 +226,7 @@ pub fn layer_image(state: &AppState, fingerprint: &str, width: u32) -> AppResult
 /// An image from the store reduced to `side` px (the longest side), for moving it in the preview.
 /// JPEG, or PNG if it has transparency. Returns the bytes and the type.
 pub fn reduced_art(state: &AppState, blob: &str, side: u32) -> AppResult<(Vec<u8>, &'static str)> {
-    use proxy_core::design::render::ImageSource;
+    use tapete_core::design::render::ImageSource;
     let dir = state.renders_dir().join("b");
     let (jpg, png) = (
         dir.join(format!("{blob}-{side}.jpg")),
@@ -246,12 +246,12 @@ pub fn reduced_art(state: &AppState, blob: &str, side: u32) -> AppResult<(Vec<u8
     let img = images
         .image(blob)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("blob", blob))?;
-    let r = proxy_core::design::render::shrunk(&img, side);
+    let r = tapete_core::design::render::shrunk(&img, side);
     let (bytes, kind, path) = if r.pixels().any(|p| p[3] < 255) {
-        (proxy_core::imaging::encode::png(&r)?, "image/png", png)
+        (tapete_core::imaging::encode::png(&r)?, "image/png", png)
     } else {
         (
-            proxy_core::imaging::encode::jpeg(&r, 88)?,
+            tapete_core::imaging::encode::jpeg(&r, 88)?,
             "image/jpeg",
             jpg,
         )
@@ -292,8 +292,8 @@ pub fn notices(
     Ok(v)
 }
 
-fn save_thumbnail(state: &AppState, img: &RgbaImage) -> AppResult<proxy_core::model::FaceImage> {
-    let bytes = proxy_core::imaging::encode::jpeg(img, 92)?;
+fn save_thumbnail(state: &AppState, img: &RgbaImage) -> AppResult<tapete_core::model::FaceImage> {
+    let bytes = tapete_core::imaging::encode::jpeg(img, 92)?;
     state
         .blobs
         .put_bytes(&state.db, &bytes, ImageOrigin::Designed)
@@ -378,8 +378,8 @@ pub fn rerender(
         let Some(d) = &c.design else { continue };
         // A design saved with the type in English ("Land") is fixed.
         let mut repaired = d.clone();
-        let types = proxy_core::design::draft::fix_spanish_types(&mut repaired.card)
-            | proxy_core::design::draft::fix_types(&mut repaired.card, lang);
+        let types = tapete_core::design::draft::fix_spanish_types(&mut repaired.card)
+            | tapete_core::design::draft::fix_types(&mut repaired.card, lang);
         let e = effective_of(&repaired, &cols);
         if !types && d.thumb_key.as_deref() == Some(fingerprint_of(state, &e, 0, lang)?.as_str()) {
             continue;
@@ -397,7 +397,7 @@ pub fn renumber(
     cards: &[DeckCard],
     lang: DesignLang,
 ) -> AppResult<Vec<DeckCard>> {
-    use proxy_core::design::draft::number;
+    use tapete_core::design::draft::number;
     let mut assigned: HashMap<String, String> = HashMap::new();
     let (mut n, mut f) = (0u32, 0u32);
     let mut changed = Vec::new();
@@ -456,8 +456,8 @@ pub fn with_status(mut d: CardDesign, ready: bool) -> CardDesign {
 mod tests {
     use super::*;
     use crate::state::{AppState, Paths};
-    use proxy_core::design::model::{ByLang, CardData, FaceData};
-    use proxy_core::model::{CardMeta, FaceImage};
+    use tapete_core::design::model::{ByLang, CardData, FaceData};
+    use tapete_core::model::{CardMeta, FaceImage};
 
     fn test_state() -> (tempfile::TempDir, AppState) {
         let dir = tempfile::tempdir().unwrap();
@@ -576,7 +576,7 @@ mod tests {
 
     #[test]
     fn layer_for_moving_the_art() {
-        use proxy_core::design::model::{ArtRef, ArtSource};
+        use tapete_core::design::model::{ArtRef, ArtSource};
         let (_dir, s) = test_state();
         let (c, mut d) = card(&s);
         // Without art there is no layer.

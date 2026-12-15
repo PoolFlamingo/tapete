@@ -15,11 +15,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use futures::future::join_all;
-use proxy_core::decklist::{LineKind, ParsedDecklist, ParsedLine, Section};
-use proxy_core::model::{
+use serde::{Deserialize, Serialize};
+use tapete_core::decklist::{LineKind, ParsedDecklist, ParsedLine, Section};
+use tapete_core::model::{
     BackSpec, CardEdits, CardMarker, CardMeta, CardSource, DeckCard, FaceImage, ImageOrigin,
 };
-use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::auto_tokens::tokens_of;
@@ -571,9 +571,9 @@ impl ResolvePhase {
 pub(crate) mod tests {
     use super::*;
     use crate::scryfall::models::Collection;
-    use proxy_core::decklist::parse;
     use serde_json::json;
     use std::sync::Mutex;
+    use tapete_core::decklist::parse;
 
     /// A fake Scryfall with a handful of cards.
     pub struct Fake {
@@ -693,8 +693,8 @@ pub(crate) mod tests {
             id: uuid::Uuid::new_v4().to_string(),
             source: CardSource::Custom {
                 scryfall_id: None,
-                external: Some(proxy_core::model::ExternalRef {
-                    source: proxy_core::model::CardSourceKind::Cockatrice,
+                external: Some(tapete_core::model::ExternalRef {
+                    source: tapete_core::model::CardSourceKind::Cockatrice,
                     id: "kelp".into(),
                 }),
             },

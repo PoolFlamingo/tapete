@@ -1,7 +1,6 @@
 //! The commands of the game table: starting or resuming a game, sending it
 //! actions, subscribing to its view and the playmat.
 
-use proxy_core::model::Deck;
 use serde::Serialize;
 use table_engine::action::Action;
 use table_engine::format::Format;
@@ -11,6 +10,7 @@ use table_engine::setup::{table_sections, TableSection};
 use table_engine::summary::GameSummary;
 use table_engine::view::TableView;
 use table_engine::{CardId, PlayerId};
+use tapete_core::model::Deck;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
@@ -934,7 +934,7 @@ async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<Car
         let path = images::scryfall_path(state, &scryfall_id, face);
         if !path.exists() {
             let bytes = api.download(&url).await?;
-            let img = proxy_core::imaging::decode::decode(&bytes)?;
+            let img = tapete_core::imaging::decode::decode(&bytes)?;
             images::save_scryfall(state, &scryfall_id, face, &img)?;
         }
         faces.push(ImageRef::Scryfall {
@@ -946,13 +946,13 @@ async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<Car
     if faces.is_empty() {
         faces.push(ImageRef::Generic);
     }
-    let deck_card = proxy_core::model::DeckCard {
+    let deck_card = tapete_core::model::DeckCard {
         id: String::new(),
-        source: proxy_core::model::CardSource::Token {
+        source: tapete_core::model::CardSource::Token {
             scryfall_id: scryfall_id.clone(),
         },
         front: None,
-        back: proxy_core::model::BackSpec::DeckDefault,
+        back: tapete_core::model::BackSpec::DeckDefault,
         edits: Default::default(),
         locked: false,
         meta: Default::default(),
@@ -992,10 +992,11 @@ pub async fn table_playmat_set(
     let origin = match origin {
         Some(PlaymatSource::File { path }) if crate::file_access::is_uri(&path) => {
             let bytes = crate::file_access::read_bytes(&app, &path, dice::IMAGE_CAP)?;
-            let img =
-                state
-                    .blobs
-                    .put_bytes(&state.db, &bytes, proxy_core::model::ImageOrigin::Upload)?;
+            let img = state.blobs.put_bytes(
+                &state.db,
+                &bytes,
+                tapete_core::model::ImageOrigin::Upload,
+            )?;
             Some(PlaymatSource::Blob { blob: img.blob })
         }
         other => other,

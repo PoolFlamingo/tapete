@@ -11,7 +11,7 @@
 // Artifact Creature") with the printed one ("Criatura artefacto legendaria"),
 // and each single subtype in English with the printed one. Among several forms
 // it keeps the most frequent one (the most recent on a tie). Writes
-// `src-tauri/crates/proxy-core/assets/printed-types.json` and reports the types
+// `src-tauri/crates/tapete-core/assets/printed-types.json` and reports the types
 // and subtypes of the Scryfall catalogs that a language does not have.
 //
 // The languages without printed cards (ro, pl, nl, uk) are not here: for them
@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const OUTPUT = join(ROOT, "src-tauri/crates/proxy-core/assets/printed-types.json");
+const OUTPUT = join(ROOT, "src-tauri/crates/tapete-core/assets/printed-types.json");
 const LANGUAGES = ["es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zhs", "zht"];
 const CATALOGS = [
 	"creature-types",

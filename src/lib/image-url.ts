@@ -4,12 +4,12 @@ import type { PreviewParams } from "@/bindings/PreviewParams";
 import type { PrintSettings } from "@/bindings/PrintSettings";
 
 /**
- * The URLs of Rust's image protocol (`pbimg://`, `src-tauri/src/protocol.rs`).
- * `convertFileSrc("", scheme)` gives the right base on each platform (`pbimg://localhost/` on
- * Linux and macOS, `http://pbimg.localhost/` on Windows), the same trick as judlex's
+ * The URLs of Rust's image protocol (`tapimg://`, `src-tauri/src/protocol.rs`).
+ * `convertFileSrc("", scheme)` gives the right base on each platform (`tapimg://localhost/` on
+ * Linux and macOS, `http://tapimg.localhost/` on Windows), the same trick as judlex's
  * `media-url.ts`.
  */
-const SCHEME = "pbimg";
+const SCHEME = "tapimg";
 
 let base: string | null = null;
 function protocolRoot(): string {

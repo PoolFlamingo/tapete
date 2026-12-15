@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::design::model::{CardDesign, DesignLang};
-use proxy_core::model::DeckCard;
+use tapete_core::design::model::{CardDesign, DesignLang};
+use tapete_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::batch::DesignProgressEvent;
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn missing_until_it_has_language_data_and_texts() {
         let mut d: CardDesign = serde_json::from_str(include_str!(
-            "../../crates/proxy-core/tests/compatibility/design-2.5.9.json"
+            "../../crates/tapete-core/tests/compatibility/design-2.5.9.json"
         ))
         .unwrap();
         assert!(!lacks_language(&d, DesignLang::Es));

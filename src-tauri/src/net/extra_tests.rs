@@ -741,7 +741,7 @@ async fn custom_images_arrive_via_host_with_their_hash() {
             .collect()
     };
     let img = image::RgbaImage::from_pixel(100, 140, image::Rgba([200, 30, 30, 255]));
-    let jpg = proxy_core::imaging::encode::jpeg(&img, 85).unwrap();
+    let jpg = tapete_core::imaging::encode::jpeg(&img, 85).unwrap();
     let good_hash = fingerprint(&jpg);
     // One that claims to be something else: its file does not have that fingerprint.
     let fake_hash = fingerprint(b"otra cosa");

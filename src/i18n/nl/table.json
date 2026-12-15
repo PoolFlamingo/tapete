@@ -695,7 +695,7 @@
 		"other": "Beginnen ({n} spelers)"
 	},
 	"Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.": "Maak een spel en geef je vrienden de code, of plak die van hen om te spelen of te kijken. Ieders eigen kaarten en speelmatten komen vanzelf.",
-	"That code isn't valid: copy all of it, it starts with PB1-.": "Die code is ongeldig: kopieer hem helemaal, hij begint met PB1-.",
+	"That code isn't valid: copy all of it, it starts with TP1-.": "Die code is ongeldig: kopieer hem helemaal, hij begint met TP1-.",
 	"Choose a deck to play.": "Kies een deck om te spelen.",
 	"The host isn't responding.": "De host reageert niet.",
 	"There's no online game open.": "Er is geen online spel open.",
@@ -1246,7 +1246,7 @@
 	"more not loaded yet": "er zijn er meer die nog niet geladen zijn",
 	"None of the loaded games match the filter.": "Geen van de geladen potjes voldoet aan het filter.",
 	"Check the teams.": "Controleer de teams.",
-	"A code starts with “PB1-”: paste all of it, just as you got it.": "Een code begint met „PB1-”: plak hem helemaal, precies zoals je hem kreeg.",
+	"A code starts with “TP1-”: paste all of it, just as you got it.": "Een code begint met „TP1-”: plak hem helemaal, precies zoals je hem kreeg.",
 	"See the result": "Uitslag bekijken",
 	"Back to the online game": "Terug naar het online potje",
 	"Move up": "Omhoog",

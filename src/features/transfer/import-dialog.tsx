@@ -32,7 +32,7 @@ import { ImagesProgressBar } from "./parts";
 import { useTransferUi } from "./store";
 
 /**
- * **Import a `.pbdeck`** (the picker or “Open with…” from another app): shows what it brings and
+ * **Import a `.tapdeck`** (the picker or “Open with…” from another app): shows what it brings and
  * asks the same as when receiving from another device —with proxies or only the original cards, and
  * if you already have that deck, replace it or keep both—. Rust reads it without importing
  * (`package_read`) and imports it with what was chosen (`package_import`).

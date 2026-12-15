@@ -8,10 +8,10 @@
 //! Dutch and Ukrainian have no cards: nothing is searched for and the type line comes from the
 //! tables.
 
-use proxy_core::design::draft::{next_number, translated_type_line};
-use proxy_core::design::model::*;
-use proxy_core::design::structure::clean;
-use proxy_core::model::{CardSource, CardSourceKind, DeckCard, ExternalRef};
+use tapete_core::design::draft::{next_number, translated_type_line};
+use tapete_core::design::model::*;
+use tapete_core::design::structure::clean;
+use tapete_core::model::{CardSource, CardSourceKind, DeckCard, ExternalRef};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::cache;
@@ -662,7 +662,7 @@ mod tests {
                 scryfall_id: "p".into(),
             },
             front: None,
-            back: proxy_core::model::BackSpec::DeckDefault,
+            back: tapete_core::model::BackSpec::DeckDefault,
             edits: Default::default(),
             locked: false,
             meta: Default::default(),
@@ -863,7 +863,7 @@ mod live_tests {
     }
 
     /// The test cards of the layout golden tests (Phase 5): downloads their data from Scryfall and
-    /// leaves it in `proxy-core/tests/goldens/layouts/data`. `cargo test --lib
+    /// leaves it in `tapete-core/tests/goldens/layouts/data`. `cargo test --lib
     /// draft::live_tests::data_for_layouts -- --ignored`.
     #[tokio::test]
     #[ignore]
@@ -871,7 +871,7 @@ mod live_tests {
         let db = Db::in_memory().unwrap();
         let api = Scryfall::new().unwrap();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("crates/proxy-core/tests/goldens/layouts/data");
+            .join("crates/tapete-core/tests/goldens/layouts/data");
         std::fs::create_dir_all(&dir).unwrap();
         let cards = [
             ("pw-3", "!\"Liliana of the Veil\""),

@@ -3,14 +3,14 @@
 mod common;
 
 use common::*;
-use proxy_core::design::model::CardDesign;
-use proxy_core::model::{
-    BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
-};
 use table_engine::list::GameList;
 use table_engine::model::{ImageRef, Zone, ZoneRef};
 use table_engine::setup::{list_candidates, table_sections, TableCard, TableSection};
 use table_engine::PlayerId;
+use tapete_core::design::model::CardDesign;
+use tapete_core::model::{
+    BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
+};
 
 fn card(name: &str) -> DeckCard {
     DeckCard {
@@ -32,7 +32,7 @@ fn card(name: &str) -> DeckCard {
     }
 }
 
-/// The deck of proxy-core's `export_list.rs` tests.
+/// The deck of tapete-core's `export_list.rs` tests.
 fn yusri() -> Deck {
     let mut token = card("Treasure");
     token.source = CardSource::Token {
@@ -195,7 +195,7 @@ fn with_a_list_only_chosen_cards_go() {
 #[test]
 fn designed_plane_goes_to_planes() {
     let mut design: CardDesign = serde_json::from_str(include_str!(
-        "../../proxy-core/tests/compatibility/design-2.5.9.json"
+        "../../tapete-core/tests/compatibility/design-2.5.9.json"
     ))
     .unwrap();
     design.card.layout = "planar".into();
@@ -272,7 +272,7 @@ fn dungeons_are_tokens_and_do_not_count() {
 #[test]
 fn designed_tokens_and_variants_go_to_tokens() {
     let mut design: CardDesign = serde_json::from_str(include_str!(
-        "../../proxy-core/tests/compatibility/design-2.5.9.json"
+        "../../tapete-core/tests/compatibility/design-2.5.9.json"
     ))
     .unwrap();
     design.card.layout = "token".into();

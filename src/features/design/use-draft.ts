@@ -8,7 +8,7 @@ import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
 import { applyToDeck, type CardGroup, removeDesign, usedNumbers } from "./groups";
 
-const COLLECTION_KEY = "proxybuilder.disenar.coleccion";
+const COLLECTION_KEY = "tapete.disenar.coleccion";
 
 /** How long without changes before painting the preview again (Pablo, 2026-10-20): repainting on
  *  every letter while typing is annoying. */

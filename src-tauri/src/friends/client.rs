@@ -15,17 +15,17 @@ use serde::{Deserialize, Serialize};
 use super::signature;
 use crate::error::{self, AppError, AppResult, ErrorCode};
 
-/// The production server. In debug, `PB_TAPETE` changes it (for example, the server
-/// running locally: `PB_TAPETE=http://127.0.0.1:1530`): at startup or, for Android, where the app
+/// The production server. In debug, `TAPETE_SERVER` changes it (for example, the server
+/// running locally: `TAPETE_SERVER=http://127.0.0.1:1530`): at startup or, for Android, where the app
 /// does not see the variables of whoever launches it, at compile time
-/// (`PB_TAPETE=http://10.0.2.2:1530` from the emulator).
+/// (`TAPETE_SERVER=http://10.0.2.2:1530` from the emulator).
 pub const PRODUCTION: &str = "https://tapete.zodhub.app";
 
 pub fn base() -> String {
     if cfg!(debug_assertions) {
-        let b = std::env::var("PB_TAPETE")
+        let b = std::env::var("TAPETE_SERVER")
             .ok()
-            .or_else(|| option_env!("PB_TAPETE").map(str::to_string));
+            .or_else(|| option_env!("TAPETE_SERVER").map(str::to_string));
         if let Some(b) = b.filter(|b| !b.is_empty()) {
             return b.trim_end_matches('/').to_string();
         }

@@ -261,7 +261,7 @@ mod live_tests {
     #[tokio::test]
     #[ignore]
     async fn downloads_and_searches() {
-        let dir = std::env::temp_dir().join("pb-nombres");
+        let dir = std::env::temp_dir().join("tapete-nombres");
         std::fs::create_dir_all(&dir).unwrap();
         let s = Scryfall::new().unwrap();
         let i = name_index(&s, &dir).await.unwrap();

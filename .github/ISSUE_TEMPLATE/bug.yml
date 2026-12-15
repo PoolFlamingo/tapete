@@ -51,5 +51,5 @@ body:
     attributes:
       label: Log or screenshots · Registro o capturas
       description: |
-        If it's a network or download problem, the log helps a lot: `proxy-builder.log` in the app's log folder.
-        Si es un fallo de red o de descarga, el registro ayuda mucho: `proxy-builder.log`, en la carpeta de registros de la app.
+        If it's a network or download problem, the log helps a lot: `tapete.log` in the app's log folder.
+        Si es un fallo de red o de descarga, el registro ayuda mucho: `tapete.log`, en la carpeta de registros de la app.

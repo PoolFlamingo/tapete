@@ -11,11 +11,11 @@ use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use proxy_core::imaging::probe::{probe, Kind, ProbeError};
-use proxy_core::model::{FaceImage, ImageOrigin};
 use rusqlite::OptionalExtension;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use tapete_core::imaging::probe::{probe, Kind, ProbeError};
+use tapete_core::model::{FaceImage, ImageOrigin};
 use ts_rs::TS;
 
 use super::db::Db;
@@ -393,7 +393,7 @@ pub(crate) mod tests {
 
     #[test]
     fn concurrent_writes_to_same_destination_succeed() {
-        let dir = std::env::temp_dir().join(format!("pb-escritura-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tapete-escritura-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let destination = dir.join("carta.jpg");
         let threads: Vec<_> = (0..8)

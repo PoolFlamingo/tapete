@@ -86,10 +86,10 @@ describe("Android entry in latest.json", () => {
 	const signature = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZQ==\n";
 
 	it("adds android-aarch64 with the APK URL and the signature, leaving the rest alone", () => {
-		const r = JSON.parse(withAndroid(json, "2.4.0", "PoolFlamingo/proxy-builder", signature));
+		const r = JSON.parse(withAndroid(json, "2.4.0", "PoolFlamingo/tapete", signature));
 		expect(r.platforms["android-aarch64"]).toEqual({
 			signature: "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZQ==",
-			url: "https://github.com/PoolFlamingo/proxy-builder/releases/download/v2.4.0/Tapete_2.4.0_android-arm64.apk",
+			url: "https://github.com/PoolFlamingo/tapete/releases/download/v2.4.0/Tapete_2.4.0_android-arm64.apk",
 		});
 		expect(r.platforms["linux-x86_64-deb"]).toEqual({ signature: "x", url: "u" });
 		expect(r.notes).toBe("x");

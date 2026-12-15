@@ -41,7 +41,7 @@ describe("currencyFormat", () => {
 });
 
 /**
- * The keys are set by Rust (`proxy-core::stats`); if one is not here, the screen shows the key in
+ * The keys are set by Rust (`tapete-core::stats`); if one is not here, the screen shows the key in
  * English. These lists copy Rust's.
  */
 describe("the tables cover what Rust sends", () => {

@@ -4,7 +4,7 @@
 The seal («Tapete · 非売品») goes in the card's language, and Montserrat has no ideograms
 and no hangul. The whole Noto Sans JP/KR/SC/TC weigh 10 to 18 MB (the app downloads them
 separately, `cjk_fonts.rs`); here they are subset to the characters of each language's seal
-texts (`proxy-core/assets/seal/texts.json`) and pinned to weight 600: a few KB each,
+texts (`tapete-core/assets/seal/texts.json`) and pinned to weight 600: a few KB each,
 embedded in the app so that the seal always comes out, whether or not it has downloaded the
 CJK fonts.
 
@@ -30,7 +30,7 @@ from fontTools.varLib import instancer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "src-tauri" / "assets" / "cjk-fonts.json"
-TEXTS = ROOT / "src-tauri" / "crates" / "proxy-core" / "assets" / "sello" / "texts.json"
+TEXTS = ROOT / "src-tauri" / "crates" / "tapete-core" / "assets" / "sello" / "texts.json"
 OUTPUT = TEXTS.parent
 REPO = "https://raw.githubusercontent.com/google/fonts"
 WEIGHT = 600

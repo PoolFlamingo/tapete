@@ -51,18 +51,18 @@ type ThemeState = {
 
 const ThemeContext = createContext<ThemeState | null>(null);
 
-const THEME_KEY = "proxybuilder.theme";
-const MODE_KEY = "proxybuilder.mode";
-const SCALE_KEY = "proxybuilder.scale";
-const SKIN_KEY = "proxybuilder.skin";
-const BG_KEY = "proxybuilder.bg";
-const MATERIAL_KEY = "proxybuilder.material";
-const BLUR_KEY = "proxybuilder.blur";
-const NOISE_KEY = "proxybuilder.noise";
-const SHADOW_KEY = "proxybuilder.shadow";
-const FXSIDEBAR_KEY = "proxybuilder.fxSidebar";
-const FILIGREE_KEY = "proxybuilder.heraFiligree";
-const SMOOTH_KEY = "proxybuilder.smoothScroll";
+const THEME_KEY = "tapete.theme";
+const MODE_KEY = "tapete.mode";
+const SCALE_KEY = "tapete.scale";
+const SKIN_KEY = "tapete.skin";
+const BG_KEY = "tapete.bg";
+const MATERIAL_KEY = "tapete.material";
+const BLUR_KEY = "tapete.blur";
+const NOISE_KEY = "tapete.noise";
+const SHADOW_KEY = "tapete.shadow";
+const FXSIDEBAR_KEY = "tapete.fxSidebar";
+const FILIGREE_KEY = "tapete.heraFiligree";
+const SMOOTH_KEY = "tapete.smoothScroll";
 
 /**
  * A saved number, or the factory one if nothing is saved or it is not valid.

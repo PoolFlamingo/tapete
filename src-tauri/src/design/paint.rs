@@ -3,14 +3,14 @@
 
 use std::collections::HashMap;
 
-use proxy_core::design::effective::{effective, fingerprint, EffectiveDesign};
-use proxy_core::design::model::{CardDesign, Collection, DesignLang};
-use proxy_core::design::render::{
+use tapete_core::design::effective::{effective, fingerprint, EffectiveDesign};
+use tapete_core::design::model::{CardDesign, Collection, DesignLang};
+use tapete_core::design::render::{
     render, render_overlay, OverlayLayer, Render, RenderTarget, Resources,
 };
-use proxy_core::imaging::pipeline::DesignRef;
-use proxy_core::layout::{Slot, SlotFace};
-use proxy_core::model::{BackSpec, CardSize, Deck, DeckCard};
+use tapete_core::imaging::pipeline::DesignRef;
+use tapete_core::layout::{Slot, SlotFace};
+use tapete_core::model::{BackSpec, CardSize, Deck, DeckCard};
 
 use super::resources::StoreImages;
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -174,9 +174,9 @@ mod tests {
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
     use crate::store::collections::tests::new_collection;
-    use proxy_core::design::model::{ByLang, CardData, FaceData};
-    use proxy_core::layout::RectMm;
-    use proxy_core::model::{
+    use tapete_core::design::model::{ByLang, CardData, FaceData};
+    use tapete_core::layout::RectMm;
+    use tapete_core::model::{
         CardEdits, CardMeta, CardSource, FaceImage, ImageOrigin, PrintSettings, DECK_SCHEMA_VERSION,
     };
 

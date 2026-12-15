@@ -28,7 +28,7 @@ const MAX_JSON: usize = 4 * 1024 * 1024;
 const MAX_FONT_BYTES: usize = 2 * 1024 * 1024;
 /// What is put in the CSS instead of the protocol root, which changes with the platform: the
 /// frontend replaces it with its own.
-pub const BASE: &str = "{{PBIMG}}";
+pub const BASE: &str = "{{TAPIMG}}";
 
 /// The families that already ship in the app (`src/fonts.css`) or belong to the system: they are
 /// not downloaded.
@@ -127,7 +127,7 @@ pub struct InstalledTheme {
     pub id: String,
     #[serde(alias = "nombre")]
     pub name: String,
-    /// The theme variables and its `@font-face` (with `{{PBIMG}}` in the URLs).
+    /// The theme variables and its `@font-face` (with `{{TAPIMG}}` in the URLs).
     pub css: String,
     /// The color of the selector swatch (the primary in dark).
     #[serde(alias = "muestra")]

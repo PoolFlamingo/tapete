@@ -1,6 +1,6 @@
 //! **Optimizing the library images** ("Free up space"): the PNGs without transparency of the chosen
 //! decks become JPEGs with the same dimensions and the originals are deleted from this device. With
-//! the same rules and qualities as the optimized `.pbdeck` (`package::qualities_for`).
+//! the same rules and qualities as the optimized `.tapdeck` (`package::qualities_for`).
 //!
 //! 🛑 It cannot be undone, so the order matters:
 //!
@@ -17,10 +17,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::imaging::compact;
-use proxy_core::model::{Deck, ImageOrigin};
 use rayon::prelude::*;
 use serde::Serialize;
+use tapete_core::imaging::compact;
+use tapete_core::model::{Deck, ImageOrigin};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
@@ -258,7 +258,7 @@ pub fn optimize(
 mod tests {
     use super::*;
     use crate::state::Paths;
-    use proxy_core::model::*;
+    use tapete_core::model::*;
 
     fn photo(seed: u32, alpha: u8) -> Vec<u8> {
         let mut x = seed;
@@ -272,7 +272,7 @@ mod tests {
                 alpha,
             ])
         });
-        proxy_core::imaging::encode::png(&img).unwrap()
+        tapete_core::imaging::encode::png(&img).unwrap()
     }
 
     fn test_state() -> (tempfile::TempDir, AppState) {

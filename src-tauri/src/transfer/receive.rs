@@ -1,6 +1,6 @@
 //! **Receiving a deck**: the side of whoever waits.
 //!
-//! "Receive" opens a 15-minute waiting mode: a `PBD1-…` code with its
+//! "Receive" opens a 15-minute waiting mode: a `TPD1-…` code with its
 //! QR (the secret is valid only once) and, if there is mDNS, an announcement on the local
 //! network. The code works from anywhere with internet; there is time to send it
 //! by message and for the other person to paste it. **One** connection gets in at a time,
@@ -806,7 +806,7 @@ async fn receive_one<E: TransferEnv>(
         return Err(bad("no_space"));
     }
     let temporary = TempFolder::create(e.app_state()).map_err(|er| Exit::Error(er.into()))?;
-    let path = temporary.0.join("deck.pbdeck");
+    let path = temporary.0.join("deck.tapdeck");
     let mut file = tokio::fs::File::create(&path)
         .await
         .map_err(|er| Exit::Error(er.into()))?;
@@ -874,7 +874,7 @@ async fn receive_one<E: TransferEnv>(
                 deck_id: Some(deck.id.clone()),
                 state: OpStatus::Done,
                 error: None,
-                missing_images: proxy_core::share::pending(&deck).len() as u32,
+                missing_images: tapete_core::share::pending(&deck).len() as u32,
                 replaced: matches!(plan.destination, ImportTarget::Replace(_)),
             }
         }

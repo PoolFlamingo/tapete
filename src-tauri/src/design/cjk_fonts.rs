@@ -5,9 +5,9 @@
 //! from the "fonts missing" notice) and are saved in `<app data>/cjk-fonts/<code>.ttf`. Only the
 //! Sans: with the Serif it would be twice as much.
 
-use proxy_core::design::model::DesignLang;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use tapete_core::design::model::DesignLang;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
@@ -161,10 +161,10 @@ mod tests {
             l.path.replace('[', "%5B").replace(']', "%5D")
         );
         let b = fetch(&http, &url, &l.sha256).await.unwrap();
-        let mut fonts = proxy_core::design::fonts::Fonts::empty();
+        let mut fonts = tapete_core::design::fonts::Fonts::empty();
         fonts
-            .load_cjk(b, proxy_core::design::model::WritingSystem::Japanese)
+            .load_cjk(b, tapete_core::design::model::WritingSystem::Japanese)
             .unwrap();
-        assert!(fonts.has_writing_system(proxy_core::design::model::WritingSystem::Japanese));
+        assert!(fonts.has_writing_system(tapete_core::design::model::WritingSystem::Japanese));
     }
 }

@@ -78,7 +78,7 @@ export function DesignScreen() {
 	const [listOpen, setListOpen] = useState(false);
 	const [moreOpen, setMoreOpen] = useState(false);
 	const layout = useDefaultLayout({
-		id: listInSheet ? "proxybuilder.paneles.disenar2" : "proxybuilder.paneles.disenar",
+		id: listInSheet ? "tapete.paneles.disenar2" : "tapete.paneles.disenar",
 		storage: localStorage,
 	});
 	const { ref: mobileRef, height, typing } = useVisibleHeight(mobile);

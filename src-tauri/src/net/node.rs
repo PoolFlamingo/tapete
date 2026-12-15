@@ -2,16 +2,16 @@
 //! others with. It is brought up only when needed (on creating or joining a
 //! networked game) and closes on leaving it or the app.
 //!
-//! The protocols (ALPN): `proxy-builder/mesa/1` (the game),
-//! `proxy-builder/img/1` (each player's custom images) and
-//! `proxy-builder/deck/1` (transferring decks between devices, `transfer/`). (There was a
-//! `proxy-builder/ping/1` for the mesh of the server rooms, which was removed without
-//! ever being deployed: Tapete plan, D7.) **A single node per installation**
+//! The protocols (ALPN): `tapete/table/1` (the game), `tapete/img/1` (each player's custom
+//! images) and `tapete/deck/1` (transferring decks between devices, `transfer/`). 🛑 Up to 4.2
+//! they had other names ([`LEGACY_TABLE`]…): every connection offers both (`connect`) and the node
+//! accepts both, so two versions still play together. Compare with `is_table`, `is_img` and
+//! `is_deck`, never with the constant. **A single node per installation**
 //! for all of them: two nodes with the same key would step on each other at the relay. Whoever
 //! serves what comes in routes by ALPN: `host::handle` while there is a
 //! game and `transfer/` the rest of the time (`transfer::yield_node`).
 //!
-//! Relays: with `PB_RELAY` (debug only), whatever it says (`none` = no relay,
+//! Relays: with `TAPETE_RELAY` (debug only), whatever it says (`none` = no relay,
 //! for LAN and tests; a URL = only that one). If not, our own production relay
 //! (`OWN_RELAY`) **and** n0's behind it, as a last resort (in case ours goes down).
 //!
@@ -23,15 +23,55 @@
 
 use std::sync::Arc;
 
-use iroh::endpoint::presets;
-use iroh::{Endpoint, RelayConfig, RelayMap, RelayMode, RelayUrl, SecretKey};
+use iroh::endpoint::{presets, ConnectOptions, Connection};
+use iroh::{Endpoint, EndpointAddr, RelayConfig, RelayMap, RelayMode, RelayUrl, SecretKey};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-pub const ALPN_TABLE: &[u8] = b"proxy-builder/mesa/1";
-pub const ALPN_IMG: &[u8] = b"proxy-builder/img/1";
+pub const ALPN_TABLE: &[u8] = b"tapete/table/1";
+pub const ALPN_IMG: &[u8] = b"tapete/img/1";
 /// Transferring a deck from one device to another (`transfer/`). Its version goes in the ALPN.
-pub const ALPN_DECK: &[u8] = b"proxy-builder/deck/1";
+pub const ALPN_DECK: &[u8] = b"tapete/deck/1";
+
+/// The names up to 4.2: the same protocols, still offered and accepted.
+pub const LEGACY_TABLE: &[u8] = b"proxy-builder/mesa/1";
+pub const LEGACY_IMG: &[u8] = b"proxy-builder/img/1";
+pub const LEGACY_DECK: &[u8] = b"proxy-builder/deck/1";
+
+pub fn is_table(alpn: &[u8]) -> bool {
+    alpn == ALPN_TABLE || alpn == LEGACY_TABLE
+}
+
+pub fn is_img(alpn: &[u8]) -> bool {
+    alpn == ALPN_IMG || alpn == LEGACY_IMG
+}
+
+pub fn is_deck(alpn: &[u8]) -> bool {
+    alpn == ALPN_DECK || alpn == LEGACY_DECK
+}
+
+/// The earlier name of a protocol.
+fn legacy_of(alpn: &[u8]) -> Option<&'static [u8]> {
+    [
+        (ALPN_TABLE, LEGACY_TABLE),
+        (ALPN_IMG, LEGACY_IMG),
+        (ALPN_DECK, LEGACY_DECK),
+    ]
+    .into_iter()
+    .find_map(|(now, then)| (now == alpn).then_some(then))
+}
+
+/// Connects offering the protocol under its name and the one it had up to 4.2: the other side
+/// picks (`Connection::alpn` says which).
+pub async fn connect(ep: &Endpoint, addr: EndpointAddr, alpn: &[u8]) -> AppResult<Connection> {
+    let options = ConnectOptions::new()
+        .with_additional_alpns(legacy_of(alpn).map(<[u8]>::to_vec).into_iter().collect());
+    ep.connect_with_opts(addr, alpn, options)
+        .await
+        .map_err(net_error)?
+        .await
+        .map_err(net_error)
+}
 
 /// Where the connection goes through when there is no direct path.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,7 +80,7 @@ pub enum Relay {
     None,
     /// n0's public relays (and their address lookup by key).
     N0,
-    /// Only our own (in debug, `PB_RELAY=<url>`, to test the server).
+    /// Only our own (in debug, `TAPETE_RELAY=<url>`, to test the server).
     Own(RelayUrl),
     /// The production one: our own and, behind it, n0's (Q-E1).
     OwnAndN0(RelayUrl),
@@ -57,7 +97,7 @@ fn own_config(url: &RelayUrl) -> Arc<RelayConfig> {
     Arc::new(RelayConfig::new(url.clone(), None))
 }
 
-/// Only our relay (`PB_RELAY=<url>` in debug, to test it on its own).
+/// Only our relay (`TAPETE_RELAY=<url>` in debug, to test it on its own).
 fn own_only(url: &RelayUrl) -> RelayMap {
     RelayMap::from_iter([own_config(url)])
 }
@@ -75,10 +115,10 @@ pub fn map_with_n0(own: &RelayUrl) -> RelayMap {
     RelayMap::from_iter(relays)
 }
 
-/// The relay that applies: `PB_RELAY` in debug (`none` or a URL), otherwise n0.
+/// The relay that applies: `TAPETE_RELAY` in debug (`none` or a URL), otherwise n0.
 pub fn relay_from_env() -> Relay {
     if cfg!(debug_assertions) {
-        if let Ok(v) = std::env::var("PB_RELAY") {
+        if let Ok(v) = std::env::var("TAPETE_RELAY") {
             let v = v.trim();
             if v.eq_ignore_ascii_case("none") {
                 return Relay::None;
@@ -86,7 +126,7 @@ pub fn relay_from_env() -> Relay {
             if let Ok(url) = v.parse::<RelayUrl>() {
                 return Relay::Own(url);
             }
-            tracing::warn!(value = v, "PB_RELAY is not a URL: using the n0 relays");
+            tracing::warn!(value = v, "TAPETE_RELAY is not a URL: using the n0 relays");
         }
     }
     for_production(OWN_RELAY)
@@ -106,7 +146,17 @@ pub(crate) fn net_error(e: impl std::fmt::Display) -> AppError {
 
 /// Brings up a node with this key and these relays.
 pub async fn create(key: SecretKey, relay: Relay) -> AppResult<Endpoint> {
-    let alpns = vec![ALPN_TABLE.to_vec(), ALPN_IMG.to_vec(), ALPN_DECK.to_vec()];
+    // The current names first: whoever accepts picks by its own order.
+    let alpns = [
+        ALPN_TABLE,
+        ALPN_IMG,
+        ALPN_DECK,
+        LEGACY_TABLE,
+        LEGACY_IMG,
+        LEGACY_DECK,
+    ]
+    .map(<[u8]>::to_vec)
+    .to_vec();
     let b = match &relay {
         Relay::None => Endpoint::builder(presets::Minimal).relay_mode(RelayMode::Disabled),
         Relay::N0 => Endpoint::builder(presets::N0),
@@ -191,7 +241,7 @@ pub(crate) mod tests {
 
     /// Our production relay really carries a connection: two nodes with no IP
     /// transport (everything has to go through the relay) and only our relay in
-    /// their map, as `PB_RELAY=<OWN_RELAY>` leaves them. Needs the network: run with
+    /// their map, as `TAPETE_RELAY=<OWN_RELAY>` leaves them. Needs the network: run with
     /// `cargo test --lib own_relay_carries_a_game -- --ignored`.
     #[tokio::test]
     #[ignore = "needs the network and our relay"]
@@ -283,6 +333,49 @@ pub(crate) mod tests {
         }
         let seen = server.await.unwrap();
         assert_eq!(seen, vec![ALPN_TABLE.to_vec(), ALPN_IMG.to_vec()]);
+    }
+
+    /// A 4.2 node only knows the earlier names: both directions still connect, and two current
+    /// ones use the new name.
+    #[tokio::test]
+    async fn a_4_2_node_still_connects_both_ways() {
+        async fn old() -> Endpoint {
+            Endpoint::builder(presets::Minimal)
+                .relay_mode(RelayMode::Disabled)
+                .ca_tls_config(crate::tls::iroh())
+                .alpns(vec![
+                    LEGACY_TABLE.to_vec(),
+                    LEGACY_IMG.to_vec(),
+                    LEGACY_DECK.to_vec(),
+                ])
+                .bind()
+                .await
+                .unwrap()
+        }
+        /// What each side sees as the protocol.
+        async fn negotiated(from: &Endpoint, to: &Endpoint, alpn: &[u8], new: bool) -> Vec<u8> {
+            let (there, here) =
+                tokio::join!(async { to.accept().await.unwrap().await.unwrap() }, async {
+                    if new {
+                        connect(from, to.addr(), alpn).await.unwrap()
+                    } else {
+                        from.connect(to.addr(), alpn).await.unwrap()
+                    }
+                });
+            assert_eq!(there.alpn(), here.alpn());
+            here.alpn().to_vec()
+        }
+        let (a, b) = two().await;
+        let before = old().await;
+        for (now, then) in [
+            (ALPN_TABLE, LEGACY_TABLE),
+            (ALPN_IMG, LEGACY_IMG),
+            (ALPN_DECK, LEGACY_DECK),
+        ] {
+            assert_eq!(negotiated(&a, &b, now, true).await, now);
+            assert_eq!(negotiated(&a, &before, now, true).await, then);
+            assert_eq!(negotiated(&before, &a, then, false).await, then);
+        }
     }
 
     #[tokio::test]

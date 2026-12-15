@@ -1,7 +1,7 @@
 //! **The networked game table** (Phase E): direct connections between players
 //! with iroh (QUIC by public key, direct path and fallback relay).
 //!
-//! - `profile.rs`: `PB_PERFIL`, several instances on the same device (debug).
+//! - `profile.rs`: `TAPETE_PERFIL`, several instances on the same device (debug).
 //! - `identity.rs`: the installation's key, nickname and avatar.
 //! - `node.rs`: the `Endpoint` and its protocols.
 //! - `protocol.rs`: the game messages, their frames and their limits.

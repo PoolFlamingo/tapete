@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import { create } from "zustand";
 
 /**
@@ -5,7 +6,7 @@ import { create } from "zustand";
  * entry and the online game's waiting room, which changes it on the fly (the
  * others see it right away); it is remembered between sessions.
  */
-const STORAGE_KEY = "proxybuilder.mesa.nombre";
+const STORAGE_KEY = "tapete.mesa.nombre";
 
 /** The longest it can be (the same cap Rust sets in the room). */
 export const MAX_NAME_LENGTH = 24;

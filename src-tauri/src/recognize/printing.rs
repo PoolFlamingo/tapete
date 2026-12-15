@@ -4,14 +4,14 @@
 //! that gives the exact printing. If the footer cannot be read, the art is compared: the `small`
 //! thumbnails of the printings of the name are downloaded (one per piece of art, up to
 //! `MAX_ARTWORKS`) to `app_cache_dir/reconocer/` (a derivative: deleting it loses nothing) and they
-//! are sorted by how much they resemble the photo (`proxy_core::photo::Signature`).
+//! are sorted by how much they resemble the photo (`tapete_core::photo::Signature`).
 
 use std::path::Path;
 
 use futures::StreamExt;
 use image::RgbaImage;
-use proxy_core::photo::signature::FULL;
-use proxy_core::photo::Signature;
+use tapete_core::photo::signature::FULL;
+use tapete_core::photo::Signature;
 
 use super::{MatchedBy, ScoredPrinting};
 use crate::commands::cards::{printings_query, summarize, CardSummary};
@@ -180,7 +180,7 @@ async fn signatures_of(api: &impl CardApi, dir: &Path, c: &ScryCard) -> Option<C
             b
         }
     };
-    let img = proxy_core::imaging::decode::decode(&bytes).ok()?;
+    let img = tapete_core::imaging::decode::decode(&bytes).ok()?;
     Some(CardSignatures::of(&img))
 }
 
@@ -339,7 +339,7 @@ mod tests {
     /// Art 1 with a frame of color `n` around it (another printing of the same art).
     fn with_frame(n: u32, w: u32, h: u32) -> RgbaImage {
         let mut c = sample_card(1, w, h);
-        let art = proxy_core::photo::signature::ART;
+        let art = tapete_core::photo::signature::ART;
         for (x, y, p) in c.enumerate_pixels_mut() {
             let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
             if !((art.0..art.2).contains(&u) && (art.1..art.3).contains(&v)) {
@@ -350,7 +350,7 @@ mod tests {
     }
 
     fn jpeg(img: &RgbaImage) -> Vec<u8> {
-        proxy_core::imaging::encode::jpeg(img, 85).expect("jpeg")
+        tapete_core::imaging::encode::jpeg(img, 85).expect("jpeg")
     }
 
     fn printing(id: &str, illustration: Option<&str>, url: Option<&str>) -> ScryCard {

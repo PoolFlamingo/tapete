@@ -1,4 +1,4 @@
-//! **The networked game protocol** (`proxy-builder/mesa/1`).
+//! **The networked game protocol** (`tapete/table/1`).
 //!
 //! One reliable bidirectional stream per player with the host, with frames of
 //! `u32` (big endian) length + JSON. JSON and not binary: the messages
@@ -835,10 +835,10 @@ mod tests {
         }
     }
 
-    /// Writes the examples of `fixtures/` (`PB_FIXTURES=1 cargo test --lib write_fixtures`).
+    /// Writes the examples of `fixtures/` (`TAPETE_FIXTURES=1 cargo test --lib write_fixtures`).
     #[tokio::test]
     async fn write_fixtures() {
-        if std::env::var("PB_FIXTURES").is_err() {
+        if std::env::var("TAPETE_FIXTURES").is_err() {
             return;
         }
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/net/fixtures");

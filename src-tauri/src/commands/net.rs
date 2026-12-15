@@ -148,7 +148,7 @@ pub fn net_state(state: State<'_, AppState>) -> NetState {
 }
 
 /// Opens a networked game: brings up the node, starts serving whoever
-/// arrives with the code and returns it (`PB1-…`). `deck` is the name of the
+/// arrives with the code and returns it (`TP1-…`). `deck` is the name of the
 /// host's deck, for the room.
 #[tauri::command]
 pub async fn net_create(
@@ -315,7 +315,7 @@ fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct JoinRequest {
-    /// The host's code (`PB1-…`).
+    /// The host's code (`TP1-…`).
     pub code: String,
     pub nickname: String,
     pub role: RoomRole,

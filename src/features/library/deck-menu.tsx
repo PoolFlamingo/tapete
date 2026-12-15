@@ -261,7 +261,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 					{exportDeck && (
 						<M.Item onSelect={() => exportDeck(deck)}>
 							<Icon icon="lucide:package-open" />
-							{t("Export .pbdeck")}
+							{t("Export .tapdeck")}
 						</M.Item>
 					)}
 				</>

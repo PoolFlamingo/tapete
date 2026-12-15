@@ -85,9 +85,9 @@ impl From<rusqlite::Error> for AppError {
     }
 }
 
-impl From<proxy_core::layout::LayoutError> for AppError {
-    fn from(e: proxy_core::layout::LayoutError) -> Self {
-        use proxy_core::layout::LayoutError as L;
+impl From<tapete_core::layout::LayoutError> for AppError {
+    fn from(e: tapete_core::layout::LayoutError) -> Self {
+        use tapete_core::layout::LayoutError as L;
         let reason = match e {
             L::CardDoesNotFit => "card_does_not_fit",
             L::InvalidSettings => "invalid_settings",

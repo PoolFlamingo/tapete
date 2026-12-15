@@ -736,7 +736,7 @@
 		"other": "Почати ({n} гравця)"
 	},
 	"Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.": "Створіть партію й передайте код друзям або вставте їхній, щоб грати чи дивитися. Власні карти й плеймати кожного прийдуть самі.",
-	"That code isn't valid: copy all of it, it starts with PB1-.": "Цей код недійсний: скопіюйте його повністю, він починається з PB1-.",
+	"That code isn't valid: copy all of it, it starts with TP1-.": "Цей код недійсний: скопіюйте його повністю, він починається з TP1-.",
 	"Choose a deck to play.": "Виберіть колоду для гри.",
 	"The host isn't responding.": "Хост не відповідає.",
 	"There's no online game open.": "Немає відкритої мережевої партії.",
@@ -1287,7 +1287,7 @@
 	"more not loaded yet": "є ще не завантажені",
 	"None of the loaded games match the filter.": "Жодна із завантажених партій не відповідає фільтру.",
 	"Check the teams.": "Перевірте команди.",
-	"A code starts with “PB1-”: paste all of it, just as you got it.": "Код починається з «PB1-»: вставте його повністю, як вам його надіслали.",
+	"A code starts with “TP1-”: paste all of it, just as you got it.": "Код починається з «TP1-»: вставте його повністю, як вам його надіслали.",
 	"See the result": "Переглянути підсумок",
 	"Back to the online game": "Повернутися до мережевої партії",
 	"Move up": "Вгору",

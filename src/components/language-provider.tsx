@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import {
 	createContext,
 	type ReactNode,
@@ -30,7 +31,7 @@ import { isLang, type Lang, localeOf } from "@/lib/languages";
  */
 export type { Lang };
 
-const LANG_KEY = "proxybuilder.lang";
+const LANG_KEY = "tapete.lang";
 
 /**
  * Marks a string that is translated LATER, somewhere else, with `t()`. At runtime it does

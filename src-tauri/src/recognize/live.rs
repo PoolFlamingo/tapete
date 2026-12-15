@@ -13,8 +13,8 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use image::RgbaImage;
-use proxy_core::photo::{self, Corners, Point};
 use serde::Serialize;
+use tapete_core::photo::{self, Corners, Point};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
@@ -311,7 +311,7 @@ pub fn stop() {
 /// `NativeBridge.wantsFrame()`: do I send a frame?
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_wantsFrame<'l>(
+pub extern "system" fn Java_com_estigio_tapete_extra_NativeBridge_wantsFrame<'l>(
     _env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
 ) -> jni::sys::jboolean {
@@ -322,7 +322,7 @@ pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_wantsFra
 /// `NativeBridge.deliverFrame(rgba, width, height, rotation)`: a camera frame. `true` if it was taken.
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_deliverFrame<'l>(
+pub extern "system" fn Java_com_estigio_tapete_extra_NativeBridge_deliverFrame<'l>(
     env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
     rgba: jni::objects::JByteArray<'l>,

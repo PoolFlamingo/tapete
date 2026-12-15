@@ -1,4 +1,4 @@
-//! **The `pbimg://` image protocol.** The preview requests here what it shows and Rust processes it
+//! **The `tapimg://` image protocol.** The preview requests here what it shows and Rust processes it
 //! at that moment (and saves it in the cache). Since the frontend unmounts the images of the pages
 //! that are not visible, only what is visible gets processed.
 //!
@@ -22,7 +22,7 @@ use crate::scryfall::client::CardApi;
 use crate::state::AppState;
 use crate::store::blobs::is_fingerprint;
 
-pub const SCHEME: &str = "pbimg";
+pub const SCHEME: &str = "tapimg";
 /// Accepted thumbnail widths (that of the trim, without bleed).
 pub const WIDTHS: [u32; 6] = [146, 244, 488, 672, 745, 1000];
 const MAX_PARAMS: usize = 2048;
@@ -354,7 +354,7 @@ pub fn handler<R: tauri::Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxy_core::model::{BleedMode, CardEdits, CardSize, EdgeDarkening};
+    use tapete_core::model::{BleedMode, CardEdits, CardSize, EdgeDarkening};
 
     fn params_b64() -> String {
         let p = PreviewParams {

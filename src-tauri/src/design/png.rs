@@ -6,12 +6,12 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::design::compose::size_mm;
-use proxy_core::design::layout_engine::printed_faces;
-use proxy_core::design::model::DesignLang;
-use proxy_core::design::render::RenderTarget;
-use proxy_core::model::{CardSize, DeckCard};
 use serde::Serialize;
+use tapete_core::design::compose::size_mm;
+use tapete_core::design::layout_engine::printed_faces;
+use tapete_core::design::model::DesignLang;
+use tapete_core::design::render::RenderTarget;
+use tapete_core::model::{CardSize, DeckCard};
 use ts_rs::TS;
 
 use super::paint::{collections_by_id, effective_of, paint};
@@ -72,12 +72,12 @@ fn tasks(cards: &[DeckCard], langs: &[DesignLang]) -> Vec<PngTask> {
         // What does not change the image does not count: two identical copies come out once.
         let mut only = d.clone();
         only.thumb_key = None;
-        only.status = proxy_core::design::model::DesignStatus::Draft;
-        only.before = proxy_core::design::model::BeforeDesign {
-            source: proxy_core::model::CardSource::Blank,
+        only.status = tapete_core::design::model::DesignStatus::Draft;
+        only.before = tapete_core::design::model::BeforeDesign {
+            source: tapete_core::model::CardSource::Blank,
             front: None,
-            back: proxy_core::model::BackSpec::DeckDefault,
-            edits: proxy_core::model::CardEdits::default(),
+            back: tapete_core::model::BackSpec::DeckDefault,
+            edits: tapete_core::model::CardEdits::default(),
         };
         let key = serde_json::to_string(&only).unwrap_or_default();
         if !seen.insert(key) {
@@ -106,7 +106,7 @@ pub fn export_png(
     card: CardSize,
     dpi: u32,
     langs: &[DesignLang],
-    seal: proxy_core::seal::SealStyle,
+    seal: tapete_core::seal::SealStyle,
     cancelled: &AtomicBool,
     on_progress: &dyn Fn(u32, u32),
 ) -> AppResult<u32> {
@@ -128,7 +128,7 @@ pub fn export_png(
         let (w_mm, _) = size_mm(&e, card);
         let width = (w_mm / 25.4 * f64::from(dpi)).round() as u32;
         let r = paint(state, &e, t.face, t.lang, card, width, RenderTarget::Print)?;
-        let name = proxy_core::design::draft::effective_name(d, t.face as usize, t.lang);
+        let name = tapete_core::design::draft::effective_name(d, t.face as usize, t.lang);
         let base = file_name_for(&format!("{} - {}", d.footer.number, name));
         let base = if printed_faces(&d.card) > 1 {
             format!("{base} ({})", t.face + 1)
@@ -144,8 +144,13 @@ pub fn export_png(
         }
         // The Tapete seal always goes on what is exported, in the language of the card.
         let mut image = r.image;
-        proxy_core::seal::paint_styled(&mut image, t.lang, proxy_core::seal::Origin::Design, seal);
-        let bytes = proxy_core::imaging::encode::png(&image)
+        tapete_core::seal::paint_styled(
+            &mut image,
+            t.lang,
+            tapete_core::seal::Origin::Design,
+            seal,
+        );
+        let bytes = tapete_core::imaging::encode::png(&image)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
         std::fs::write(destination.join(folder(t.lang)).join(file), bytes).map_err(io)?;
         written += 1;
@@ -158,8 +163,8 @@ pub fn export_png(
 mod tests {
     use super::*;
     use crate::state::Paths;
-    use proxy_core::design::model::{ByLang, CardData, FaceData};
-    use proxy_core::model::{BackSpec, CardEdits, CardMeta, CardSource};
+    use tapete_core::design::model::{ByLang, CardData, FaceData};
+    use tapete_core::model::{BackSpec, CardEdits, CardMeta, CardSource};
 
     #[test]
     fn valid_names() {
@@ -220,7 +225,7 @@ mod tests {
             CardSize::MTG,
             300,
             &[DesignLang::Es, DesignLang::En],
-            proxy_core::seal::SealStyle::default(),
+            tapete_core::seal::SealStyle::default(),
             &AtomicBool::new(false),
             &|_, _| {},
         )
@@ -239,7 +244,7 @@ mod tests {
             CardSize::MTG,
             300,
             &[DesignLang::Es],
-            proxy_core::seal::SealStyle::default(),
+            tapete_core::seal::SealStyle::default(),
             &AtomicBool::new(false),
             &|_, _| {},
         )
@@ -253,7 +258,7 @@ mod tests {
             CardSize::MTG,
             300,
             &[DesignLang::Fr],
-            proxy_core::seal::SealStyle::default(),
+            tapete_core::seal::SealStyle::default(),
             &AtomicBool::new(false),
             &|_, _| {},
         )

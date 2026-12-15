@@ -6,8 +6,8 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::model::CardMeta;
 use serde::{Deserialize, Serialize};
+use tapete_core::model::CardMeta;
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
@@ -274,7 +274,7 @@ async fn identify(
         .collect();
     let ocr_reading = if ocr {
         let (bytes, _) = state.read_blob(blob)?;
-        let img = proxy_core::imaging::decode::decode(&bytes)?;
+        let img = tapete_core::imaging::decode::decode(&bytes)?;
         read_image(state, img).await?
     } else {
         ocr::OcrReading::default()
@@ -639,11 +639,11 @@ async fn run_batch(
 #[tauri::command]
 pub async fn card_link_external(
     state: State<'_, AppState>,
-    source: proxy_core::model::CardSourceKind,
+    source: tapete_core::model::CardSourceKind,
     id: String,
 ) -> AppResult<CardMeta> {
     match source {
-        proxy_core::model::CardSourceKind::Cockatrice => {
+        tapete_core::model::CardSourceKind::Cockatrice => {
             let c =
                 crate::sources::cockatrice::catalog(&state.external, &state.paths.cache).await?;
             let f = c
@@ -799,7 +799,7 @@ mod tests {
 }
 
 /// Live test (network and OCR models): identifies the images of a
-/// folder. `PB_OCR_DATOS=<folder with modelos/> PB_ID_DIR=<folder with
+/// folder. `TAPETE_OCR_DATOS=<folder with modelos/> TAPETE_ID_DIR=<folder with
 /// images> cargo test --release --lib identify::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
@@ -809,18 +809,18 @@ mod live_tests {
     #[tokio::test]
     #[ignore]
     async fn identifies_a_folder() {
-        let tmp = std::env::temp_dir().join("pb-identify");
+        let tmp = std::env::temp_dir().join("tapete-identify");
         let _ = std::fs::remove_dir_all(&tmp);
         let data = tmp.join("datos");
         std::fs::create_dir_all(&data).unwrap();
-        let origin_value = std::path::PathBuf::from(std::env::var("PB_OCR_DATOS").unwrap());
+        let origin_value = std::path::PathBuf::from(std::env::var("TAPETE_OCR_DATOS").unwrap());
         std::os::unix::fs::symlink(origin_value.join("models"), data.join("models")).unwrap();
         let state = AppState::open(Paths {
             data,
             cache: tmp.join("cache"),
         })
         .unwrap();
-        let mut file_paths: Vec<_> = std::fs::read_dir(std::env::var("PB_ID_DIR").unwrap())
+        let mut file_paths: Vec<_> = std::fs::read_dir(std::env::var("TAPETE_ID_DIR").unwrap())
             .unwrap()
             .map(|e| e.unwrap().path())
             .filter(|p| p.extension().is_some_and(|e| e == "png"))

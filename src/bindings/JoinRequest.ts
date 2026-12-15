@@ -10,7 +10,7 @@ import type { RoomRole } from "./RoomRole";
  */
 export type JoinRequest = { 
 /**
- * The host's code (`PB1-…`).
+ * The host's code (`TP1-…`).
  */
 code: string, nickname: string, role: RoomRole, 
 /**

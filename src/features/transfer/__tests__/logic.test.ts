@@ -128,8 +128,9 @@ describe("texts and figures", () => {
 	});
 
 	it("recognizes a deck code pasted with spaces and line breaks", () => {
-		expect(looksLikeDeckCode("  PBD1-abc\n def")).toBe(true);
-		expect(looksLikeDeckCode("PB1-abc")).toBe(false);
+		expect(looksLikeDeckCode("  TPD1-abc\n def")).toBe(true);
+		expect(looksLikeDeckCode("PBD1-abc")).toBe(true);
+		expect(looksLikeDeckCode("TP1-abc")).toBe(false);
 	});
 
 	it("an error with its reason shows its text and, otherwise, the general one", () => {
@@ -137,7 +138,7 @@ describe("texts and figures", () => {
 		const general = () => "GENERAL";
 		expect(
 			errorText({ code: "InvalidInput", params: { reason: "game_code" } }, t, general),
-		).toContain("PBD1-");
+		).toContain("TPD1-");
 		expect(errorText({ code: "Network", params: { reason: "raro" } }, t, general)).toBe("GENERAL");
 		expect(errorText(new Error("x"), t, general)).toBe("GENERAL");
 	});

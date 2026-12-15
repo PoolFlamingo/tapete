@@ -188,7 +188,7 @@ describe("file dialogs", () => {
 
 describe("Android filters", () => {
 	it("to open: with a format of unknown type nothing is filtered", () => {
-		expect(mobileOpenFilters([{ name: "Tapete", extensions: ["pbdeck"] }])).toEqual([]);
+		expect(mobileOpenFilters([{ name: "Tapete", extensions: ["tapdeck"] }])).toEqual([]);
 		expect(mobileOpenFilters([{ name: "Letras", extensions: ["ttf", "otf"] }])).toEqual([]);
 		expect(mobileOpenFilters(undefined)).toEqual([]);
 	});
@@ -206,7 +206,7 @@ describe("Android filters", () => {
 		expect(mobileSaveFilters([{ name: "ZIP", extensions: ["zip"] }])).toEqual([
 			{ name: "ZIP", extensions: ["application/zip"] },
 		]);
-		expect(mobileSaveFilters([{ name: "Tapete", extensions: ["pbdeck"] }])).toEqual([
+		expect(mobileSaveFilters([{ name: "Tapete", extensions: ["tapdeck"] }])).toEqual([
 			{ name: "Tapete", extensions: ["application/octet-stream"] },
 		]);
 		expect(mobileSaveFilters(undefined)).toEqual([

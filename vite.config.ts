@@ -6,9 +6,9 @@ import { defineConfig } from "vite";
 const host = process.env.TAURI_DEV_HOST;
 // 1520 and not the 1420 of the Tauri template, which another project of Pablo's
 // uses; HMR goes on the next one. It has to match `build.devUrl` in
-// `tauri.conf.json`. `PB_PUERTO` changes it (with
+// `tauri.conf.json`. `TAPETE_PUERTO` changes it (with
 // `--config '{"build":{"devUrl":"http://localhost:<port>"}}'` in `tauri dev`).
-const puerto = Number(process.env.PB_PUERTO) || 1520;
+const puerto = Number(process.env.TAPETE_PUERTO) || 1520;
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({

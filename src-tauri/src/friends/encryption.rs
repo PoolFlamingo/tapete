@@ -259,7 +259,7 @@ mod tests {
         let bea = SecretKey::from_bytes(&[2; 32]);
         let c = Letter {
             content: Content::Invitation {
-                code: "PB1-abc".into(),
+                code: "TP1-abc".into(),
             },
             sent_at: 5,
         };

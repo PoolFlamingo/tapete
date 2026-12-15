@@ -9,10 +9,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use proxy_core::design::pack::{Pack, PackError, ORIGINAL, ORIGINAL_IMAGES, ORIGINAL_OLD_FILES};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
+use tapete_core::design::pack::{Pack, PackError, ORIGINAL, ORIGINAL_IMAGES, ORIGINAL_OLD_FILES};
 use ts_rs::TS;
 
 use super::resources::PackInfo;

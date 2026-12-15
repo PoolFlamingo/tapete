@@ -9,7 +9,7 @@ use tauri::plugin::PluginHandle;
 use tauri::Runtime;
 
 /// The plugin's Kotlin package.
-pub const IDENTIFIER: &str = "com.estigio.proxybuilder.extra";
+pub const IDENTIFIER: &str = "com.estigio.tapete.extra";
 
 pub type OpResult<T> = Result<T, tauri::plugin::mobile::PluginInvokeError>;
 

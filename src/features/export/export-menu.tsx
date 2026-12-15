@@ -28,8 +28,8 @@ const COPY_FORMATS: [ListFormat, string][] = [
 
 /**
  * **Other ways to export** (the three dots next to “Export PDF”): the deck list copied or in a
- * `.txt` for other sites and clients, and the whole deck with its images (`.pbdeck`). Rust writes
- * the list (`proxy_core::decklist::export_list`).
+ * `.txt` for other sites and clients, and the whole deck with its images (`.tapdeck`). Rust writes
+ * the list (`tapete_core::decklist::export_list`).
  */
 export function ExportMenu({ disabled: isDisabled }: { disabled: boolean }) {
 	const { t, message } = useLang();
@@ -92,9 +92,9 @@ export function ExportMenu({ disabled: isDisabled }: { disabled: boolean }) {
 			const destination = await saveForExport(
 				{
 					title: t("Export deck with its images"),
-					filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
+					filters: [{ name: "Tapete", extensions: ["tapdeck"] }],
 				},
-				safeName(deck.name, "pbdeck"),
+				safeName(deck.name, "tapdeck"),
 			);
 			if (!destination) return;
 			const bytes = await call("deck_export_package", { id: deck.id, path: destination });
@@ -137,7 +137,7 @@ export function ExportMenu({ disabled: isDisabled }: { disabled: boolean }) {
 				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={() => void savePackage()}>
 					<Icon icon="lucide:package" />
-					{t("Deck with its images (.pbdeck)")}
+					{t("Deck with its images (.tapdeck)")}
 				</DropdownMenuItem>
 				{mobile && (
 					<>
@@ -155,7 +155,7 @@ export function ExportMenu({ disabled: isDisabled }: { disabled: boolean }) {
 						</DropdownMenuItem>
 						<DropdownMenuItem onSelect={() => share(sharePackage)}>
 							<Icon icon="lucide:share-2" />
-							{t("Share the deck (.pbdeck)")}
+							{t("Share the deck (.tapdeck)")}
 						</DropdownMenuItem>
 					</>
 				)}

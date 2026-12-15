@@ -135,7 +135,7 @@ diseñadas incluidas):
 ## Tu biblioteca de decks
 
 Todos tus decks en un sitio, con su portada. Se **guardan solos** mientras
-trabajas. Puedes duplicarlos, renombrarlos y **exportarlos como `.pbdeck`** con
+trabajas. Puedes duplicarlos, renombrarlos y **exportarlos como `.tapdeck`** con
 todas sus imágenes dentro para pasarlos a otro equipo o a un amigo. «Liberar
 espacio» borra las imágenes que ya no usa ningún deck.
 
@@ -442,7 +442,7 @@ El resultado: las mismas imágenes, ahora con su carta real detrás.
   momento.
 - Los **⋮** junto a «Exportar PDF» copian la lista del deck para Moxfield,
   Arena, MTGO o en texto plano, la descargan para MTGO o guardan el deck con sus
-  imágenes (`.pbdeck`).
+  imágenes (`.tapdeck`).
 
 ![Exportando](docs/screenshots/exporting.jpg)
 
@@ -502,7 +502,7 @@ tienen: instala la 2.4.0 a mano una vez.
 
 Los datos viven en la carpeta de datos de la app (`com.estigio.proxybuilder`):
 la biblioteca (`library.db`), las imágenes de los decks (`blobs/`) y el
-registro (`logs/proxy-builder.log`). La caché de miniaturas se puede borrar
+registro (`logs/tapete.log`). La caché de miniaturas se puede borrar
 desde la app sin perder nada.
 
 ### Android
@@ -542,7 +542,7 @@ a la propia Tapete instalar apps (te abre ese ajuste). Si algo falla ahí,
 la misma clave, así que las actualizaciones se instalan encima de la versión
 anterior y conservan tu biblioteca; un APK firmado con otra clave (por ejemplo,
 una versión de pruebas) no se puede instalar encima, y desinstalar antes borra la
-biblioteca: exporta tus decks (`.pbdeck`) antes de probar uno.
+biblioteca: exporta tus decks (`.tapdeck`) antes de probar uno.
 
 ---
 

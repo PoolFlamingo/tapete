@@ -1,5 +1,5 @@
 /**
- * **Preferences saved by 4.1.** The `localStorage` keys never change (`proxybuilder.*`), but the
+ * **Preferences saved by 4.1.** The `localStorage` keys are moved by `lib/storage-keys.ts`; the
  * names and values inside are English since 4.2. Each reader passes what it parsed through here:
  * old names are read and the value is rewritten with the new ones. Only known names and values are
  * renamed; anything the person typed (custom counters, names) is left as it is.

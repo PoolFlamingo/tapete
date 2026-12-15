@@ -16,7 +16,7 @@ import { isMobile } from "@/lib/platform";
  *
  * On **Android** the system pickers return a `content://` (without folder or extension):
  * nothing is remembered, `defaultPath` is only the proposed name, filters become MIME types
- * (Android does not know `.pbdeck` or `.ttf`) and there is no folder picker
+ * (Android does not know `.tapdeck` or `.ttf`) and there is no folder picker
  * (`chooseExportFolder` fails; PNGs come out in a ZIP). Rust (`file_access.rs`) knows how to
  * read and write those URIs.
  */
@@ -50,12 +50,12 @@ const MIME: Record<string, string[]> = {
 	txt: ["text/plain"],
 };
 
-/** What Android assigns to a file it does not know (`.pbdeck`, `.ttf`…). */
+/** What Android assigns to a file it does not know (`.tapdeck`, `.ttf`…). */
 const UNKNOWN_MIME = "application/octet-stream";
 
 /**
  * The filters of a picker for opening, on Android. If all extensions have a known type,
- * filter by type; if any does not (`.pbdeck`, `.ttf`, `.otf`), the file may come from any
+ * filter by type; if any does not (`.tapdeck`, `.ttf`, `.otf`), the file may come from any
  * provider with any type and filtering would hide it: everything is selectable.
  */
 export function mobileOpenFilters(filters: DialogFilter[] | undefined): DialogFilter[] {

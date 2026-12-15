@@ -1,9 +1,9 @@
 //! **Sending decks**: the side of whoever sends.
 //!
-//! One chooses to whom (one of the devices nearby or a `PBD1-…` code pasted or
+//! One chooses to whom (one of the devices nearby or a `TPD1-…` code pasted or
 //! read from a QR), which decks and in which mode (`package::Mode`). Then: `Hello` →
 //! `Offer` (what each deck contains, ≤ 64 KiB) → wait for whatever the receiver
-//! chooses → one `.pbdeck` package for each accepted deck, made in the cache
+//! chooses → one `.tapdeck` package for each accepted deck, made in the cache
 //! right before sending it and deleted when done.
 //!
 //! It can be cancelled at any time; the other side sees it and imports
@@ -31,7 +31,7 @@ use super::{
 };
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::net::code::Code;
-use crate::net::node::ALPN_DECK;
+use crate::net::node::{connect, ALPN_DECK, LEGACY_DECK};
 use crate::package::{self, Mode};
 use crate::store::{decks, lineage};
 
@@ -268,7 +268,7 @@ async fn dial(ep: &Endpoint, target: &DialTarget) -> Result<Connection, Ending> 
     let until = tokio::time::Instant::now() + retry_window;
     loop {
         let failure =
-            match timeout(CONNECT_TIMEOUT, ep.connect(target.addr.clone(), ALPN_DECK)).await {
+            match timeout(CONNECT_TIMEOUT, connect(ep, target.addr.clone(), ALPN_DECK)).await {
                 Ok(Ok(c)) => return Ok(c),
                 Ok(Err(err)) => Some(err),
                 Err(_) => None,
@@ -337,7 +337,7 @@ fn clean_long_nickname(n: &str) -> String {
 /// The deck cover for the offer: a small JPEG in base64.
 fn cover_of(
     current_state: &crate::state::AppState,
-    deck: &proxy_core::model::Deck,
+    deck: &tapete_core::model::Deck,
 ) -> Option<String> {
     let chosen = decks::cover_of(&current_state.db, &deck.id).ok().flatten();
     let card = chosen
@@ -361,7 +361,7 @@ pub(crate) fn offer_of<E: TransferEnv>(
     for id in ids {
         let deck = decks::open(&st.db, id)?;
         let lineage = lineage::of(&st.db, id)?;
-        let has = proxy_core::share::proxy_summary(&deck).has();
+        let has = tapete_core::share::proxy_summary(&deck).has();
         let without = package::estimated_size(&deck, &st.blobs, &st.db, Mode::WithoutProxies);
         let sends_proxies = has && mode != Mode::WithoutProxies;
         out.push(OfferedDeck {
@@ -516,7 +516,13 @@ async fn session<E: TransferEnv>(
         r.state.results = results.clone();
     });
 
-    // The packages.
+    // The packages. A device with 4.2 or earlier (it picked the earlier protocol name) only reads the
+    // earlier format.
+    let format = if conn.alpn() == LEGACY_DECK {
+        package::Format::Legacy
+    } else {
+        package::Format::Current
+    };
     let mut done_decks = 0u32;
     for (i, (id, choice)) in ids.iter().zip(&decisions).enumerate() {
         if *choice == Choice::No {
@@ -530,7 +536,7 @@ async fn session<E: TransferEnv>(
             mode
         };
         let temporary = TempFolder::create(st).map_err(|er| Ending::Error(er.into()))?;
-        let path = temporary.0.join("deck.pbdeck");
+        let path = temporary.0.join("deck.tapdeck");
         // Compressing can take a while: progress is seen and it can be cancelled.
         let notify = |done_count: u32, total: u32| {
             mutate(e, gen, |r| {
@@ -552,8 +558,9 @@ async fn session<E: TransferEnv>(
         };
         let (size, fingerprint) = super::blocking(|| -> AppResult<(u64, String)> {
             let deck = decks::open(&st.db, id)?;
-            let size =
-                package::export_to_file(&deck, &path, &st.blobs, &st.db, deck_mode, &notify)?;
+            let size = package::export_to_file(
+                &deck, &path, &st.blobs, &st.db, deck_mode, format, &notify,
+            )?;
             Ok((size, fingerprint_of(&path)?))
         })?;
         mutate(e, gen, |r| r.state.phase = SenderPhase::Sending);

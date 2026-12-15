@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import { create } from "zustand";
 import type { InstalledTheme } from "@/bindings/InstalledTheme";
 import { protocolRootUrl } from "@/lib/image-url";
@@ -12,10 +13,12 @@ import { THEMES } from "@/lib/themes";
  * `main.tsx`): the `ThemeProvider` only accepts the saved theme if it is in `THEMES`, and
  * without that an installed theme would start with the stock colours until Rust answered.
  */
-const CACHE_KEY = "proxybuilder.temasInstalados";
+const CACHE_KEY = "tapete.temasInstalados";
 const STYLE_ID = "tweakcn-themes";
 /** What Rust puts in the font URLs instead of the protocol root. */
-const BASE = "{{PBIMG}}";
+const BASE = "{{TAPIMG}}";
+/** The mark in the themes installed up to 4.2. */
+const EARLIER_BASE = "{{PBIMG}}";
 
 export function isInstalledTheme(name: string): boolean {
 	return name.startsWith("tw-");
@@ -41,7 +44,7 @@ function addToList(themes: InstalledTheme[]) {
 
 function applyThemes(themes: InstalledTheme[]) {
 	const root = protocolRootUrl();
-	setCss(themes.map((t) => t.css.split(BASE).join(root)).join("\n"));
+	setCss(themes.map((t) => t.css.replaceAll(BASE, root).replaceAll(EARLIER_BASE, root)).join("\n"));
 	addToList(themes);
 }
 

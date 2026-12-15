@@ -5,22 +5,29 @@ and Android app (Tauri 2 + Rust + React/TypeScript) to prepare, test and play Ma
 library, statistics, game table (solo, local or online), friends with encrypted messages, card editor and
 print-ready PDF. It started as a clone of fabricard.net (MTG Proxy Tool) as an application.
 
-🛑 **What is NEVER renamed** (invariants of the name change, Pablo, 2026-11-09): it is not seen, and
-changing it breaks something for whoever already has the app, even if it has “proxy” in its name.
+🛑 **No trace of the old name** (Pablo, 2026-12-15, over what was decided on 2026-11-09): since 4.3 everything that is
+written, sent or shown says `tapete`. What 4.2 and earlier wrote is **still read**: never remove a `LEGACY_*` or
+`EARLIER_*` without Pablo. The whole table is in the wiki (`Rename-to-Tapete.md`).
+
+| What | Now | Earlier, still read |
+|---|---|---|
+| Deck file and its `FORMAT` (`package.rs`) | `.tapdeck`, `tapete-deck` (version 4) | `.pbdeck`, `proxy-builder-deck` (≤ 3) |
+| Codes (`net/code.rs`) | `TP1-`, `TPD1-` | `PB1-`, `PBD1-` |
+| ALPN (`net/node.rs`) | `tapete/{table,img,deck}/1` | `proxy-builder/{mesa,img,deck}/1`: both are offered (`node::connect`) and accepted (`is_table`…) |
+| mDNS service (`transfer/discover.rs`) | `tapdeck` | `pbdeck`, announced and searched too |
+| `FILE_KIND` of the exported identity | `tapete-identity` | `proxy-builder-identidad` |
+| `localStorage` | `tapete.*` | `proxybuilder.*`, moved by `lib/storage-keys.ts` |
+| Program, package, crates, variables, log | `tapete`, `tapete_lib`, `tapete-core`, `TAPETE_*`, `tapete.log` | `/usr/bin/proxy-builder` is a script of the packages: 4.2 reopens itself by that path after updating |
+
+🛑 **What still cannot be renamed**, because whoever already has the app would lose something:
 
 | What | Where | What would break |
 |---|---|---|
 | Identifier `com.estigio.proxybuilder` and the data folders that come from it | `tauri.conf.json`, Android | Android does not install over it (and uninstalling deletes the library); on desktop decks and identity are “lost” |
 | Signing keys of the updater and of the APK | outside the repo and GitHub secrets | Nobody would receive any more updates |
-| ALPN `proxy-builder/mesa/1`, `proxy-builder/img/1`, `proxy-builder/deck/1` | `net/`, `transfer/` | A 3.x and a 4.x would not play together or pass decks to each other |
-| `PB1-` and `PBD1-` codes | `net/code.rs` | The codes of one version would not be valid in the other |
-| `.pbdeck` and its `FORMAT` `proxy-builder-deck` | `package.rs`, `intent-filter` | Decks already shared would not open |
-| `FILE_KIND` `proxy-builder-identidad` (inside the exported identity; the file name did change) | `net/identity.rs` | An identity exported with 3.x would not import |
-| 🛑 `KEY_ALIAS` `proxy-builder-identidad` (Android Keystore alias) | `plugins/android-extra/…/AndroidExtraPlugin.kt` | The sealed identity would not open and would be lost for good |
-| `proxybuilder://` scheme (`tapete://` was **added** next to it) | `deep_link.rs`, `tauri.conf.json`, AndroidManifest | Links already sent would stop opening the app |
-| `proxybuilder.*` keys of `localStorage` | `src/` | Everyone would lose theme, language and preferences |
-| Crates and package (`proxy-core`, `proxy_builder_lib`, `proxy-builder`), `PB_*` variables | Rust, pnpm, debugging | Nothing visible; only noise |
-| The packs **path** `PoolFlamingo/proxy-builder-packs` | `sources/mod.rs` (`ALLOWED`), manifests | Installed versions download through it (see “Wiki” below: never create a repo with the old name) |
+| `KEY_ALIAS` `proxy-builder-identidad` (Android Keystore alias) | `plugins/android-extra/…/AndroidExtraPlugin.kt` | The sealed identity would not open and would be lost for good |
+| `proxybuilder://` scheme, accepted next to `tapete://` | `deep_link.rs`, `tauri.conf.json`, AndroidManifest | Links already sent would stop opening the app |
+| The worker class names of 4.1 and 4.2 | `LegacyWorkers.kt` | Notifications with the app closed, from the update until it is opened |
 
 **The plan that rules** is in `plans/20261012 - mtg-proxy-builder/` (outside
 git, only on the local disk): the master plan and the sub-plan of Phase 4 (image
@@ -32,7 +39,7 @@ and PDF engine). Before touching something big, read the plan step that covers i
   Scryfall, downloads, cache, page geometry, image processing, PDF and
   statistics. React only paints and keeps screen state.
 - 🛑 **A single geometry for screen and paper.** `PagePlan` (in millimetres)
-  is computed by `proxy-core::layout` and consumed by the preview and the PDF. The
+  is computed by `tapete-core::layout` and consumed by the preview and the PDF. The
   screen never recomputes positions on its own.
 - 🛑 **Deck images live in the blob store**
   (`app_data_dir/blobs/`, by SHA-256), not in the cache: decks depend on
@@ -40,7 +47,7 @@ and PDF engine). Before touching something big, read the plan step that covers i
   deleted without losing anything.
 - 🛑 **The preview unmounts the images of the pages that are not visible**
   (IntersectionObserver with `root` = viewport of the `ScrollArea`).
-- `src-tauri/crates/proxy-core` is pure: no Tauri, no network, no database.
+- `src-tauri/crates/tapete-core` is pure: no Tauri, no network, no database.
   It has its own errors; the app converts them to `AppError`.
 - `src-tauri/src/lib.rs` only starts up and registers commands; each area in
   `src-tauri/src/commands/<area>.rs`. It must not grow.
@@ -49,7 +56,7 @@ and PDF engine). Before touching something big, read the plan step that covers i
   for the user. An HTTP failure is always built with `error::network_error` or
   `error::http_status_error` (never `Network` by hand): they give the `reason` (`connection`,
   `timeout`, `response`, `refused` = 401/403 from Cloudflare/VPN, `status`) and
-  record it in `proxy-builder.log` with the whole chain of causes.
+  record it in `tapete.log` with the whole chain of causes.
 - Shared types: `#[derive(TS)] #[ts(export)]` in Rust, and `pnpm bindings`
   writes them to `src/bindings/` (they are not edited by hand).
 - The screen talks to Rust ONLY through `src/lib/ipc.ts` (`call()`), never with a
@@ -80,12 +87,12 @@ and PDF engine). Before touching something big, read the plan step that covers i
   called **only from Rust** through `src/android.rs`; on desktop they are no-ops or `Unsupported`.
   The screen asks “mobile?” with `lib/platform.ts`.
 - 🛑 **Stored and exchanged data are in English since 4.1.2, and the 4.1 names must keep being read.** The
-  `compat-4.1` fixtures (in `src-tauri/tests/`, in `tests/` of `proxy-core` and `table_engine`, and in
+  `compat-4.1` fixtures (in `src-tauri/tests/`, in `tests/` of `tapete-core` and `table_engine`, and in
   `src/lib/__tests__/`) are never regenerated. Where the old names are: `serde(alias)` on members and
   variants, and `legacy_tags!` for the tag keys (`table_engine/src/legacy.rs`); the migrations
   `store/migrations/0013_english_names.sql` and `0014_english_settings.sql`; `data_folders.rs` (data folders
   and files); `net/identity.rs` and `net/profile.rs` (identity and profile folders);
-  `proxy-core/src/design/pack_legacy.rs` (frame packs of formats 1 to 3); `lib/stored-prefs.ts` (what is
+  `tapete-core/src/design/pack_legacy.rs` (frame packs of formats 1 to 3); `lib/stored-prefs.ts` (what is
   inside `localStorage`); `features/table/sparring/texts.ts` (saved games); and in Android
   `FriendNotificationsWorker.kt` and `AvisosAmigos.kt`.
 
@@ -116,7 +123,7 @@ keeps in `app_data_dir/icons/chosen.json` (catalogue in cache).
 single interface that changes with the form factor, never separate screens; the desktop does not change.
 - Form factor with `useFormFactor()` (`lib/form-factor.ts`): `size` by width (< 640 phone, < 1024
   tablet; with a finger and short side < 600 dp it is a phone, like `sw600dp`), `touch`, `horizontal`;
-  it puts `data-form-factor` and `data-touch` on `<html>`. `VITE_PB_FORMATO=phone|tablet` forces it
+  it puts `data-form-factor` and `data-touch` on `<html>`. `VITE_TAPETE_FORMATO=phone|tablet` forces it
   in development (with `minWidth: 960` on desktop the phone layout would not be seen). In touch the text
   goes at 108 % (`html[data-touch]` in `index.css`; at 116 % everything came out huge, Pablo,
   2026-11-03), buttons, fields and menu rows measure ≥ 2.5 rem and the shell respects the
@@ -218,7 +225,7 @@ lacks a string gets the English one.
 
 | For what | Command |
 |---|---|
-| Start | `pnpm tauri dev` (Vite on **1520**, HMR on 1521: 1420 is used by another project of Pablo's; Pablo, 2026-11-09. `PB_PUERTO` changes it, with `--config '{"build":{"devUrl":"http://localhost:<port>"}}'`) |
+| Start | `pnpm tauri dev` (Vite on **1520**, HMR on 1521: 1420 is used by another project of Pablo's; Pablo, 2026-11-09. `TAPETE_PUERTO` changes it, with `--config '{"build":{"devUrl":"http://localhost:<port>"}}'`) |
 | Everything cheap of the frontend (tsc + vitest + biome + title + touch + i18n + icons + knip) | `pnpm check` |
 | Rust: warnings (blocking) | `pnpm check:clippy` |
 | Rust: formatting | `pnpm check:rust-fmt` |
@@ -273,7 +280,7 @@ lacks a string gets the English one.
   `originals-store`, `live-store` (the others' movement live),
   `recognize-store` (the “Identify from a photo” tray).
 - `src/lib/jobs.ts`: launch a Rust job with progress events
-  (it listens before launching). `src/lib/image-url.ts`: `pbimg://` URLs.
+  (it listens before launching). `src/lib/image-url.ts`: `tapimg://` URLs.
 - File dialogs ONLY through `src/lib/dialogs.ts` (`openForImport`,
   `saveForExport`): they remember in Rust (`commands/folders.rs`,
   `app_settings`) the last import folder and the export one, separately.
@@ -308,7 +315,7 @@ lacks a string gets the English one.
   = bump `CATALOG_VERSION` and write `tests/catalogo/v<N>.json` (the one exception was 4.1.2: catalogue 9 is
   catalogue 8 under English names, and what versions 1 to 8 wrote is still read through aliases).
   The app: `src-tauri/src/table/` (`setup.rs` from the deck to the table, with the
-  images at 745 px in `app_cache_dir/mesa/` served by `pbimg://…/m/`;
+  images at 745 px in `app_cache_dir/mesa/` served by `tapimg://…/m/`;
   `session.rs` the open game, which sends view and patches through a
   `tauri::ipc::Channel`; `saved_game.rs` in `app_data_dir/games/current.json.gz`
   every 50 events, after 20 s with something unsaved and on exit; `playmat.rs`
@@ -325,7 +332,7 @@ lacks a string gets the English one.
   check: size, copies except basics, colour identity; it only
   warns about identity), table `deck_game_lists` (migration 0005, apart from the
   deck like the tags: autosave does not overwrite it; it travels in the
-  `.pbdeck`), `store/game_lists.rs`, `table_list*` commands and
+  `.tapdeck`), `store/game_lists.rs`, `table_list*` commands and
   `features/table/lists/`. Commander with more than 100 that count does not start
   without a list (`reason: missing_list`). Each list shows its price, with the breakdown, in its row and
   in the editor (`list-prices-dialog.tsx`, `deck_list_prices`; Pablo, 2026-12-13).
@@ -357,13 +364,13 @@ lacks a string gets the English one.
   that asks for it again (`settings::set`…): the `Mutex` locks
   forever.
   **Online** (Phases E and F): iroh 1.4.1 (P2P QUIC with relay), in a star
-  with the host: guests send intents (ALPN `proxy-builder/mesa/1`,
+  with the host: guests send intents (ALPN `tapete/table/1`,
   frames of `net/protocol.rs`), the host resolves and distributes events with the
   fingerprint every 50; each player keeps the whole game, the spectator only
   their view (`net/spectator.rs`, `AppState.spectator`). Images over `/img/1` through
   the host (`net/images.rs`, `app_cache_dir/mesa/r/`, always
   cleaned). The node key in `app_data_dir/identity/key`;
-  `PB_PERFIL` (debug) separates several instances on the same machine
+  `TAPETE_PERFIL` (debug) separates several instances on the same machine
   (`profiles/<x>/`). Direct code: `net_*` commands
   (`commands/net.rs`, `features/table/net/`, `stores/net-store.ts`).
   🛑 The server's rooms and playgroups were removed in 4.0 (Tapete plan, D7): playing with
@@ -373,7 +380,7 @@ lacks a string gets the English one.
   with n0's behind it (`Relay::OwnAndN0`), so nothing breaks while it is down. 🛑 It goes in as
   `RelayConfig::new(url, None)` (`own_config`), never `RelayConfig::from(url)` or `RelayMode::custom`:
   it has no UDP nor certificate of its own (TLS is the proxy's), so it does not do QUIC address
-  discovery (n0's do). In debug, `PB_RELAY` changes it (`PB_RELAY=https://relay.tapete.zodhub.app` = only ours).
+  discovery (n0's do). In debug, `TAPETE_RELAY` changes it (`TAPETE_RELAY=https://relay.tapete.zodhub.app` = only ours).
   **Room settings, changing deck and host leaving** (Pablo, 2026-10-27):
   in the waiting room the host chooses seats (the host, always first;
   `room-config.ts`, `game-settings.tsx` shared with the local game),
@@ -413,7 +420,7 @@ lacks a string gets the English one.
   3.6.0, `tapete://unirse/<code>` (`deep_link::SCHEMES`, both registered; since 4.0 the
   app **generates** the web ones, `https://tapete.zodhub.app/join/<code>`, without IP) in
   `deep_link.rs` (`tauri-plugin-deep-link` + single-instance, the latter only without
-  `PB_PERFIL`; `rust-ini` pinned to 0.21.1 in `Cargo.lock`); the link only
+  `TAPETE_PERFIL`; `rust-ini` pinned to 0.21.1 in `Cargo.lock`); the link only
   fills in “Join with a code”, joining is pressed by the person.
   **Several players** (Phase G; Pablo, 2026-10-27): from 1 to 10 in a local
   game (“Local game…”, `local-game.tsx` + `local-config.ts`: who is
@@ -572,14 +579,14 @@ lacks a string gets the English one.
   and a stopped one joins another (`yield_node`, `only_if_active`): so there are never two
   games. Hooks `Table::become_host`/`become_guest`.
 - Rust: `commands/{cards,decklist,export,identify,layout,library,stats}.rs`,
-  `package.rs` (.pbdeck), `render.rs` + `protocol.rs` (thumbnails),
+  `package.rs` (.tapdeck; the folder and name of each image, in `package_layout.rs`), `render.rs` + `protocol.rs` (thumbnails),
   `ocr.rs` (optional OCR of the whole card with `ocrs`, at the original
   resolution: title, footer —where many custom ones carry the original name— and
   the rest; models downloaded the first time to `app_data_dir/models/`),
   `scryfall/names.rs` (Scryfall card name catalogue in `app_cache_dir`,
   renewed every week, to recognize locally what the OCR reads),
-  `proxy-core::{layout,imaging,pdf,stats,decklist}`, `table_engine`.
-- Statistics: all the computing in `proxy-core::stats` (`mod.rs` counts;
+  `tapete-core::{layout,imaging,pdf,stats,decklist}`, `table_engine`.
+- Statistics: all the computing in `tapete-core::stats` (`mod.rs` counts;
   `roles.rs` deduces ramp/draw/removal… from the rules text;
   `mana.rs` reads costs; `probability.rs` hypergeometric). `commands/stats.rs` asks
   through `/cards/collection` for what is missing, and gives
@@ -596,7 +603,7 @@ lacks a string gets the English one.
   kept apart (`CardMeta.imagePrinting`) and its price only shown, never added. The same table says each card's **bracket** (the lowest
   it lets the deck be in by itself, `CardBracket`: the official ones are the deck's) and, in its popover, its legal
   formats (`card-bracket.tsx`; Pablo, 2026-12-15), both without asking Scryfall for anything. 🛑 The brackets follow the
-  **official rules of 14 December 2026** (limits in `proxy-core::stats`, `Bracket`) with lists renewed once a week
+  **official rules of 14 December 2026** (limits in `tapete-core::stats`, `Bracket`) with lists renewed once a week
   (`scryfall/bracket_lists.rs`, built in as `assets/bracket-lists.json`), never with each card's saved data or its rules
   text; on an official update, look again at the limits, the names (`BRACKETS`) and `FAST_MANA`, which is by hand. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
   game list (`deck_stats` with `list`; «Ver completo» by default), where everything in the list counts, marked or
@@ -623,7 +630,7 @@ lacks a string gets the English one.
   panel (`tokens-dialog`).
 - **Identify from a photo** (Pablo, 2026-11-21; plan `plans/20261121 - identificar-por-foto/`): **real**
   cards from a photo, with their printing, like ManaBox. “Identify from a photo” button in Search (opens the
-  card details) and in “Add card” (to the deck, with `at`/`slot`). Pure engine in `proxy-core::photo` (`detect`: the
+  card details) and in “Add card” (to the deck, with `at`/`slot`). Pure engine in `tapete-core::photo` (`detect`: the
   four corners, Douglas-Peucker starting at a corner and card ratio ±20 % without the contour band —with it a 16:9 TV got through—; `rectify` to
   630×880; `Signature` of the art and of the whole card); the app in `src-tauri/src/recognize/`
   (`recognize` → OCR with `identify::{read_image, propose}`, upside down it is read rotated; `printing.rs`: the
@@ -642,12 +649,12 @@ lacks a string gets the English one.
 - Export: the “Export PDF” button is split; the three dots
   (`features/export/export-menu.tsx`) copy the list for Moxfield, Arena,
   MTGO or as plain text, save it for MTGO (`.txt`) and save the
-  `.pbdeck`. The list is written by `proxy_core::decklist::export_list` (from the
+  `.tapdeck`. The list is written by `tapete_core::decklist::export_list` (from the
   deck's cards; the sections, by the name in the written list; without
   tokens or blank slots).
 - **Card marks** (Pablo, 2026-10-19): `DeckCard.mark` = design
   variant, optional or sideboard (“Mark” submenu of the slot, violet
-  badge). They are printed, but `proxy_core::model::counted` leaves them out of the
+  badge). They are printed, but `tapete_core::model::counted` leaves them out of the
   size, the copies and the statistics (of the variants of a card one counts
   if none is unmarked; `DeckStats.setAside` says how many) and out of the
   exported list (the sideboard goes to the sideboard). On loading the list, the
@@ -657,7 +664,7 @@ lacks a string gets the English one.
 - **Deck format by hand** (Pablo, 2026-11-24): `decks.kind_override` (migration 0012; does not touch `updated_at`),
   `deck_kind_set`/`deck_kind_get`, “Format” submenu of the library and the selector of the statistics (which now
   saves). It rules over `stats::deduce` (applied in `library::details` after the cache) and, in “Play”, over
-  everything (`deckFormat`); without it, a game list with a commander is Commander. It travels in the `.pbdeck`
+  everything (`deckFormat`); without it, a game list with a commander is Commander. It travels in the `.tapdeck`
   (`Library.deck_kind`). `deduce`: Commander with 90 cards or more almost singleton, with no upper cap (the
   alternatives of a Commander take it past 110).
 - **tweakcn themes** (Pablo, 2026-10-19): `themes.rs` downloads a theme by id or
@@ -666,7 +673,7 @@ lacks a string gets the English one.
   in the dialog shows it), turns it into CSS in the format of
   `themes.css` (`[data-theme="tw-<id>"]`, only variables with checked name and
   value) and downloads its Google Fonts fonts to `app_data_dir/themes/`,
-  served by `pbimg://…/f/<fingerprint>.woff2`. On screen,
+  served by `tapimg://…/f/<fingerprint>.woff2`. On screen,
   `lib/installed-themes.ts` puts them at the end of `THEMES` and in a `<style>`
   before mounting (`main.tsx`): `theme-provider.tsx` is read-only
   (inherited from judlex) and only accepts themes that are in `THEMES`. The modal is
@@ -674,7 +681,7 @@ lacks a string gets the English one.
 - **App icon in the theme color** (`lib/live-icon.ts` → `app_icon`, `src-tauri/src/app_icon.rs`; Pablo, 2026-12-07 for
   Windows and macOS): the window icon everywhere; on Linux the user icon theme, a launcher copy and the desktop
   shortcuts; on Windows the `.lnk` of the Start menu, desktop and pinned taskbar point to a color `.ico`
-  (`app_icon/win.rs`, COM; `proxy_core::icon::ico`); on macOS the Dock (`applicationIconImage`) and the bundle's custom
+  (`app_icon/win.rs`, COM; `tapete_core::icon::ico`); on macOS the Dock (`applicationIconImage`) and the bundle's custom
   icon (`app_icon/mac.rs`, `NSWorkspace.setIcon`). 🛑 Only shortcuts that open this app and keep its icon (or one of
   ours) are touched; factory colors restore the original; it is redone at startup (updates rewrite shortcuts and bundle).
 - **In-app updates** (Pablo, 2026-10-19): `updater.rs` +
@@ -727,7 +734,7 @@ lacks a string gets the English one.
     deck's design language (`draft::full_data`, `add_language`); on
     changing it, `design_complete_lang` (`design/language.rs`) completes the
     cards that need it. `ro`, `pl`, `nl`, `uk` have no cards: rules
-    in English and type from `proxy-core::design::language_types` (tables taken from
+    in English and type from `tapete-core::design::language_types` (tables taken from
     real cards; those of these four, without an official source). The fixed words
     (“LEVEL”, Fuse, the footer code) in `engine_texts.rs`. Japanese,
     Korean and Chinese: Noto Sans JP/KR/SC/TC downloaded separately
@@ -735,7 +742,7 @@ lacks a string gets the English one.
     `app_data_dir/cjk-fonts/`); without them, `MissingFonts` notice. Whatever Latin or Cyrillic
     a font lacks comes out in Spectral or Montserrat
     (`Fonts::set_fallbacks`).
-  - Engine in `proxy-core::design`: `model` (CardDesign, CardData, Collection),
+  - Engine in `tapete-core::design`: `model` (CardDesign, CardData, Collection),
     `effective` (card > collection > factory, and the fingerprint), `pack` (frame
     format, see `docs/frame-packs.md`), `text` and `paint` (parley +
     tiny-skia), `render` (one face on a canvas of any size),
@@ -753,14 +760,14 @@ lacks a string gets the English one.
     `draft::live_tests::data_for_layouts`).
   - App: `design/{draft,resources,paint,preview,art,batch,png,translation}.rs`
     and `commands/design.rs`. Design images are protected from the gc
-    with `blob_refs`; the preview goes through `pbimg://…/d/<fingerprint>/<width>`.
+    with `blob_refs`; the preview goes through `tapimg://…/d/<fingerprint>/<width>`.
     The PDF paints each designed card from the design at its size and PPI.
   - Large cards (planes, schemes, Vanguard): their own sheets at the end of the
     `PagePlan` (`big_grid`, `big_cells`, `Page.big`).
   - 🛑 **“Original” frames** (Pablo, 2026-10-15): M15 image frames from
     Card Conjurer (PNG layers of the pack). They do not go in the repo or in the
     installers: they are downloaded on choosing them (`design/original.rs`, fixed
-    commit and SHA-256 of each PNG in `proxy-core/assets/frames/original/images.json`).
+    commit and SHA-256 of each PNG in `tapete-core/assets/frames/original/images.json`).
     Classic, extended and borderless have the same marble and parchment (Pablo,
     2026-10-21): pieces of the normal frame over the others with `mask` and
     `from` of the PNG layers (pack format 3). If a new version asks for
@@ -775,8 +782,7 @@ lacks a string gets the English one.
     alternative to the font of the Balatro pack.
   - **Downloadable packs** (Pablo, 2026-10-19): `design/downloadable_packs.rs` with
     the manifest `assets/downloadable-packs.json` (fixed commit and SHA-256 per
-    file) of the repo `PoolFlamingo/tapete-packs` (formerly `proxy-builder-packs`, the path the
-    manifest and `ALLOWED` still use: `raw.githubusercontent.com` serves it without redirecting; Pablo uploads it; on
+    file) of the repo `PoolFlamingo/tapete-packs` (formerly `proxy-builder-packs`; Pablo uploads it; on
     changing a pack, `python -I source/manifest.py . <commit>`, from the pack folder, gives its
     new entry). At startup, `downloadable_packs::complete` brings an already
     downloaded pack up to date with the files of this version's manifest (one never downloaded is not
@@ -814,7 +820,7 @@ lacks a string gets the English one.
   - Moving the art (drag, wheel, framing sliders) does not
     wait for Rust: `design_overlay` paints the card without art once
     (`render_overlay`, only normal faces) and says where the hole goes;
-    `design/live-art.tsx` puts the art underneath (`pbimg://…/b/`)
+    `design/live-art.tsx` puts the art underneath (`tapimg://…/b/`)
     with the same computation as `paint_art` (`design/framing.ts`). On stopping
     the exact card comes in. Composed and large ones still go the normal way.
 - **Library** (`features/library/`): the user's tags (`store/tags.rs`,
@@ -827,7 +833,7 @@ lacks a string gets the English one.
   `store.ts`, `preferences.ts` (view, order and groups are remembered; filters
   are not), grid and list (columns by width), tags
   sidebar, shared deck menu (dropdown and right click; with several
-  chosen it acts on all) and the properties dialog. The `.pbdeck` carries
+  chosen it acts on all) and the properties dialog. The `.tapdeck` carries
   tags and notes.
 - **Sample decks** (Pablo, 2026-12-06): `features/library/sample-*` (`SAMPLE_DECKS`, ten Commander lists taken from EDHREC's
   average decks and checked against Scryfall; `addSampleDeck` creates the deck without opening it). «Sample decks…» in the
@@ -843,7 +849,7 @@ lacks a string gets the English one.
   `docs/screenshots/`.
 - Factory language of the app: English (Pablo, 2026-10-15); the other 14 are
   chosen in Settings (`components/language-picker.tsx`, with flag) and are
-  remembered (`language-provider`, `proxybuilder.lang`). English ships in the main bundle; each other
+  remembered (`language-provider`, `tapete.lang`). English ships in the main bundle; each other
   dictionary is a separate chunk loaded on choosing it (`i18n/load.ts`); `main.tsx` waits
   for it before the first paint.
 - **Noto emoji** (Pablo, 2026-10-21): in the interface, the Noto Color Emoji SVGs
@@ -857,11 +863,10 @@ lacks a string gets the English one.
 - Releases: done by Pablo (or Claude Code in his VS Code), not this session.
   The release text: `--notes "…"`, `--notes-file <path>` or
   `--no-notes`; without any, it opens `$EDITOR` (`scripts/release-notes.mjs`).
-- **Name: Tapete** (4.0.0, unpublished; plan `plans/20261109 - tapete/`). What is visible says
-  “Tapete”; the technical identity stays (table of invariants of the master plan: `identifier`,
-  ALPN, `PB1-`, `.pbdeck`, `proxybuilder://`, `proxybuilder.*` keys, crates…). The logo is the
+- **Name: Tapete** (4.0.0; plan `plans/20261109 - tapete/`; the technical names, since 4.3, see the
+  tables at the top). The logo is the
   website's (`src-tauri/icons/logo.svg`, `game-icons:card-play`, CC BY 3.0, requires attribution): it is
-  redone with `cargo run -p proxy-core --example icon`, `pnpm tauri icon
+  redone with `cargo run -p tapete-core --example icon`, `pnpm tauri icon
   src-tauri/icons/logo-1024.png` and `python3 scripts/app-icon.py`; on screen, `<Logo>`
   (`components/logo.tsx`). The `User-Agent` of every request is `tls::USER_AGENT`. With the change of
   name, the `.deb`/`.rpm` declare that they replace `proxy-builder` and the Windows installer
@@ -874,7 +879,7 @@ lacks a string gets the English one.
   top or bottom, vertical on the sides with the foot of the letters outwards, never towards the center. Every edge is the same
   computation in the seal's own frame (`seal::Rect::{to_card, transform}`): `draw` blends it turned and `pdf::seal` draws it with
   that transform. The factory look is not written in `RenderSpec` (`seal_style`), so earlier render keys stay valid; the
-  thumbnail gets it with `PreviewParams.seal_style`. Everything in `proxy-core::seal`: the texts
+  thumbnail gets it with `PreviewParams.seal_style`. Everything in `tapete-core::seal`: the texts
   (`assets/seal/texts.json`: that of the card and the margin line of each sheet), the fonts (Montserrat at weight 600; for
   ja/ko/zhs/zht, 7 KB subsets of Noto CJK that `scripts/seal-fonts.py` produces with fontTools, from the
   fonts pinned in `cjk-fonts.json`), the glyphs already placed (`text_line`, without kerning: a single computation for screen and paper),
@@ -898,7 +903,7 @@ lacks a string gets the English one.
 
 - **Android** (Pablo, 2026-11-02; plan `plans/20261025 - version-movil/`): `src-tauri/gen/android/`
   is in git (minSdk 26, `com.estigio.proxybuilder`, `intent-filter` for `proxybuilder://` and for
-  `.pbdeck`; the release only `aarch64`), `tauri.android.conf.json` (JSON patch: `app.windows`
+  `.tapdeck`; the release only `aarch64`), `tauri.android.conf.json` (JSON patch: `app.windows`
   is replaced whole), `capabilities/{default,desktop,mobile}.json` (desktop things go with
   `platforms`), `src/{tls,lifecycle,android,file_access,open_file}.rs`, `commands/file_access.rs` and
   `plugins/android-extra/`. On Android the updater downloads the APK to `app_cache_dir/actualizacion/`,
@@ -923,7 +928,7 @@ lacks a string gets the English one.
   (`friends.active`, `features/friends/consent.tsx`). Rust in `src-tauri/src/friends/`: `signature.rs` (every
   request signed with the node's ed25519 key: `TAPETE-v1`, method, path, time, nonce and SHA-256 of the body),
   `encryption.rs` (X25519 taken from the same seed with HKDF, `info` `tapete/cifrado/v1`; `crypto_box`, format
-  `[1][nonce 24][box]`; safety number), `client.rs` (`PRODUCTION`; in debug, `PB_TAPETE`, also at compile time: the Android app does not see the variables),
+  `[1][nonce 24][box]`; safety number), `client.rs` (`PRODUCTION`; in debug, `TAPETE_SERVER`, also at compile time: the Android app does not see the variables),
   `sync_now.rs` (at once with each notice from `/events`; otherwise, every 60 s, 10 s with a chat open without
   `/events`, stopped in the background, with growing wait), `live.rs` (🛑 the live notices over SSE,
   `GET /events`: `hola`/`cambio` only wake the `sync`, they never carry data; `escribiendo` → `friends://typing`;
@@ -948,21 +953,21 @@ lacks a string gets the English one.
   `tapete://unirse/…` and `tapete://amigo/…` (`deep_link.rs`, event `link://incoming`). Changing the identity
   (`net_identity_import`) is another person for the server: `friends::sync_now::key_replaced`.
 - **Passing decks between devices** (Pablo, 2026-11-02): `src-tauri/src/transfer/` (ALPN
-  `proxy-builder/deck/1` on **the same node** as the table; `PBD1-` code as opposed to the game's
-  `PB1-`; “nearby devices” by mDNS with `iroh-mdns-address-lookup` (🛑 the `Search` is rebuilt every `RENEW`, 5 s,
+  `tapete/deck/1` on **the same node** as the table; `TPD1-` code as opposed to the game's
+  `TP1-`; “nearby devices” by mDNS with `iroh-mdns-address-lookup` (🛑 the `Search` is rebuilt every `RENEW`, 5 s,
   keeping the list: an old search does not always see whoever opens “Receive” afterwards on a real Wi-Fi; and
   `search_request` keeps a slow search from being stored after a stop); QR in Rust; offer ≤ 64 KiB; the
-  `.pbdeck` by stream, without a fixed cap: free disk space rules, `transfer::fits_when_receiving`), `features/transfer/` and `lib/scanner.ts` (the only entry to the scanning
+  `.tapdeck` by stream, without a fixed cap: free disk space rules, `transfer::fits_when_receiving`), `features/transfer/` and `lib/scanner.ts` (the only entry to the scanning
   plugin). The code also works at a distance through the relays (end-to-end encryption, without
   an account). 🛑 One `accept` loop per node: whoever accepts connections on it calls
   `transfer::yield_node(ep.id())` and hands `ALPN_DECK` to `Table::handle_deck`. “It is the same deck” =
   lineage (`deck_lineage`, migration 0009, apart from the deck and without touching `updated_at`; it travels in
-  `Library` of the `.pbdeck`); `proxy_core::share::without_proxies` removes the proxies keeping
+  `Library` of the `.tapdeck`); `tapete_core::share::without_proxies` removes the proxies keeping
   the card ids; “Replace” keeps id, name, tags, favourite, notes, language and
   history of the deck here. `ts-rs` types with a generic name carry `#[ts(rename)]`
   (`ts-rs` writes by name and they overwrite each other).
   **Light packages** (Pablo, 2026-11-04): `package::Mode` (`Optimized`, the factory one when sharing; `Original`; `WithoutProxies`). Optimized turns
-  into JPEG the uploaded PNGs without transparency (`proxy_core::imaging::compact`, quality 92 and 85 for the “before” ones, same dimensions) and `replace_fingerprints` corrects the whole manifest;
+  into JPEG the uploaded PNGs without transparency (`tapete_core::imaging::compact`, quality 92 and 85 for the “before” ones, same dimensions) and `replace_fingerprints` corrects the whole manifest;
   the store of whoever shares does not change and it is a normal package (only JPEG instead of PNG). The size in the offer is an estimate (`jpeg_weight`) and the “Replace” warning comes from `OfferedDeck.optimized`.
   A device's name is `net.nickname` or, if empty, the system's (`transfer::device_name`; changed in “Receive”, the mDNS announcement publishes it without restarting).
   **Optimizing on one's own device** (Pablo, 2026-11-04): `optimize.rs`, “Free up space” (`features/library/free-space-dialog.tsx`). 🛑 It cannot be undone: first all the JPEGs (cancelling changes nothing), then each deck with `decks::save_images`
@@ -971,7 +976,7 @@ lacks a string gets the English one.
   complete images) first goes through `lendDeck` (`deck-store.ts`): it saves what is pending, stops
   the autosave and reloads when done; otherwise, the autosave overwrites what Rust wrote.
   Replace is undone with the earlier copy if something fails (`package.rs`, `LocalCopy`). Without the secret
-  only whoever brings the pass of the mDNS announcement (`Hello.pass`, new on each “Receive”) gets in, and the person accepts the 8-digit code; 🛑 never decide by the other's IP (the relay and IPv6 make it fail, and carriers' CGNAT passes a stranger off as “local”). 🛑 A `.pbdeck` is never held whole in memory: it is read and written image by image (`package.rs`). The code works at a distance through the relay; `remote_capable` says whether it carries it already. The QR carries the IPs; the one that is copied and shared (`messageCode`), only the relay. The
+  only whoever brings the pass of the mDNS announcement (`Hello.pass`, new on each “Receive”) gets in, and the person accepts the 8-digit code; 🛑 never decide by the other's IP (the relay and IPv6 make it fail, and carriers' CGNAT passes a stranger off as “local”). 🛑 A `.tapdeck` is never held whole in memory: it is read and written image by image (`package.rs`). The code works at a distance through the relay; `remote_capable` says whether it carries it already. The QR carries the IPs; the one that is copied and shared (`messageCode`), only the relay. The
   `accept` loop of `transfer/` lives only while “Receive” is open. `file_share`
   only accepts a `content://` URI or a file inside `app_cache_dir`. The `MulticastLock` is
   requested through `MulticastUse` (`android.rs` keeps the count). Network failures that are not HTTP, with
@@ -1022,12 +1027,12 @@ rebuild the app.
 - 🛑 **Every change that adds, modifies or removes something is documented in the wiki in
   the same session, before considering it finished** (Pablo, 2026-10-20): a
   user-facing feature, a Rust command, a setting, a format
-  (`.pbdeck`, packs, database migration), an architecture rule,
+  (`.tapdeck`, packs, database migration), an architecture rule,
   a change in CI or in the release, a new data folder… The affected pages are
   updated; if the change fits in none, a new page.
 - Which page covers which area: the map is in `Documentation.md` and `File-Index.md` of the
   wiki (each area of `src/features/*`, `src-tauri/src/*` and
-  `proxy-core::*` has its page). Changes to the “Quick map” of this file
+  `tapete-core::*` has its page). Changes to the “Quick map” of this file
   are reflected there too.
 - New page: it is linked from `Documentation.md`, `Documentación.md` and `_Sidebar.md`, and from
   the related pages (each one ends with `## See also`; in the Spanish one,

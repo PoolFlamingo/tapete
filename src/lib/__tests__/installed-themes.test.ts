@@ -17,7 +17,7 @@ function makeTheme(id: string): InstalledTheme {
 	return {
 		id: `tw-${id}`,
 		name: id.toUpperCase(),
-		css: `[data-theme="tw-${id}"] {\n  --primary: red;\n}\n@font-face { src: url({{PBIMG}}f/${"a".repeat(64)}.woff2) format('woff2'); }\n`,
+		css: `[data-theme="tw-${id}"] {\n  --primary: red;\n}\n@font-face { src: url({{TAPIMG}}f/${"a".repeat(64)}.woff2) format('woff2'); }\n`,
 		swatch: "red",
 	};
 }
@@ -59,8 +59,16 @@ describe("installed tweakcn themes", () => {
 		await useInstalledThemes.getState().load();
 		expect(THEMES.length).toBe(builtInCount + 1);
 		expect(THEMES.at(-1)).toEqual({ name: "tw-uno", label: "UNO", swatch: "red" });
-		expect(css()).toContain(`url(pbimg://localhost/f/${"a".repeat(64)}.woff2)`);
-		expect(css()).not.toContain("{{PBIMG}}");
+		expect(css()).toContain(`url(tapimg://localhost/f/${"a".repeat(64)}.woff2)`);
+		expect(css()).not.toContain("{{TAPIMG}}");
+	});
+
+	it("one installed up to 4.2 carries the earlier mark", async () => {
+		const theme = makeTheme("old");
+		installed = [{ ...theme, css: theme.css.replace("{{TAPIMG}}", "{{PBIMG}}") }];
+		const { useInstalledThemes } = await loadModules();
+		await useInstalledThemes.getState().load();
+		expect(css()).toContain(`url(tapimg://localhost/f/${"a".repeat(64)}.woff2)`);
 	});
 
 	it("installing and removing neither duplicate nor leave leftovers", async () => {
@@ -90,7 +98,7 @@ describe("installed tweakcn themes", () => {
 	});
 
 	it("a broken memory does not break startup", async () => {
-		saved.set("proxybuilder.temasInstalados", "{no es json");
+		saved.set("tapete.temasInstalados", "{no es json");
 		const { prepareInstalledThemes, THEMES } = await loadModules();
 		const before = THEMES.length;
 		expect(() => prepareInstalledThemes()).not.toThrow();

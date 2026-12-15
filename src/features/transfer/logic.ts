@@ -137,12 +137,12 @@ export function isSenderBusy(e: SenderState | null): boolean {
 /** The texts for what can go wrong. The Rust data only carries the `reason`. */
 const REASONS: Record<string, string> = {
 	game_code: markForTranslation(
-		"That is the code of a game (it starts with PB1-). Here you need the one from “Receive a deck” (it starts with PBD1-).",
+		"That is the code of a game (it starts with TP1-). Here you need the one from “Receive a deck” (it starts with TPD1-).",
 	),
 	deck_code: markForTranslation(
-		"That is the code from “Receive a deck” (it starts with PBD1-), not a game code.",
+		"That is the code from “Receive a deck” (it starts with TPD1-), not a game code.",
 	),
-	code: markForTranslation("That code isn't valid: copy all of it; it starts with PBD1-."),
+	code: markForTranslation("That code isn't valid: copy all of it; it starts with TPD1-."),
 	expired: markForTranslation("The code has expired: ask for a new one on the receiving device."),
 	declined: markForTranslation("The other device didn't accept the transfer."),
 	busy: markForTranslation("The other device is already receiving from someone: wait a moment."),
@@ -196,7 +196,8 @@ export function errorText(
 	return text ? t(text) : message(e);
 }
 
-/** Is this a “Receive” code (`PBD1-…`) or pasted text that looks like one? */
+/** Is this a “Receive” code (`TPD1-…`) or pasted text that looks like one? */
 export function looksLikeDeckCode(text: string): boolean {
-	return text.replace(/\s+/g, "").startsWith("PBD1-");
+	// `PBD1-`: the prefix up to 4.2.
+	return /^(TPD1|PBD1)-/.test(text.replace(/\s+/g, ""));
 }

@@ -25,7 +25,7 @@ const JSON_DIR = join(ROOT, "node_modules", "@iconify", "json", "json");
 const SKIP = new Set(["node_modules", "bindings", "assets", "__tests__"]);
 const EXTENSIONS = new Set([".ts", ".tsx"]);
 // Any `prefix:name` between quotes; the ones that are not icons (`16:9`,
-// `pbimg:…`) drop out by themselves because their prefix is not a collection or
+// `tapimg:…`) drop out by themselves because their prefix is not a collection or
 // the name is not in it.
 const ID = /["'`]([a-z][a-z0-9-]*:[a-z0-9][a-z0-9-]*)["'`]/g;
 

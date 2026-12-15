@@ -36,7 +36,7 @@ import { Toolbar } from "./toolbar";
 /**
  * **Library**: the decks saved on this device, with tags, favorites, search, filters, sorting,
  * groups and two views (grid and list). Open, rename, duplicate, delete (one or several), take a
- * deck away with its images (`.pbdeck`) and free the space of the images nobody uses any more.
+ * deck away with its images (`.tapdeck`) and free the space of the images nobody uses any more.
  */
 export function LibraryScreen() {
 	const { t, message } = useLang();
@@ -114,9 +114,9 @@ export function LibraryScreen() {
 		const destination = await saveForExport(
 			{
 				title: t("Export deck with its images"),
-				filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
+				filters: [{ name: "Tapete", extensions: ["tapdeck"] }],
 			},
-			safeName(d.name, "pbdeck"),
+			safeName(d.name, "tapdeck"),
 		);
 		if (!destination) return;
 		const bytes = await call("deck_export_package", { id: d.id, path: destination });
@@ -140,7 +140,7 @@ export function LibraryScreen() {
 				title: t("Import deck"),
 				multiple: false,
 				directory: false,
-				filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
+				filters: [{ name: "Tapete", extensions: ["tapdeck", "pbdeck"] }],
 			})
 		)?.[0];
 		if (!path) return;
@@ -257,12 +257,12 @@ export function LibraryScreen() {
 									</Button>
 									<WithHelp
 										content={t(
-											"A .pbdeck is a deck with all its images in a single file, to pass it to another device or to a friend.",
+											"A .tapdeck is a deck with all its images in a single file, to pass it to another device or to a friend.",
 										)}
 									>
 										<Button size="sm" variant="outline" onClick={importPackage}>
 											<Icon icon="lucide:import" />
-											{t("Import .pbdeck")}
+											{t("Import .tapdeck")}
 										</Button>
 									</WithHelp>
 									<Button size="sm" onClick={next}>
@@ -274,7 +274,7 @@ export function LibraryScreen() {
 						}
 						menu={
 							<>
-								<MenuRow icon="lucide:import" text={t("Import .pbdeck")} onClick={importPackage} />
+								<MenuRow icon="lucide:import" text={t("Import .tapdeck")} onClick={importPackage} />
 								<MenuRow
 									icon="lucide:library-big"
 									text={t("Sample decks…")}

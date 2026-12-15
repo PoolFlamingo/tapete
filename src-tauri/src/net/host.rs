@@ -35,7 +35,7 @@ use table_engine::{Game, PlayerId, Viewer};
 use tokio::sync::mpsc;
 
 use super::code::same_secret;
-use super::node::{ALPN_DECK, ALPN_IMG, ALPN_TABLE};
+use super::node::{is_deck, is_img, is_table};
 use super::protocol::{
     app_version, datagram_to_bytes, read_hello, read_to_host, write_frame, write_from_host,
     AbsentPlayer, Datagram, FromHost, PlayerLink, PlayerNode, RoomMember, RoomRole, ToHost,
@@ -1236,12 +1236,12 @@ pub async fn handle<M: Table>(ep: Endpoint, host_state: Arc<Host>, table: M) {
         tokio::spawn(async move {
             let Ok(conn) = incoming.await else { return };
             let alpn = conn.alpn().to_vec();
-            if alpn == ALPN_TABLE {
+            if is_table(&alpn) {
                 handle_connection(conn, host_state, table, me).await;
-            } else if alpn == ALPN_IMG {
+            } else if is_img(&alpn) {
                 // Custom images (E8).
                 super::images::serve(conn, table).await;
-            } else if alpn == ALPN_DECK {
+            } else if is_deck(&alpn) {
                 // Transferring a deck does not touch the game (`transfer/`).
                 table.handle_deck(conn);
             }

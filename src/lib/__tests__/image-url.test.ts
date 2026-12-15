@@ -35,33 +35,33 @@ describe("image protocol URLs", () => {
 
 	it("appends the trailing slash to the base and computes it only once", async () => {
 		const m = await loadModule();
-		expect(m.searchUrl("abc")).toBe("pbimg://localhost/t/abc");
-		expect(m.designUrl("h1", 488)).toBe("pbimg://localhost/d/h1/488");
-		expect(m.layerUrl("h1", 745)).toBe("pbimg://localhost/c/h1/745");
-		expect(m.artUrl("b1", 2000)).toBe("pbimg://localhost/b/b1/2000");
+		expect(m.searchUrl("abc")).toBe("tapimg://localhost/t/abc");
+		expect(m.designUrl("h1", 488)).toBe("tapimg://localhost/d/h1/488");
+		expect(m.layerUrl("h1", 745)).toBe("tapimg://localhost/c/h1/745");
+		expect(m.artUrl("b1", 2000)).toBe("tapimg://localhost/b/b1/2000");
 		expect(convertFileSrc).toHaveBeenCalledTimes(1);
-		expect(convertFileSrc).toHaveBeenCalledWith("", "pbimg");
+		expect(convertFileSrc).toHaveBeenCalledWith("", "tapimg");
 	});
 
 	it("keeps the Windows base as is if it already ends in a slash", async () => {
-		convertFileSrc.mockImplementation(() => "http://pbimg.localhost/");
+		convertFileSrc.mockImplementation(() => "http://tapimg.localhost/");
 		const m = await loadModule();
-		expect(m.searchUrl("x")).toBe("http://pbimg.localhost/t/x");
+		expect(m.searchUrl("x")).toBe("http://tapimg.localhost/t/x");
 	});
 
-	it("without Tauri (convertFileSrc fails) it uses pbimg://localhost/", async () => {
+	it("without Tauri (convertFileSrc fails) it uses tapimg://localhost/", async () => {
 		convertFileSrc.mockImplementation(() => {
 			throw new Error("sin ventana");
 		});
 		const m = await loadModule();
-		expect(m.designUrl("h", 146)).toBe("pbimg://localhost/d/h/146");
+		expect(m.designUrl("h", 146)).toBe("tapimg://localhost/d/h/146");
 	});
 
 	it("the thumbnail carries the parameters in unpadded base64url and they can be read", async () => {
 		const m = await loadModule();
 		const p = m.encodeParams(settings, null, true, 3);
 		const url = m.thumbnailUrl("blob123", p, 745);
-		const parts = url.replace("pbimg://localhost/", "").split("/");
+		const parts = url.replace("tapimg://localhost/", "").split("/");
 		expect(parts[0]).toBe("r");
 		expect(parts[1]).toBe("blob123");
 		expect(parts[3]).toBe("745");

@@ -11,7 +11,7 @@ import type { TransferResult } from "./TransferResult";
  */
 export type ReceiverState = { phase: ReceiverPhase, 
 /**
- * The QR code (`PBD1-…`): with the IPs, for whoever is in front.
+ * The QR code (`TPD1-…`): with the IPs, for whoever is in front.
  */
 code: string, qr: string, 
 /**

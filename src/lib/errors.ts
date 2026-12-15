@@ -39,10 +39,10 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		),
 		list: markForTranslation("The game list isn't valid for this format: review it."),
 		unnamed_list: markForTranslation("Give the list a name."),
-		code: markForTranslation("That code isn't valid: copy all of it, it starts with PB1-."),
-		// The one for a deck transfer code (`PBD1-…`) pasted where a game's goes.
+		code: markForTranslation("That code isn't valid: copy all of it, it starts with TP1-."),
+		// The one for a deck transfer code (`TPD1-…`) pasted where a game's goes.
 		deck_code: markForTranslation(
-			"That is the code from “Receive a deck” (it starts with PBD1-), not a game code.",
+			"That is the code from “Receive a deck” (it starts with TPD1-), not a game code.",
 		),
 		deck: markForTranslation("Choose a deck to play."),
 		identity: markForTranslation("That file is not a Tapete identity."),

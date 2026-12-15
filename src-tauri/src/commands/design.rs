@@ -1,10 +1,10 @@
 //! **Card editor** (2.0): drafts from Scryfall and collections.
 //! The render engine and the preview arrive in later phases.
 
-use proxy_core::design::model::{
+use tapete_core::design::model::{
     ArtRef, CardDesign, Collection, DesignDraft, DesignLang, DesignWarning,
 };
-use proxy_core::model::DeckCard;
+use tapete_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::design::draft;
@@ -35,7 +35,7 @@ pub async fn design_draft(
     } else if let Some(r) = draft::external_ref(&card) {
         // A token Scryfall does not have: the data, from its source.
         match r.source {
-            proxy_core::model::CardSourceKind::Cockatrice => {
+            tapete_core::model::CardSourceKind::Cockatrice => {
                 let c = crate::sources::cockatrice::catalog(&state.external, &state.paths.cache)
                     .await?;
                 let f = c
@@ -198,7 +198,7 @@ pub fn pack_extra_use(
     state: State<'_, AppState>,
     id: String,
     path: String,
-) -> AppResult<proxy_core::model::FaceImage> {
+) -> AppResult<tapete_core::model::FaceImage> {
     crate::design::downloadable_packs::use_extra(&state, &id, &path)
 }
 
@@ -239,7 +239,7 @@ pub async fn design_register(
 }
 
 /// The card without the art and where it goes, to move it live
-/// (`pbimg://…/c/<fingerprint>/<width>`). In composed and large cards, the
+/// (`tapimg://…/c/<fingerprint>/<width>`). In composed and large cards, the
 /// whole card with that part's hole. `None` if the part has no
 /// art of its own.
 #[tauri::command]
@@ -355,10 +355,10 @@ pub fn design_export_png(
     state: State<'_, AppState>,
     cards: Vec<DeckCard>,
     folder: String,
-    card_size: proxy_core::model::CardSize,
+    card_size: tapete_core::model::CardSize,
     dpi: u32,
     langs: Vec<DesignLang>,
-    seal: Option<proxy_core::seal::SealStyle>,
+    seal: Option<tapete_core::seal::SealStyle>,
 ) -> AppResult<u32> {
     // How the seal looks: that of the deck's print settings (without it, the factory one).
     let seal = seal.unwrap_or_default();
@@ -434,10 +434,10 @@ fn png_to_zip(
     st: &AppState,
     cards: &[DeckCard],
     destination: &str,
-    card: proxy_core::model::CardSize,
+    card: tapete_core::model::CardSize,
     dpi: u32,
     langs: &[DesignLang],
-    seal: proxy_core::seal::SealStyle,
+    seal: tapete_core::seal::SealStyle,
     cancelled: &std::sync::atomic::AtomicBool,
     on_progress: &dyn Fn(u32, u32),
 ) -> AppResult<u32> {
@@ -494,8 +494,8 @@ pub fn design_structure(
     design: CardDesign,
     face: u32,
     lang: DesignLang,
-) -> proxy_core::design::layout_engine::LayoutSummary {
-    proxy_core::design::layout_engine::layout_summary(&design, face as usize, lang)
+) -> tapete_core::design::layout_engine::LayoutSummary {
+    tapete_core::design::layout_engine::layout_summary(&design, face as usize, lang)
 }
 
 /// Applies the design to the card (thumbnail in the store) and returns it; the

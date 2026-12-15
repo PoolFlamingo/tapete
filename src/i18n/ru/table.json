@@ -731,7 +731,7 @@
 		"other": "Начать ({n} игрока)"
 	},
 	"Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.": "Создайте партию и передайте код друзьям или вставьте их код, чтобы играть или смотреть. Собственные карты и коврики каждого придут сами.",
-	"That code isn't valid: copy all of it, it starts with PB1-.": "Этот код недействителен: скопируйте его целиком, он начинается с PB1-.",
+	"That code isn't valid: copy all of it, it starts with TP1-.": "Этот код недействителен: скопируйте его целиком, он начинается с TP1-.",
 	"Choose a deck to play.": "Выберите колоду для игры.",
 	"The host isn't responding.": "Хост не отвечает.",
 	"There's no online game open.": "Нет открытой сетевой партии.",
@@ -1282,7 +1282,7 @@
 	"more not loaded yet": "есть ещё незагруженные",
 	"None of the loaded games match the filter.": "Ни одна из загруженных партий не подходит под фильтр.",
 	"Check the teams.": "Проверьте команды.",
-	"A code starts with “PB1-”: paste all of it, just as you got it.": "Код начинается с «PB1-»: вставьте его целиком, как вам его прислали.",
+	"A code starts with “TP1-”: paste all of it, just as you got it.": "Код начинается с «TP1-»: вставьте его целиком, как вам его прислали.",
 	"See the result": "Посмотреть итог",
 	"Back to the online game": "Вернуться к сетевой партии",
 	"Move up": "Вверх",

@@ -352,7 +352,9 @@ struct IdentityFile {
     id: String,
 }
 
-const FILE_KIND: &str = "proxy-builder-identidad";
+const FILE_KIND: &str = "tapete-identity";
+/// The one up to 4.2: still imported.
+const LEGACY_FILE_KIND: &str = "proxy-builder-identidad";
 /// 2: English names (4.1.2).
 const FILE_VERSION: u32 = 2;
 /// A real identity file measures about 200 bytes.
@@ -395,7 +397,9 @@ pub fn read_identity_file(path: &Path) -> AppResult<SecretKey> {
     }
     let f: IdentityFile = serde_json::from_slice(&std::fs::read(path)?).map_err(|_| bad())?;
     // Version 1 had the 4.1 names (read through aliases).
-    if f.kind != FILE_KIND || !(1..=FILE_VERSION).contains(&f.version) {
+    if ![FILE_KIND, LEGACY_FILE_KIND].contains(&f.kind.as_str())
+        || !(1..=FILE_VERSION).contains(&f.version)
+    {
         return Err(bad());
     }
     let key = SecretKey::from_bytes(&from_hex(&f.key).ok_or_else(bad)?);

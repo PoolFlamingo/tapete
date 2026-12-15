@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import { create } from "zustand";
 import type { ImagePolicy } from "@/bindings/ImagePolicy";
 import type { Intensity } from "@/bindings/Intensity";
@@ -220,7 +221,7 @@ type UiStore = Preferences & {
 	setTableSettings: (change: Partial<TablePreferences>) => void;
 };
 
-const STORAGE_KEY = "proxybuilder.preferencias";
+const STORAGE_KEY = "tapete.preferencias";
 
 export const ZOOM_MIN = 0.4;
 export const ZOOM_MAX = 2.5;

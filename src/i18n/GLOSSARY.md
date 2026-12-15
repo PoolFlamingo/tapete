@@ -11,7 +11,7 @@ cards and always the same. Translate **from the English source string**.
   written by the development. **No official source**: corrections are welcome.
 - Not translated: Scryfall, Moxfield, Archidekt, MTGO, Arena, MTGJSON,
   Cockatrice, Card Conjurer, tweakcn, Google Fonts, Tapete, PDF, PNG,
-  JPEG, WebP, TIFF, BMP, `.pbdeck`, keyboard shortcuts or the `{x}`.
+  JPEG, WebP, TIFF, BMP, `.tapdeck`, keyboard shortcuts or the `{x}`.
 
 ## Form of address
 
@@ -74,7 +74,7 @@ Sources: *Llanowar Elves* (J25 149, M19 314: mana), *Command Tower* (FRC 22,
 CLB 351, OTC 280: commander, color identity), *Divination* (M19 51:
 card), *Opt* (TDC 158, STA 19: library), *Raise Dead* (W17 18:
 graveyard, hand), *Hardened Scales* (SOC 272, KTK 133, PIP 470: counter),
-and the type lines of `proxy-core/src/design/language_types.rs` (with their
+and the type lines of `tapete-core/src/design/language_types.rs` (with their
 card next to each one). The tokens (`Spielstein`, `pedina`, `фишка`,
 `衍生物`…) are those of the token type lines («Token Creature»).
 

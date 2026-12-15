@@ -22,15 +22,15 @@ describe("preferences saved by 4.1", () => {
 
 	it("panel sizes follow the new panel ids", () => {
 		const data = new Map([
-			["react-resizable-panels:proxybuilder.paneles", '{"izquierda":30,"centro":70}'],
+			["react-resizable-panels:tapete.paneles", '{"izquierda":30,"centro":70}'],
 		]);
 		vi.stubGlobal("localStorage", {
 			getItem: (k: string) => data.get(k) ?? null,
 			setItem: (k: string, v: string) => void data.set(k, v),
 		});
-		upgradePanelLayouts(["proxybuilder.paneles", "proxybuilder.panel-lista"]);
+		upgradePanelLayouts(["tapete.paneles", "tapete.panel-lista"]);
 		expect([...data.entries()]).toEqual([
-			["react-resizable-panels:proxybuilder.paneles", '{"left":30,"center":70}'],
+			["react-resizable-panels:tapete.paneles", '{"left":30,"center":70}'],
 		]);
 	});
 });

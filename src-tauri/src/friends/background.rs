@@ -162,7 +162,7 @@ pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotifica
 /// `null` if something failed (it is tried again in the next round).
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_checkNotifications<'l>(
+pub extern "system" fn Java_com_estigio_tapete_extra_NativeBridge_checkNotifications<'l>(
     mut env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
     data: jni::objects::JString<'l>,
@@ -275,7 +275,7 @@ mod tests {
                     &bea,
                     &me,
                     Content::Invitation {
-                        code: "PB1-x".into(),
+                        code: "TP1-x".into(),
                     },
                 ),
             ],

@@ -203,7 +203,7 @@ pub enum ReceiverPhase {
 #[ts(export)]
 pub struct ReceiverState {
     pub phase: ReceiverPhase,
-    /// The QR code (`PBD1-…`): with the IPs, for whoever is in front.
+    /// The QR code (`TPD1-…`): with the IPs, for whoever is in front.
     pub code: String,
     pub qr: String,
     /// The same code without the IPs, with the relay only: the one shown, copied and

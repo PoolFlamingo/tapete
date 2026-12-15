@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::design::model::{CardDesign, Collection, DesignLang};
-use proxy_core::model::DeckCard;
 use serde::Serialize;
+use tapete_core::design::model::{CardDesign, Collection, DesignLang};
+use tapete_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 

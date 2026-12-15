@@ -1,7 +1,7 @@
 //! The view and patches of a sample game, for the screen store's test
 //! (`src/stores/__tests__/table-store.test.ts`): applying the patches to the first view
 //! has to give the last one. It is rewritten with
-//! `PB_FIXTURES=1 cargo test -p table_engine --test fixtures`.
+//! `TAPETE_FIXTURES=1 cargo test -p table_engine --test fixtures`.
 
 mod common;
 
@@ -33,7 +33,7 @@ fn sample_view_and_patches() {
         table_engine::view::apply_patch(&mut v, p);
     }
     assert_eq!(v, end);
-    if std::env::var("PB_FIXTURES").is_ok() {
+    if std::env::var("TAPETE_FIXTURES").is_ok() {
         let j = serde_json::json!({ "initial": initial, "patches": patches, "final": end });
         let path = format!(
             "{}/../../../src/stores/__tests__/fixtures/table-patches.json",

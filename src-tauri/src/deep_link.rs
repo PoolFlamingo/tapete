@@ -1,7 +1,7 @@
 //! **`tapete://` and `proxybuilder://` links**: an invitation link opens the app with the code
 //! already filled in. Since the server rooms were removed (Tapete plan, D7):
 //!
-//! - `tapete://unirse/<direct code>` (`PB1-…`): "Play online" with the code filled in.
+//! - `tapete://unirse/<direct code>` (`TP1-…`): "Play online" with the code filled in.
 //! - `tapete://amigo/<friend code>` (`TAP-XXXX-XXXX`): "Friends" with the code filled in.
 //!
 //! `proxybuilder://` is still accepted with the same format (links already sent and versions before
@@ -43,7 +43,7 @@ const MAX_GAME_CODE: usize = 4_096;
 #[serde(tag = "type", content = "code", rename_all = "camelCase")]
 #[ts(export)]
 pub enum IncomingLink {
-    /// A direct game code (`PB1-…`).
+    /// A direct game code (`TP1-…`).
     Join(String),
     /// A friend code, already normalized (`TAP-XXXX-XXXX`).
     Friend(String),
@@ -89,7 +89,7 @@ pub fn pasted_friend_code(text: &str) -> Option<String> {
 
 /// A direct game code that looks like one (Rust really checks it when joining).
 fn game_code(text: &str) -> Option<String> {
-    let rest = text.strip_prefix("PB1-")?;
+    let rest = crate::net::code::game_code_body(text)?;
     (rest.len() >= 8
         && text.len() <= MAX_GAME_CODE
         && rest
@@ -176,12 +176,18 @@ mod tests {
     use super::*;
 
     fn game() -> String {
-        format!("PB1-{}", "AbC_d-9".repeat(10))
+        format!("TP1-{}", "AbC_d-9".repeat(10))
     }
 
     #[test]
     fn join_with_either_scheme() {
         let c = game();
+        // A link sent by 4.2 or earlier carries the code with its earlier prefix.
+        let earlier = c.replace("TP1-", "PB1-");
+        assert_eq!(
+            read(&format!("proxybuilder://unirse/{earlier}")),
+            Some(IncomingLink::Join(earlier))
+        );
         for e in [
             format!("tapete://unirse/{c}"),
             format!("Tapete://UNIRSE/{c}/"),
@@ -246,15 +252,15 @@ mod tests {
             format!("tapete://abrir/{c}"),
             "tapete://unirse/".into(),
             "tapete://unirse/ABCDE12345".into(),
-            "tapete://unirse/PB1-corto".into(),
-            "tapete://unirse/PB1-con espacio".into(),
+            "tapete://unirse/TP1-corto".into(),
+            "tapete://unirse/TP1-con espacio".into(),
             format!("tapete://unirse/{c}/mas"),
             "tapete://unirse/../../etc/passwd".into(),
             format!("tapete:unirse/{c}"),
             format!("tapetes://unirse/{c}"),
             "tapete://amigo/TAP-123".into(),
             "tapete://amigo/TAP-UUUU-UUUU".into(),
-            format!("tapete://unirse/PB1-{}", "a".repeat(5000)),
+            format!("tapete://unirse/TP1-{}", "a".repeat(5000)),
         ] {
             assert_eq!(read(&bad), None, "{bad}");
         }
@@ -280,7 +286,7 @@ mod tests {
             );
         }
         assert_eq!(pasted_friend_code("https://otra.web/friend/nada"), None);
-        assert!(deep_link_invitation("PB1-xx".into()).is_err());
+        assert!(deep_link_invitation("TP1-xx".into()).is_err());
     }
 
     #[test]

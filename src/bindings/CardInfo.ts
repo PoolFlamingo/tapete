@@ -9,7 +9,7 @@ export type CardInfo = { kind: string | null,
  */
 cmcTenths: number | null, cost: string | null, colors: Array<string>, isLand: boolean, isCreature: boolean, isLegendary: boolean, power: string | null, toughness: string | null, loyalty: string | null, keywords: Array<string>, 
 /**
- * `ramp`, `draw`, `removal`… (`proxy_core::stats::roles`).
+ * `ramp`, `draw`, `removal`… (`tapete_core::stats::roles`).
  */
 roles: Array<string>, 
 /**

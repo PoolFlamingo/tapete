@@ -10,8 +10,8 @@
 
 use std::collections::HashMap;
 
-use proxy_core::design::draft::short_name;
 use serde::Serialize;
+use tapete_core::design::draft::short_name;
 use ts_rs::TS;
 
 use crate::error::{AppResult, ErrorCode};

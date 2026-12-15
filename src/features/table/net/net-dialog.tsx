@@ -151,7 +151,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 		setBusy(false);
 	};
 	const clean = cleanDirectCode(code);
-	const isCodeValid = clean.startsWith("PB1-") && clean.length > 8;
+	const isCodeValid = /^(TP1|PB1)-/.test(clean) && clean.length > 8;
 	const canJoin = isCodeValid && !(role === "player" && noDeck) && !busy && !job;
 	const join = async () => {
 		if (!canJoin) return;
@@ -233,7 +233,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 								void join();
 							}
 						}}
-						placeholder="PB1-…"
+						placeholder="TP1-…"
 						aria-label={t("Game code")}
 						className="h-7 font-mono text-xs"
 						spellCheck={false}
@@ -242,7 +242,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 					/>
 					{code.trim() !== "" && !isCodeValid && (
 						<p className="text-[11px] text-amber-700 dark:text-amber-400">
-							{t("A code starts with “PB1-”: paste all of it, just as you got it.")}
+							{t("A code starts with “TP1-”: paste all of it, just as you got it.")}
 						</p>
 					)}
 					<SelectField<RoomRole>

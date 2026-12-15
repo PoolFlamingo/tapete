@@ -17,5 +17,5 @@ export function cleanDirectCode(text: string): string {
 		.replace(LINK_PREFIX, "")
 		.replace(/[/?#].*$/, "");
 	// The prefix goes in uppercase; the rest is base64 and case-sensitive: not to be touched.
-	return without.replace(/^pb1-/i, "PB1-");
+	return without.replace(/^(tp1|pb1)-/i, (prefix) => prefix.toUpperCase());
 }

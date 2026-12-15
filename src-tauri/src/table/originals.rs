@@ -6,7 +6,7 @@
 //! Each card with a Scryfall link (`CardOrigin.scryfall_id`) is searched by
 //! its set and number (`CardApi::card_lang`, one request per card at the
 //! limiter's pace) and its faces are downloaded to `app_cache_dir/mesa/s/`, where
-//! `pbimg://…/m/s/<id>/<cara>/<ancho>` already serves them. Unlinked custom ones and
+//! `tapimg://…/m/s/<id>/<cara>/<ancho>` already serves them. Unlinked custom ones and
 //! playmats do not go through here.
 
 use std::collections::BTreeMap;
@@ -97,7 +97,7 @@ pub async fn localize<A: CardApi>(
         let face = i as u8;
         if !scryfall_path_in(folder, &target.id, face).exists() {
             let bytes = api.download(&url).await?;
-            let img = proxy_core::imaging::decode::decode(&bytes)?;
+            let img = tapete_core::imaging::decode::decode(&bytes)?;
             save_scryfall_in(folder, &target.id, face, &img)?;
         }
         faces.push(ImageRef::Scryfall {
@@ -240,7 +240,7 @@ mod tests {
     }
 
     fn temporary(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("pb-orig-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("tapete-orig-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
     }

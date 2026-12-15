@@ -23,9 +23,11 @@
 # `NativeBridge` is implemented by Rust through JNI (`checkNotifications` in `friends/background.rs`;
 # `wantsFrame` and `deliverFrame` in `recognize/live.rs`): the names of the class and of each method
 # cannot change.
--keep class com.estigio.proxybuilder.extra.NativeBridge { *; }
+-keep class com.estigio.tapete.extra.NativeBridge { *; }
 # WorkManager stores the worker's class name with the periodic job and creates it by reflection.
-# `AvisosAmigos` is the name Tapete 4.1 stored: its job runs until the updated app is first opened.
+# Those in `proxybuilder` are the names 4.1 and 4.2 stored (`LegacyWorkers.kt`): their job runs until
+# the updated app is first opened.
+-keep class com.estigio.tapete.extra.FriendNotificationsWorker { *; }
 -keep class com.estigio.proxybuilder.extra.FriendNotificationsWorker { *; }
 -keep class com.estigio.proxybuilder.extra.AvisosAmigos { *; }
 

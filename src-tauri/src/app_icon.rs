@@ -1,12 +1,12 @@
 //! **The app icon in the theme color.** The frontend sends the four colors of `<Logo>` (the theme
 //! primary, darkened as a gradient, and the almost white card) with `app_icon` every time the theme
-//! changes; here the logo is painted with them (`proxy_core::icon`) and:
+//! changes; here the logo is painted with them (`tapete_core::icon`) and:
 //!
 //! - it is set as the icon of every window (the taskbar on Windows and on the Linux desktops that
 //!   use the window one), and again after 6 s (`notify_again`), for the panels that paint the icon
 //!   theme one;
 //! - on Linux it is also left in the user's icon theme
-//!   (`~/.local/share/icons/hicolor/<side>/apps/proxy-builder.png`), which takes precedence over
+//!   (`~/.local/share/icons/hicolor/<side>/apps/tapete.png`), which takes precedence over
 //!   the system one: this way the menu, the desktop and the panels that use the `.desktop` icon
 //!   (Cinnamon) change too; and the desktop shortcuts point to a PNG of the color. With the factory
 //!   colors everything is removed and the package one comes back;
@@ -18,8 +18,9 @@
 //!   showing the window: the app already opens with its color (and the shortcuts an update or a
 //!   reinstall rewrote get it back).
 //!
-//! The name `proxy-builder` is that of the icon the package installs (`Icon=` in the `.desktop`):
-//! it is never renamed (invariants of the name change).
+//! The name `tapete` is that of the program, and the package gives it to the icon it installs
+//! (`Icon=` in the `.desktop`). Up to 4.2 it was `proxy-builder`: shortcuts made then are still
+//! recognized, and corrected.
 
 #[cfg(target_os = "macos")]
 mod mac;
@@ -52,9 +53,9 @@ pub struct IconColorsHex {
 }
 
 impl IconColorsHex {
-    fn colors(&self) -> Option<proxy_core::icon::IconColors> {
-        use proxy_core::icon::from_hex;
-        Some(proxy_core::icon::IconColors {
+    fn colors(&self) -> Option<tapete_core::icon::IconColors> {
+        use tapete_core::icon::from_hex;
+        Some(tapete_core::icon::IconColors {
             light: from_hex(&self.light)?,
             middle: from_hex(&self.middle)?,
             dark: from_hex(&self.dark)?,
@@ -80,14 +81,14 @@ pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
         // copy that test versions used to leave).
         let app = app.clone();
         let data = st.paths.data.clone();
-        let c = saved.unwrap_or(proxy_core::icon::FACTORY);
+        let c = saved.unwrap_or(tapete_core::icon::FACTORY);
         std::thread::spawn(move || update_linux_theme(&app, &data, &c));
     }
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     system_icons(
         app,
         &st.paths.data,
-        &saved.unwrap_or(proxy_core::icon::FACTORY),
+        &saved.unwrap_or(tapete_core::icon::FACTORY),
     );
     if let Some(c) = saved {
         set_on_windows(app, &c, 256);
@@ -117,7 +118,7 @@ pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<(
 
 /// **Windows**: the shortcuts, in their own thread (COM and the disk, without holding the command).
 #[cfg(target_os = "windows")]
-fn system_icons(app: &AppHandle, app_data: &std::path::Path, c: &proxy_core::icon::IconColors) {
+fn system_icons(app: &AppHandle, app_data: &std::path::Path, c: &tapete_core::icon::IconColors) {
     use tauri::Manager;
     let Ok(exe) = std::env::current_exe() else {
         return;
@@ -140,7 +141,7 @@ fn system_icons(app: &AppHandle, app_data: &std::path::Path, c: &proxy_core::ico
         if LATEST.load(std::sync::atomic::Ordering::SeqCst) != mine {
             return;
         }
-        let ico = color_file(&dir, &c, "ico", || proxy_core::icon::ico(&c));
+        let ico = color_file(&dir, &c, "ico", || tapete_core::icon::ico(&c));
         win::update_shortcuts(&folders, &exe, ico.as_deref(), &[dir.as_path()]);
         prune_old_files(&dir, 8);
     });
@@ -148,11 +149,11 @@ fn system_icons(app: &AppHandle, app_data: &std::path::Path, c: &proxy_core::ico
 
 /// **macOS**: the Dock and the bundle icon, on the main thread (AppKit asks for it).
 #[cfg(target_os = "macos")]
-fn system_icons(app: &AppHandle, _app_data: &std::path::Path, c: &proxy_core::icon::IconColors) {
-    let png = if *c == proxy_core::icon::FACTORY {
+fn system_icons(app: &AppHandle, _app_data: &std::path::Path, c: &tapete_core::icon::IconColors) {
+    let png = if *c == tapete_core::icon::FACTORY {
         None
     } else {
-        proxy_core::icon::png(c, 1024)
+        tapete_core::icon::png(c, 1024)
     };
     // The bundle is only touched to color it or to remove a custom icon that is there.
     let bundle = std::env::current_exe()
@@ -216,7 +217,7 @@ fn shortcut_icon_change(
 /// notification may paint the old one. After 2 and 6 s the window icon is set again (at another
 /// size, so that it is a different one and notifies) and the panel then paints it with the reloaded
 /// launcher. If another color arrived in the meantime, it is not done.
-fn notify_again(app: &AppHandle, c: proxy_core::icon::IconColors) {
+fn notify_again(app: &AppHandle, c: tapete_core::icon::IconColors) {
     use std::sync::atomic::Ordering;
     let g = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
@@ -233,11 +234,11 @@ fn notify_again(app: &AppHandle, c: proxy_core::icon::IconColors) {
 
 /// The icon of every window, `side` px (there is none on mobile).
 #[allow(unused_variables)]
-fn set_on_windows(app: &AppHandle, c: &proxy_core::icon::IconColors, side: u32) {
+fn set_on_windows(app: &AppHandle, c: &tapete_core::icon::IconColors, side: u32) {
     #[cfg(desktop)]
     {
         use tauri::Manager;
-        let Some(img) = proxy_core::icon::paint(c, side) else {
+        let Some(img) = tapete_core::icon::paint(c, side) else {
             return;
         };
         let (w, h) = img.dimensions();
@@ -254,12 +255,19 @@ fn set_on_windows(app: &AppHandle, c: &proxy_core::icon::IconColors, side: u32) 
 #[cfg(target_os = "linux")]
 const ICON_SIZES: [u32; 8] = [16, 24, 32, 48, 64, 128, 256, 512];
 
+/// The program, which is also the name of the icon in the theme.
+#[cfg(target_os = "linux")]
+const PROGRAM: &str = "tapete";
+/// Its name up to 4.2.
+#[cfg(target_os = "linux")]
+const EARLIER_PROGRAM: &str = "proxy-builder";
+
 /// The user's icon theme and the desktop shortcuts.
 #[cfg(target_os = "linux")]
 fn update_linux_theme(
     app: &AppHandle,
     app_data: &std::path::Path,
-    c: &proxy_core::icon::IconColors,
+    c: &tapete_core::icon::IconColors,
 ) {
     use tauri::Manager;
     let Ok(data) = app.path().data_dir() else {
@@ -270,26 +278,33 @@ fn update_linux_theme(
     let old_png_dir = app_data.join("icono");
     let png = color_png(&png_dir, c);
     if let Ok(desktop) = app.path().desktop_dir() {
-        update_desktop_shortcuts(&desktop, png.as_deref(), &[&png_dir, &old_png_dir]);
+        update_desktop_shortcuts(
+            &desktop,
+            png.as_deref(),
+            &[&png_dir, &old_png_dir],
+            std::path::Path::new("/usr/bin").join(PROGRAM).exists(),
+        );
     }
     launcher(&data, png.as_deref());
     // The old color PNGs, but not the latest ones: the panel or the file manager may still be
     // painting one of them (if it is deleted, a gap shows).
     prune_old_files(&png_dir, 8);
     let root = data.join("icons").join("hicolor");
-    let is_factory = *c == proxy_core::icon::FACTORY;
+    let is_factory = *c == tapete_core::icon::FACTORY;
     let mut changed = false;
     for side in ICON_SIZES {
         let path = root
             .join(format!("{side}x{side}"))
             .join("apps")
-            .join("proxy-builder.png");
+            .join(format!("{PROGRAM}.png"));
+        // The one left by 4.2 and earlier, under the name of then.
+        let _ = std::fs::remove_file(path.with_file_name(format!("{EARLIER_PROGRAM}.png")));
         if is_factory {
             // The factory one is the package one: ours is removed.
             changed |= std::fs::remove_file(&path).is_ok();
             continue;
         }
-        let Some(img) = proxy_core::icon::paint(c, side) else {
+        let Some(img) = tapete_core::icon::paint(c, side) else {
             continue;
         };
         let mut png = Vec::new();
@@ -332,9 +347,9 @@ const OLD_LAUNCHER_MARK: &str =
 #[cfg(target_os = "linux")]
 fn color_png(
     png_dir: &std::path::Path,
-    c: &proxy_core::icon::IconColors,
+    c: &tapete_core::icon::IconColors,
 ) -> Option<std::path::PathBuf> {
-    color_file(png_dir, c, "png", || proxy_core::icon::png(c, 256))
+    color_file(png_dir, c, "png", || tapete_core::icon::png(c, 256))
 }
 
 /// The color file (`<colors>.<ext>`, made with `make` if it is not there yet) in `dir`, marked as
@@ -342,11 +357,11 @@ fn color_png(
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 fn color_file(
     dir: &std::path::Path,
-    c: &proxy_core::icon::IconColors,
+    c: &tapete_core::icon::IconColors,
     ext: &str,
     make: impl FnOnce() -> Option<Vec<u8>>,
 ) -> Option<std::path::PathBuf> {
-    if *c == proxy_core::icon::FACTORY {
+    if *c == tapete_core::icon::FACTORY {
         return None;
     }
     let name: String = [c.light, c.middle, c.dark, c.shape]
@@ -468,16 +483,17 @@ fn launcher_text(original: &str, png: &std::path::Path) -> String {
 }
 
 /// **The desktop shortcuts** (copies of the `.desktop` that the person left there): the file
-/// manager looks up their `Icon=proxy-builder` in the icon theme only from time to time; with
+/// manager looks up their `Icon=tapete` in the icon theme only from time to time; with
 /// `Icon=` pointing to the color PNG it repaints it right away (it watches the folder). Only those
-/// that open this app (`Exec=proxy-builder`) and whose icon is the package one or one of ours; only
-/// that line is changed, writing over the same file (which keeps the execute permission, the
-/// position and the trust). With `None` (the factory colors), it goes back to `Icon=proxy-builder`.
+/// that open this app (`Exec=tapete`) and whose icon is the package one or one of ours; only that
+/// line is changed (and, in one made by 4.2 or earlier, the program's name if `installed`), writing over the same file (which keeps the execute permission, the
+/// position and the trust). With `None` (the factory colors), it goes back to `Icon=tapete`.
 #[cfg(target_os = "linux")]
 fn update_desktop_shortcuts(
     desktop: &std::path::Path,
     png: Option<&std::path::Path>,
     png_dirs: &[&std::path::Path],
+    installed: bool,
 ) {
     let Ok(rd) = std::fs::read_dir(desktop) else {
         return;
@@ -492,7 +508,7 @@ fn update_desktop_shortcuts(
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        if let Some(fresh) = shortcut_with_icon(&text, png, png_dirs) {
+        if let Some(fresh) = shortcut_with_icon(&text, png, png_dirs, installed) {
             if let Err(e) = std::fs::write(&path, fresh) {
                 tracing::warn!("could not change the shortcut icon: {e}");
             }
@@ -501,28 +517,30 @@ fn update_desktop_shortcuts(
 }
 
 /// The text of a shortcut with its icon changed, or `None` if it is not from this app, its icon is
-/// another one or it is already fine.
+/// another one or it is already fine. `installed`: the package of 4.3 or later is there, so a
+/// shortcut with the earlier name can change to the current one (otherwise it would open nothing).
 #[cfg(target_os = "linux")]
 fn shortcut_with_icon(
     text: &str,
     png: Option<&std::path::Path>,
     png_dirs: &[&std::path::Path],
+    installed: bool,
 ) -> Option<String> {
-    let opens_the_app = text.lines().any(|l| {
+    let program = text.lines().find_map(|l| {
         l.strip_prefix("Exec=")
             .and_then(|e| e.split_whitespace().next())
             .and_then(|p| std::path::Path::new(p).file_name())
-            .is_some_and(|n| n == "proxy-builder")
-    });
-    if !opens_the_app {
-        return None;
-    }
-    let icon = png.map_or_else(|| "proxy-builder".to_string(), |p| p.display().to_string());
+            .and_then(|n| n.to_str())
+            .filter(|n| [PROGRAM, EARLIER_PROGRAM].contains(n))
+    })?;
+    let rename = installed && program == EARLIER_PROGRAM;
+    let name = if rename { PROGRAM } else { program };
+    let icon = png.map_or_else(|| name.to_string(), |p| p.display().to_string());
     let mut changed = false;
     let mut output = String::with_capacity(text.len() + 64);
     for line in text.split_inclusive('\n') {
         if let Some(v) = line.trim_end().strip_prefix("Icon=") {
-            let ours = v == "proxy-builder"
+            let ours = [PROGRAM, EARLIER_PROGRAM].contains(&v)
                 || png_dirs
                     .iter()
                     .any(|d| std::path::Path::new(v).starts_with(d));
@@ -532,6 +550,11 @@ fn shortcut_with_icon(
                 changed = true;
                 continue;
             }
+        }
+        if rename && ["Exec=", "TryExec="].iter().any(|k| line.starts_with(k)) {
+            output.push_str(&line.replacen(EARLIER_PROGRAM, PROGRAM, 1));
+            changed = true;
+            continue;
         }
         output.push_str(line);
     }
@@ -603,12 +626,13 @@ mod tests {
 
     #[test]
     fn launcher_changes_only_the_icon() {
-        let original = "[Desktop Entry]\nName=Tapete\nExec=proxy-builder %u\nIcon=proxy-builder\nType=Application\n";
+        let original =
+            "[Desktop Entry]\nName=Tapete\nExec=tapete %u\nIcon=tapete\nType=Application\n";
         let t = launcher_text(original, std::path::Path::new("/d/icono/abc.png"));
         assert_eq!(
             t,
             format!(
-                "[Desktop Entry]\nTryExec=proxy-builder\n{LAUNCHER_MARK}\nName=Tapete\nExec=proxy-builder %u\nIcon=/d/icono/abc.png\nType=Application\n"
+                "[Desktop Entry]\nTryExec=tapete\n{LAUNCHER_MARK}\nName=Tapete\nExec=tapete %u\nIcon=/d/icono/abc.png\nType=Application\n"
             )
         );
         let with_given = original.replace("Name=", "TryExec=/opt/x\nName=");
@@ -620,45 +644,66 @@ mod tests {
     fn desktop_shortcut_changes_only_its_icon() {
         let dir = std::path::Path::new("/d/app-icon");
         let dirs: &[&std::path::Path] = &[dir, std::path::Path::new("/d/icono")];
-        let shortcut = "[Desktop Entry]\nExec=proxy-builder\nIcon=proxy-builder\nName=Tapete\n";
+        let shortcut = "[Desktop Entry]\nExec=tapete\nIcon=tapete\nName=Tapete\n";
         let png = std::path::Path::new("/d/app-icon/abc.png");
-        let fresh = shortcut_with_icon(shortcut, Some(png), dirs).unwrap();
+        let fresh = shortcut_with_icon(shortcut, Some(png), dirs, true).unwrap();
         assert_eq!(
             fresh,
-            shortcut.replace("Icon=proxy-builder", "Icon=/d/app-icon/abc.png")
+            shortcut.replace("Icon=tapete", "Icon=/d/app-icon/abc.png")
         );
         // Another color, and back to the factory one.
         let other = shortcut_with_icon(
             &fresh,
             Some(std::path::Path::new("/d/app-icon/def.png")),
             dirs,
+            true,
         )
         .unwrap();
         assert!(other.contains("Icon=/d/app-icon/def.png"));
-        assert_eq!(shortcut_with_icon(&other, None, dirs).unwrap(), shortcut);
-        // One 4.1 left, pointing into its folder, is ours too.
-        let from_4_1 = shortcut.replace("Icon=proxy-builder", "Icon=/d/icono/abc.png");
         assert_eq!(
-            shortcut_with_icon(&from_4_1, Some(png), dirs).unwrap(),
+            shortcut_with_icon(&other, None, dirs, true).unwrap(),
+            shortcut
+        );
+        // One 4.1 left, pointing into its folder, is ours too.
+        let from_4_1 = shortcut.replace("Icon=tapete", "Icon=/d/icono/abc.png");
+        assert_eq!(
+            shortcut_with_icon(&from_4_1, Some(png), dirs, true).unwrap(),
             fresh
         );
         // Already fine, from another app or with an icon the person set: not touched.
-        assert_eq!(shortcut_with_icon(shortcut, None, dirs), None);
+        assert_eq!(shortcut_with_icon(shortcut, None, dirs, true), None);
         assert_eq!(
             shortcut_with_icon(
-                &shortcut.replace("Exec=proxy-builder", "Exec=code"),
+                &shortcut.replace("Exec=tapete", "Exec=code"),
                 Some(png),
-                dirs
+                dirs,
+                true
             ),
             None
         );
         assert_eq!(
             shortcut_with_icon(
-                &shortcut.replace("Icon=proxy-builder", "Icon=/mio.png"),
+                &shortcut.replace("Icon=tapete", "Icon=/mio.png"),
                 Some(png),
-                dirs
+                dirs,
+                true
             ),
             None
+        );
+    }
+
+    /// A shortcut from 4.2 or earlier opens the program by its earlier name.
+    #[test]
+    fn a_shortcut_with_the_earlier_name_changes_to_the_current_one() {
+        let old = "[Desktop Entry]\nExec=/usr/bin/proxy-builder %u\nIcon=proxy-builder\n";
+        let new = "[Desktop Entry]\nExec=/usr/bin/tapete %u\nIcon=tapete\n";
+        assert_eq!(shortcut_with_icon(old, None, &[], true).unwrap(), new);
+        // Without the package of the new name it has to keep opening the one that is there.
+        assert_eq!(shortcut_with_icon(old, None, &[], false), None);
+        let png = std::path::Path::new("/d/a.png");
+        assert_eq!(
+            shortcut_with_icon(old, Some(png), &[], false).unwrap(),
+            old.replace("Icon=proxy-builder", "Icon=/d/a.png")
         );
     }
 

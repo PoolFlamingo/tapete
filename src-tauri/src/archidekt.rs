@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 
-use proxy_core::decklist::{self, LineKind, ParsedDecklist, ParsedLine, Section};
 use serde::Deserialize;
+use tapete_core::decklist::{self, LineKind, ParsedDecklist, ParsedLine, Section};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 

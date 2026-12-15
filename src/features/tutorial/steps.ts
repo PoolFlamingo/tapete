@@ -68,7 +68,7 @@ export const STEPS: Record<View, Step[]> = {
 			anchor: "export-button",
 			title: markForTranslation("Export"),
 			text: markForTranslation(
-				"“Export PDF” creates the file to print. The three dots copy the list for Moxfield, Arena or MTGO, save it as .txt or save the deck with its images (.pbdeck) to take it to another computer.",
+				"“Export PDF” creates the file to print. The three dots copy the list for Moxfield, Arena or MTGO, save it as .txt or save the deck with its images (.tapdeck) to take it to another computer.",
 			),
 		},
 		{
@@ -240,7 +240,7 @@ export const STEPS: Record<View, Step[]> = {
 			anchor: "library-actions",
 			title: markForTranslation("New, import and space"),
 			text: markForTranslation(
-				"Create an empty deck, import a .pbdeck (a deck with its images) or free the space of images no deck uses any more.",
+				"Create an empty deck, import a .tapdeck (a deck with its images) or free the space of images no deck uses any more.",
 			),
 		},
 		{
@@ -259,11 +259,11 @@ export const STEPS: Record<View, Step[]> = {
 			anchor: "library-decks",
 			title: markForTranslation("Your decks"),
 			text: markForTranslation(
-				"Each deck shows its colors, cards, price and languages. Right-click or use the three dots to open, rename, duplicate, tag, set the language, see properties (notes and cover), export a .pbdeck or delete. Ctrl or Shift selects several to act on all of them.",
+				"Each deck shows its colors, cards, price and languages. Right-click or use the three dots to open, rename, duplicate, tag, set the language, see properties (notes and cover), export a .tapdeck or delete. Ctrl or Shift selects several to act on all of them.",
 			),
 			touch: {
 				text: markForTranslation(
-					"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.",
+					"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .tapdeck or delete.",
 				),
 			},
 		},

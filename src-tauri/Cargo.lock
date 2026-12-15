@@ -5486,93 +5486,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "proxy-builder"
-version = "4.2.9"
-dependencies = [
- "arboard",
- "base64 0.22.1",
- "bytes",
- "crypto_box",
- "flate2",
- "futures",
- "gethostname",
- "getrandom 0.3.4",
- "gtk",
- "hkdf",
- "image",
- "imagesize 0.14.0",
- "iroh",
- "iroh-mdns-address-lookup",
- "jni 0.21.1",
- "krilla",
- "lopdf",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "ocrs",
- "proxy-core",
- "qrcode",
- "rayon",
- "regex",
- "reqwest",
- "roxmltree",
- "rten",
- "rusqlite",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "sysinfo",
- "table_engine",
- "tauri",
- "tauri-build",
- "tauri-plugin-android-extra",
- "tauri-plugin-barcode-scanner",
- "tauri-plugin-deep-link",
- "tauri-plugin-dialog",
- "tauri-plugin-fs",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "ts-rs",
- "uuid",
- "webpki-root-certs",
- "windows",
- "zip",
-]
-
-[[package]]
-name = "proxy-core"
-version = "0.1.0"
-dependencies = [
- "fast_image_resize",
- "image",
- "imagesize 0.14.0",
- "krilla",
- "lopdf",
- "parley",
- "rayon",
- "regex",
- "resvg",
- "rten-imageproc",
- "rten-tensor",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "skrifa 0.44.0",
- "thiserror 2.0.21",
- "tiny-skia",
- "ts-rs",
-]
-
-[[package]]
 name = "pulp"
 version = "0.22.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7266,10 +7179,10 @@ dependencies = [
 name = "table_engine"
 version = "0.1.0"
 dependencies = [
- "proxy-core",
  "serde",
  "serde_json",
  "sha2 0.11.1",
+ "tapete-core",
  "thiserror 2.0.21",
  "ts-rs",
 ]
@@ -7323,6 +7236,93 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "tapete"
+version = "4.2.9"
+dependencies = [
+ "arboard",
+ "base64 0.22.1",
+ "bytes",
+ "crypto_box",
+ "flate2",
+ "futures",
+ "gethostname",
+ "getrandom 0.3.4",
+ "gtk",
+ "hkdf",
+ "image",
+ "imagesize 0.14.0",
+ "iroh",
+ "iroh-mdns-address-lookup",
+ "jni 0.21.1",
+ "krilla",
+ "lopdf",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "ocrs",
+ "qrcode",
+ "rayon",
+ "regex",
+ "reqwest",
+ "roxmltree",
+ "rten",
+ "rusqlite",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "sysinfo",
+ "table_engine",
+ "tapete-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-android-extra",
+ "tauri-plugin-barcode-scanner",
+ "tauri-plugin-deep-link",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "ts-rs",
+ "uuid",
+ "webpki-root-certs",
+ "windows",
+ "zip",
+]
+
+[[package]]
+name = "tapete-core"
+version = "0.1.0"
+dependencies = [
+ "fast_image_resize",
+ "image",
+ "imagesize 0.14.0",
+ "krilla",
+ "lopdf",
+ "parley",
+ "rayon",
+ "regex",
+ "resvg",
+ "rten-imageproc",
+ "rten-tensor",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "skrifa 0.44.0",
+ "thiserror 2.0.21",
+ "tiny-skia",
+ "ts-rs",
 ]
 
 [[package]]

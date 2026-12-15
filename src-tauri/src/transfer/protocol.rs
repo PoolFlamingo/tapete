@@ -1,8 +1,8 @@
-//! **The deck transfer protocol** (`proxy-builder/deck/1`).
+//! **The deck transfer protocol** (`tapete/deck/1`).
 //!
 //! One bidirectional stream per exchange. Frames of `u32` (big endian)
 //! length + JSON, like the table's (`net/protocol.rs`), and after a
-//! `Package` go, unframed, exactly `size` bytes of the `.pbdeck`.
+//! `Package` go, unframed, exactly `size` bytes of the `.tapdeck`.
 //!
 //! ```text
 //! sender                              receiver
@@ -191,7 +191,7 @@ pub fn idle_timeout() -> std::time::Duration {
     #[cfg(test)]
     {
         // The relay speed tests need the real one.
-        if std::env::var_os("PB_PLAZO_REAL").is_none() {
+        if std::env::var_os("TAPETE_PLAZO_REAL").is_none() {
             return std::time::Duration::from_millis(300);
         }
     }

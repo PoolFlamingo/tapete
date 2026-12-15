@@ -9,7 +9,7 @@
 //! - **From Scryfall**: they do not travel; each one downloads them from `cards.scryfall.io`
 //!   (the card's `url`, checked by `sources::ExternalFetcher`).
 //!
-//! They are requested **when the screen asks for them** (`pbimg://…/m/`, through the
+//! They are requested **when the screen asks for them** (`tapimg://…/m/`, through the
 //! protocol handler): what is in sight arrives first.
 //!
 //! On arriving, the limit and the fingerprint are checked and it is sanitized (decoded and
@@ -346,7 +346,7 @@ pub async fn serve_connection<M: Table>(conn: Connection, table: M, host_state: 
     }
 }
 
-/// Whoever connects directly through `proxy-builder/img/1` (Phase F: the mesh).
+/// Whoever connects directly through `tapete/img/1` (Phase F: the mesh).
 pub async fn serve<M: Table>(conn: Connection, table: M) {
     serve_connection(conn, table, None).await;
 }

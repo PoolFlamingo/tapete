@@ -106,7 +106,7 @@ pub trait Table: Clone + Send + Sync + 'static {
     /// Records (or, with `None`, forgets) the game that can be returned to
     /// (`rejoin.rs`). In tests nothing is saved.
     fn remember_rejoin(&self, _u: Option<&super::guest::JoinInfo>) {}
-    /// A `proxy-builder/deck/1` connection (transferring a deck) arrives at a node
+    /// A `tapete/deck/1` connection (transferring a deck) arrives at a node
     /// serving a game: it belongs to `transfer/`, which does not touch the table. By
     /// default it is closed without reading anything.
     fn handle_deck(&self, conn: iroh::endpoint::Connection) {
@@ -235,7 +235,7 @@ impl Default for MemoryTable {
             role: Arc::default(),
             deck: Arc::default(),
             folder: std::env::temp_dir().join(format!(
-                "pb-mesa-{}-{n}-{}",
+                "tapete-mesa-{}-{n}-{}",
                 std::process::id(),
                 crate::table::session::seed()
             )),

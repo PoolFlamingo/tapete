@@ -1,8 +1,13 @@
-//! **`.pbdeck` packages**: a deck with all its images in a ZIP, to take it to another device.
+//! **`.tapdeck` packages**: a deck with all its images in a ZIP, to take it to another device.
 //!
-//! - `manifest.json`: `{ format: "proxy-builder-deck", version: 3, deck, collections, library }`.
-//! - `blobs/<sha256>.<ext>`: every image the deck uses (fronts, backs, default back and, since 2,
-//!   art, emblems and the "before" images of the designs), once.
+//! - `manifest.json`: `{ format: "tapete-deck", version: 4, deck, collections, library, images }`.
+//! - Every image the deck uses, once, in a folder per kind and named after its card
+//!   (`package_layout.rs`: `cards/`, `tokens/`, `backs/`, `art/`, `before/`, `emblems/`). `images`
+//!   says where each one is, by its hash.
+//!
+//! 🛑 Up to 4.2 the file was a `.pbdeck`: format `proxy-builder-deck`, version 3 at most, and every
+//! image in `blobs/<sha256>.<ext>`. It is still read, and it is what is sent to a device with 4.2
+//! or earlier ([`Format::Legacy`]).
 //!
 //! Version 3 (4.1.2) has English names; versions 1 and 2 are still read through aliases, and an
 //! earlier app rejects 3.
@@ -13,7 +18,7 @@
 //!
 //! Since 3.3, `library` also carries the deck **lineage** and the time of its version
 //! (`store::lineage`) and the chosen cover, and a package can be written and read **without
-//! proxies** (`proxy_core::share`). The fields are optional: an old package is imported as a new
+//! proxies** (`tapete_core::share`). The fields are optional: an old package is imported as a new
 //! deck, and an old app ignores the new ones.
 //!
 //! A package can be **optimized** ([`Mode::Optimized`]): the PNGs without transparency travel as
@@ -33,24 +38,38 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, Write};
 use std::path::Path;
 
-use proxy_core::design::model::Collection;
-use proxy_core::imaging::compact;
-use proxy_core::model::{BackSpec, Deck};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tapete_core::design::model::Collection;
+use tapete_core::imaging::compact;
+use tapete_core::model::{BackSpec, Deck};
 use ts_rs::TS;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::package_layout;
 use crate::store::blobs::{is_fingerprint, BlobRecord, BlobStore};
 use crate::store::db::Db;
 use crate::store::{collections, decks, game_lists, lineage, tags};
 use table_engine::list::GameList;
 
-pub const FORMAT: &str = "proxy-builder-deck";
-pub const VERSION: u32 = 3;
+pub const FORMAT: &str = "tapete-deck";
+pub const VERSION: u32 = 4;
+/// What 4.2 and earlier wrote, and the only thing they read.
+const LEGACY_FORMAT: &str = "proxy-builder-deck";
+const LEGACY_VERSION: u32 = 3;
+
+/// In which form the package is written.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Format {
+    #[default]
+    Current,
+    /// For a device with 4.2 or earlier (`transfer/`): its format and everything in `blobs/`.
+    Legacy,
+}
+
 /// Cap per image when decompressing (a 12,000 px PNG fits with room to spare). It is per image, not
 /// per package: it stops compression bombs.
 const MAX_ENTRY: u64 = 512 * 1024 * 1024;
@@ -85,7 +104,7 @@ pub enum Mode {
     /// With the PNGs without transparency as JPEG.
     #[serde(alias = "optimizado")]
     Optimized,
-    /// Only what can be downloaded again (`proxy_core::share`).
+    /// Only what can be downloaded again (`tapete_core::share`).
     #[serde(alias = "sinProxies")]
     WithoutProxies,
 }
@@ -103,6 +122,9 @@ struct Manifest {
     #[serde(default)]
     #[serde(alias = "biblioteca")]
     library: Option<Library>,
+    /// Where each image is in the package, by its hash. Up to version 3 the path said it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    images: BTreeMap<String, String>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -120,7 +142,7 @@ struct Library {
     /// The format chosen by hand (since 4.1.2). An earlier app ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "deckKind", alias = "clase")]
-    deck_kind: Option<proxy_core::stats::DeckKind>,
+    deck_kind: Option<tapete_core::stats::DeckKind>,
     /// The game lists (game table), with the copy ids of the deck.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "gameLists", alias = "listas")]
@@ -317,6 +339,7 @@ fn write<W: Write + Seek>(
     blobs: &BlobStore,
     db: &Db,
     optimize: bool,
+    format: Format,
     advance: &dyn Fn(u32, u32) -> bool,
 ) -> AppResult<W> {
     let mut zip = ZipWriter::new(w);
@@ -331,13 +354,18 @@ fn write<W: Write + Seek>(
     } else {
         BTreeMap::new()
     };
-    let file_paths = all
+    // Each image with its name in the package (the old format names it when it is written: its
+    // hash may change). One the layout does not know goes by its hash rather than being lost.
+    let mut names = package_layout::paths(deck, &cols);
+    names.retain(|(h, _)| all.remove(h));
+    names.extend(all.into_iter().map(|h| (h.clone(), format!("other/{h}"))));
+    let file_paths = names
         .iter()
-        .map(|h| {
+        .map(|(h, name)| {
             let (path, _) = blobs
                 .locate(db, h)?
                 .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("blob", h))?;
-            Ok((h.as_str(), path))
+            Ok((h.as_str(), name.as_str(), path))
         })
         .collect::<AppResult<Vec<_>>>()?;
 
@@ -359,21 +387,24 @@ fn write<W: Write + Seek>(
     }
     let batch = rayon::current_num_threads().clamp(1, MAX_BATCH);
     let mut changes = BTreeMap::new();
-    let mut written = BTreeSet::new();
+    let mut images = BTreeMap::new();
     let mut made = 0u32;
     for chunk in file_paths.chunks(batch) {
         let prepared = chunk
             .par_iter()
-            .map(|(h, path)| prepare_image(h, path, qualities.get(*h).copied()))
+            .map(|(h, name, path)| Ok((*name, prepare_image(h, path, qualities.get(*h).copied())?)))
             .collect::<AppResult<Vec<_>>>()?;
         made += prepared.len() as u32;
-        for img in prepared {
-            // Two PNGs with the same pixels give the same JPEG, and a ZIP does not allow two
-            // entries with the same name.
-            if written.insert(img.hash.clone()) {
-                zip.start_file(format!("blobs/{}.{}", img.hash, img.ext), stored)
-                    .map_err(from_zip)?;
+        for (name, img) in prepared {
+            // Two PNGs with the same pixels give the same JPEG: it goes once.
+            if !images.contains_key(&img.hash) {
+                let name = match format {
+                    Format::Current => format!("{name}.{}", img.ext),
+                    Format::Legacy => format!("blobs/{}.{}", img.hash, img.ext),
+                };
+                zip.start_file(name.as_str(), stored).map_err(from_zip)?;
                 zip.write_all(&img.bytes)?;
+                images.insert(img.hash.clone(), name);
             }
             if img.hash != img.origin {
                 changes.insert(img.origin, img.hash);
@@ -403,12 +434,17 @@ fn write<W: Write + Seek>(
         cover: decks::cover_of(db, &deck.id)?,
         optimized: !changes.is_empty(),
     };
+    let (mark, version, images) = match format {
+        Format::Current => (FORMAT, VERSION, images),
+        Format::Legacy => (LEGACY_FORMAT, LEGACY_VERSION, BTreeMap::new()),
+    };
     let manifest = Manifest {
-        format: FORMAT.into(),
-        version: VERSION,
+        format: mark.into(),
+        version,
         deck: deck.clone(),
         collections: cols,
         library: Some(library),
+        images,
     };
     let internal = |e: serde_json::Error| AppError::new(ErrorCode::Internal).with("detail", e);
     let json = if changes.is_empty() {
@@ -440,7 +476,10 @@ pub fn export_with(
         std::fs::create_dir_all(dir)?;
     }
     let partial = destination.with_extension(format!("{}.part", uuid::Uuid::new_v4()));
-    let done = export_to_file(deck, &partial, blobs, db, mode, &|_, _| true).and_then(|n| {
+    let done = export_to_file(deck, &partial, blobs, db, mode, Format::Current, &|_, _| {
+        true
+    })
+    .and_then(|n| {
         std::fs::rename(&partial, destination)?;
         Ok(n)
     });
@@ -458,6 +497,7 @@ pub fn export_to_file(
     blobs: &BlobStore,
     db: &Db,
     mode: Mode,
+    format: Format,
     advance: &dyn Fn(u32, u32) -> bool,
 ) -> AppResult<u64> {
     let d = for_mode(deck, mode);
@@ -468,6 +508,7 @@ pub fn export_to_file(
         blobs,
         db,
         mode == Mode::Optimized,
+        format,
         advance,
     )?;
     w.flush()?;
@@ -477,7 +518,7 @@ pub fn export_to_file(
 
 fn for_mode(deck: &Deck, mode: Mode) -> Deck {
     if mode == Mode::WithoutProxies {
-        proxy_core::share::without_proxies(deck)
+        tapete_core::share::without_proxies(deck)
     } else {
         deck.clone()
     }
@@ -576,7 +617,7 @@ fn valid_lineage(l: &str) -> bool {
 
 /// Checks the outside manifest before doing anything with it.
 fn validate_manifest(m: &Manifest) -> AppResult<()> {
-    if m.format != FORMAT {
+    if ![FORMAT, LEGACY_FORMAT].contains(&m.format.as_str()) {
         return Err(invalid("format"));
     }
     if m.version > VERSION {
@@ -614,6 +655,7 @@ struct ParsedPackage {
 fn read_package<R: Read + Seek>(zip: &mut ZipArchive<R>) -> AppResult<ParsedPackage> {
     let mut manifest_index = None;
     let mut images = BTreeMap::new();
+    let mut entries = BTreeMap::new();
     for i in 0..zip.len() {
         let f = zip.by_index_raw(i).map_err(from_zip)?;
         // `enclosed_name` rejects `..` and absolute paths.
@@ -629,13 +671,24 @@ fn read_package<R: Read + Seek>(zip: &mut ZipArchive<R>) -> AppResult<ParsedPack
                 return Err(invalid("path"));
             }
             images.insert(hash.to_string(), i);
+        } else {
+            entries.insert(name, i);
         }
-        // Any other entry is ignored.
     }
     let i = manifest_index.ok_or_else(|| invalid("manifest"))?;
     let bytes = read_entry(zip, i, MAX_MANIFEST)?;
     let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifest"))?;
     validate_manifest(&m)?;
+    // Since version 4 the manifest says where each image is. Entries it does not name are ignored,
+    // and what it names is not trusted either: the hash is checked on reading it.
+    for (hash, path) in &m.images {
+        if !is_fingerprint(hash) {
+            return Err(invalid("path"));
+        }
+        if let Some(&i) = entries.get(path) {
+            images.insert(hash.clone(), i);
+        }
+    }
     Ok(ParsedPackage {
         manifest: m,
         images,
@@ -663,7 +716,7 @@ pub fn import_with<R: Read + Seek>(
     deck.name = clean_deck_name(&deck.name);
     let mut cols = m.collections;
     if op.only_originals {
-        deck = proxy_core::share::without_proxies(&deck);
+        deck = tapete_core::share::without_proxies(&deck);
         cols.clear();
         if deck.default_back.is_none() {
             deck.default_back = Some(blobs.generic_back(db)?);
@@ -892,12 +945,10 @@ pub struct PackageSummary {
 /// Reads only the manifest (and the cover image) of a package.
 pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
     let mut zip = ZipArchive::new(r).map_err(from_zip)?;
-    let idx = zip
-        .index_for_name("manifest.json")
-        .ok_or_else(|| invalid("manifest"))?;
-    let bytes = read_entry(&mut zip, idx, MAX_MANIFEST)?;
-    let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifest"))?;
-    validate_manifest(&m)?;
+    let ParsedPackage {
+        manifest: m,
+        images,
+    } = read_package(&mut zip)?;
     let b = m.library.unwrap_or_default();
     // The cover: the chosen one or the first card with an image.
     let card = b
@@ -907,39 +958,24 @@ pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
         .or_else(|| m.deck.cards.iter().find(|c| c.front.is_some()));
     let mut cover = None;
     if let Some(f) = card.and_then(|c| c.front.as_ref()) {
-        if is_fingerprint(&f.blob) {
-            let prefix = format!("blobs/{}.", f.blob);
-            let idx = (0..zip.len())
-                .find(|&i| matches!(zip.name_for_index(i), Some(Ok(n)) if n.starts_with(&prefix)));
-            if let Some(i) = idx {
-                if let Ok(img) = read_entry(&mut zip, i, MAX_ENTRY) {
-                    cover = thumbnail(&img);
-                }
+        if let Some(&i) = images.get(&f.blob) {
+            if let Ok(img) = read_entry(&mut zip, i, MAX_ENTRY) {
+                cover = thumbnail(&img);
             }
         }
     }
     // What would remain without proxies: the images the deck keeps using.
-    let remaining = deck_blobs(&proxy_core::share::without_proxies(&m.deck));
+    let remaining = deck_blobs(&tapete_core::share::without_proxies(&m.deck));
     let mut originals_size = 16 * 1024u64;
-    for i in 0..zip.len() {
-        let Some(Ok(n)) = zip.name_for_index(i) else {
-            continue;
-        };
-        let hash = n
-            .strip_prefix("blobs/")
-            .and_then(|r| r.split('.').next())
-            .unwrap_or_default()
-            .to_string();
-        if remaining.contains(&hash) {
-            if let Ok(f) = zip.by_index_raw(i) {
-                originals_size += f.compressed_size();
-            }
+    for i in remaining.iter().filter_map(|h| images.get(h)) {
+        if let Ok(f) = zip.by_index_raw(*i) {
+            originals_size += f.compressed_size();
         }
     }
     Ok(PackageSummary {
         name: clean_deck_name(&m.deck.name),
         cards: m.deck.cards.len() as u32,
-        proxies: proxy_core::share::proxy_summary(&m.deck).has(),
+        proxies: tapete_core::share::proxy_summary(&m.deck).has(),
         originals_size,
         lineage: b.lineage.filter(|l| valid_lineage(l)),
         updated_at: b.updated_at,
@@ -950,16 +986,16 @@ pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
 
 /// A small JPEG thumbnail (36 px wide) of a card image.
 pub fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
-    let img = proxy_core::imaging::decode::decode(bytes).ok()?;
+    let img = tapete_core::imaging::decode::decode(bytes).ok()?;
     let (w, h) = (img.width().max(1), img.height().max(1));
     let width = 36u32;
     let height = (u64::from(h) * u64::from(width) / u64::from(w)).clamp(1, 80) as u32;
     let small = image::imageops::thumbnail(&img, width, height);
-    proxy_core::imaging::encode::jpeg(&small, 55).ok()
+    tapete_core::imaging::encode::jpeg(&small, 55).ok()
 }
 
 /// The origin with which the image entered the origin device (the deck says it).
-fn deck_image_origin(deck: &Deck, hash: &str) -> proxy_core::model::ImageOrigin {
+fn deck_image_origin(deck: &Deck, hash: &str) -> tapete_core::model::ImageOrigin {
     let all = deck
         .default_back
         .iter()
@@ -973,14 +1009,14 @@ fn deck_image_origin(deck: &Deck, hash: &str) -> proxy_core::model::ImageOrigin 
             return img.origin;
         }
     }
-    proxy_core::model::ImageOrigin::Upload
+    tapete_core::model::ImageOrigin::Upload
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::store::blobs::tests::png;
-    use proxy_core::model::*;
+    use tapete_core::model::*;
 
     fn environment() -> (tempfile::TempDir, Db, BlobStore) {
         let dir = tempfile::tempdir().unwrap();
@@ -1038,9 +1074,9 @@ mod tests {
         }
     }
 
-    /// How many rounds: few in CI, as many as wanted by hand with `PB_ITERACIONES`.
+    /// How many rounds: few in CI, as many as wanted by hand with `TAPETE_ITERACIONES`.
     fn iterations(factory_default: u64) -> u64 {
-        std::env::var("PB_ITERACIONES")
+        std::env::var("TAPETE_ITERACIONES")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(factory_default)
@@ -1139,7 +1175,7 @@ mod tests {
     fn a_randomly_corrupted_package_never_crashes_or_half_imports() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let good = std::fs::read(&path).unwrap();
         let (_d2, db2, s2) = environment();
@@ -1156,7 +1192,7 @@ mod tests {
     fn a_randomly_corrupted_manifest_never_crashes_or_half_imports() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let (_d2, db2, s2) = environment();
         let iterations = iterations(300);
@@ -1177,8 +1213,8 @@ mod tests {
     #[test]
     fn a_randomly_corrupted_image_does_not_crash_decoder() {
         let good_image = png(40, 56, 3);
-        let jpeg = proxy_core::imaging::encode::jpeg(
-            &proxy_core::imaging::decode::decode(&good_image).unwrap(),
+        let jpeg = tapete_core::imaging::encode::jpeg(
+            &tapete_core::imaging::decode::decode(&good_image).unwrap(),
             80,
         )
         .unwrap();
@@ -1193,7 +1229,7 @@ mod tests {
     fn an_unreasonably_large_manifest_is_rejected() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         for remap in [
             (|v: &mut serde_json::Value| {
@@ -1257,7 +1293,7 @@ mod tests {
             });
         }
         decks::save(&db, &d).unwrap();
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         let bytes = export(&d, &path, &s, &db).unwrap();
         assert!(bytes > 4 * 1024 * 1024 * 1024, "{bytes}");
         let (_dir2, db2, s2) = environment();
@@ -1280,7 +1316,7 @@ mod tests {
     #[test]
     fn a_huge_manifest_is_not_read() {
         let dir = tempfile::tempdir().unwrap();
-        let huge = dir.path().join("huge.pbdeck");
+        let huge = dir.path().join("huge.tapdeck");
         {
             let f = std::fs::File::create(&huge).unwrap();
             let mut z = ZipWriter::new(f);
@@ -1315,7 +1351,7 @@ mod tests {
             },
         )
         .unwrap();
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let (_dir2, db2, s2) = environment();
         let fresh = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
@@ -1343,10 +1379,10 @@ mod tests {
         tags::set_kind(
             &db,
             std::slice::from_ref(&d.id),
-            Some(proxy_core::stats::DeckKind::Commander),
+            Some(tapete_core::stats::DeckKind::Commander),
         )
         .unwrap();
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
 
         // On the other device there is already a "torneo" tag (blue): that one is used.
@@ -1360,7 +1396,7 @@ mod tests {
         assert_eq!(r.lang_override.as_deref(), Some("es"));
         assert_eq!(
             r.kind_override,
-            Some(proxy_core::stats::DeckKind::Commander)
+            Some(tapete_core::stats::DeckKind::Commander)
         );
         assert_eq!(tags::list(&db2).unwrap().len(), 1);
     }
@@ -1369,7 +1405,7 @@ mod tests {
     fn round_trip_on_a_clean_machine() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
 
         let (_dir2, db2, s2) = environment();
@@ -1389,7 +1425,7 @@ mod tests {
 
     #[test]
     fn a_designed_deck_travels_with_art_and_collection() {
-        use proxy_core::design::model::*;
+        use tapete_core::design::model::*;
         let (dir, db, s) = environment();
         let mut d = deck_with_images(&db, &s);
         let art = s
@@ -1416,7 +1452,7 @@ mod tests {
         });
         d.cards[0].design = Some(design);
         decks::save(&db, &d).unwrap();
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
 
         let (_dir2, db2, s2) = environment();
@@ -1437,11 +1473,156 @@ mod tests {
         assert!(s2.locate(&db2, &slime.blob).unwrap().is_some());
     }
 
+    fn entry_names(path: &Path) -> Vec<String> {
+        let mut zip = ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+        (0..zip.len()).map(|i| named_entry(&mut zip, i).0).collect()
+    }
+
+    /// Whoever opens the package as a ZIP finds each kind in its folder and the cards in the order
+    /// of the deck, by name; and it is imported the same.
+    #[test]
+    fn images_go_in_folders_named_after_their_card() {
+        let (dir, db, s) = environment();
+        let mut d = deck_with_images(&db, &s);
+        let mut seed = 10;
+        let mut image = || {
+            seed += 1;
+            s.put_bytes(&db, &png(20, 28, seed), ImageOrigin::Upload)
+                .unwrap()
+        };
+        let base = d.cards[0].clone();
+        d.cards[0].meta.name = "Sol Ring".into();
+        let mut card = |id: &str, name: &str, type_line: &str, back: BackSpec, dfc: bool| {
+            let mut c = base.clone();
+            c.id = id.into();
+            c.front = Some(image());
+            c.back = back;
+            c.meta.name = name.into();
+            c.meta.type_line = Some(type_line.into());
+            c.meta.is_dfc = dfc;
+            c
+        };
+        let other = |n| {
+            s.put_bytes(&db, &png(20, 28, n), ImageOrigin::Upload)
+                .unwrap()
+        };
+        let faces = card(
+            "c2",
+            "Fire // Ice: a/b",
+            "Instant",
+            BackSpec::Dfc { image: other(100) },
+            true,
+        );
+        let own_back = card(
+            "c3",
+            "Forest",
+            "Land",
+            BackSpec::Custom { image: other(101) },
+            false,
+        );
+        let token = card(
+            "c4",
+            "Wall",
+            "Token Creature — Wall",
+            BackSpec::DeckDefault,
+            false,
+        );
+        let nameless = card("c5", "", "", BackSpec::DeckDefault, false);
+        // A copy with the same image: it goes once.
+        let mut copy = d.cards[0].clone();
+        copy.id = "c6".into();
+        d.cards.extend([faces, own_back, token, nameless, copy]);
+        decks::save(&db, &d).unwrap();
+
+        let path = dir.path().join("x.tapdeck");
+        export(&d, &path, &s, &db).unwrap();
+        assert_eq!(
+            entry_names(&path),
+            [
+                "backs/Deck back.png",
+                "cards/001 Sol Ring.png",
+                "cards/002 Fire - Ice_ a_b.png",
+                "cards/002 Fire - Ice_ a_b (back).png",
+                "cards/003 Forest.png",
+                "backs/003 Forest.png",
+                "tokens/004 Wall.png",
+                "cards/005.png",
+                "manifest.json",
+            ]
+        );
+        let (_d2, db2, s2) = environment();
+        let there = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
+        assert_eq!(deck_blobs(&there), deck_blobs(&d));
+    }
+
+    /// What is sent to a device with 4.2 or earlier is what it knows how to read.
+    #[test]
+    fn the_legacy_format_is_the_one_4_2_reads() {
+        let (dir, db, s) = environment();
+        let d = deck_with_images(&db, &s);
+        let path = dir.path().join("x.pbdeck");
+        export_to_file(
+            &d,
+            &path,
+            &s,
+            &db,
+            Mode::Original,
+            Format::Legacy,
+            &|_, _| true,
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+        let mut blobs = 0;
+        for i in 0..zip.len() {
+            let (name, bytes) = named_entry(&mut zip, i);
+            if name == "manifest.json" {
+                let m: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                assert_eq!(m["format"], "proxy-builder-deck");
+                assert_eq!(m["version"], 3);
+                assert!(m.get("images").is_none());
+            } else {
+                let hash = name.strip_prefix("blobs/").unwrap().split('.').next();
+                assert!(is_fingerprint(hash.unwrap()), "{name}");
+                blobs += 1;
+            }
+        }
+        assert_eq!(blobs, deck_blobs(&d).len());
+        // And it is still read here.
+        let (_d2, db2, s2) = environment();
+        let there = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
+        assert_eq!(deck_blobs(&there), deck_blobs(&d));
+    }
+
+    /// A manifest that points an image to another one is found out by the hash.
+    #[test]
+    fn a_manifest_that_swaps_images_is_rejected() {
+        let (dir, db, s) = environment();
+        let d = deck_with_images(&db, &s);
+        let path = dir.path().join("x.tapdeck");
+        export(&d, &path, &s, &db).unwrap();
+        let mut zip = ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+        let mut entries: Vec<(String, Vec<u8>)> =
+            (0..zip.len()).map(|i| named_entry(&mut zip, i)).collect();
+        let manifest = entries.iter_mut().find(|e| e.0 == "manifest.json").unwrap();
+        let mut m: serde_json::Value = serde_json::from_slice(&manifest.1).unwrap();
+        for v in m["images"].as_object_mut().unwrap().values_mut() {
+            *v = "backs/Deck back.png".into();
+        }
+        manifest.1 = serde_json::to_vec(&m).unwrap();
+        let refs: Vec<(&str, Vec<u8>)> = entries
+            .iter()
+            .map(|(n, b)| (n.as_str(), b.clone()))
+            .collect();
+        let (_d2, db2, s2) = environment();
+        let e = import(std::io::Cursor::new(handmade_zip(&refs)), &s2, &db2).unwrap_err();
+        assert_eq!(e.params["reason"], "fingerprint");
+    }
+
     #[test]
     fn same_deck_gives_same_file() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let (a, b) = (dir.path().join("a.pbdeck"), dir.path().join("b.pbdeck"));
+        let (a, b) = (dir.path().join("a.tapdeck"), dir.path().join("b.tapdeck"));
         export(&d, &a, &s, &db).unwrap();
         export(&d, &b, &s, &db).unwrap();
         assert_eq!(std::fs::read(a).unwrap(), std::fs::read(b).unwrap());
@@ -1460,13 +1641,13 @@ mod tests {
     fn a_tampered_image_is_rejected() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("x.pbdeck");
+        let path = dir.path().join("x.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let mut zip = ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
         let mut entries = Vec::new();
         for i in 0..zip.len() {
             let (n, mut b) = named_entry(&mut zip, i);
-            if n.starts_with("blobs/") {
+            if n != "manifest.json" {
                 let last = b.len() - 1;
                 b[last] ^= 0xff;
             }
@@ -1500,7 +1681,7 @@ mod tests {
         let d = deck_with_images(&db, &s);
         let origin_value = lineage::of(&db, &d.id).unwrap();
         assert_eq!(origin_value.lineage, d.id);
-        let a = dir.path().join("a.pbdeck");
+        let a = dir.path().join("a.tapdeck");
         export(&d, &a, &s, &db).unwrap();
 
         // On the second device it keeps the lineage and the version time.
@@ -1511,7 +1692,7 @@ mod tests {
         assert_eq!(l2, origin_value);
 
         // Back to the first one, it is still the same.
-        let b = dir2.path().join("b.pbdeck");
+        let b = dir2.path().join("b.tapdeck");
         export(&on_second, &b, &s2, &db2).unwrap();
         let returned = import_from(&b, &s, &db, &ImportOptions::default());
         assert_eq!(lineage::of(&db, &returned.id).unwrap().lineage, d.id);
@@ -1522,7 +1703,7 @@ mod tests {
     fn keep_both_and_duplicate_get_new_lineage() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let separate = import_from(
             &path,
@@ -1583,7 +1764,7 @@ mod tests {
             },
         )
         .unwrap();
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
 
         // 3.2.3: the library data without lineage, time or cover.
@@ -1616,7 +1797,7 @@ mod tests {
     fn a_weird_foreign_lineage_is_ignored() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let bad = rewrite_manifest(&path, |m| {
             m["library"]["lineage"] = serde_json::json!("x'; DROP TABLE decks; --");
@@ -1652,7 +1833,7 @@ mod tests {
         )
         .unwrap();
         tags::set_cover(&db, &d.id, Some("c2")).unwrap();
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
 
         // This device: the same deck (first version), with its own things.
@@ -1660,7 +1841,7 @@ mod tests {
         let first_one = {
             let mut old_one = d.clone();
             old_one.cards.truncate(1);
-            let r = dir.path().join("old.pbdeck");
+            let r = dir.path().join("old.tapdeck");
             // The first version travels first.
             let (_d, dbv, sv) = environment();
             for c in &old_one.cards {
@@ -1781,7 +1962,7 @@ mod tests {
         .unwrap();
         tags::set_cover(&db, &d.id, Some("c1")).unwrap();
         let before = lineage::of(&db, &d.id).unwrap();
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         // A package with a time that the database rejects when setting the lineage (after saving
         // the new cards).
@@ -1823,7 +2004,7 @@ mod tests {
     fn replacing_a_missing_deck_does_nothing() {
         let (dir, db, s) = environment();
         let d = deck_with_images(&db, &s);
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let (_d2, db2, s2) = environment();
         let e = import_with(
@@ -1877,7 +2058,7 @@ mod tests {
                 alpha,
             ])
         });
-        proxy_core::imaging::encode::png(&img).unwrap()
+        tapete_core::imaging::encode::png(&img).unwrap()
     }
 
     /// A deck with a custom card, another with transparency and the back.
@@ -1906,8 +2087,8 @@ mod tests {
     fn optimized_converts_opaque_pngs_without_touching_store() {
         let (dir, db, s) = environment();
         let d = deck_to_optimize(&db, &s);
-        let original = dir.path().join("o.pbdeck");
-        let optimized_path = dir.path().join("l.pbdeck");
+        let original = dir.path().join("o.tapdeck");
+        let optimized_path = dir.path().join("l.tapdeck");
         let b_original = export_with(&d, &original, &s, &db, Mode::Original).unwrap();
         let b_optimized = export_with(&d, &optimized_path, &s, &db, Mode::Optimized).unwrap();
         assert!(b_optimized < b_original, "{b_optimized} < {b_original}");
@@ -1929,7 +2110,7 @@ mod tests {
                 .optimized
         );
         // The same deck gives the same file: it can be sent again without there being new images.
-        let again = dir.path().join("l2.pbdeck");
+        let again = dir.path().join("l2.tapdeck");
         export_with(&d, &again, &s, &db, Mode::Optimized).unwrap();
         assert_eq!(
             std::fs::read(&optimized_path).unwrap(),
@@ -1968,7 +2149,7 @@ mod tests {
         let (dir, db, s) = environment();
         let mut d = deck_to_optimize(&db, &s);
         // The same pixels in another PNG: another hash and the same JPEG.
-        let img = proxy_core::imaging::decode::decode(&photo(1, 255)).unwrap();
+        let img = tapete_core::imaging::decode::decode(&photo(1, 255)).unwrap();
         let mut other = Vec::new();
         image::codecs::png::PngEncoder::new_with_quality(
             &mut other,
@@ -1986,7 +2167,7 @@ mod tests {
         assert_ne!(Some(&twin), d.cards[0].front.as_ref());
         d.cards[1].front = Some(twin);
         decks::save(&db, &d).unwrap();
-        let path = dir.path().join("g.pbdeck");
+        let path = dir.path().join("g.tapdeck");
         export_with(&d, &path, &s, &db, Mode::Optimized).unwrap();
         let (_d2, db2, s2) = environment();
         let n = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
@@ -2000,9 +2181,17 @@ mod tests {
     fn writing_can_be_cancelled_midway() {
         let (dir, db, s) = environment();
         let d = deck_to_optimize(&db, &s);
-        let path = dir.path().join("c.pbdeck");
-        let e =
-            export_to_file(&d, &path, &s, &db, Mode::Optimized, &|made, _| made == 0).unwrap_err();
+        let path = dir.path().join("c.tapdeck");
+        let e = export_to_file(
+            &d,
+            &path,
+            &s,
+            &db,
+            Mode::Optimized,
+            Format::Current,
+            &|made, _| made == 0,
+        )
+        .unwrap_err();
         assert_eq!(e.code, ErrorCode::Cancelled);
     }
 
@@ -2025,8 +2214,8 @@ mod tests {
     fn only_originals_skips_custom_images_and_is_smaller() {
         let (dir, db, s) = environment();
         let d = mixed_deck(&db, &s);
-        let full = dir.path().join("with.pbdeck");
-        let without = dir.path().join("without.pbdeck");
+        let full = dir.path().join("with.tapdeck");
+        let without = dir.path().join("without.tapdeck");
         let b_with = export_with(&d, &full, &s, &db, Mode::Original).unwrap();
         let b_without = export_with(&d, &without, &s, &db, Mode::WithoutProxies).unwrap();
         assert!(b_without < b_with, "{b_without} < {b_with}");
@@ -2061,7 +2250,7 @@ mod tests {
         let own = d.cards[0].front.as_ref().unwrap();
         assert!(s2.locate(&db2, &own.blob).unwrap().is_none());
         assert_eq!(
-            proxy_core::share::pending(&n).len(),
+            tapete_core::share::pending(&n).len(),
             1,
             "an image is still to be downloaded"
         );
@@ -2081,7 +2270,7 @@ mod tests {
     fn summary_reads_manifest_without_importing() {
         let (dir, db, s) = environment();
         let d = mixed_deck(&db, &s);
-        let path = dir.path().join("a.pbdeck");
+        let path = dir.path().join("a.tapdeck");
         export(&d, &path, &s, &db).unwrap();
         let r = read_summary(std::fs::File::open(&path).unwrap()).unwrap();
         assert_eq!(r.name, "Mi deck");
@@ -2094,7 +2283,7 @@ mod tests {
             .as_ref()
             .is_some_and(|p| p.starts_with(&[0xff, 0xd8])));
         // Without proxies, no longer.
-        let without = dir.path().join("without.pbdeck");
+        let without = dir.path().join("without.tapdeck");
         export_with(&d, &without, &s, &db, Mode::WithoutProxies).unwrap();
         assert!(
             !read_summary(std::fs::File::open(&without).unwrap())

@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import { create } from "zustand";
 import type { PriceBasis } from "@/bindings/PriceBasis";
 import type { Currency } from "./texts";
@@ -6,7 +7,7 @@ import type { Currency } from "./texts";
  * The currency of the prices (statistics and game lists): one choice for all of them,
  * remembered.
  */
-const KEY = "proxybuilder.currency";
+const KEY = "tapete.currency";
 
 function stored(): Currency {
 	try {
@@ -34,7 +35,7 @@ export const useCurrency = create<{ currency: Currency; setCurrency: (c: Currenc
  * Which printing each card is priced on (statistics, game lists and library): by default the
  * cheapest one, since the printing a deck has is often a promo or a foil-only one. Remembered.
  */
-const BASIS_KEY = "proxybuilder.priceBasis";
+const BASIS_KEY = "tapete.priceBasis";
 
 function storedBasis(): PriceBasis {
 	try {

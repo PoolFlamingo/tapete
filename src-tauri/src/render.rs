@@ -3,13 +3,13 @@
 
 use std::path::PathBuf;
 
-use proxy_core::imaging::pipeline::{edge_for, render, RenderSpec, Rendered, SpecTarget};
-use proxy_core::imaging::ImagingError;
-use proxy_core::layout::{Slot, SlotFace};
-use proxy_core::model::{
+use serde::{Deserialize, Serialize};
+use tapete_core::imaging::pipeline::{edge_for, render, RenderSpec, Rendered, SpecTarget};
+use tapete_core::imaging::ImagingError;
+use tapete_core::layout::{Slot, SlotFace};
+use tapete_core::model::{
     BleedMode, CardEdits, CardSize, EdgeDarkening, FaceImage, ImageFormat, PrintSettings,
 };
-use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
@@ -44,11 +44,11 @@ pub struct PreviewParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(alias = "sello")]
-    pub seal: Option<proxy_core::design::model::DesignLang>,
+    pub seal: Option<tapete_core::design::model::DesignLang>,
     /// How that seal looks (the deck's `PrintSettings::seal`); without it, the factory one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub seal_style: Option<proxy_core::seal::SealStyle>,
+    pub seal_style: Option<tapete_core::seal::SealStyle>,
 }
 
 /// The render spec of a slot of the plan, for printing.
@@ -75,7 +75,7 @@ pub fn slot_spec(slot: &Slot, img: &FaceImage, edits: &CardEdits, s: &PrintSetti
         format: s.encoding.format,
         jpeg_quality: s.encoding.jpeg_quality,
         design: None,
-        // In the PDF the seal goes as text on top (`proxy_core::pdf`): the JPEG can pass through as
+        // In the PDF the seal goes as text on top (`tapete_core::pdf`): the JPEG can pass through as
         // is.
         seal: None,
         seal_style: Default::default(),
@@ -113,7 +113,7 @@ impl AppState {
             .locate(&self.db, hash)?
             .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("blob", hash))?;
         let bytes = std::fs::read(&path)?;
-        let probe = proxy_core::imaging::probe::probe(&bytes)?;
+        let probe = tapete_core::imaging::probe::probe(&bytes)?;
         let origin_text: String =
             self.db
                 .conn()?
@@ -121,7 +121,7 @@ impl AppState {
                     r.get(0)
                 })?;
         let origin = serde_json::from_value(serde_json::Value::String(origin_text))
-            .unwrap_or(proxy_core::model::ImageOrigin::Upload);
+            .unwrap_or(tapete_core::model::ImageOrigin::Upload);
         Ok((
             bytes,
             FaceImage {
@@ -159,8 +159,8 @@ mod tests {
     use super::*;
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
-    use proxy_core::layout::RectMm;
-    use proxy_core::model::{ImageOrigin, Quality, Rotation};
+    use tapete_core::layout::RectMm;
+    use tapete_core::model::{ImageOrigin, Quality, Rotation};
 
     fn test_state() -> (tempfile::TempDir, AppState) {
         let dir = tempfile::tempdir().unwrap();
@@ -203,7 +203,7 @@ mod tests {
                 h: 129.0,
             },
             bleed_full_mm: 1.5,
-            seal: proxy_core::design::model::DesignLang::Es,
+            seal: tapete_core::design::model::DesignLang::Es,
         }
     }
 
@@ -271,7 +271,7 @@ mod tests {
     /// language); in the PDF, never in the image (it goes on top as text).
     #[test]
     fn seal_goes_on_thumbnail_and_never_into_pdf_image() {
-        use proxy_core::design::model::DesignLang;
+        use tapete_core::design::model::DesignLang;
         let img = image(ImageOrigin::ScryfallPng);
         let mut p = params();
         assert!(thumbnail_spec("b", &img, &p, 244).seal.is_none());

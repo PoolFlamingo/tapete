@@ -1,4 +1,4 @@
-//! **Test profiles** (`PB_PERFIL=<name>`, debug only): opening two or
+//! **Test profiles** (`TAPETE_PERFIL=<name>`, debug only): opening two or
 //! more instances of the app on the same device with different identities,
 //! to test networked play. Each profile has its own data,
 //! cache and log folders (`…/profiles/<name>`), its own web view
@@ -11,12 +11,12 @@ use std::path::{Path, PathBuf};
 /// This instance's profile, if any.
 pub fn current() -> Option<String> {
     from(
-        std::env::var("PB_PERFIL").ok().as_deref(),
+        std::env::var("TAPETE_PERFIL").ok().as_deref(),
         cfg!(debug_assertions),
     )
 }
 
-/// The profile for a `PB_PERFIL` value: only in debug and with a simple
+/// The profile for a `TAPETE_PERFIL` value: only in debug and with a simple
 /// name (letters, digits, `-` and `_`, up to 32), to use it as a folder.
 pub fn from(value: Option<&str>, debug: bool) -> Option<String> {
     let v = value?.trim();

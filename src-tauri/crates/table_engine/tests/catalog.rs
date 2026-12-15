@@ -1,6 +1,6 @@
 //! Events saved with earlier catalogue versions are still read (A4): old replays and
 //! saved games depend on it. `catalogo/v<N>.json` is written once with its version
-//! (`PB_CATALOGO_ESCRIBIR=1 cargo test -p table_engine --test catalog`) and is never touched
+//! (`TAPETE_CATALOGO_ESCRIBIR=1 cargo test -p table_engine --test catalog`) and is never touched
 //! again.
 
 mod common;
@@ -191,7 +191,7 @@ fn sample_events() -> Vec<Event> {
 #[test]
 fn events_of_every_version_still_read() {
     let dir = format!("{}/tests/catalogo", env!("CARGO_MANIFEST_DIR"));
-    if std::env::var("PB_CATALOGO_ESCRIBIR").is_ok() {
+    if std::env::var("TAPETE_CATALOGO_ESCRIBIR").is_ok() {
         let j = serde_json::to_string_pretty(&sample_events()).unwrap();
         std::fs::write(format!("{dir}/v{CATALOG_VERSION}.json"), j).unwrap();
     }

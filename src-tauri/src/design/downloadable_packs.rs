@@ -1,5 +1,5 @@
 //! **Downloadable frame packs** with their definition in the packs repository
-//! (`PoolFlamingo/proxy-builder-packs`): the Balatro one. Like the Original frames (`original.rs`),
+//! (`PoolFlamingo/tapete-packs`): the Balatro one. Like the Original frames (`original.rs`),
 //! they do not go in the app or the installers: they are downloaded from a fixed commit and the
 //! SHA-256 of each file is checked. Unlike Original, the whole pack (`pack.json` too) comes from
 //! the repository, along with its fonts (which are imported as custom fonts, with their license)
@@ -10,7 +10,7 @@
 //! pack folder of the packs repository. A pack already on disk keeps loading whatever the manifest
 //! says: if its commit cannot be reached, nothing is written and the old files stay.
 //!
-//! In development, `PB_PACKS_LOCAL=<repository folder>` reads the files from that folder instead of
+//! In development, `TAPETE_PACKS_LOCAL=<repository folder>` reads the files from that folder instead of
 //! the network (checking each hash all the same).
 
 use std::path::{Path, PathBuf};
@@ -217,13 +217,13 @@ fn missing_fonts(state: &AppState, d: &DownloadablePack) -> AppResult<Vec<Downlo
 }
 
 /// Does it have a real commit? A pending one (the repository is not published yet) is only valid in
-/// development, with `PB_PACKS_LOCAL`.
+/// development, with `TAPETE_PACKS_LOCAL`.
 fn is_published(d: &DownloadablePack) -> bool {
     d.commit.len() == 40 && d.commit.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 fn is_available(d: &DownloadablePack) -> bool {
-    is_published(d) || (cfg!(debug_assertions) && std::env::var_os("PB_PACKS_LOCAL").is_some())
+    is_published(d) || (cfg!(debug_assertions) && std::env::var_os("TAPETE_PACKS_LOCAL").is_some())
 }
 
 /// The downloadable packs and their state.
@@ -262,7 +262,7 @@ pub fn list(state: &AppState) -> AppResult<Vec<DownloadablePackInfo>> {
 }
 
 /// A file of the packs repository: from the network (closed list) or, in development with
-/// `PB_PACKS_LOCAL`, from that folder.
+/// `TAPETE_PACKS_LOCAL`, from that folder.
 async fn fetch_remote(
     state: &AppState,
     m: &Manifest,
@@ -271,7 +271,7 @@ async fn fetch_remote(
     sha: &str,
 ) -> AppResult<Vec<u8>> {
     #[cfg(debug_assertions)]
-    if let Ok(local) = std::env::var("PB_PACKS_LOCAL") {
+    if let Ok(local) = std::env::var("TAPETE_PACKS_LOCAL") {
         let b = std::fs::read(Path::new(&local).join(&d.folder).join(path))?;
         return check(b, path, sha);
     }
@@ -357,8 +357,8 @@ async fn download_pack(
 /// The packs the cards of a deck are painted with (that of each card and that of each face with its
 /// own frame, after the collection).
 pub fn deck_packs(
-    deck: &proxy_core::model::Deck,
-    collections: &std::collections::HashMap<String, proxy_core::design::model::Collection>,
+    deck: &tapete_core::model::Deck,
+    collections: &std::collections::HashMap<String, tapete_core::design::model::Collection>,
 ) -> std::collections::BTreeSet<String> {
     let mut v = std::collections::BTreeSet::new();
     for d in deck.cards.iter().filter_map(|c| c.design.as_ref()) {
@@ -466,12 +466,12 @@ pub fn use_extra(
     state: &AppState,
     id: &str,
     path: &str,
-) -> AppResult<proxy_core::model::FaceImage> {
+) -> AppResult<tapete_core::model::FaceImage> {
     let p = extra_path(state, id, path)?;
     let b = std::fs::read(p)?;
     state
         .blobs
-        .put_bytes(&state.db, &b, proxy_core::model::ImageOrigin::Upload)
+        .put_bytes(&state.db, &b, tapete_core::model::ImageOrigin::Upload)
 }
 
 /// The path on disk of a downloaded extra (to use it in the deck).
@@ -544,7 +544,7 @@ mod tests {
         };
         // A pack under the id of a downloadable one, as an earlier version left it.
         let old = pack_dir(&paths.data, "balatro");
-        let builtin_pack = proxy_core::design::pack::Pack::factory_default().unwrap();
+        let builtin_pack = tapete_core::design::pack::Pack::factory_default().unwrap();
         for (k, v) in &builtin_pack.files {
             let v = v.replacen("\"id\": \"builtin\"", "\"id\": \"balatro\"", 1);
             write_atomic(&old.join(k), v.as_bytes()).unwrap();
@@ -553,7 +553,7 @@ mod tests {
         let s = AppState::open(paths).unwrap();
         let (mut m, mut d) = find_pack("balatro").unwrap();
         // Refused before any connection: the same as a commit that is not there (nor is the
-        // folder, with `PB_PACKS_LOCAL`).
+        // folder, with `TAPETE_PACKS_LOCAL`).
         m.repo = "https://unreachable.invalid/packs".into();
         d.folder = "not-published/".into();
         assert!(download_pack(&s, &m, &d, &|_, _| {}).await.is_err());

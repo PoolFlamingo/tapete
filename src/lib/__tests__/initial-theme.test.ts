@@ -33,16 +33,16 @@ describe("the theme before mounting", () => {
 		applyThemeBeforeMount();
 		expect(attributes.get("data-theme")).toBe("nature");
 		// The `ThemeProvider` (read-only, with its own factory theme) reads it as chosen.
-		expect(saved.get("proxybuilder.theme")).toBe("nature");
+		expect(saved.get("tapete.theme")).toBe("nature");
 		expect(classNames.has("dark")).toBe(true);
 		expect(attributes.get("data-material")).toBe("matte");
 	});
 
 	it("the saved one, in light and with its surface", () => {
-		saved.set("proxybuilder.theme", "claude");
-		saved.set("proxybuilder.mode", "light");
-		saved.set("proxybuilder.skin", "hera");
-		saved.set("proxybuilder.material", "solid");
+		saved.set("tapete.theme", "claude");
+		saved.set("tapete.mode", "light");
+		saved.set("tapete.skin", "hera");
+		saved.set("tapete.material", "solid");
 		applyThemeBeforeMount();
 		expect(attributes.get("data-theme")).toBe("claude");
 		expect(classNames.has("dark")).toBe(false);
@@ -51,19 +51,19 @@ describe("the theme before mounting", () => {
 	});
 
 	it("in system mode, the system's", () => {
-		saved.set("proxybuilder.mode", "system");
+		saved.set("tapete.mode", "system");
 		systemDark = true;
 		applyThemeBeforeMount();
 		expect(classNames.has("dark")).toBe(true);
 	});
 
 	it("a theme that no longer exists falls back to the factory one; base goes clean", () => {
-		saved.set("proxybuilder.theme", "no-existe");
+		saved.set("tapete.theme", "no-existe");
 		applyThemeBeforeMount();
 		expect(attributes.get("data-theme")).toBe("nature");
 		attributes.clear();
-		saved.set("proxybuilder.theme", "base");
-		saved.set("proxybuilder.skin", "zeus");
+		saved.set("tapete.theme", "base");
+		saved.set("tapete.skin", "zeus");
 		applyThemeBeforeMount();
 		expect(attributes.get("data-theme")).toBe("base");
 		expect(attributes.has("data-skin")).toBe(false);

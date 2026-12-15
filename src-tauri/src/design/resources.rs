@@ -13,13 +13,13 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use image::RgbaImage;
-use proxy_core::design::fonts::Fonts;
-use proxy_core::design::model::{DesignLang, WritingSystem};
-use proxy_core::design::pack::{Pack, PackError};
-use proxy_core::design::render::{Engine, ImageSource};
-use proxy_core::design::symbols::Symbols;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tapete_core::design::fonts::Fonts;
+use tapete_core::design::model::{DesignLang, WritingSystem};
+use tapete_core::design::pack::{Pack, PackError};
+use tapete_core::design::render::{Engine, ImageSource};
+use tapete_core::design::symbols::Symbols;
 use ts_rs::TS;
 
 use crate::data_folders;
@@ -81,7 +81,7 @@ pub struct PackStyle {
     /// or, if it is not there, English; otherwise, the id).
     pub names: BTreeMap<String, String>,
     /// The built-in one it inherits from (and the one it falls back to without the pack).
-    pub base: proxy_core::design::model::DesignStyle,
+    pub base: tapete_core::design::model::DesignStyle,
     /// The variants that can be picked.
     pub variants: Vec<PackVariant>,
 }
@@ -325,7 +325,7 @@ fn pack_info(p: &Pack) -> PackInfo {
             .def
             .styles
             .iter()
-            .filter(|(id, _)| !proxy_core::design::pack::STOCK_STYLES.contains(&id.as_str()))
+            .filter(|(id, _)| !tapete_core::design::pack::STOCK_STYLES.contains(&id.as_str()))
             .map(|(id, e)| PackStyle {
                 id: id.clone(),
                 other_ids: p
@@ -338,7 +338,7 @@ fn pack_info(p: &Pack) -> PackInfo {
                 base: serde_json::from_value(serde_json::Value::String(
                     e.base.clone().unwrap_or_else(|| "classic".into()),
                 ))
-                .unwrap_or(proxy_core::design::model::DesignStyle::Classic),
+                .unwrap_or(tapete_core::design::model::DesignStyle::Classic),
                 variants: e
                     .variants
                     .iter()
@@ -349,7 +349,7 @@ fn pack_info(p: &Pack) -> PackInfo {
                     .collect(),
             })
             .collect(),
-        substitutes: proxy_core::design::pack::STOCK_STYLES
+        substitutes: tapete_core::design::pack::STOCK_STYLES
             .iter()
             .filter_map(|builtin_style| {
                 Some((
@@ -782,7 +782,7 @@ impl ImageSource for StoreImages<'_> {
         }
         let (path, _) = self.blobs.locate(self.db, blob).ok()??;
         let bytes = std::fs::read(path).ok()?;
-        let img = Arc::new(proxy_core::imaging::decode::decode(&bytes).ok()?);
+        let img = Arc::new(tapete_core::imaging::decode::decode(&bytes).ok()?);
         if let Ok(mut g) = self.cache.m.lock() {
             g.0.insert(blob.to_string(), img.clone());
             g.1.push_back(blob.to_string());
@@ -811,7 +811,7 @@ mod tests {
         let ttf = dir.path().join("prueba.ttf");
         std::fs::write(
             &ttf,
-            include_bytes!("../../crates/proxy-core/assets/fonts/Caladea-Regular.ttf"),
+            include_bytes!("../../crates/tapete-core/assets/fonts/Caladea-Regular.ttf"),
         )
         .unwrap();
         let g0 = r.snapshot("builtin").unwrap().generation;
@@ -882,7 +882,7 @@ mod tests {
 
     fn fixture(path: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("crates/proxy-core/tests")
+            .join("crates/tapete-core/tests")
             .join(path)
     }
 

@@ -2,7 +2,7 @@
 //!
 //! - **Devices nearby** (same local network): whoever opens "Receive" announces itself over
 //!   mDNS with its nickname (`Announcement`) and whoever opens "Send" sees the list
-//!   (`Search`). The mDNS service is our own (`pbdeck`), not iroh's: only the Tapete
+//!   (`Search`). The mDNS service is our own (`tapdeck`), not iroh's: only the Tapete
 //!   instances waiting for a deck see each other, not every
 //!   app made with iroh nor the nodes of a game. Both see the same
 //!   8-digit code (`digits`), as when pairing over Bluetooth, and whoever
@@ -15,7 +15,7 @@
 //!   if the connection started through the relay (or over IPv6), and treated as "local"
 //!   anyone on the same carrier, because the CGNAT of mobile data uses
 //!   `100.64.0.0/10`.
-//! - **QR and code** (same network or remote): the `PBD1-…` code (format
+//! - **QR and code** (same network or remote): the `TPD1-…` code (format
 //!   of the table's direct code, `net/code.rs`) carries the node's
 //!   address —with the local ones and the relay— and a single-use secret.
 //!
@@ -41,8 +41,10 @@ use super::protocol::{clean_nickname, MAX_NICKNAME};
 use super::types::NearbyDevice;
 use crate::error::{AppError, AppResult, ErrorCode};
 
-/// The mDNS service name (`<id>._pbdeck._udp.local`).
-const SERVICE: &str = "pbdeck";
+/// The mDNS service name (`<id>._tapdeck._udp.local`).
+const SERVICE: &str = "tapdeck";
+/// The one up to 4.2: it is announced and searched too, so that both versions see each other.
+const LEGACY_SERVICE: &str = "pbdeck";
 /// How often the address is published again (in case it changes).
 const REPUBLISH: Duration = Duration::from_secs(3);
 /// How many IP addresses the code carries (more make a QR that cannot be read).
@@ -155,17 +157,24 @@ pub fn qr_svg(text: &str) -> AppResult<String> {
         .build())
 }
 
-fn mdns(id: EndpointId, announce: bool) -> AppResult<MdnsAddressLookup> {
+fn mdns_for(service: &str, id: EndpointId, announce: bool) -> AppResult<MdnsAddressLookup> {
     MdnsAddressLookup::builder()
-        .service_name(SERVICE)
+        .service_name(service)
         .advertise(announce)
         .build(id)
         .map_err(|e| crate::error::non_http_network_error("mdns", Some(&e)))
 }
 
+/// Both services. Without the earlier one it goes on: it only serves devices not updated yet.
+fn mdns(id: EndpointId, announce: bool) -> AppResult<Vec<MdnsAddressLookup>> {
+    let mut v = vec![mdns_for(SERVICE, id, announce)?];
+    v.extend(mdns_for(LEGACY_SERVICE, id, announce).ok());
+    Ok(v)
+}
+
 /// Announce itself on the local network with this nickname, while it lives.
 pub struct Announcement {
-    _mdns: MdnsAddressLookup,
+    _mdns: Vec<MdnsAddressLookup>,
     task: AbortHandle,
     pass: String,
     nickname: Arc<Mutex<Option<UserData>>>,
@@ -177,7 +186,7 @@ impl Announcement {
         let nickname = Arc::new(Mutex::new(announcement_data(pass, nickname)));
         let current = nickname.clone();
         let ep = ep.clone();
-        let publisher = m.clone();
+        let publishers = m.clone();
         let task = tokio::spawn(async move {
             loop {
                 let ips: Vec<TransportAddr> = ep
@@ -188,7 +197,9 @@ impl Announcement {
                     .collect();
                 let mut data = EndpointData::new(ips);
                 data.set_user_data(lock(&current).clone());
-                publisher.publish(&data);
+                for p in &publishers {
+                    p.publish(&data);
+                }
                 tokio::time::sleep(REPUBLISH).await;
             }
         });
@@ -261,7 +272,7 @@ impl Search {
         let task = tokio::spawn(async move {
             let mut next = Some(first_one);
             // The previous one is dropped when the new one is already listening: no gaps.
-            let mut _previous: Option<MdnsAddressLookup> = None;
+            let mut _previous: Option<Vec<MdnsAddressLookup>> = None;
             let mut last: Vec<NearbyDevice> = Vec::new();
             loop {
                 let m = match next.take() {
@@ -275,7 +286,13 @@ impl Search {
                     },
                 };
                 let mut events = match &m {
-                    Some(m) => Some(m.subscribe().await),
+                    Some(m) => {
+                        let mut both = futures::stream::SelectAll::new();
+                        for service in m {
+                            both.push(service.subscribe().await.boxed());
+                        }
+                        Some(both)
+                    }
                     None => None,
                 };
                 _previous = m;
@@ -508,10 +525,10 @@ mod tests {
 
     #[test]
     fn qr_comes_out_as_svg() {
-        let svg = qr_svg("PBD1-abcdefghijklmnopqrstuvwxyz0123456789").unwrap();
+        let svg = qr_svg("TPD1-abcdefghijklmnopqrstuvwxyz0123456789").unwrap();
         assert!(svg.contains("<svg") && svg.contains("</svg>"));
         // A real-world code fits.
-        let length = format!("PBD1-{}", "a".repeat(900));
+        let length = format!("TPD1-{}", "a".repeat(900));
         assert!(qr_svg(&length).is_ok());
     }
 

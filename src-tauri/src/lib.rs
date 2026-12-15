@@ -1,7 +1,7 @@
 //! **Tapete**: application startup.
 //!
 //! This file only assembles Tauri and registers the commands of each area (`commands/`). The logic
-//! lives in its module or, if it is deterministic, in the `proxy-core` crate. 🛑 Keep it from
+//! lives in its module or, if it is deterministic, in the `tapete-core` crate. 🛑 Keep it from
 //! growing: in judlex `lib.rs` reached 11,865 lines.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
@@ -29,6 +29,7 @@ pub mod open_file;
 pub mod optimize;
 pub mod originals;
 pub mod package;
+mod package_layout;
 pub mod protocol;
 pub mod recognize;
 pub mod render;
@@ -47,10 +48,10 @@ pub mod webkit_env;
 pub fn run() {
     // Before WebKit and before any thread: with the NVIDIA driver, Skia paints on the CPU.
     webkit_env::prepare();
-    // `PB_PERFIL` (debug only): several instances with their own data.
+    // `TAPETE_PERFIL` (debug only): several instances with their own data.
     let profile = net::profile::current();
-    // Single instance: a `proxybuilder://` link opens the first one and hands it over. It goes
-    // first (the plugin asks for it) and not with `PB_PERFIL`, which exists precisely to open
+    // Single instance: a `tapete://` link opens the first one and hands it over. It goes
+    // first (the plugin asks for it) and not with `TAPETE_PERFIL`, which exists precisely to open
     // several at once.
     #[cfg(desktop)]
     let builder = if profile.is_none() {
@@ -82,7 +83,7 @@ pub fn run() {
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
 
-    // The `proxybuilder://unirse/<code>` links (`deep_link.rs`).
+    // The `tapete://unirse/<code>` links (`deep_link.rs`).
     let builder = builder.plugin(tauri_plugin_deep_link::init());
 
     // The window starts hidden (without the white flash of the first frame) and the frontend shows
@@ -141,11 +142,18 @@ pub fn run() {
                 // declares it.
                 #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
                 if let Err(e) = app.deep_link().register_all() {
-                    tracing::warn!("could not register proxybuilder://: {e}");
+                    tracing::warn!("could not register the links: {e}");
+                }
+                // The handler the plugin left under the program's name up to 4.2.
+                #[cfg(target_os = "linux")]
+                if let Ok(data) = file_paths.data_dir() {
+                    let _ = std::fs::remove_file(
+                        data.join("applications/proxy-builder-handler.desktop"),
+                    );
                 }
             }
             logging::initialize(&net::profile::folder(&file_paths.app_log_dir()?, p));
-            // The `.pbdeck` files that other apps open with this one (Android only).
+            // The `.tapdeck` files that other apps open with this one (Android only).
             #[cfg(target_os = "android")]
             open_file::listen(app.handle());
             create_window(app, p, &paths.cache)?;
@@ -398,7 +406,7 @@ pub fn run() {
             commands::table::table_scryfall_origin,
             commands::table::table_originals,
             deep_link::deep_link_pending,
-            open_file::pbdeck_pending,
+            open_file::deck_file_pending,
             commands::file_access::file_share,
             commands::file_access::file_temp,
             deep_link::deep_link_invitation,

@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use proxy_core::model::{Deck, FaceImage};
 use serde::Serialize;
+use tapete_core::model::{Deck, FaceImage};
 use tauri::{Emitter, Manager, State};
 use ts_rs::TS;
 
@@ -149,7 +149,7 @@ pub fn deck_lang_set(
 pub fn deck_kind_set(
     state: State<'_, AppState>,
     decks: Vec<String>,
-    kind: Option<proxy_core::stats::DeckKind>,
+    kind: Option<tapete_core::stats::DeckKind>,
 ) -> AppResult<()> {
     tags::set_kind(&state.db, &decks, kind)
 }
@@ -159,7 +159,7 @@ pub fn deck_kind_set(
 pub fn deck_kind_get(
     state: State<'_, AppState>,
     id: String,
-) -> AppResult<Option<proxy_core::stats::DeckKind>> {
+) -> AppResult<Option<tapete_core::stats::DeckKind>> {
     crate::store::decks::kind_of(&state.db, &id)
 }
 
@@ -223,7 +223,7 @@ pub async fn blob_import_files(
             let bytes = file_access::read_bytes(&app, p, IMAGE_CAP)?;
             state
                 .blobs
-                .put_bytes(&state.db, &bytes, proxy_core::model::ImageOrigin::Upload)
+                .put_bytes(&state.db, &bytes, tapete_core::model::ImageOrigin::Upload)
         })
         .collect()
 }
@@ -369,7 +369,7 @@ pub fn cache_clear(state: State<'_, AppState>) -> AppResult<CacheStats> {
     empty_folder(&state.renders_dir())
 }
 
-/// Saves the deck with all its images in a `.pbdeck`. On Android `path` is
+/// Saves the deck with all its images in a `.tapdeck`. On Android `path` is
 /// a `content://`: it is written to the cache and copied to the destination.
 #[tauri::command]
 pub async fn deck_export_package(
@@ -379,12 +379,12 @@ pub async fn deck_export_package(
     path: String,
 ) -> AppResult<u64> {
     let deck = decks::open(&state.db, &id)?;
-    file_access::write(&app, &path, Some("deck.pbdeck"), |destination| {
+    file_access::write(&app, &path, Some("deck.tapdeck"), |destination| {
         crate::package::export(&deck, destination, &state.blobs, &state.db)
     })
 }
 
-/// Puts a `.pbdeck` into the library (new ids, images checked). An
+/// Puts a `.tapdeck` into the library (new ids, images checked). An
 /// Android `content://` is first copied to the cache: the ZIP needs `Seek`.
 #[tauri::command]
 pub async fn deck_import_package(
@@ -392,7 +392,7 @@ pub async fn deck_import_package(
     state: State<'_, AppState>,
     path: String,
 ) -> AppResult<Deck> {
-    let copy = file_access::read(&app, &path, Some("deck.pbdeck"))?;
+    let copy = file_access::read(&app, &path, Some("deck.tapdeck"))?;
     let f = std::fs::File::open(&copy)?;
     crate::package::import(std::io::BufReader::new(f), &state.blobs, &state.db)
 }
@@ -432,7 +432,7 @@ mod tests {
     use crate::error::ErrorCode;
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
-    use proxy_core::model::ImageOrigin;
+    use tapete_core::model::ImageOrigin;
 
     fn current_state() -> (tempfile::TempDir, AppState) {
         let dir = tempfile::tempdir().unwrap();

@@ -23,13 +23,13 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use proxy_core::model::{CardMarker, CardSource, DeckCard, SetAside};
-use proxy_core::stats::{
+use serde::Serialize;
+use table_engine::list::GameList;
+use tapete_core::model::{CardMarker, CardSource, DeckCard, SetAside};
+use tapete_core::stats::{
     stats, CardCount, DeckKind, DeckStats, ImagePrice, PriceFrom, PriceWhy, Prices as DeckPrices,
     StatInput,
 };
-use serde::Serialize;
-use table_engine::list::GameList;
 use tauri::{AppHandle, State};
 use ts_rs::TS;
 
@@ -346,7 +346,7 @@ pub(crate) async fn compute<A: CardApi>(
 ) -> AppResult<DeckStats> {
     // Only what goes into the deck: those marked as optional, sideboard or
     // extra design variants are counted apart.
-    let (cards, set_aside) = proxy_core::model::counted(cards);
+    let (cards, set_aside) = tapete_core::model::counted(cards);
     let data = card_data(db, api, &cards, pricing).await?;
     Ok(count(&cards, &data, kind, set_aside))
 }
@@ -703,9 +703,9 @@ mod tests {
     use crate::error::{AppError, ErrorCode};
     use crate::scryfall::models::Collection;
     use crate::scryfall::resolve::tests::sample_card;
-    use proxy_core::model::{BackSpec, CardEdits, CardMeta};
     use serde_json::json;
     use std::sync::Mutex;
+    use tapete_core::model::{BackSpec, CardEdits, CardMeta};
 
     /// A fake Scryfall that only knows about `/cards/collection` and records
     /// what it is asked for.
@@ -1207,8 +1207,8 @@ mod tests {
                     "6",
                     CardSource::Custom {
                         scryfall_id: None,
-                        external: Some(proxy_core::model::ExternalRef {
-                            source: proxy_core::model::CardSourceKind::Cockatrice,
+                        external: Some(tapete_core::model::ExternalRef {
+                            source: tapete_core::model::CardSourceKind::Cockatrice,
                             id: "kelp".into(),
                         }),
                     },
@@ -1231,7 +1231,7 @@ mod tests {
 
     #[tokio::test]
     async fn marked_cards_do_not_count_for_deck() {
-        use proxy_core::model::CardMarker;
+        use tapete_core::model::CardMarker;
         let db = Db::in_memory().unwrap();
         let a = api(Vec::new());
         let own = || CardSource::Custom {

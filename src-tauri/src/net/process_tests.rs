@@ -205,9 +205,9 @@ async fn run_as_guest(dir: &Path, i: usize) {
 fn spawn_child(dir: &Path, role: &str, i: usize) -> ChildProcess {
     let child = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", CHILD_TEST_NAME, "--ignored", "--nocapture"])
-        .env("PB_PRUEBA_ROL", role)
-        .env("PB_PRUEBA_N", i.to_string())
-        .env("PB_PRUEBA_DIR", dir)
+        .env("TAPETE_PRUEBA_ROL", role)
+        .env("TAPETE_PRUEBA_N", i.to_string())
+        .env("TAPETE_PRUEBA_DIR", dir)
         .stdout(Stdio::null())
         .stderr(Stdio::inherit())
         .spawn()
@@ -226,16 +226,16 @@ async fn until(what: &str, cap: Duration, cond: impl Fn() -> bool) -> Duration {
     panic!("did not arrive in {cap:?}: {what}");
 }
 
-/// It is not a test: it is what each child process runs. Without `PB_PRUEBA_ROL`
+/// It is not a test: it is what each child process runs. Without `TAPETE_PRUEBA_ROL`
 /// (launched by hand with `--ignored`), it does nothing.
 #[tokio::test]
 #[ignore = "launched by the process tests"]
 async fn child() {
-    let Ok(role) = std::env::var("PB_PRUEBA_ROL") else {
+    let Ok(role) = std::env::var("TAPETE_PRUEBA_ROL") else {
         return;
     };
-    let dir = PathBuf::from(std::env::var("PB_PRUEBA_DIR").unwrap());
-    let i: usize = std::env::var("PB_PRUEBA_N").unwrap().parse().unwrap();
+    let dir = PathBuf::from(std::env::var("TAPETE_PRUEBA_DIR").unwrap());
+    let i: usize = std::env::var("TAPETE_PRUEBA_N").unwrap().parse().unwrap();
     match role.as_str() {
         "host" => run_as_host(&dir).await,
         _ => run_as_guest(&dir, i).await,
@@ -255,7 +255,7 @@ enum Exit {
 /// Returns the time until the new host allows playing.
 async fn scenario(output: Exit) -> Duration {
     let dir = std::env::temp_dir().join(format!(
-        "pb-processes-{}-{}",
+        "tapete-processes-{}-{}",
         std::process::id(),
         match output {
             Exit::Killed => "kill",

@@ -2,7 +2,7 @@
 //! server running (`pnpm dev` in `tapete-server`, port 1530):
 //!
 //! ```text
-//! PB_TAPETE=http://127.0.0.1:1530 cargo test --lib friends::server_tests -- --ignored
+//! TAPETE_SERVER=http://127.0.0.1:1530 cargo test --lib friends::server_tests -- --ignored
 //! ```
 //!
 //! Two new identities introduce themselves, become friends, send each other an encrypted message and
@@ -76,7 +76,7 @@ async fn two_devices_become_friends_and_chat_encrypted() {
             text: "hola 👋".into(),
         },
         Content::Invitation {
-            code: "PB1-prueba".into(),
+            code: "TP1-prueba".into(),
         },
     ]
     .into_iter()
@@ -126,7 +126,7 @@ async fn two_devices_become_friends_and_chat_encrypted() {
         })
         .collect();
     assert!(matches!(&letters[0].content, Content::Text { text } if text == "hola 👋"));
-    assert!(matches!(&letters[1].content, Content::Invitation { code } if code == "PB1-prueba"));
+    assert!(matches!(&letters[1].content, Content::Invitation { code } if code == "TP1-prueba"));
     let ids: Vec<String> = s.messages.iter().map(|m| m.id.clone()).collect();
     c.to_acknowledge(&bea, &ids).await.unwrap();
     assert!(c.sync(&bea, None).await.unwrap().messages.is_empty());

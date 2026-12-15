@@ -1,6 +1,6 @@
 //! **Downloading the missing images** after receiving "original cards only":
 //! the linked custom ones became their Scryfall card without an image
-//! (`proxy_core::share`), and tokens from another source keep their
+//! (`tapete_core::share`), and tokens from another source keep their
 //! reference. A job with progress and cancellable (`runJob` on the
 //! screen) downloads them with `fetch_card` and `card_fetch_external`.
 //!
@@ -11,7 +11,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::share::{self, Origin, PendingImage};
+use tapete_core::share::{self, Origin, PendingImage};
 
 use crate::commands::cards::fetch_card;
 use crate::error::{AppResult, ErrorCode};
@@ -35,11 +35,11 @@ async fn fetch<A: CardApi>(
     api: &A,
     st: &AppState,
     origin: &Origin,
-) -> AppResult<proxy_core::model::DeckCard> {
+) -> AppResult<tapete_core::model::DeckCard> {
     match origin {
         Origin::Scryfall(id) | Origin::Token(id) => fetch_card(api, st, id).await,
         Origin::External(r) => match r.source {
-            proxy_core::model::CardSourceKind::Cockatrice => {
+            tapete_core::model::CardSourceKind::Cockatrice => {
                 crate::sources::cockatrice_card(st, &r.id).await
             }
         },
@@ -50,7 +50,7 @@ async fn fetch<A: CardApi>(
 fn save(
     st: &AppState,
     deck_id: &str,
-    fetched: &mut Vec<(String, proxy_core::model::DeckCard)>,
+    fetched: &mut Vec<(String, tapete_core::model::DeckCard)>,
 ) -> AppResult<()> {
     if fetched.is_empty() {
         return Ok(());
@@ -116,12 +116,12 @@ mod tests {
     use crate::scryfall::models::{Collection, ScryCard};
     use crate::state::{AppState, Paths};
     use crate::store::blobs::tests::png;
-    use proxy_core::model::{
-        BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, ImageOrigin,
-    };
     use serde_json::json;
     use std::sync::atomic::AtomicBool;
     use std::sync::Mutex;
+    use tapete_core::model::{
+        BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, ImageOrigin,
+    };
 
     /// A fake Scryfall: gives the cards it has and downloads real PNGs.
     struct Api {
@@ -209,7 +209,7 @@ mod tests {
                 });
             }
             crate::store::decks::save(&s.db, &d).unwrap();
-            let path = dir.path().join("x.pbdeck");
+            let path = dir.path().join("x.tapdeck");
             crate::package::export(&d, &path, &s.blobs, &s.db).unwrap();
             let f = std::fs::File::open(&path).unwrap();
             crate::package::import_with(

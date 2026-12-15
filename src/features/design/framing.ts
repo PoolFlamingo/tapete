@@ -118,7 +118,7 @@ export type ArtGeometry = {
 };
 
 /**
- * The same calculation as `paint_art` in Rust (`proxy-core::design::render`): the image covers the
+ * The same calculation as `paint_art` in Rust (`tapete-core::design::render`): the image covers the
  * slot (its box, if rotated), with the zoom, and the offset goes from one edge to the other of what
  * is left over. `iw`/`ih` only count for their ratio; `w`/`h` are the slot in any unit.
  */

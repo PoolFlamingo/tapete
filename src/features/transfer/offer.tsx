@@ -11,7 +11,7 @@ import { type Choice, formatBytes, optionsFor } from "./logic";
 /**
  * **The deck offer**, to choose what is received of each one: with proxies, only the original cards
  * or no, and —if it is already here— what to do with the existing one. Used by “Receive” (what
- * another device sends) and by importing a `.pbdeck`. It only paints and reports what was chosen
+ * another device sends) and by importing a `.tapdeck`. It only paints and reports what was chosen
  * (`logic.ts` decides).
  */
 export function DeckOffer({

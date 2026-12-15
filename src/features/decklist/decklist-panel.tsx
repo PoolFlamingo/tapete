@@ -77,7 +77,7 @@ export function DecklistPanel() {
 	const [url, setUrl] = useState("");
 	const [withSideboard, setWithSideboard] = useState(false);
 	const [importing, setImporting] = useState(false);
-	const layout = useDefaultLayout({ id: "proxybuilder.panel-lista", storage: localStorage });
+	const layout = useDefaultLayout({ id: "tapete.panel-lista", storage: localStorage });
 
 	const guarded = (f: () => Promise<unknown>) => async () => {
 		try {

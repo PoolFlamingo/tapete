@@ -5,7 +5,7 @@
 //! The emblem is an image of the store; it is recorded in `blob_refs` so that the cleanup does not
 //! delete it.
 
-use proxy_core::design::model::Collection;
+use tapete_core::design::model::Collection;
 
 use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -103,8 +103,8 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
 pub(crate) mod tests {
     use super::*;
     use crate::store::blobs::{tests::png, BlobStore};
-    use proxy_core::design::model::*;
-    use proxy_core::model::ImageOrigin;
+    use tapete_core::design::model::*;
+    use tapete_core::model::ImageOrigin;
 
     pub(crate) fn new_collection(name: &str) -> Collection {
         Collection {
@@ -170,7 +170,7 @@ pub(crate) mod tests {
             "empty_name"
         );
         let mut c = new_collection("X");
-        c.emblem = Some(proxy_core::model::FaceImage {
+        c.emblem = Some(tapete_core::model::FaceImage {
             blob: "f".repeat(64),
             width: 1,
             height: 1,

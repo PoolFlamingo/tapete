@@ -3,7 +3,7 @@
 /**
  * Double-sided printing. The back always comes out upright, only mirrored horizontally
  * (like the front seen against the light): it is never rotated 180°, so there is no
- * "short edge" mode. `shortEdge` is still read, from the decks and `.pbdeck` files that
+ * "short edge" mode. `shortEdge` is still read, from the decks and `.tapdeck` files that
  * saved it, as `LongEdge`.
  */
 export type Duplex = "off" | "longEdge";

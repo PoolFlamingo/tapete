@@ -1,10 +1,10 @@
 //! **The direct code** (without a server): what the host passes to the others
 //! so they can join. It carries its iroh address (`EndpointAddr`: its key and
 //! how to reach it) and a 16-byte secret the host asks for in the
-//! `Hello`: without it nobody is admitted. It is text: `PB1-` + base64url of the JSON.
+//! `Hello`: without it nobody is admitted. It is text: `TP1-` + base64url of the JSON.
 //!
 //! The one for **transferring decks** (`transfer/`) has the same format with another prefix,
-//! `PBD1-`: pasting one in place of the other gives a clear error (`reason`
+//! `TPD1-`: pasting one in place of the other gives a clear error (`reason`
 //! `deck_code` or `game_code`) and not a strange connection.
 
 use base64::Engine;
@@ -13,9 +13,23 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-const PREFIX: &str = "PB1-";
+const PREFIX: &str = "TP1-";
 /// The one for transferring a deck to another device.
-const DECK_PREFIX: &str = "PBD1-";
+const DECK_PREFIX: &str = "TPD1-";
+/// The ones up to 4.2: not written any more, still read (the rest of the code is the same).
+const LEGACY_PREFIX: &str = "PB1-";
+const LEGACY_DECK_PREFIX: &str = "PBD1-";
+
+/// What follows the prefix of a game code, current or earlier.
+pub fn game_code_body(t: &str) -> Option<&str> {
+    t.strip_prefix(PREFIX)
+        .or_else(|| t.strip_prefix(LEGACY_PREFIX))
+}
+
+fn deck_code_body(t: &str) -> Option<&str> {
+    t.strip_prefix(DECK_PREFIX)
+        .or_else(|| t.strip_prefix(LEGACY_DECK_PREFIX))
+}
 /// The longest paste that is accepted.
 const MAX: usize = 4_096;
 
@@ -65,7 +79,7 @@ impl Code {
         self.to_text_with(PREFIX)
     }
 
-    /// The code for transferring a deck (`PBD1-…`).
+    /// The code for transferring a deck (`TPD1-…`).
     pub fn to_deck_text(&self) -> AppResult<String> {
         self.to_text_with(DECK_PREFIX)
     }
@@ -79,26 +93,31 @@ impl Code {
         ))
     }
 
-    /// A game code (`PB1-…`). A deck transfer one gives `deck_code`.
+    /// A game code (`TP1-…`). A deck transfer one gives `deck_code`.
     pub fn from_text(t: &str) -> AppResult<Code> {
-        Self::from_text_with(t, PREFIX, DECK_PREFIX, "deck_code")
+        Self::from_text_with(t, game_code_body, deck_code_body, "deck_code")
     }
 
-    /// A deck transfer code (`PBD1-…`). A game one gives
+    /// A deck transfer code (`TPD1-…`). A game one gives
     /// `game_code`.
     pub fn from_deck_text(t: &str) -> AppResult<Code> {
-        Self::from_text_with(t, DECK_PREFIX, PREFIX, "game_code")
+        Self::from_text_with(t, deck_code_body, game_code_body, "game_code")
     }
 
-    fn from_text_with(t: &str, prefix: &str, other: &str, other_reason: &str) -> AppResult<Code> {
+    fn from_text_with(
+        t: &str,
+        body: fn(&str) -> Option<&str>,
+        other: fn(&str) -> Option<&str>,
+        other_reason: &str,
+    ) -> AppResult<Code> {
         let bad = || AppError::new(ErrorCode::InvalidInput).with("reason", "code");
         let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
         if t.len() > MAX {
             return Err(bad());
         }
-        let body = match t.strip_prefix(prefix) {
+        let body = match body(&t) {
             Some(c) => c,
-            None if t.starts_with(other) => {
+            None if other(&t).is_some() => {
                 return Err(AppError::new(ErrorCode::InvalidInput).with("reason", other_reason))
             }
             None => return Err(bad()),
@@ -153,19 +172,40 @@ mod tests {
             secret: new_secret().unwrap(),
         };
         let t = c.to_text().unwrap();
-        assert!(t.starts_with("PB1-"));
+        assert!(t.starts_with("TP1-"));
         // With spaces or line breaks when pasting it, the same.
         let pasted = format!("  {}\n{} ", &t[..10], &t[10..]);
         assert_eq!(Code::from_text(&pasted).unwrap(), c);
         for bad in [
             "",
-            "PB1-",
-            "PB2-abc",
-            "PB1-%%%",
-            &format!("PB1-{}", "a".repeat(5_000)),
+            "TP1-",
+            "TP2-abc",
+            "TP1-%%%",
+            &format!("TP1-{}", "a".repeat(5_000)),
         ] {
             assert!(Code::from_text(bad).is_err(), "{bad}");
         }
+    }
+
+    /// The codes of 4.2 and earlier had another prefix: they are still read.
+    #[test]
+    fn codes_with_the_earlier_prefix_are_read() {
+        let c = Code {
+            addr: EndpointAddr::new(iroh::SecretKey::generate().public()),
+            secret: new_secret().unwrap(),
+        };
+        let game = c.to_text().unwrap().replace("TP1-", "PB1-");
+        let deck = c.to_deck_text().unwrap().replace("TPD1-", "PBD1-");
+        assert_eq!(Code::from_text(&game).unwrap(), c);
+        assert_eq!(Code::from_deck_text(&deck).unwrap(), c);
+        assert_eq!(
+            Code::from_text(&deck).unwrap_err().params["reason"],
+            "deck_code"
+        );
+        assert_eq!(
+            Code::from_deck_text(&game).unwrap_err().params["reason"],
+            "game_code"
+        );
     }
 
     #[test]
@@ -187,7 +227,7 @@ mod tests {
         };
         let deck = c.to_deck_text().unwrap();
         let game = c.to_text().unwrap();
-        assert!(deck.starts_with("PBD1-"));
+        assert!(deck.starts_with("TPD1-"));
         assert_eq!(Code::from_deck_text(&deck).unwrap(), c);
         // Each one in its place.
         let e = Code::from_text(&deck).unwrap_err();
@@ -196,11 +236,11 @@ mod tests {
         assert_eq!(e.params["reason"], "game_code");
         // And what is neither, the usual error.
         assert_eq!(
-            Code::from_deck_text("PB2-abc").unwrap_err().params["reason"],
+            Code::from_deck_text("TP2-abc").unwrap_err().params["reason"],
             "code"
         );
         assert_eq!(
-            Code::from_text("PBD2-abc").unwrap_err().params["reason"],
+            Code::from_text("TPD2-abc").unwrap_err().params["reason"],
             "code"
         );
     }

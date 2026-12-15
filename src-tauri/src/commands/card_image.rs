@@ -5,11 +5,11 @@
 
 use std::path::PathBuf;
 
-use proxy_core::design::compose::size_mm;
-use proxy_core::design::render::RenderTarget;
-use proxy_core::imaging::encode::{in_format, ImageEncoding};
-use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
-use proxy_core::model::{BackSpec, DeckCard, FaceImage, ImageFormat, PrintSettings};
+use tapete_core::design::compose::size_mm;
+use tapete_core::design::render::RenderTarget;
+use tapete_core::imaging::encode::{in_format, ImageEncoding};
+use tapete_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
+use tapete_core::model::{BackSpec, DeckCard, FaceImage, ImageFormat, PrintSettings};
 use tauri::{AppHandle, Manager};
 
 use crate::design::paint::{collections_by_id, effective_of, paint};
@@ -118,13 +118,13 @@ fn generate(
         }
     };
     // The Tapete seal always goes on what is exported (it cannot be turned off).
-    proxy_core::seal::paint_styled(
+    tapete_core::seal::paint_styled(
         &mut image,
-        proxy_core::seal::card_language(card, s.design_lang),
+        tapete_core::seal::card_language(card, s.design_lang),
         if design {
-            proxy_core::seal::Origin::Design
+            tapete_core::seal::Origin::Design
         } else {
-            proxy_core::seal::Origin::Custom
+            tapete_core::seal::Origin::Custom
         },
         s.seal,
     );
@@ -178,7 +178,7 @@ mod tests {
     use super::*;
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
-    use proxy_core::model::{CardEdits, CardMeta, CardSource, ImageOrigin};
+    use tapete_core::model::{CardEdits, CardMeta, CardSource, ImageOrigin};
 
     #[test]
     fn extension_decides() {
@@ -226,7 +226,7 @@ mod tests {
             mark: None,
         };
         let print_settings = PrintSettings {
-            quality: proxy_core::model::Quality::Dpi300,
+            quality: tapete_core::model::Quality::Dpi300,
             ..PrintSettings::default()
         };
         for ext in ["png", "jpg", "webp", "tiff", "bmp"] {

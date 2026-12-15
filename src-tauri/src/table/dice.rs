@@ -6,11 +6,11 @@
 //! center) and saved in the blob store, protected from deletion in
 //! `blob_refs` (`owner_kind = 'table'`, `owner_id = 'dice'`, like the playmat).
 //! It reaches the screen as a `data:` URL: that way the WebGL canvas can use it
-//! as a texture without the `pbimg:` scheme "tainting" it (another origin).
+//! as a texture without the `tapimg:` scheme "tainting" it (another origin).
 
 use base64::Engine;
-use proxy_core::model::ImageOrigin;
 use serde::{Deserialize, Serialize};
+use tapete_core::model::ImageOrigin;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -175,11 +175,11 @@ pub const IMAGE_CAP: u64 = 128 * 1024 * 1024;
 /// Like [`import_image`], with the image already read (from a path or from a
 /// `content://`).
 pub fn import_image_bytes(state: &AppState, bytes: &[u8]) -> AppResult<String> {
-    let info = proxy_core::imaging::probe::probe(bytes)?;
+    let info = tapete_core::imaging::probe::probe(bytes)?;
     if info.width > MAX_SIDE || info.height > MAX_SIDE {
         return Err(AppError::new(ErrorCode::Image).with("reason", "too_large"));
     }
-    let img = proxy_core::imaging::decode::decode(bytes)?;
+    let img = tapete_core::imaging::decode::decode(bytes)?;
     let side = img.width().min(img.height()).max(1);
     let square = image::imageops::crop_imm(
         &img,
@@ -195,7 +195,7 @@ pub fn import_image_bytes(state: &AppState, bytes: &[u8]) -> AppResult<String> {
         IMAGE_SIDE,
         image::imageops::FilterType::Triangle,
     );
-    let jpg = proxy_core::imaging::encode::jpeg(&list, 90)?;
+    let jpg = tapete_core::imaging::encode::jpeg(&list, 90)?;
     Ok(state
         .blobs
         .put_bytes(&state.db, &jpg, ImageOrigin::Upload)?
@@ -267,7 +267,7 @@ mod tests {
             .unwrap();
         let h = import_image(&s, &path).unwrap();
         let (bytes, _) = s.read_blob(&h).unwrap();
-        let img = proxy_core::imaging::decode::decode(&bytes).unwrap();
+        let img = tapete_core::imaging::decode::decode(&bytes).unwrap();
         assert_eq!((img.width(), img.height()), (IMAGE_SIDE, IMAGE_SIDE));
 
         let a = DiceLook {

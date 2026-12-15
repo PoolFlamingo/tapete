@@ -11,7 +11,7 @@
 //! of the turn, the commander tax, and the combat assistance of `combat`, which proposes the
 //! account of a combat and only warns of an illegal block).
 //!
-//! Pure and deterministic, like `proxy-core`: no Tauri, no network, no database, no
+//! Pure and deterministic, like `tapete-core`: no Tauri, no network, no database, no
 //! clock and no outside randomness. The cycle is always the same:
 //!
 //! `Intent` → `resolve` → `Event` → `apply` → `Game` → `view`

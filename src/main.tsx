@@ -1,3 +1,4 @@
+import "@/lib/storage-keys";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -33,11 +34,11 @@ if (!import.meta.env.DEV) {
 
 // Panel sizes saved by 4.1 under its panel ids.
 upgradePanelLayouts([
-	"proxybuilder.paneles",
-	"proxybuilder.paneles-tableta",
-	"proxybuilder.panel-lista",
-	"proxybuilder.paneles.disenar",
-	"proxybuilder.paneles.disenar2",
+	"tapete.paneles",
+	"tapete.paneles-tableta",
+	"tapete.panel-lista",
+	"tapete.paneles.disenar",
+	"tapete.paneles.disenar2",
 ]);
 // Before mounting: the `ThemeProvider` only accepts a theme that is in `THEMES`.
 prepareInstalledThemes();

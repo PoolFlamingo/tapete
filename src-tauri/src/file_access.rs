@@ -4,7 +4,7 @@
 //! desktop everything behaves exactly as before: a path is a path.
 //!
 //! - **Reading** a `content://`: it is copied to the cache and the work is done on that copy
-//!   ([`read`]). A cloud provider may give a pipe without `Seek`, and the ZIP of the `.pbdeck`
+//!   ([`read`]). A cloud provider may give a pipe without `Seek`, and the ZIP of the `.tapdeck`
 //!   needs it. The copy is deleted when the [`LocalCopy`] is dropped.
 //! - **Writing** a `content://`: it is written to the cache and copied to the destination
 //!   ([`write`], [`write_bytes`]), because a `content://` cannot be renamed (`write_atomic`).
@@ -115,7 +115,7 @@ fn percent_decode(text: &str) -> String {
 }
 
 /// The last segment of a URI, already decoded: sometimes it is the name
-/// (`…/document/primary%3ADownload%2Fdeck.pbdeck`), sometimes a number.
+/// (`…/document/primary%3ADownload%2Fdeck.tapdeck`), sometimes a number.
 fn name_in_uri(uri: &str) -> Option<String> {
     let without_query = uri.split(['?', '#']).next()?;
     let last = percent_decode(without_query.rsplit('/').next()?);
@@ -153,9 +153,9 @@ pub fn mime_of(name: &str) -> &'static str {
         Some("tif" | "tiff") => "image/tiff",
         Some("bmp") => "image/bmp",
         Some("apk") => "application/vnd.android.package-archive",
-        // `.pbdeck` has no type of its own: it is a ZIP, but offering it as generic binary keeps
+        // `.tapdeck` has no type of its own: it is a ZIP, but offering it as generic binary keeps
         // some apps from opening it or renaming it as ZIP.
-        Some("pbdeck") => "application/octet-stream",
+        Some("tapdeck" | "pbdeck") => "application/octet-stream",
         _ => "application/octet-stream",
     }
 }
@@ -182,7 +182,7 @@ fn cache_folder(cache: &Path) -> PathBuf {
     cache.join(FOLDER)
 }
 
-/// The app cache (with the `PB_PERFIL` profile, if there is one).
+/// The app cache (with the `TAPETE_PERFIL` profile, if there is one).
 fn cache_of(app: &AppHandle) -> AppResult<PathBuf> {
     app.try_state::<AppState>()
         .map(|s| s.paths.cache.clone())
@@ -584,8 +584,8 @@ mod tests {
     #[test]
     fn only_content_is_a_uri() {
         assert!(is_uri(URI));
-        assert!(!is_uri("/home/x/deck.pbdeck"));
-        assert!(!is_uri("C:\\deck.pbdeck"));
+        assert!(!is_uri("/home/x/deck.tapdeck"));
+        assert!(!is_uri("C:\\deck.tapdeck"));
         assert!(!is_uri("file:///x"));
     }
 
@@ -594,14 +594,14 @@ mod tests {
         assert_eq!(safe_name("a/b\\c:d.pdf"), "a_b_c_d.pdf");
         assert_eq!(safe_name(".."), "file");
         assert_eq!(safe_name("   "), "file");
-        assert_eq!(extension("Deck.PBDECK").as_deref(), Some("pbdeck"));
+        assert_eq!(extension("Deck.TAPDECK").as_deref(), Some("tapdeck"));
         assert_eq!(extension("plain"), None);
         assert_eq!(extension(".hidden"), None);
         assert_eq!(mime_of("x.pdf"), "application/pdf");
-        assert_eq!(mime_of("x.pbdeck"), "application/octet-stream");
+        assert_eq!(mime_of("x.tapdeck"), "application/octet-stream");
         assert_eq!(
-            name_in_uri("content://p/document/primary%3ADownload%2Fmi%20deck.pbdeck").as_deref(),
-            Some("mi deck.pbdeck")
+            name_in_uri("content://p/document/primary%3ADownload%2Fmi%20deck.tapdeck").as_deref(),
+            Some("mi deck.tapdeck")
         );
         assert_eq!(name_in_uri(URI).as_deref(), Some("1234"));
         // A loose `%` at the end breaks nothing.
@@ -612,11 +612,11 @@ mod tests {
     #[test]
     fn a_path_is_read_as_is_and_kept() {
         let (dir, f, cache) = set_up();
-        let p = dir.path().join("deck.pbdeck");
+        let p = dir.path().join("deck.tapdeck");
         std::fs::write(&p, b"hola").unwrap();
         let c = read_with(&f, &cache, p.to_str().unwrap(), None).unwrap();
         assert_eq!(c.path(), p);
-        assert_eq!(c.name, "deck.pbdeck");
+        assert_eq!(c.name, "deck.tapdeck");
         assert!(!c.is_copy());
         drop(c);
         assert!(p.exists());
@@ -628,10 +628,10 @@ mod tests {
         let origin_value = dir.path().join("origen.bin");
         std::fs::write(&origin_value, b"contenido").unwrap();
         f.files.insert(URI.into(), origin_value.clone());
-        f.names.insert(URI.into(), "Mi deck.pbdeck".into());
+        f.names.insert(URI.into(), "Mi deck.tapdeck".into());
         let c = read_with(&f, &cache, URI, None).unwrap();
         assert!(c.is_copy());
-        assert_eq!(c.name, "Mi deck.pbdeck");
+        assert_eq!(c.name, "Mi deck.tapdeck");
         assert!(c.path().starts_with(cache.join(FOLDER)));
         assert_eq!(std::fs::read(c.path()).unwrap(), b"contenido");
         let folder = c.path().parent().unwrap().to_path_buf();
@@ -698,7 +698,7 @@ mod tests {
     #[test]
     fn write_goes_direct_for_paths_and_via_cache_for_uris() {
         let (dir, mut f, cache) = set_up();
-        let path = dir.path().join("d.pbdeck");
+        let path = dir.path().join("d.tapdeck");
         let r = write_with(&f, &cache, path.to_str().unwrap(), None, |p| {
             assert_eq!(p, path);
             std::fs::write(p, b"A")?;
@@ -710,11 +710,11 @@ mod tests {
 
         let destination = dir.path().join("fuera");
         f.files.insert(URI.into(), destination.clone());
-        f.names.insert(URI.into(), "deck.pbdeck".into());
+        f.names.insert(URI.into(), "deck.tapdeck".into());
         let mut seen = None;
         write_with(&f, &cache, URI, None, |p| {
             seen = Some(p.to_path_buf());
-            assert_eq!(p.file_name().unwrap(), "deck.pbdeck");
+            assert_eq!(p.file_name().unwrap(), "deck.tapdeck");
             assert!(p.starts_with(cache.join(FOLDER)));
             std::fs::write(p, b"B")?;
             Ok(())

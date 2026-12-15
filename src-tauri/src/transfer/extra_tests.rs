@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use iroh::{Endpoint, SecretKey};
-use proxy_core::model::{
+use tapete_core::model::{
     BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, ImageOrigin,
 };
 
@@ -342,7 +342,7 @@ async fn optimized_deck_arrives_as_jpeg_and_local_is_unchanged() {
         let r = (x >> 28) as u8;
         image::Rgba([(i / 2) as u8 + r, (j / 2) as u8 + r, r, 255])
     });
-    let png = proxy_core::imaging::encode::png(&photo).unwrap();
+    let png = tapete_core::imaging::encode::png(&photo).unwrap();
     let own =
         a.st.blobs
             .put_bytes(&a.st.db, &png, ImageOrigin::Upload)
@@ -941,7 +941,7 @@ fn corrupted(rng: &mut impl FnMut() -> u64, good: &[u8]) -> Vec<u8> {
 #[tokio::test]
 async fn randomly_corrupted_input_never_panics() {
     use super::protocol::{clean_nickname, read, validate_offer, ToReceiver, ToSender};
-    let iterations: u64 = std::env::var("PB_ITERACIONES")
+    let iterations: u64 = std::env::var("TAPETE_ITERACIONES")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(3000);
@@ -1010,7 +1010,7 @@ async fn garbage_sender_does_not_hang_receive() {
     use super::protocol::{read, write, ToReceiver, ToSender, VERSION};
     let b = test_device();
     let (ep_a, ep_b) = (node().await, node().await);
-    let round: u64 = std::env::var("PB_ITERACIONES_RED")
+    let round: u64 = std::env::var("TAPETE_ITERACIONES_RED")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(15);
@@ -1354,7 +1354,7 @@ impl HasRelay for Endpoint {
 }
 
 /// More than the former 500 MB, over the real network and without holding the package in
-/// memory. By hand: `PB_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture a_send_over_500_mb`.
+/// memory. By hand: `TAPETE_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture a_send_over_500_mb`.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn a_send_over_500_mb_arrives_whole() {
@@ -1380,7 +1380,7 @@ async fn a_send_over_500_mb_arrives_whole() {
 
 /// The speed over the public relay, with no direct addresses possible: what
 /// would happen between two phones whose carriers do not let a direct path open. By hand:
-/// `PB_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture relay_speed`.
+/// `TAPETE_PLAZO_REAL=1 cargo test --lib -- --ignored --nocapture relay_speed`.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn relay_speed() {
@@ -1403,7 +1403,7 @@ async fn relay_speed() {
     })
     .await
     .expect("no n0 relay from this machine");
-    let mb = std::env::var("PB_MB")
+    let mb = std::env::var("TAPETE_MB")
         .ok()
         .and_then(|v| v.parse::<u32>().ok())
         .unwrap_or(30);

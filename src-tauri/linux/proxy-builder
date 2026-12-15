@@ -1,0 +1,4 @@
+#!/bin/sh
+# The name of the program up to 4.2. The update from those versions reopens the app by this path, and
+# shortcuts made then may still point here.
+exec /usr/bin/tapete "$@"

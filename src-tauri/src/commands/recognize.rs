@@ -24,7 +24,7 @@ pub async fn recognize_photo(
 ) -> AppResult<RecognizedCard> {
     let bytes = crate::file_access::read_bytes(&app, &path, PHOTO_CAP)?;
     let img =
-        tauri::async_runtime::spawn_blocking(move || proxy_core::imaging::decode::decode(&bytes))
+        tauri::async_runtime::spawn_blocking(move || tapete_core::imaging::decode::decode(&bytes))
             .await
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))??;
     recognize::recognize(&state, img).await

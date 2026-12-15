@@ -40,7 +40,7 @@ export function FieldSection({
 	 *  Settings section on a phone). */
 	fixed?: boolean;
 }) {
-	const key = `proxybuilder.seccion.${id}`;
+	const key = `tapete.seccion.${id}`;
 	const [isOpen, setIsOpen] = useState(() => {
 		try {
 			const v = localStorage.getItem(key);

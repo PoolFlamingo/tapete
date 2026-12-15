@@ -2,15 +2,15 @@
 //! editor (frame, name, type and rules painted by the engine). It serves to
 //! try the table and take screenshots on a machine without Scryfall:
 //!
-//! `PB_DATOS=~/.local/share/com.estigio.proxybuilder PB_CACHE=~/.cache/com.estigio.proxybuilder cargo test --lib sample_deck -- --ignored`
+//! `TAPETE_DATOS=~/.local/share/com.estigio.proxybuilder TAPETE_CACHE=~/.cache/com.estigio.proxybuilder cargo test --lib sample_deck -- --ignored`
 //!
 //! `big_sample_deck` makes another one of 110 cards (two variants of the
 //! commander, alternatives, basics) to try the game lists.
 
 #[cfg(test)]
 mod tests {
-    use proxy_core::design::model::{ByLang, CardData, FaceData};
-    use proxy_core::model::{
+    use tapete_core::design::model::{ByLang, CardData, FaceData};
+    use tapete_core::model::{
         BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
         DECK_SCHEMA_VERSION,
     };
@@ -75,8 +75,8 @@ mod tests {
     #[test]
     #[ignore]
     fn sample_deck() {
-        let data = std::env::var("PB_DATOS").expect("PB_DATOS");
-        let cache = std::env::var("PB_CACHE").expect("PB_CACHE");
+        let data = std::env::var("TAPETE_DATOS").expect("TAPETE_DATOS");
+        let cache = std::env::var("TAPETE_CACHE").expect("TAPETE_CACHE");
         let s = AppState::open(Paths {
             data: data.into(),
             cache: cache.into(),
@@ -228,7 +228,7 @@ mod tests {
             for _ in 0..2 {
                 i += 1;
                 let mut c = card(i, n, cost, kind.0, rules, kind.1);
-                c.mark = Some(proxy_core::model::CardMarker::Sideboard);
+                c.mark = Some(tapete_core::model::CardMarker::Sideboard);
                 add(c, &mut cards);
             }
         }
@@ -245,8 +245,8 @@ mod tests {
     #[test]
     #[ignore]
     fn big_sample_deck() {
-        let data = std::env::var("PB_DATOS").expect("PB_DATOS");
-        let cache = std::env::var("PB_CACHE").expect("PB_CACHE");
+        let data = std::env::var("TAPETE_DATOS").expect("TAPETE_DATOS");
+        let cache = std::env::var("TAPETE_CACHE").expect("TAPETE_CACHE");
         let s = AppState::open(Paths {
             data: data.into(),
             cache: cache.into(),
@@ -273,7 +273,7 @@ mod tests {
                 d.card.color_identity = vec!["G".into(), "U".into()];
             }
             if k == 1 {
-                c.mark = Some(proxy_core::model::CardMarker::Variant);
+                c.mark = Some(tapete_core::model::CardMarker::Variant);
             }
             cards.push(c);
         }

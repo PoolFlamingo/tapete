@@ -1,4 +1,4 @@
--- Esquema inicial de la biblioteca local de Proxy Builder.
+-- Esquema inicial de la biblioteca local de Tapete.
 -- 🛑 Las migraciones solo AÑADEN: nunca se edita una ya publicada.
 
 CREATE TABLE decks (

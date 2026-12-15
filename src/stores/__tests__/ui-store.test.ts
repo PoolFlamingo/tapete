@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const STORAGE_KEY = "proxybuilder.preferencias";
+const STORAGE_KEY = "tapete.preferencias";
 
 /** A fake localStorage (there is none in node). */
 function fakeStorage(initial: Record<string, string> = {}, breaks = false) {

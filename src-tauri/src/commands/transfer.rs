@@ -1,11 +1,11 @@
-//! Transferring decks to another device (`transfer/`), sharing and opening the `.pbdeck` with
+//! Transferring decks to another device (`transfer/`), sharing and opening the `.tapdeck` with
 //! the same options: optimized, in original quality or without proxies, and what
 //! to do if the deck already exists here. The commands only launch and query; what happens is told
 //! by the state (`transfer://receiver`, `transfer://sender`, `transfer://nearby`).
 
 use std::path::PathBuf;
 
-use proxy_core::model::Deck;
+use tapete_core::model::Deck;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -147,7 +147,7 @@ pub async fn transfer_share_code(app: AppHandle, text: String) -> AppResult<()> 
 }
 
 /// Checks a code pasted or read from a QR before sending: a game
-/// one (`PB1-`) gives its error.
+/// one (`TP1-`) gives its error.
 #[tauri::command]
 pub fn transfer_code_check(text: String) -> AppResult<()> {
     crate::net::code::Code::from_deck_text(&text).map(|_| ())
@@ -240,10 +240,10 @@ pub fn transfer_complete(
     Ok(job_id)
 }
 
-// ── The `.pbdeck` file ──────────────────────────────────────────────────
+// ── The `.tapdeck` file ──────────────────────────────────────────────────
 
 fn package_name(d: &Deck) -> String {
-    file_access::safe_name(&format!("{}.pbdeck", d.name))
+    file_access::safe_name(&format!("{}.tapdeck", d.name))
 }
 
 /// What a deck package weighs in each mode and whether it has proxies (to
@@ -252,7 +252,7 @@ fn package_name(d: &Deck) -> String {
 pub async fn deck_package_info(state: State<'_, AppState>, id: String) -> AppResult<PackageInfo> {
     let deck = decks::open(&state.db, &id)?;
     Ok(PackageInfo {
-        proxies: proxy_core::share::proxy_summary(&deck).has(),
+        proxies: tapete_core::share::proxy_summary(&deck).has(),
         size: package::estimated_size(&deck, &state.blobs, &state.db, Mode::Original),
         optimized_size: package::estimated_size(&deck, &state.blobs, &state.db, Mode::Optimized),
         originals_size: package::estimated_size(
@@ -264,7 +264,7 @@ pub async fn deck_package_info(state: State<'_, AppState>, id: String) -> AppRes
     })
 }
 
-/// Saves the deck to a `.pbdeck` (a path or a `content://`), in the chosen
+/// Saves the deck to a `.tapdeck` (a path or a `content://`), in the chosen
 /// mode.
 #[tauri::command]
 pub async fn deck_package_save(
@@ -304,7 +304,7 @@ pub async fn deck_package_share(
     crate::commands::file_access::file_share(app, path.to_string_lossy().into_owned()).await
 }
 
-/// Reads a `.pbdeck` without importing it: what it brings and whether an identical one is here.
+/// Reads a `.tapdeck` without importing it: what it brings and whether an identical one is here.
 #[tauri::command]
 pub async fn package_read(
     app: AppHandle,
@@ -333,7 +333,7 @@ pub async fn package_read(
     Ok(ReadPackage { deck, conflict })
 }
 
-/// Imports a `.pbdeck` with what the person chose.
+/// Imports a `.tapdeck` with what the person chose.
 #[tauri::command]
 pub async fn package_import(
     app: AppHandle,
@@ -390,7 +390,7 @@ pub async fn package_import(
     Ok(ImportedPackage {
         deck_id: deck.id.clone(),
         name: deck.name.clone(),
-        missing_images: proxy_core::share::pending(&deck).len() as u32,
+        missing_images: tapete_core::share::pending(&deck).len() as u32,
         replaced,
     })
 }

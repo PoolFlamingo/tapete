@@ -27,7 +27,7 @@ export function sizeForWidth(width: number): DeviceSize {
 	return "desktop";
 }
 
-/** Development only: forces the form factor (`VITE_PB_FORMATO=phone|tablet`). */
+/** Development only: forces the form factor (`VITE_TAPETE_FORMATO=phone|tablet`). */
 export function forcedFormFactor(value: string | undefined): DeviceSize | null {
 	return value === "phone" || value === "tablet" ? value : null;
 }
@@ -75,7 +75,7 @@ function measure(): FormFactor {
 		height: w?.innerHeight ?? 0,
 		coarsePointer: w?.matchMedia?.("(pointer: coarse)").matches ?? false,
 		platform: platform,
-		forced: import.meta.env.DEV ? forcedFormFactor(import.meta.env.VITE_PB_FORMATO) : null,
+		forced: import.meta.env.DEV ? forcedFormFactor(import.meta.env.VITE_TAPETE_FORMATO) : null,
 	});
 }
 

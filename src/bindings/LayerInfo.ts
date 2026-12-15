@@ -2,7 +2,7 @@
 
 /**
  * For moving the art without waiting for Rust: the card without the art
- * (`pbimg://…/c/<fingerprint>/<width>`) and where the art goes. The fingerprint does not depend on
+ * (`tapimg://…/c/<fingerprint>/<width>`) and where the art goes. The fingerprint does not depend on
  * the framing, so it stays valid while only the framing changes.
  */
 export type LayerInfo = { fingerprint: string, 

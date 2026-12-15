@@ -135,7 +135,7 @@ included):
 ## Your deck library
 
 All your decks in one place, with their cover. They **save automatically** while
-you work. You can duplicate them, rename them and **export them as `.pbdeck`** with
+you work. You can duplicate them, rename them and **export them as `.tapdeck`** with
 all their images inside to pass them to another computer or a friend. «Liberar
 espacio» (Free up space) deletes the images that no deck uses any more.
 
@@ -431,7 +431,7 @@ The result: the same images, now with their real card behind them.
 - Exporting shows a progress bar and can be cancelled at any moment.
 - The **⋮** next to «Export PDF» copies the deck list for Moxfield, Arena, MTGO
   or as plain text, downloads it for MTGO, or saves the deck with its images
-  (`.pbdeck`).
+  (`.tapdeck`).
 
 ![Exporting](docs/screenshots/en/exporting.jpg)
 
@@ -489,7 +489,7 @@ your password to install it. Versions before 2.4.0 don't have this yet: install
 2.4.0 by hand once.
 
 The data lives in the app's data folder (`com.estigio.proxybuilder`): the library
-(`library.db`), the deck images (`blobs/`) and the log (`logs/proxy-builder.log`).
+(`library.db`), the deck images (`blobs/`) and the log (`logs/tapete.log`).
 The thumbnail cache can be cleared from the app without losing anything.
 
 ### Android
@@ -527,7 +527,7 @@ fails there, *Download from GitHub* opens the Releases page. Every APK is signed
 with the same key, so updates install over the previous version and keep your
 library; an APK signed with another key (for example a test build) can't be
 installed over it, and uninstalling first would delete the library, so export
-your decks (`.pbdeck`) before trying one.
+your decks (`.tapdeck`) before trying one.
 
 ---
 

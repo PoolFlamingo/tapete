@@ -146,10 +146,7 @@ pub(super) async fn connect(
     epoch: u32,
     only_if_active: bool,
 ) -> AppResult<FirstReply> {
-    let conn = ep
-        .connect(u.code.addr.clone(), ALPN_TABLE)
-        .await
-        .map_err(net_error)?;
+    let conn = super::node::connect(ep, u.code.addr.clone(), ALPN_TABLE).await?;
     let (mut tx, mut rx) = conn.open_bi().await.map_err(net_error)?;
     write_to_host(
         &mut tx,

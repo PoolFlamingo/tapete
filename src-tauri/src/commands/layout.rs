@@ -1,7 +1,7 @@
 //! Page geometry: the `PagePlan` painted by the preview and the PDF.
 
-use proxy_core::layout::{self, PagePlan};
-use proxy_core::model::{Deck, DeckCard};
+use tapete_core::layout::{self, PagePlan};
+use tapete_core::model::{Deck, DeckCard};
 
 use crate::error::AppResult;
 

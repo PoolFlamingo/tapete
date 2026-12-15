@@ -1,5 +1,5 @@
 //! **Card editor in the app** (2.0): what needs network, disk or database around the pure engine of
-//! `proxy_core::design`.
+//! `tapete_core::design`.
 //!
 //! - `draft`: from the Scryfall card (English + Spanish printing) to a `CardDesign` with its
 //!   mechanical snapshot.

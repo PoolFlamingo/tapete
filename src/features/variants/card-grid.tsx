@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Grid of Scryfall results (add card, variants, sets). Rust downloads the thumbnails
- * (`pbimg://…/t/…`) and, as in the preview, they only exist while the card is near the view (the
+ * (`tapimg://…/t/…`) and, as in the preview, they only exist while the card is near the view (the
  * `ScrollArea` wrapping it has to provide its viewport through `ScrollRootContext`).
  */
 export function CardGrid({

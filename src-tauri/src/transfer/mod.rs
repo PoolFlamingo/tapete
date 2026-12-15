@@ -2,9 +2,9 @@
 //! another device —from the computer to the phone and back, or to a friend— over iroh,
 //! without an account and without a server.
 //!
-//! - `protocol.rs`: the ALPN `proxy-builder/deck/1`, its frames and limits.
+//! - `protocol.rs`: the ALPN `tapete/deck/1`, its frames and limits.
 //! - `discover.rs`: devices nearby (mDNS, with their pass), the 8-digit code,
-//!   the text code `PBD1-…` and its QR.
+//!   the text code `TPD1-…` and its QR.
 //! - `receive.rs` / `send.rs`: the two sides of an exchange.
 //! - `images.rs`: downloading the missing images after receiving "originals
 //!   only".
@@ -46,7 +46,6 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
-use crate::net::node::ALPN_DECK;
 use crate::state::AppState;
 use discover::Search;
 use types::{Decision, NearbyDevice, ReceiverState, SenderState};
@@ -368,7 +367,7 @@ async fn inner_accept_loop<E: TransferEnv>(e: E, ep: Endpoint) {
         let e = e.clone();
         tokio::spawn(async move {
             let Ok(conn) = incoming.await else { return };
-            if conn.alpn() == ALPN_DECK {
+            if crate::net::node::is_deck(conn.alpn()) {
                 handle(e, conn).await;
             } else if e.online_game() {
                 let _ = tokio::time::timeout(HOLD_FOR, conn.closed()).await;

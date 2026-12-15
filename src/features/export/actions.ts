@@ -154,12 +154,12 @@ export async function shareList(): Promise<void> {
 	);
 }
 
-/** “Share” the whole deck with its images, a `.pbdeck` (mobile only). */
+/** “Share” the whole deck with its images, a `.tapdeck` (mobile only). */
 export async function sharePackage(): Promise<void> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;
 	await saveNow();
-	await shareFromCache(safeName(deck.name, "pbdeck"), (path) =>
+	await shareFromCache(safeName(deck.name, "tapdeck"), (path) =>
 		call("deck_export_package", { id: deck.id, path }),
 	);
 }

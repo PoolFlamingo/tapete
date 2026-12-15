@@ -713,7 +713,7 @@
 		"other": "Empezar ({n} jugadores)"
 	},
 	"Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.": "Crea una partida y pasa el código a tus amigos, o pega el suyo para jugar o mirar. Las cartas propias y los tapetes de cada uno llegan solos.",
-	"That code isn't valid: copy all of it, it starts with PB1-.": "Ese código no es válido: cópialo entero, empieza por PB1-.",
+	"That code isn't valid: copy all of it, it starts with TP1-.": "Ese código no es válido: cópialo entero, empieza por TP1-.",
 	"Choose a deck to play.": "Elige un deck para jugar.",
 	"The host isn't responding.": "El anfitrión no responde.",
 	"There's no online game open.": "No hay ninguna partida en red abierta.",
@@ -1264,7 +1264,7 @@
 	"more not loaded yet": "hay más sin cargar",
 	"None of the loaded games match the filter.": "Ninguna de las partidas cargadas cumple el filtro.",
 	"Check the teams.": "Revisa los equipos.",
-	"A code starts with “PB1-”: paste all of it, just as you got it.": "Un código empieza por «PB1-»: pégalo entero, tal como te lo pasaron.",
+	"A code starts with “TP1-”: paste all of it, just as you got it.": "Un código empieza por «TP1-»: pégalo entero, tal como te lo pasaron.",
 	"See the result": "Ver el resultado",
 	"Back to the online game": "Volver a la partida en red",
 	"Move up": "Subir",

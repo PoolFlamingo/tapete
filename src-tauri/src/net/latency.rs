@@ -1,6 +1,6 @@
 //! **Latency, path, clock with the host and live movement** (E7, E10).
 //!
-//! Everything goes by datagrams of the game connection (`proxy-builder/mesa/1`):
+//! Everything goes by datagrams of the game connection (`tapete/table/1`):
 //! they are not reliable and it does not matter, because they repeat on their own.
 //!
 //! - **Heartbeat and echo** (every 2 s): the player sends `Heartbeat { t }` and the

@@ -69,7 +69,7 @@ describe("imagesOnly", () => {
 				"/a/tres.Jpeg",
 				"/a/cuatro.webp",
 				"/a/lista.txt",
-				"/a/deck.pbdeck",
+				"/a/deck.tapdeck",
 				"/a/anim.gif",
 			]),
 		).toEqual(["/a/uno.png", "/a/dos.JPG", "/a/tres.Jpeg", "/a/cuatro.webp"]);

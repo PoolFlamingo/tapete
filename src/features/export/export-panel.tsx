@@ -120,7 +120,7 @@ export function ExportPanel() {
 		s.cardSize.widthMm === 65 ? "sleeve" : s.cardSize.widthMm === 63.5 ? "poker" : "mtg";
 	const edge = s.edgeDarkening;
 	const guides = s.cutGuides;
-	// The Tapete seal: only how it looks (it always goes; `proxy_core::seal::SealStyle`).
+	// The Tapete seal: only how it looks (it always goes; `tapete_core::seal::SealStyle`).
 	const seal = s.seal;
 	const putSeal = (c: Partial<SealStyle>) => put("seal", { ...seal, ...c });
 	const sealPositions: SelectOption<SealPosition>[] = [

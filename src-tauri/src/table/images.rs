@@ -7,7 +7,7 @@
 //! - `Scryfall { id, face }` → `mesa/s/<id>-<cara>.jpg`: without touch-ups; the
 //!   others download it from `cards.scryfall.io` (the `url`).
 //!
-//! The screen requests them through `pbimg://…/m/<sha256>/<ancho>` and
+//! The screen requests them through `tapimg://…/m/<sha256>/<ancho>` and
 //! `/m/s/<id>/<cara>/<ancho>`, shrunk to the usual `PREPARED_WIDTHS`.
 
 use std::path::{Path, PathBuf};
@@ -121,7 +121,7 @@ pub fn is_scryfall_id(s: &str) -> bool {
 
 /// Saves an already painted image and returns its reference.
 pub fn save_custom(state: &AppState, img: &RgbaImage) -> AppResult<ImageRef> {
-    let jpg = proxy_core::imaging::encode::jpeg(img, QUALITY)?;
+    let jpg = tapete_core::imaging::encode::jpeg(img, QUALITY)?;
     let sha: String = Sha256::digest(&jpg)
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -144,7 +144,7 @@ pub fn save_scryfall(state: &AppState, id: &str, face: u8, img: &RgbaImage) -> A
 
 /// The same, inside the table folder `folder`.
 pub fn save_scryfall_in(folder: &Path, id: &str, face: u8, img: &RgbaImage) -> AppResult<()> {
-    let jpg = proxy_core::imaging::encode::jpeg(img, QUALITY)?;
+    let jpg = tapete_core::imaging::encode::jpeg(img, QUALITY)?;
     write_atomic(&scryfall_path_in(folder, id, face), &jpg)
 }
 
@@ -226,7 +226,7 @@ pub fn serve(state: &AppState, img: &TableImage, width: u32) -> AppResult<Vec<u8
     }
     let bytes = std::fs::read(&origin)
         .map_err(|_| AppError::new(ErrorCode::NotFound).with("image", name))?;
-    let img = proxy_core::imaging::decode::decode(&bytes)?;
+    let img = tapete_core::imaging::decode::decode(&bytes)?;
     let height =
         ((u64::from(img.height()) * u64::from(width)) / u64::from(img.width().max(1))) as u32;
     let r = image::imageops::resize(
@@ -235,7 +235,7 @@ pub fn serve(state: &AppState, img: &TableImage, width: u32) -> AppResult<Vec<u8
         height.max(1),
         image::imageops::FilterType::Triangle,
     );
-    let out = proxy_core::imaging::encode::jpeg(&r, QUALITY)?;
+    let out = tapete_core::imaging::encode::jpeg(&r, QUALITY)?;
     let _ = write_atomic(&shrunk, &out);
     Ok(out)
 }

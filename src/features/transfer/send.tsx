@@ -259,7 +259,7 @@ export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClo
 									setCode(e.target.value);
 									setCodeError(null);
 								}}
-								placeholder="PBD1-…"
+								placeholder="TPD1-…"
 								className="min-w-0 flex-1 font-mono text-xs select-text"
 								autoCapitalize="off"
 								autoCorrect="off"
@@ -288,7 +288,7 @@ export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClo
 						</div>
 						{codeError && <p className="text-destructive">{codeError}</p>}
 						{!codeError && code.trim() !== "" && !looksLikeDeckCode(code) && (
-							<p className="text-amber-500">{t("The “Receive” code starts with PBD1-.")}</p>
+							<p className="text-amber-500">{t("The “Receive” code starts with TPD1-.")}</p>
 						)}
 					</FilterBlock>
 				</div>

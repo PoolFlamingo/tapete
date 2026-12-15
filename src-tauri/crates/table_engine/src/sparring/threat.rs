@@ -2,7 +2,7 @@
 //! Playgroup measures it in real games (how many times each card is removed on
 //! arrival); here there is no such data and it is estimated from what the app knows
 //! about it (`CardInfo`): the cost, whether it is the commander and its roles
-//! (`proxy_core::stats::roles`). Mana rocks and creatures that give mana weigh somewhat
+//! (`tapete_core::stats::roles`). Mana rocks and creatures that give mana weigh somewhat
 //! less than the others (Playgroup does not remove them; at Pablo's tables, they do).
 //! Among lands, only the very strong ones: the legendary ones (Gaea's Cradle, Serra's
 //! Sanctum…) and a few more (`STRONG_LANDS`); basic and ordinary ones, never.

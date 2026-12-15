@@ -2,15 +2,15 @@
 //! Scryfall `art_crop` as a starting point and crop the art of an already made card of the deck.
 
 use image::RgbaImage;
-use proxy_core::design::model::{ArtFraming, ArtRef, ArtSource};
-use proxy_core::model::ImageOrigin;
+use tapete_core::design::model::{ArtFraming, ArtRef, ArtSource};
+use tapete_core::model::ImageOrigin;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::ScryCard;
 use crate::state::AppState;
 
-fn art(image: proxy_core::model::FaceImage, source: ArtSource) -> ArtRef {
+fn art(image: tapete_core::model::FaceImage, source: ArtSource) -> ArtRef {
     ArtRef {
         image,
         source,
@@ -20,7 +20,7 @@ fn art(image: proxy_core::model::FaceImage, source: ArtSource) -> ArtRef {
 
 /// An image pasted from the clipboard (already read by `clipboard`).
 pub fn from_image(state: &AppState, image: &RgbaImage) -> AppResult<ArtRef> {
-    let bytes = proxy_core::imaging::encode::png(image)?;
+    let bytes = tapete_core::imaging::encode::png(image)?;
     let img = state
         .blobs
         .put_bytes(&state.db, &bytes, ImageOrigin::Upload)?;
@@ -37,7 +37,7 @@ pub fn from_blob(state: &AppState, blob: &str) -> AppResult<ArtRef> {
 /// Scryfall: split cards, Fuse, Rooms and Aftermath), which brings them side by side; `None` for
 /// the others.
 fn seam_of(c: &ScryCard) -> Option<f32> {
-    use proxy_core::imaging::halves::{AFTERMATH_SEAM, SPLIT_SEAM};
+    use tapete_core::imaging::halves::{AFTERMATH_SEAM, SPLIT_SEAM};
     if c.layout != "split" {
         return None;
     }
@@ -76,9 +76,9 @@ pub async fn from_scryfall(state: &AppState, scryfall_id: &str, face: usize) -> 
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_art"))?;
     let mut bytes = state.scryfall.download(&url).await?;
     if let Some(seam) = half {
-        let img = proxy_core::imaging::decode::decode(&bytes)?;
-        let chunk = proxy_core::imaging::halves::half(&img, seam, face);
-        bytes = proxy_core::imaging::encode::png(&chunk)?;
+        let img = tapete_core::imaging::decode::decode(&bytes)?;
+        let chunk = tapete_core::imaging::halves::half(&img, seam, face);
+        bytes = tapete_core::imaging::encode::png(&chunk)?;
     }
     let img = state
         .blobs
@@ -97,7 +97,7 @@ pub fn from_card(
     h: f64,
 ) -> AppResult<ArtRef> {
     let (bytes, _) = state.read_blob(blob)?;
-    let img = proxy_core::imaging::decode::decode(&bytes)?;
+    let img = tapete_core::imaging::decode::decode(&bytes)?;
     let (iw, ih) = (f64::from(img.width()), f64::from(img.height()));
     let c = |v: f64| v.clamp(0.0, 1.0);
     let (x0, y0) = ((c(x) * iw).round() as u32, (c(y) * ih).round() as u32);
@@ -109,7 +109,7 @@ pub fn from_card(
         return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "empty_crop"));
     }
     let crop = image::imageops::crop_imm(&img, x0, y0, x1 - x0, y1 - y0).to_image();
-    let png = proxy_core::imaging::encode::png(&crop)?;
+    let png = tapete_core::imaging::encode::png(&crop)?;
     let fresh = state
         .blobs
         .put_bytes(&state.db, &png, ImageOrigin::Upload)?;
@@ -143,7 +143,7 @@ mod tests {
     }
 
     /// Against Scryfall: each half of a split card and of an Aftermath card keeps its own art, and
-    /// a flip card, the only one it has. `cargo test -p proxy-builder halves_live -- --ignored`.
+    /// a flip card, the only one it has. `cargo test -p tapete halves_live -- --ignored`.
     #[tokio::test]
     #[ignore]
     async fn halves_live() {

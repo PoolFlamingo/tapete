@@ -32,7 +32,7 @@ function readStored(key: string): string | null {
 
 export function applyThemeBeforeMount() {
 	const root = document.documentElement;
-	const saved = readStored("proxybuilder.theme");
+	const saved = readStored("tapete.theme");
 	// Like the provider: only a theme that is in `THEMES` (the installed ones already got in
 	// with `prepareInstalledThemes`).
 	const isValid = saved !== null && THEMES.some((t) => t.name === saved);
@@ -41,8 +41,8 @@ export function applyThemeBeforeMount() {
 		: THEMES.some((t) => t.name === DEFAULT_THEME)
 			? DEFAULT_THEME
 			: (THEMES[0]?.name ?? DEFAULT_THEME);
-	if (!isValid) savePrefs("proxybuilder.theme", themeEntry);
-	const mode = readStored("proxybuilder.mode") || "dark";
+	if (!isValid) savePrefs("tapete.theme", themeEntry);
+	const mode = readStored("tapete.mode") || "dark";
 	const isDark =
 		mode === "system"
 			? window.matchMedia?.("(prefers-color-scheme: dark)").matches === true
@@ -51,9 +51,9 @@ export function applyThemeBeforeMount() {
 	root.classList.toggle("dark", isDark);
 	// The surface: the “base” theme goes clean, with no skin, background or material.
 	if (themeEntry === "base") return;
-	const skin = readStored("proxybuilder.skin") || "none";
-	const background = readStored("proxybuilder.bg") || "none";
-	const material = readStored("proxybuilder.material") || "matte";
+	const skin = readStored("tapete.skin") || "none";
+	const background = readStored("tapete.bg") || "none";
+	const material = readStored("tapete.material") || "matte";
 	if (skin !== "none") root.setAttribute("data-skin", skin);
 	if (background !== "none") root.setAttribute("data-bg", background);
 	if (material !== "solid") root.setAttribute("data-material", material);

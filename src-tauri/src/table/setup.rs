@@ -11,18 +11,18 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::LazyLock;
 
-use proxy_core::design::model::CardData;
-use proxy_core::design::render::RenderTarget;
-use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
-use proxy_core::model::{
-    BackSpec, CardEdits, CardMarker, CardSource, Deck, DeckCard, FaceImage, ImageFormat,
-    ImageOrigin,
-};
 use rayon::prelude::*;
 use regex::Regex;
 use table_engine::list::{commander_by_text, unlimited_by_text, GameList, ListCard};
 use table_engine::model::{CardInfo, CardOrigin, ImageRef};
 use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck};
+use tapete_core::design::model::CardData;
+use tapete_core::design::render::RenderTarget;
+use tapete_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
+use tapete_core::model::{
+    BackSpec, CardEdits, CardMarker, CardSource, Deck, DeckCard, FaceImage, ImageFormat,
+    ImageOrigin,
+};
 
 use super::combat_text::combat_text;
 use super::images::{self, TABLE_WIDTH};
@@ -154,7 +154,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     };
     let combat = combat_text(&faces, &oracle, &keywords, &s.name);
     let is_land = front.contains("land");
-    let roles = proxy_core::stats::roles::roles(&proxy_core::stats::roles::Text {
+    let roles = tapete_core::stats::roles::roles(&tapete_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &keywords,
         produced_mana: &s.produced_mana,
@@ -251,7 +251,7 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
         ),
         (None, Some(d)) => {
             let faces = &d.card.faces;
-            let join_faces = |f: &dyn Fn(&proxy_core::design::model::FaceData) -> String,
+            let join_faces = |f: &dyn Fn(&tapete_core::design::model::FaceData) -> String,
                               sep: &str| {
                 faces.iter().map(f).collect::<Vec<_>>().join(sep)
             };
@@ -334,7 +334,7 @@ fn design_info(d: &CardData) -> CardInfo {
         .collect::<Vec<_>>()
         .join(" // ");
     let combat = combat_text(&faces, &oracle, &d.keywords, &english);
-    let roles = proxy_core::stats::roles::roles(&proxy_core::stats::roles::Text {
+    let roles = tapete_core::stats::roles::roles(&tapete_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &d.keywords,
         produced_mana: &[],
@@ -371,7 +371,7 @@ struct Context<'a> {
     state: &'a AppState,
     deck: &'a Deck,
     data: &'a HashMap<String, ScryCard>,
-    collections: HashMap<String, proxy_core::design::model::Collection>,
+    collections: HashMap<String, tapete_core::design::model::Collection>,
 }
 
 fn spec(img: &FaceImage, edits: CardEdits, deck: &Deck, back: bool) -> RenderSpec {
@@ -582,8 +582,8 @@ pub(crate) mod tests {
     use crate::scryfall::models::Collection;
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
-    use proxy_core::design::model::{ByLang, CardData, FaceData};
-    use proxy_core::model::{CardMeta, PrintSettings, DECK_SCHEMA_VERSION};
+    use tapete_core::design::model::{ByLang, CardData, FaceData};
+    use tapete_core::model::{CardMeta, PrintSettings, DECK_SCHEMA_VERSION};
 
     /// A Scryfall without a network: everything comes from the cache.
     pub struct Offline;
@@ -740,7 +740,7 @@ pub(crate) mod tests {
         };
         let b = images::serve(&s, &images::TableImage::Custom(sha256.clone()), 244).unwrap();
         assert_eq!(
-            proxy_core::imaging::decode::decode(&b).unwrap().width(),
+            tapete_core::imaging::decode::decode(&b).unwrap().width(),
             244
         );
     }

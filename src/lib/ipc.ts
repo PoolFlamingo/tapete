@@ -367,7 +367,7 @@ export interface Commands {
 	table_start: { args: { config: TableConfig }; result: number };
 	table_resume: { args: Record<string, never>; result: number };
 	deep_link_pending: { args: Record<string, never>; result: IncomingLink | null };
-	pbdeck_pending: { args: Record<string, never>; result: string | null };
+	deck_file_pending: { args: Record<string, never>; result: string | null };
 	file_share: { args: { path: string }; result: null };
 	file_temp: { args: { name: string }; result: string };
 	deep_link_invitation: { args: { code: string }; result: string };
@@ -508,7 +508,7 @@ export interface Events {
 	"packs://progress": import("@/bindings/PackDownloadProgressEvent").PackDownloadProgressEvent;
 	"names://progress": import("@/bindings/NamesProgressEvent").NamesProgressEvent;
 	"update://progress": import("@/bindings/UpdateProgressEvent").UpdateProgressEvent;
-	"pbdeck://opened": string;
+	"deck-file://opened": string;
 	"table://progress": import("@/bindings/TableProgressEvent").TableProgressEvent;
 	"table://done": import("@/bindings/TableDoneEvent").TableDoneEvent;
 	"transfer://receiver": ReceiverState;

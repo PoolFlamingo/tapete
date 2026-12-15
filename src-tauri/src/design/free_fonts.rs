@@ -172,7 +172,7 @@ pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxy_core::design::fonts::Fonts;
+    use tapete_core::design::fonts::Fonts;
 
     #[test]
     fn catalog_is_well_formed() {
@@ -205,12 +205,12 @@ mod tests {
         assert!(l.iter().all(|x| !x.downloaded && x.bytes > 0));
     }
 
-    /// That every file (from a local copy of the Google Fonts repository, `PB_GF=<…/ofl>`) has the
+    /// That every file (from a local copy of the Google Fonts repository, `TAPETE_GF=<…/ofl>`) has the
     /// recorded hash and is named as the catalog says: `cargo test --lib free_fonts -- --ignored`.
     #[test]
     #[ignore]
     fn files_match_the_catalog() {
-        let base = std::path::PathBuf::from(std::env::var("PB_GF").unwrap());
+        let base = std::path::PathBuf::from(std::env::var("TAPETE_GF").unwrap());
         for f in catalog().unwrap().families {
             for x in &f.files {
                 let b = std::fs::read(base.join(&x.path)).unwrap();

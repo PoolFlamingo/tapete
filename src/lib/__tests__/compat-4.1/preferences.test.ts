@@ -1,6 +1,6 @@
 /**
  * **Preferences saved by Tapete 4.1.1 are still read.** `preferences.json` is what its
- * `localStorage` held (the keys never change; the names and values inside do). Each expectation
+ * `localStorage` held (`lib/storage-keys.ts` moves the keys; the names and values inside changed too). Each expectation
  * accepts the name the value had then or the one it has now, so this file does not change when
  * they do.
  */
@@ -28,6 +28,10 @@ function either(value: unknown, ...names: string[]) {
 function fakeStorage() {
 	const data = new Map(Object.entries(saved));
 	return {
+		get length() {
+			return data.size;
+		},
+		key: (i: number) => [...data.keys()][i] ?? null,
 		getItem: (k: string) => data.get(k) ?? null,
 		setItem: (k: string, v: string) => void data.set(k, v),
 		removeItem: (k: string) => void data.delete(k),

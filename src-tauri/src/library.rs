@@ -7,9 +7,9 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
-use proxy_core::model::{CardSource, Deck, DeckCard};
-use proxy_core::stats::DeckKind;
 use serde::Serialize;
+use tapete_core::model::{CardSource, Deck, DeckCard};
+use tapete_core::stats::DeckKind;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -99,7 +99,7 @@ pub async fn details_of(db: &Db, deck: &Deck, basis: PriceBasis) -> AppResult<De
         }
         if let Some(d) = &c.design {
             designed += 1;
-            if d.status == proxy_core::design::model::DesignStatus::Ready {
+            if d.status == tapete_core::design::model::DesignStatus::Ready {
                 ready += 1;
             }
             *languages
@@ -254,7 +254,7 @@ pub fn warm_prices(
 mod tests {
     use super::*;
     use crate::store::blobs::{tests::png, BlobStore};
-    use proxy_core::model::*;
+    use tapete_core::model::*;
 
     fn card(id: &str, source: CardSource, lang: &str, img: &FaceImage) -> DeckCard {
         DeckCard {

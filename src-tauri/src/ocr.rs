@@ -552,16 +552,16 @@ mod tests {
     }
 }
 
-/// Live test: `PB_OCR_DATOS=<folder with modelos/> PB_OCR_IMG=<image> cargo test --lib
+/// Live test: `TAPETE_OCR_DATOS=<folder with modelos/> TAPETE_OCR_IMG=<image> cargo test --lib
 /// ocr::live_tests -- --ignored --nocapture`.
 #[cfg(test)]
 mod live_tests {
     #[test]
     #[ignore]
     fn reads_an_image_title() {
-        let data = std::path::PathBuf::from(std::env::var("PB_OCR_DATOS").unwrap());
-        let bytes = std::fs::read(std::env::var("PB_OCR_IMG").unwrap()).unwrap();
-        let img = proxy_core::imaging::decode::decode(&bytes).unwrap();
+        let data = std::path::PathBuf::from(std::env::var("TAPETE_OCR_DATOS").unwrap());
+        let bytes = std::fs::read(std::env::var("TAPETE_OCR_IMG").unwrap()).unwrap();
+        let img = tapete_core::imaging::decode::decode(&bytes).unwrap();
         let t = std::time::Instant::now();
         let l = super::read_card(&data, &img).unwrap();
         println!("{l:?} en {:?}", t.elapsed());

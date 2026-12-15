@@ -31,3 +31,16 @@
     ${EndIf}
   ${EndIf}
 !macroend
+
+; Up to 4.2 the program was `proxy-builder.exe`. The Tauri template deletes it and corrects the
+; Start menu and desktop shortcuts, but not the one pinned to the taskbar, which would open nothing.
+!macro NSIS_HOOK_POSTINSTALL
+  StrCpy $R9 "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+  ${If} ${FileExists} "$R9"
+    !insertmacro IsShortcutTarget "$R9" "$INSTDIR\proxy-builder.exe"
+    Pop $0
+    ${If} $0 = 1
+      !insertmacro SetShortcutTarget "$R9" "$INSTDIR\${MAINBINARYNAME}.exe"
+    ${EndIf}
+  ${EndIf}
+!macroend

@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use proxy_core::decklist::{self, ListFormat, ParsedDecklist};
-use proxy_core::model::Deck;
+use tapete_core::decklist::{self, ListFormat, ParsedDecklist};
+use tapete_core::model::Deck;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::file_access;

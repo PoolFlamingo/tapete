@@ -1,10 +1,10 @@
 //! Cards: resolving a list against Scryfall, searching, choosing a variant,
 //! importing from Archidekt.
 
-use proxy_core::decklist::ParsedDecklist;
-use proxy_core::model::{BackSpec, CardEdits, CardSource, DeckCard, FaceImage, ImageOrigin};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tapete_core::decklist::ParsedDecklist;
+use tapete_core::model::{BackSpec, CardEdits, CardSource, DeckCard, FaceImage, ImageOrigin};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
@@ -146,7 +146,7 @@ pub struct CardSummary {
     pub set: String,
     pub set_name: String,
     pub collector_number: String,
-    /// Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<fingerprint>`).
+    /// Fingerprint to request the thumbnail from the protocol (`tapimg://…/t/<fingerprint>`).
     pub thumb: Option<String>,
     pub highres: bool,
     pub image_status: Option<String>,
@@ -156,7 +156,7 @@ pub struct CardSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     #[serde(alias = "fuente")]
-    pub source: Option<proxy_core::model::CardSourceKind>,
+    pub source: Option<tapete_core::model::CardSourceKind>,
 }
 
 /// Records the URL of a thumbnail for the protocol (`/t/<fingerprint>`).
@@ -333,12 +333,12 @@ pub async fn card_prints(
 #[tauri::command]
 pub async fn card_fetch_external(
     state: State<'_, AppState>,
-    source: proxy_core::model::CardSourceKind,
+    source: tapete_core::model::CardSourceKind,
     id: String,
 ) -> AppResult<DeckCard> {
     let _running = state.start_job();
     match source {
-        proxy_core::model::CardSourceKind::Cockatrice => {
+        tapete_core::model::CardSourceKind::Cockatrice => {
             crate::sources::cockatrice_card(&state, &id).await
         }
     }

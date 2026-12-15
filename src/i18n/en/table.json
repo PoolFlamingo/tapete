@@ -695,7 +695,7 @@
 		"other": "Start ({n} players)"
 	},
 	"Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.": "Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.",
-	"That code isn't valid: copy all of it, it starts with PB1-.": "That code isn't valid: copy all of it, it starts with PB1-.",
+	"That code isn't valid: copy all of it, it starts with TP1-.": "That code isn't valid: copy all of it, it starts with TP1-.",
 	"Choose a deck to play.": "Choose a deck to play.",
 	"The host isn't responding.": "The host isn't responding.",
 	"There's no online game open.": "There's no online game open.",
@@ -1246,7 +1246,7 @@
 	"more not loaded yet": "more not loaded yet",
 	"None of the loaded games match the filter.": "None of the loaded games match the filter.",
 	"Check the teams.": "Check the teams.",
-	"A code starts with “PB1-”: paste all of it, just as you got it.": "A code starts with “PB1-”: paste all of it, just as you got it.",
+	"A code starts with “TP1-”: paste all of it, just as you got it.": "A code starts with “TP1-”: paste all of it, just as you got it.",
 	"See the result": "See the result",
 	"Back to the online game": "Back to the online game",
 	"Move up": "Move up",

@@ -371,7 +371,7 @@ mod tests {
         save_mine(&db, "ana", &as_text("qué tal", 2), "c1", 200).unwrap();
         let invite = Letter {
             content: Content::Invitation {
-                code: "PB1-x".into(),
+                code: "TP1-x".into(),
             },
             sent_at: 3,
         };
@@ -387,7 +387,7 @@ mod tests {
             [
                 ("hola", false, "text"),
                 ("qué tal", true, "text"),
-                ("PB1-x", false, "invitation")
+                ("TP1-x", false, "invitation")
             ]
         );
         assert_eq!(c[1].status, "pending");

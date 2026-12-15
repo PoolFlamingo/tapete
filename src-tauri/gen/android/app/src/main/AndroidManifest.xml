@@ -8,7 +8,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.proxy_builder"
+        android:theme="@style/Theme.tapete"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -25,13 +25,13 @@
                 <!-- AndroidTV support -->
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <!-- Opening a .pbdeck from another app (Files, Drive, a message…). It has no MIME
+            <!-- Opening a .tapdeck from another app (Files, Drive, a message…). It has no MIME
                  type of its own: zip and generic binary are accepted with the path ending in
-                 .pbdeck (our own `android-extra` plugin picks up the URI and Rust checks that
+                 .tapdeck (our own `android-extra` plugin picks up the URI and Rust checks that
                  it is a package when reading it). With a scheme, `pathPattern` only works if
                  there is a `host`. The `\\.` is written double because of the XML escaping.
                  Android's `PatternMatcher` does not backtrack: `.*` eats up to the first dot
-                 and a name with another dot before ("my.deck.pbdeck") no longer matches;
+                 and a name with another dot before ("my.deck.tapdeck") no longer matches;
                  that is why the patterns with one, two and three more dots are here too. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -42,6 +42,11 @@
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.tapdeck" />
+                <data android:pathPattern=".*\\..*\\.tapdeck" />
+                <data android:pathPattern=".*\\..*\\..*\\.tapdeck" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.tapdeck" />
+                <!-- The extension up to 4.2. -->
                 <data android:pathPattern=".*\\.pbdeck" />
                 <data android:pathPattern=".*\\..*\\.pbdeck" />
                 <data android:pathPattern=".*\\..*\\..*\\.pbdeck" />

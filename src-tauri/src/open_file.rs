@@ -1,8 +1,8 @@
-//! **Opening a `.pbdeck` from another app** (Android, `ACTION_VIEW`): our own plugin
+//! **Opening a `.tapdeck` from another app** (Android, `ACTION_VIEW`): our own plugin
 //! (`plugins/android-extra`) picks up the `content://` of the intent and it arrives here. Rust
-//! keeps it and notifies the frontend with `pbdeck://opened` (the payload is the URI). If the
+//! keeps it and notifies the frontend with `deck-file://opened` (the payload is the URI). If the
 //! frontend is not listening yet (the app started with that file), it asks for it with
-//! `pbdeck_pending`, which returns it **only once**.
+//! `deck_file_pending`, which returns it **only once**.
 //!
 //! Nothing is imported here: the frontend offers it (with the importer options) and the person
 //! confirms. Rust only checks, on reading it, that it is a real package (`package::import`).
@@ -36,7 +36,7 @@ pub fn receive(app: &AppHandle, uri: &str) {
         return;
     }
     *pending() = Some(uri.to_string());
-    let _ = app.emit("pbdeck://opened", uri);
+    let _ = app.emit("deck-file://opened", uri);
     if let Some(v) = app.get_webview_window("main") {
         let _ = v.show();
         let _ = v.set_focus();
@@ -53,7 +53,7 @@ pub fn listen(app: &AppHandle) {
 
 /// The file that opened the app (or the last one), only once: the frontend asks for it at startup.
 #[tauri::command]
-pub fn pbdeck_pending() -> Option<String> {
+pub fn deck_file_pending() -> Option<String> {
     pending().take()
 }
 
@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn only_reasonably_sized_content_uris_are_valid() {
         assert!(is_valid("content://com.x/document/1"));
-        assert!(!is_valid("file:///sdcard/x.pbdeck"));
+        assert!(!is_valid("file:///sdcard/x.tapdeck"));
         assert!(!is_valid("proxybuilder://unirse/ABCDE12345"));
         assert!(!is_valid(&format!("content://{}", "a".repeat(MAX_URI))));
     }
@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn pending_is_delivered_once() {
         *pending() = Some("content://x/1".into());
-        assert_eq!(pbdeck_pending().as_deref(), Some("content://x/1"));
-        assert_eq!(pbdeck_pending(), None);
+        assert_eq!(deck_file_pending().as_deref(), Some("content://x/1"));
+        assert_eq!(deck_file_pending(), None);
     }
 }

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <!-- The Tapete logo (the same as the website's, the server's app/icon.svg): the hand playing a
      card (game-icons:card-play from game-icons.net, CC BY 3.0: asks for attribution) on the green
-     felt. The `icon` example of proxy-core paints it to PNG (see scripts/app-icon.py). -->
+     felt. The `icon` example of tapete-core paints it to PNG (see scripts/app-icon.py). -->
 <defs><radialGradient id="felt" cx="50%" cy="0%" r="110%"><stop offset="0%" stop-color="#1f7a45"/><stop offset="55%" stop-color="#14532d"/><stop offset="100%" stop-color="#0b3b1f"/></radialGradient></defs>
 <rect x="32" y="32" width="960" height="960" rx="200" fill="#14532d"/>
 <rect x="32" y="32" width="960" height="960" rx="200" fill="url(#felt)"/>

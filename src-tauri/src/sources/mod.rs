@@ -11,11 +11,11 @@ pub mod mtgjson;
 
 use std::time::Duration;
 
-use proxy_core::imaging::{decode, encode};
 use reqwest::redirect::Policy;
 use reqwest::Url;
+use tapete_core::imaging::{decode, encode};
 
-use proxy_core::model::{
+use tapete_core::model::{
     BackSpec, CardEdits, CardMeta, CardSource, CardSourceKind, DeckCard, ExternalRef, ImageOrigin,
 };
 
@@ -36,10 +36,7 @@ const ALLOWED: &[(&str, &str)] = &[
     // Names in other languages (`mtgio`, `mtgjson`).
     ("api.magicthegathering.io", "/v1/cards"),
     // The downloadable frame packs (`design/downloadable_packs.rs`).
-    (
-        "raw.githubusercontent.com",
-        "/PoolFlamingo/proxy-builder-packs/",
-    ),
+    ("raw.githubusercontent.com", "/PoolFlamingo/tapete-packs/"),
     ("mtgjson.com", "/api/v5/"),
     // The tweakcn themes and their Google Fonts fonts (`themes.rs`).
     ("tweakcn.com", "/r/themes/"),
@@ -408,7 +405,7 @@ mod tests {
     #[test]
     fn sanitizing_to_size_keeps_ratio() {
         let img = image::RgbaImage::from_pixel(2400, 1000, image::Rgba([10, 200, 30, 255]));
-        let png = proxy_core::imaging::encode::png(&img).unwrap();
+        let png = tapete_core::imaging::encode::png(&img).unwrap();
         let jpg = super::sanitize_image_to(&png, 2560, 1600).unwrap();
         assert!(jpg.starts_with(&[0xFF, 0xD8]));
         let m = imagesize::blob_size(&jpg).unwrap();

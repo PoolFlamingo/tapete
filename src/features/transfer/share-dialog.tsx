@@ -24,7 +24,7 @@ import { ModePicker } from "./parts";
 import { useTransferUi } from "./store";
 
 /**
- * **Share a deck**: the `.pbdeck` optimized, in original quality or without proxies. On mobile it
+ * **Share a deck**: the `.tapdeck` optimized, in original quality or without proxies. On mobile it
  * is offered to another app (“Share…”: Files, a message…); on the computer it is saved (“Save
  * as…”). With several decks chosen it can only be sent to another device.
  */
@@ -68,9 +68,9 @@ function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 			const destination = await saveForExport(
 				{
 					title: t("Save the deck"),
-					filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
+					filters: [{ name: "Tapete", extensions: ["tapdeck"] }],
 				},
-				safeName(only.name, "pbdeck"),
+				safeName(only.name, "tapdeck"),
 			);
 			if (!destination) return;
 			const bytes = await call("deck_package_save", {
@@ -135,8 +135,8 @@ function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 					{only && (
 						<p className="text-muted-foreground">
 							{mobile
-								? t("It is saved as a .pbdeck file and you choose which app to share it with.")
-								: t("It is saved as a .pbdeck file that you can send or open on another device.")}
+								? t("It is saved as a .tapdeck file and you choose which app to share it with.")
+								: t("It is saved as a .tapdeck file that you can send or open on another device.")}
 						</p>
 					)}
 				</div>

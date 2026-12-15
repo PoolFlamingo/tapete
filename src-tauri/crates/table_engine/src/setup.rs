@@ -6,9 +6,9 @@
 
 use std::collections::BTreeMap;
 
-use proxy_core::decklist::{section_of, sections_of, Section};
-use proxy_core::model::{counted, CardMarker, CardSource, Deck, DeckCard};
 use serde::{Deserialize, Serialize};
+use tapete_core::decklist::{section_of, sections_of, Section};
+use tapete_core::model::{counted, CardMarker, CardSource, Deck, DeckCard};
 use ts_rs::TS;
 
 use crate::error::Rejection;

@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
-use proxy_core::stats::DeckKind;
+use tapete_core::stats::DeckKind;
 
 /// Tag colors the frontend understands.
 pub const COLORS: [&str; 10] = [
@@ -172,7 +172,7 @@ pub fn tag_decks(db: &Db, decks: &[String], add: &[String], to_remove: &[String]
     Ok(())
 }
 
-/// The tags of a deck (with name and color, to carry them in a `.pbdeck`).
+/// The tags of a deck (with name and color, to carry them in a `.tapdeck`).
 pub fn of_deck(db: &Db, deck: &str) -> AppResult<Vec<Tag>> {
     let c = db.conn()?;
     let mut st = c.prepare(

@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.estigio.proxybuilder.extra"
+    namespace = "com.estigio.tapete.extra"
     compileSdk = 36
 
     defaultConfig {

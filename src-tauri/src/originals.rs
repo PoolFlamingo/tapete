@@ -487,7 +487,7 @@ mod tests {
     }
 }
 
-/// Live test with an image: `PB_OCR_DATOS=<app_data_dir> PB_OCR_IMG=<png> cargo test --lib
+/// Live test with an image: `TAPETE_OCR_DATOS=<app_data_dir> TAPETE_OCR_IMG=<png> cargo test --lib
 /// originals::live_tests -- --ignored --nocapture`. Downloads the name catalog and the set list to
 /// a temporary folder.
 #[cfg(test)]
@@ -499,14 +499,14 @@ mod live_tests {
     #[tokio::test]
     #[ignore]
     async fn original_name_of_an_image() {
-        let data = std::path::PathBuf::from(std::env::var("PB_OCR_DATOS").unwrap());
-        let bytes = std::fs::read(std::env::var("PB_OCR_IMG").unwrap()).unwrap();
-        let img = proxy_core::imaging::decode::decode(&bytes).unwrap();
+        let data = std::path::PathBuf::from(std::env::var("TAPETE_OCR_DATOS").unwrap());
+        let bytes = std::fs::read(std::env::var("TAPETE_OCR_IMG").unwrap()).unwrap();
+        let img = tapete_core::imaging::decode::decode(&bytes).unwrap();
         let reading = crate::ocr::read_card(&data, &img).unwrap();
         for l in &reading.lines {
             println!("{:.3} {:.3}  {}", l.y, l.height, l.text);
         }
-        let cache = std::env::temp_dir().join("pb-originales");
+        let cache = std::env::temp_dir().join("tapete-originales");
         std::fs::create_dir_all(&cache).unwrap();
         let s = Scryfall::new().unwrap();
         let index = names::name_index(&s, &cache).await.unwrap();

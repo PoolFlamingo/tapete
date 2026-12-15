@@ -1,9 +1,9 @@
 //! **The saved decks**, with all their cards.
 
-use proxy_core::model::{BackSpec, Deck, DeckCard, FaceImage, PrintSettings, DECK_SCHEMA_VERSION};
-use proxy_core::stats::DeckKind;
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
+use tapete_core::model::{BackSpec, Deck, DeckCard, FaceImage, PrintSettings, DECK_SCHEMA_VERSION};
+use tapete_core::stats::DeckKind;
 use ts_rs::TS;
 
 use super::db::Db;
@@ -497,7 +497,7 @@ pub fn backfill_refs(db: &Db) -> AppResult<()> {
 mod tests {
     use super::*;
     use crate::store::blobs::{tests::png, BlobStore};
-    use proxy_core::model::*;
+    use tapete_core::model::*;
 
     fn environment() -> (tempfile::TempDir, Db, BlobStore) {
         let dir = tempfile::tempdir().unwrap();
@@ -666,7 +666,7 @@ mod tests {
     }
 
     fn with_design(card: &mut DeckCard, art: &FaceImage) {
-        use proxy_core::design::model::*;
+        use tapete_core::design::model::*;
         card.design = Some(CardDesign {
             version: DESIGN_VERSION,
             status: DesignStatus::Draft,

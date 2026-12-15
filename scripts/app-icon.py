@@ -3,7 +3,7 @@
 The logo is the website's (`src-tauri/icons/logo.svg`: the hand playing a card,
 `game-icons:card-play`, CC BY 3.0, on the green cloth). Redo it by hand when it changes:
 
-    (cd src-tauri && cargo run -p proxy-core --example icon)
+    (cd src-tauri && cargo run -p tapete-core --example icon)
     pnpm tauri icon src-tauri/icons/logo-1024.png
     python3 scripts/app-icon.py
 

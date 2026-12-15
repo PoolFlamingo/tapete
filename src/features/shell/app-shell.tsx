@@ -15,7 +15,7 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { FriendsButton } from "@/features/friends/friends-button";
 import { FriendNoticeTexts, FriendsDialog } from "@/features/friends/friends-dialog";
 import { useIncomingLinks } from "@/features/friends/links";
-import { useOpenPbdeck } from "@/features/library/open-pbdeck";
+import { useOpenDeckFile } from "@/features/library/open-deck-file";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { GameListsDialogs } from "@/features/table/lists/game-lists";
 import { TransferDialogs } from "@/features/transfer/transfer-dialogs";
@@ -82,9 +82,9 @@ export function AppShell({
 	const [exportDeck, setExportOpen] = useState(false);
 	const [subtab, setSubtab] = useState<DeckSubtab>("list");
 	const settingsNotice = useSettingsNotice();
-	const layout = useDefaultLayout({ id: "proxybuilder.paneles", storage: localStorage });
+	const layout = useDefaultLayout({ id: "tapete.paneles", storage: localStorage });
 	const tabletLayout = useDefaultLayout({
-		id: "proxybuilder.paneles-tableta",
+		id: "tapete.paneles-tableta",
 		storage: localStorage,
 	});
 	// The side panels of Deck fold away on their own (Pablo, 2026-12-13): with the buttons of the bar
@@ -127,8 +127,8 @@ export function AppShell({
 	};
 
 	useIncomingLinks(() => changeView("table"));
-	// A .pbdeck that another app opens with this one (Android).
-	useOpenPbdeck();
+	// A .tapdeck that another app opens with this one (Android).
+	useOpenDeckFile();
 
 	// The on-screen keyboard does not cover what is being typed (`--visible-height`).
 	useEffect(() => (touch ? hookKeyboard() : undefined), [touch]);

@@ -2,7 +2,7 @@
 
 A frame pack says how a designed card is painted: where everything goes, in which colours, and which
 layers are drawn over the art. The house one (`builtin`) is inside the app, in
-`src-tauri/crates/proxy-core/assets/frames/builtin/`, and is written in this same format. A pack made
+`src-tauri/crates/tapete-core/assets/frames/builtin/`, and is written in this same format. A pack made
 by anyone works the same.
 
 It is imported from **Design → Fonts, frames and symbols → Frame packs**, as a folder or a `.zip`.
@@ -165,7 +165,7 @@ PNGs are decoded when used and kept for a while already at size, so repainting w
 
 ### The «Original» frames
 
-The `original` pack (`crates/proxy-core/assets/frames/original/`) is Card Conjurer's M15 frames, with
+The `original` pack (`crates/tapete-core/assets/frames/original/`) is Card Conjurer's M15 frames, with
 their crowns and P/T boxes by colour, and the three styles with the same marble and parchment:
 
 - **Classic**: the regular frame (`m15/regular/m15Frame{color}.png`).
@@ -453,7 +453,7 @@ condition on the rules box. Their names were Spanish. **They are still read, and
 before**; nothing has to be converted. `version` says which names a pack uses: a version 4 pack must
 use the English identifiers.
 
-How it works (`proxy-core/src/design/pack.rs` and `pack_legacy.rs`):
+How it works (`tapete-core/src/design/pack.rs` and `pack_legacy.rs`):
 
 - Field names and values are accepted under both names (serde aliases).
 - The identifiers of a pack of version 1 to 3 (slots, font roles, layout names, label contents) are
@@ -511,13 +511,13 @@ in those two packs only: a third party's style called `tierra` is just that.
 ## Packs to download
 
 Packs that do not come with the app (Balatro) live in the repository
-`PoolFlamingo/proxy-builder-packs` (its old name, which GitHub redirects). The app has their list in
+`PoolFlamingo/tapete-packs`. The app has their list in
 `src-tauri/assets/downloadable-packs.json`: a fixed commit and the SHA-256 of every file, like the
 Original frames. They are downloaded from **Fonts, frames and symbols** or when picking the pack in the
 frame selector (`design/downloadable_packs.rs`). The extra images (backs, tokens and ready-made lands)
 stay in `app_data_dir/packs-extras/<id>/` and are added to the deck as custom cards. Downloading a new
 version only fetches what changed and removes what the manifest no longer has. In development,
-`PB_PACKS_LOCAL=<folder>` reads the packs from a local copy instead of downloading them.
+`TAPETE_PACKS_LOCAL=<folder>` reads the packs from a local copy instead of downloading them.
 
 A pack already on disk always loads, whatever the manifest says. If the pinned commit cannot be
 reached (no network, or not published), the update fails at the first file without writing anything and
@@ -543,7 +543,7 @@ it, and that history is never rewritten, because released apps keep downloading 
 
 ## Checking a pack
 
-`cargo test -p proxy-core --test goldens --test layouts` paints the sample cards with the house pack,
+`cargo test -p tapete-core --test goldens --test layouts` paints the sample cards with the house pack,
 and `--test frame_packs` checks that older packs and renamed ids keep painting the same. To try your
 own, import it in the app and look at the preview of each style: the warnings below it say what is
 missing.

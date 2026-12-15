@@ -21,7 +21,7 @@
 //! `versionCode`: the minisign signature is a second barrier.
 //!
 //! To test it on an emulator (which is `x86_64`): the Cargo feature `actualizar-local` reads the
-//! URL of a local `latest.json` from `PB_ACTUALIZAR_URL` (at run time, or the one there was at
+//! URL of a local `latest.json` from `TAPETE_ACTUALIZAR_URL` (at run time, or the one there was at
 //! compile time). 🛑 CI never enables it (a test watches it).
 
 use std::path::{Path, PathBuf};
@@ -118,10 +118,8 @@ impl AppUpdater {
     }
 }
 
-/// Where the installers of all versions are. It keeps the old name of the repo: when it was
-/// renamed, GitHub redirects this URL (checked with `curl -I` in the renaming step), and it is
-/// valid for any version.
-pub const RELEASES_PAGE: &str = "https://github.com/PoolFlamingo/proxy-builder/releases/latest";
+/// Where the installers of all versions are.
+pub const RELEASES_PAGE: &str = "https://github.com/PoolFlamingo/tapete/releases/latest";
 
 pub fn current_state(app: &AppHandle) -> UpdateStatus {
     UpdateStatus {
@@ -156,21 +154,21 @@ fn apk_path(cache: &Path, version: &str) -> PathBuf {
 }
 
 /// With the `actualizar-local` feature (testing only), the `latest.json` comes from
-/// `PB_ACTUALIZAR_URL` instead of GitHub.
+/// `TAPETE_ACTUALIZAR_URL` instead of GitHub.
 #[cfg(feature = "actualizar-local")]
 fn with_local_endpoint(
     builder: tauri_plugin_updater::UpdaterBuilder,
 ) -> AppResult<tauri_plugin_updater::UpdaterBuilder> {
-    let Some(url) = std::env::var("PB_ACTUALIZAR_URL")
+    let Some(url) = std::env::var("TAPETE_ACTUALIZAR_URL")
         .ok()
-        .or_else(|| option_env!("PB_ACTUALIZAR_URL").map(str::to_string))
+        .or_else(|| option_env!("TAPETE_ACTUALIZAR_URL").map(str::to_string))
     else {
         return Ok(builder);
     };
     let url: tauri::Url = url
         .parse()
         .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detail", e))?;
-    tracing::warn!(%url, "updates from a local URL (PB_ACTUALIZAR_URL)");
+    tracing::warn!(%url, "updates from a local URL (TAPETE_ACTUALIZAR_URL)");
     builder.endpoints(vec![url]).map_err(error)
 }
 
@@ -430,9 +428,6 @@ mod tests {
         assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
         let u = &conf["plugins"]["updater"];
         assert_eq!(u["requireSignedVersion"], true);
-        // First the repo with the new name and then the old one: until it is renamed, the new one
-        // gives 404 and the plugin moves on to the next; afterwards, the old one redirects. This
-        // way the 3.6.0 copies reach 4.x whatever happens with the repo.
         let endpoints: Vec<&str> = u["endpoints"]
             .as_array()
             .unwrap()
@@ -441,10 +436,7 @@ mod tests {
             .collect();
         assert_eq!(
             endpoints,
-            [
-                "https://github.com/PoolFlamingo/tapete/releases/latest/download/latest.json",
-                "https://github.com/PoolFlamingo/proxy-builder/releases/latest/download/latest.json",
-            ]
+            ["https://github.com/PoolFlamingo/tapete/releases/latest/download/latest.json",]
         );
         let key = base64::engine::general_purpose::STANDARD
             .decode(u["pubkey"].as_str().unwrap())

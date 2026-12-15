@@ -7,17 +7,17 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use krilla::image::Image;
 use krilla::Data;
-use proxy_core::design::model::DesignLang;
-use proxy_core::imaging::pipeline::{RenderSpec, Rendered};
-use proxy_core::layout::{plan, Page, PagePlan};
-use proxy_core::model::{CardEdits, Deck, PrintSettings};
-use proxy_core::pdf::calibration::{calibration, CalibrationTexts};
-use proxy_core::pdf::estimate::bytes_per_image;
-use proxy_core::pdf::{compose, PdfError, PdfMeta, SheetCell, SlotSeal};
-use proxy_core::seal::Placement;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tapete_core::design::model::DesignLang;
+use tapete_core::imaging::pipeline::{RenderSpec, Rendered};
+use tapete_core::layout::{plan, Page, PagePlan};
+use tapete_core::model::{CardEdits, Deck, PrintSettings};
+use tapete_core::pdf::calibration::{calibration, CalibrationTexts};
+use tapete_core::pdf::estimate::bytes_per_image;
+use tapete_core::pdf::{compose, PdfError, PdfMeta, SheetCell, SlotSeal};
+use tapete_core::seal::Placement;
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
@@ -26,11 +26,11 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::render::{render_for_pdf, slot_spec};
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
-use proxy_core::design::effective::EffectiveDesign;
-use proxy_core::design::render::RenderTarget;
-use proxy_core::imaging::frame::{trim_px, Target};
-use proxy_core::imaging::pipeline::{render_from_image, DesignRef};
-use proxy_core::model::DeckCard;
+use tapete_core::design::effective::EffectiveDesign;
+use tapete_core::design::render::RenderTarget;
+use tapete_core::imaging::frame::{trim_px, Target};
+use tapete_core::imaging::pipeline::{render_from_image, DesignRef};
+use tapete_core::model::DeckCard;
 
 impl From<PdfError> for AppError {
     fn from(e: PdfError) -> Self {
@@ -237,16 +237,16 @@ pub fn run_export(
                     .get(*k)
                     .map(|l| l.iter().copied().collect())
                     .unwrap_or_default();
-                let placements = proxy_core::seal::placements(
+                let placements = tapete_core::seal::placements(
                     r.bytes(),
                     spec.card.width_mm,
                     spec.bleed_mm,
                     &langs,
                     // A designed card has a known footer; a custom image does not.
                     if spec.design.is_some() {
-                        proxy_core::seal::Origin::Design
+                        tapete_core::seal::Origin::Design
                     } else {
-                        proxy_core::seal::Origin::Custom
+                        tapete_core::seal::Origin::Custom
                     },
                     deck.settings.seal,
                 )?;
@@ -314,8 +314,8 @@ pub fn run_export(
                         lang: slot.seal,
                         placement: seals.get(&(k.clone(), slot.seal)).copied().unwrap_or(
                             Placement {
-                                spot: proxy_core::seal::SPOTS[0],
-                                background: proxy_core::seal::Backdrop::Pill,
+                                spot: tapete_core::seal::SPOTS[0],
+                                background: tapete_core::seal::Backdrop::Pill,
                                 weight: deck.settings.seal.weight,
                             },
                         ),
@@ -427,7 +427,7 @@ pub fn export_pdf(
     let as_zip = zip.unwrap_or(false);
     // The app language, for the margin line of each sheet (anything other than one of the 15,
     // in English).
-    let lang_app = proxy_core::seal::language(lang.as_deref());
+    let lang_app = tapete_core::seal::language(lang.as_deref());
     let (job_id, cancelled) = state.jobs.register();
     tauri::async_runtime::spawn_blocking(move || {
         let app_state = app.state::<AppState>();
@@ -585,7 +585,7 @@ fn exported_file(path: &str) -> AppResult<PathBuf> {
         .extension()
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase);
-    if !matches!(ext.as_deref(), Some("pdf" | "pbdeck")) || !p.is_file() {
+    if !matches!(ext.as_deref(), Some("pdf" | "tapdeck" | "pbdeck")) || !p.is_file() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
     Ok(p)
@@ -635,7 +635,7 @@ mod tests {
     use super::*;
     use crate::state::{AppState, Paths};
     use crate::store::blobs::tests::png;
-    use proxy_core::model::*;
+    use tapete_core::model::*;
 
     #[test]
     fn required_memory_adds_images_and_per_thread_work() {
@@ -798,7 +798,7 @@ mod tests {
     /// cut size and at the requested PPI, and always the same.
     #[test]
     fn export_designed_cards() {
-        use proxy_core::design::model::{ByLang, CardData, FaceData};
+        use tapete_core::design::model::{ByLang, CardData, FaceData};
         let (dir, s) = current_state();
         for (ppi, quality, width) in [
             (600, Quality::Dpi600, 1488i64),
@@ -886,8 +886,8 @@ mod tests {
     /// 0 and the back one (on the back sheet) face 1.
     #[test]
     fn a_designed_dfc_puts_each_face_in_place() {
-        use proxy_core::design::model::{CardData, DesignLang};
-        use proxy_core::layout::SlotFace;
+        use tapete_core::design::model::{CardData, DesignLang};
+        use tapete_core::layout::SlotFace;
         let (dir, s) = current_state();
         let mut d = deck(
             &s,
@@ -899,7 +899,7 @@ mod tests {
             },
         );
         let data: CardData = serde_json::from_str(include_str!(
-            "../../crates/proxy-core/tests/goldens/layouts/data/transform.json"
+            "../../crates/tapete-core/tests/goldens/layouts/data/transform.json"
         ))
         .unwrap();
         let c = d.cards[0].clone();
@@ -943,7 +943,7 @@ mod tests {
     /// at 300 PPI, a 1050 × 1500 image.
     #[test]
     fn a_designed_plane_prints_large_on_its_sheet() {
-        use proxy_core::design::model::{CardData, DesignLang};
+        use tapete_core::design::model::{CardData, DesignLang};
         let (dir, s) = current_state();
         let mut d = deck(
             &s,
@@ -954,7 +954,7 @@ mod tests {
             },
         );
         let data: CardData = serde_json::from_str(include_str!(
-            "../../crates/proxy-core/tests/goldens/layouts/data/plane.json"
+            "../../crates/tapete-core/tests/goldens/layouts/data/plane.json"
         ))
         .unwrap();
         let c = d.cards[0].clone();
@@ -1076,7 +1076,7 @@ mod tests {
 
     /// End to end with real Scryfall: resolve a list and export it.
     /// `cargo test --release -- --ignored end_to_end --nocapture`
-    /// (leaves the PDF in `$PB_PDF_DE_PRUEBA` or in the system temp folder).
+    /// (leaves the PDF in `$TAPETE_PDF_DE_PRUEBA` or in the system temp folder).
     #[tokio::test(flavor = "multi_thread")]
     #[ignore]
     async fn end_to_end() {
@@ -1088,7 +1088,7 @@ mod tests {
             }
         }
         let (_dir, s) = current_state();
-        let list = proxy_core::decklist::parse(
+        let list = tapete_core::decklist::parse(
             "1 Sol Ring (CMM) 410\n2 Serra Ascendant\n1 The One Ring\n1 Delver of Secrets\n1 Lightning Bolt\n1 Counterspell\n1 Llanowar Elves\n1 Swords to Plowshares\n1 Dark Ritual\n1 Giant Growth",
         );
         let r = resolve(
@@ -1120,9 +1120,9 @@ mod tests {
             default_back: Some(back_image),
             schema_version: DECK_SCHEMA_VERSION,
         };
-        let destination = std::env::var("PB_PDF_DE_PRUEBA")
+        let destination = std::env::var("TAPETE_PDF_DE_PRUEBA")
             .map(PathBuf::from)
-            .unwrap_or_else(|_| std::env::temp_dir().join("proxy-builder-e2e.pdf"));
+            .unwrap_or_else(|_| std::env::temp_dir().join("tapete-e2e.pdf"));
         let t = std::time::Instant::now();
         let res = run_export(
             &s,

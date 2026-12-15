@@ -6,9 +6,9 @@
 //! settings (veil and blur, each with its intensity and its radius) go with it in
 //! `app_settings` (`table.playmat.<deck>` and `table.playmat`).
 
-use proxy_core::model::ImageOrigin;
 use serde::{Deserialize, Serialize};
 use table_engine::model::ImageRef;
+use tapete_core::model::ImageOrigin;
 use ts_rs::TS;
 
 use super::images;
@@ -195,7 +195,7 @@ pub fn for_table(state: &AppState, blob: &str) -> AppResult<ImageRef> {
         return Ok(r);
     }
     let (bytes, _) = state.read_blob(blob)?;
-    let img = proxy_core::imaging::decode::decode(&bytes)?;
+    let img = tapete_core::imaging::decode::decode(&bytes)?;
     let img = if img.width() > PLAYMAT_WIDTH {
         let height =
             (u64::from(img.height()) * u64::from(PLAYMAT_WIDTH) / u64::from(img.width())) as u32;
