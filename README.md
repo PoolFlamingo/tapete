@@ -501,7 +501,7 @@ for the menus, a tap to read a card, two fingers to zoom. The card editor is
 reduced on a phone (texts, illustration, frame and colours) and complete on a
 tablet. The game table plays one board at a time, in landscape.
 
-| Deck | Card editor | Library | Game table |
+| Deck | Card editor | Library | Settings |
 |---|---|---|---|
 | ![The sheets on a phone](docs/screenshots/en/mobile/sheets.jpg) | ![The editor on a phone](docs/screenshots/en/mobile/design.jpg) | ![The library on a phone](docs/screenshots/en/mobile/library.jpg) | ![Settings on a phone](docs/screenshots/en/mobile/settings.jpg) |
 
