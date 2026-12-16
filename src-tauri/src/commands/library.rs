@@ -54,11 +54,20 @@ pub fn deck_peek(state: State<'_, AppState>, id: String) -> AppResult<Deck> {
 /// cheapest if not given).
 #[tauri::command]
 pub async fn deck_details(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     ids: Vec<String>,
     basis: Option<PriceBasis>,
 ) -> AppResult<Vec<crate::library::DeckDetails>> {
-    crate::library::details(&state.db, &state.details, &ids, basis.unwrap_or_default()).await
+    state.combos.start(&app);
+    crate::library::details(
+        &state.db,
+        &state.details,
+        &ids,
+        basis.unwrap_or_default(),
+        Some(&state.combos),
+    )
+    .await
 }
 
 /// Queues, in the background, the prices on the printing of `basis` of the library cards that have
@@ -151,7 +160,11 @@ pub fn deck_kind_set(
     decks: Vec<String>,
     kind: Option<tapete_core::stats::DeckKind>,
 ) -> AppResult<()> {
-    tags::set_kind(&state.db, &decks, kind)
+    tags::set_kind(&state.db, &decks, kind)?;
+    for d in &decks {
+        state.details.forget(d);
+    }
+    Ok(())
 }
 
 /// The hand-picked format of a deck (`None`: automatic).

@@ -23,17 +23,19 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use table_engine::list::GameList;
 use tapete_core::model::{CardMarker, CardSource, DeckCard, SetAside};
+use tapete_core::stats::power::{report, BracketReport};
 use tapete_core::stats::{
-    stats, CardCount, DeckKind, DeckStats, ImagePrice, PriceFrom, PriceWhy, Prices as DeckPrices,
-    StatInput,
+    deduce, stats, stats_with_combos, CardCount, DeckKind, DeckStats, ImagePrice, PriceFrom,
+    PriceWhy, Prices as DeckPrices, StatInput,
 };
 use tauri::{AppHandle, State};
 use ts_rs::TS;
 
-use crate::error::AppResult;
+use crate::combos::{self, Ask, Known};
+use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::bracket_lists::{self, BracketLists};
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
@@ -72,6 +74,15 @@ pub(crate) struct Pricing<'a> {
 }
 
 impl<'a> Pricing<'a> {
+    /// Only what is saved.
+    fn saved(basis: PriceBasis) -> Pricing<'a> {
+        Pricing {
+            basis,
+            fetch: Fetch::Saved,
+            refresh: false,
+        }
+    }
+
     /// What a screen asks for: through the background queue.
     fn queued(queue: &'a PriceQueue, o: PriceOptions) -> Pricing<'a> {
         Pricing {
@@ -185,6 +196,8 @@ fn stat_input(
     StatInput {
         id: c.id.clone(),
         name: s.name.clone(),
+        oracle_id: s.oracle_id.clone().filter(|o| is_oracle_id(o)),
+        is_commander: false,
         cmc: s.cmc,
         mana_cost: s.cost(),
         colors: if s.colors.is_empty() {
@@ -249,15 +262,124 @@ pub async fn deck_stats(
     kind: Option<DeckKind>,
     list: Option<GameList>,
     prices: Option<PriceOptions>,
+    combos: Option<CombosOptions>,
 ) -> AppResult<DeckStats> {
     let api = state.scryfall.as_ref();
     state.prices.start(&app);
     bracket_lists::refresh_if_old(&app);
+    state.combos.start(&app);
+    let options = combos.unwrap_or_default();
+    let ask = Ask {
+        queue: Some(&state.combos),
+        refresh: options.refresh,
+        ..asking(&state.db, options.deck.as_deref(), list.as_ref())?
+    };
     let pricing = Pricing::queued(&state.prices, prices.unwrap_or_default());
     match list {
-        Some(list) => compute_list(&state.db, api, &cards, kind, &list, pricing).await,
-        None => compute(&state.db, api, &cards, kind, pricing).await,
+        Some(list) => compute_list(&state.db, api, &cards, kind, &list, pricing, &ask).await,
+        None => compute(&state.db, api, &cards, kind, pricing, &ask).await,
     }
+}
+
+/// How the combos of a deck are looked at.
+#[derive(Debug, Clone, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct CombosOptions {
+    /// The saved deck: who leads it and which of its combos are not meant.
+    pub deck: Option<String>,
+    /// Ask for them again now.
+    pub refresh: bool,
+}
+
+/// Who leads the deck (or its game list) and what is known of its combos, without asking for more.
+fn asking<'a>(db: &Db, deck: Option<&'a str>, list: Option<&GameList>) -> AppResult<Ask<'a>> {
+    let commanders = match (list, deck) {
+        (Some(l), _) if !l.commanders.is_empty() => l.commanders.iter().cloned().collect(),
+        (_, Some(d)) => combos::leaders_of(db, d)?,
+        _ => HashSet::new(),
+    };
+    Ok(Ask {
+        deck,
+        commanders,
+        ..Ask::default()
+    })
+}
+
+/// How strong the deck plays and how fast it wins (`tapete_core::stats::power`), with the cards and
+/// combos already saved. Apart from the statistics because it plays the deck a thousand times.
+/// `None` if there is not enough deck.
+#[tauri::command]
+pub async fn deck_bracket_report(
+    state: State<'_, AppState>,
+    cards: Vec<DeckCard>,
+    list: Option<GameList>,
+    deck: Option<String>,
+) -> AppResult<Option<BracketReport>> {
+    let ask = asking(&state.db, deck.as_deref(), list.as_ref())?;
+    let counted = match &list {
+        Some(l) => in_list(&cards, l),
+        None => tapete_core::model::counted(&cards).0,
+    };
+    let data = card_data(
+        &state.db,
+        &Offline,
+        &counted,
+        Pricing::saved(PriceBasis::default()),
+    )
+    .await?;
+    let input = inputs(&counted, &data, &ask.commanders);
+    let known = combos::look(&state.db, &input, &ask)?;
+    tauri::async_runtime::spawn_blocking(move || report(&input, &known.combos))
+        .await
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
+}
+
+/// The person means a combo of their deck, or does not.
+#[tauri::command]
+pub fn combo_dismiss(
+    state: State<'_, AppState>,
+    deck: String,
+    combo: String,
+    dismissed: bool,
+) -> AppResult<()> {
+    crate::store::combos::set_dismissed(&state.db, &deck, &combo, dismissed)?;
+    state.details.forget(&deck);
+    Ok(())
+}
+
+/// Opens Commander Spellbook's page of a combo (or its home page) in the browser.
+#[tauri::command]
+pub fn combo_open(app: AppHandle, combo: Option<String>) -> AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let path = match combo {
+        Some(id) if id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => {
+            format!("combo/{id}/")
+        }
+        Some(_) => return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "combo")),
+        None => String::new(),
+    };
+    app.opener()
+        .open_url(
+            format!("https://commanderspellbook.com/{path}"),
+            None::<&str>,
+        )
+        .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
+}
+
+/// Whether the combos are looked for on the internet.
+#[tauri::command]
+pub fn combos_online(state: State<'_, AppState>) -> AppResult<bool> {
+    combos::is_online(&state.db)
+}
+
+#[tauri::command]
+pub fn combos_online_set(state: State<'_, AppState>, online: bool) -> AppResult<()> {
+    combos::set_online(&state.db, online)?;
+    if !online {
+        state.combos.clear();
+    }
+    Ok(())
 }
 
 /// The price of each of `lists` (saved or half chosen in the editor) over the saved deck,
@@ -326,14 +448,16 @@ impl CardApi for Offline {
 pub(crate) async fn compute_offline(
     db: &Db,
     cards: &[DeckCard],
+    kind: Option<DeckKind>,
+    list: Option<&GameList>,
     basis: PriceBasis,
+    ask: &Ask<'_>,
 ) -> AppResult<DeckStats> {
-    let pricing = Pricing {
-        basis,
-        fetch: Fetch::Saved,
-        refresh: false,
-    };
-    compute(db, &Offline, cards, None, pricing).await
+    let pricing = Pricing::saved(basis);
+    match list {
+        Some(l) => compute_list(db, &Offline, cards, kind, l, pricing, ask).await,
+        None => compute(db, &Offline, cards, kind, pricing, ask).await,
+    }
 }
 
 /// The statistics of the whole deck, with whatever cache and Scryfall it is given.
@@ -343,12 +467,13 @@ pub(crate) async fn compute<A: CardApi>(
     cards: &[DeckCard],
     kind: Option<DeckKind>,
     pricing: Pricing<'_>,
+    ask: &Ask<'_>,
 ) -> AppResult<DeckStats> {
     // Only what goes into the deck: those marked as optional, sideboard or
     // extra design variants are counted apart.
     let (cards, set_aside) = tapete_core::model::counted(cards);
     let data = card_data(db, api, &cards, pricing).await?;
-    Ok(count(&cards, &data, kind, set_aside))
+    with_combos(db, &cards, &data, kind, set_aside, ask)
 }
 
 /// The statistics of one game list. A list with a commander is a Commander one, however
@@ -360,11 +485,19 @@ pub(crate) async fn compute_list<A: CardApi>(
     kind: Option<DeckKind>,
     list: &GameList,
     pricing: Pricing<'_>,
+    ask: &Ask<'_>,
 ) -> AppResult<DeckStats> {
     let cards = in_list(cards, list);
     let data = card_data(db, api, &cards, pricing).await?;
     let detected = kind_of_list(list);
-    let mut s = count(&cards, &data, kind.or(detected), SetAside::default());
+    let mut s = with_combos(
+        db,
+        &cards,
+        &data,
+        kind.or(detected),
+        SetAside::default(),
+        ask,
+    )?;
     if let Some(d) = detected {
         s.detected_kind = d;
     }
@@ -642,14 +775,9 @@ fn read_picked(db: &Db, keys: &[Key]) -> AppResult<HashMap<Key, (Picked, i64)>> 
     Ok(out)
 }
 
-/// Counts some copies with their data.
-fn count(
-    cards: &[&DeckCard],
-    data: &CardsData,
-    kind: Option<DeckKind>,
-    set_aside: SetAside,
-) -> DeckStats {
-    let input: Vec<StatInput> = cards
+/// Each copy with its data, for the core to count.
+fn inputs(cards: &[&DeckCard], data: &CardsData, commanders: &HashSet<String>) -> Vec<StatInput> {
+    cards
         .iter()
         .copied()
         .filter(|c| !matches!(c.source, CardSource::Blank))
@@ -672,6 +800,7 @@ fn count(
             match card_data {
                 Some(s) => StatInput {
                     image_price: image_price(c, data),
+                    is_commander: commanders.contains(&c.id),
                     ..stat_input(
                         c,
                         s,
@@ -690,11 +819,47 @@ fn count(
                 },
             }
         })
-        .collect();
-    let mut s = stats(&input, kind);
+        .collect()
+}
+
+/// Counts some copies with their data (only for their prices: without combos).
+fn count(
+    cards: &[&DeckCard],
+    data: &CardsData,
+    kind: Option<DeckKind>,
+    set_aside: SetAside,
+) -> DeckStats {
+    let mut s = stats(&inputs(cards, data, &HashSet::new()), kind);
     s.set_aside = set_aside;
     s.prices.as_of = data.as_of;
     s
+}
+
+/// Counts some copies with their data and, in a Commander deck, with its combos: those saved, while
+/// the ones that are missing are asked for.
+fn with_combos(
+    db: &Db,
+    cards: &[&DeckCard],
+    data: &CardsData,
+    kind: Option<DeckKind>,
+    set_aside: SetAside,
+    ask: &Ask<'_>,
+) -> AppResult<DeckStats> {
+    let input = inputs(cards, data, &ask.commanders);
+    let is_commander = kind.unwrap_or_else(|| deduce(&input)) == DeckKind::Commander;
+    let known = if is_commander {
+        combos::look(db, &input, ask)?
+    } else {
+        Known::default()
+    };
+    let mut s = stats_with_combos(&input, kind, &known.combos);
+    s.set_aside = set_aside;
+    s.prices.as_of = data.as_of;
+    if let Some(b) = &mut s.bracket {
+        b.combos_as_of = known.as_of;
+        b.combos_pending = known.pending;
+    }
+    Ok(s)
 }
 
 #[cfg(test)]
@@ -1015,9 +1180,16 @@ mod tests {
             for_scryfall("2", "a"),
             for_scryfall("3", "b"),
         ];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(
             a.requests(),
             vec![vec![Identifier::Id { id: "a".into() }]],
@@ -1027,9 +1199,16 @@ mod tests {
         assert_eq!(st.unknown, 0);
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
         // What was requested stays in the cache: the second time nothing is requested.
-        let st2 = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st2 = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(a.requests().len(), 1);
         assert_eq!(st2.cards, 3);
     }
@@ -1048,9 +1227,16 @@ mod tests {
             test_card("antigua", "Instant", Some("1.00")),
         ]);
         let cards = vec![for_scryfall("1", "viejo"), for_scryfall("2", "antigua")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(
             a.requests().concat(),
             vec![Identifier::Id {
@@ -1067,7 +1253,9 @@ mod tests {
             refresh: true,
             ..now(PriceBasis::Chosen)
         };
-        let st = compute(&db, &a, &cards, None, pricing).await.unwrap();
+        let st = compute(&db, &a, &cards, None, pricing, &Ask::default())
+            .await
+            .unwrap();
         assert_eq!(a.requests().len(), 2);
         assert_eq!(a.requests()[1].len(), 2);
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
@@ -1079,25 +1267,41 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let a = talon_api();
         let cards = vec![for_scryfall("1", "m3c")];
-        compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         let searches = a.searches.lock().unwrap().len();
         // However old they are.
         db.conn()
             .unwrap()
             .execute("UPDATE scryfall_price_basis SET fetched_at = 0", [])
             .unwrap();
-        compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(a.searches.lock().unwrap().len(), searches);
         // Only by hand.
         let pricing = Pricing {
             refresh: true,
             ..now(PriceBasis::Cheapest)
         };
-        compute(&db, &a, &cards, None, pricing).await.unwrap();
+        compute(&db, &a, &cards, None, pricing, &Ask::default())
+            .await
+            .unwrap();
         assert_eq!(a.searches.lock().unwrap().len(), searches * 2);
     }
 
@@ -1109,9 +1313,16 @@ mod tests {
         let mut a = api(Vec::new());
         a.offline = true;
         let cards = vec![for_scryfall("1", "b"), for_scryfall("2", "nueva")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         // The old stuff will do; what was never requested stays as "no data".
         assert_eq!(st.cards, 1);
         assert_eq!(st.unknown, 1);
@@ -1126,9 +1337,16 @@ mod tests {
         let ids: Vec<String> = (0..80).map(|i| format!("c{i}")).collect();
         let a = api(ids.iter().map(|i| test_card(i, "Instant", None)).collect());
         let cards: Vec<DeckCard> = ids.iter().map(|i| for_scryfall(i, i)).collect();
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         let sizes: Vec<usize> = a.requests().iter().map(Vec::len).collect();
         assert_eq!(sizes, [75, 5]);
         assert_eq!(st.cards, 80);
@@ -1144,9 +1362,16 @@ mod tests {
         english.collector_number = "28".into();
         let a = api(vec![spanish, english]);
         let cards = vec![for_scryfall("1", "x-es"), for_scryfall("2", "x-es")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
         assert_eq!(st.prices.without_eur, 0);
         assert_eq!(
@@ -1158,9 +1383,16 @@ mod tests {
             "the English one, once even with two copies"
         );
         // The English one stays in the cache: next time it is not requested.
-        compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(a.requests().len(), 2);
     }
 
@@ -1217,9 +1449,16 @@ mod tests {
                 k
             },
         ];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(st.tokens, 3);
         assert_eq!(st.cards, 1);
         // The unlinked custom one counts as "no data", with its name; the
@@ -1254,6 +1493,7 @@ mod tests {
             &cards,
             Some(DeckKind::Commander),
             now(PriceBasis::Chosen),
+            &Ask::default(),
         )
         .await
         .unwrap();
@@ -1277,7 +1517,7 @@ mod tests {
     async fn an_empty_deck_requests_nothing() {
         let db = Db::in_memory().unwrap();
         let a = api(Vec::new());
-        let st = compute(&db, &a, &[], None, now(PriceBasis::Chosen))
+        let st = compute(&db, &a, &[], None, now(PriceBasis::Chosen), &Ask::default())
             .await
             .unwrap();
         assert!(a.requests().is_empty());
@@ -1319,9 +1559,17 @@ mod tests {
             marked("6", "a", CardMarker::Copies),
         ];
         let l = game_list(&["1"], &["2", "3", "4", "6", "gone"]);
-        let st = compute_list(&db, &a, &cards, None, &l, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute_list(
+            &db,
+            &a,
+            &cards,
+            None,
+            &l,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         // The commander and the three marked ones; not the "copy" one, nor what is not listed.
         assert_eq!((st.cards, st.deck_size), (4, 4));
         assert!((st.prices.total_eur - 15.0).abs() < 1e-9);
@@ -1343,6 +1591,7 @@ mod tests {
             Some(DeckKind::Limited),
             &l,
             now(PriceBasis::Chosen),
+            &Ask::default(),
         )
         .await
         .unwrap();
@@ -1352,9 +1601,17 @@ mod tests {
         );
         // Without a commander it is deduced from the list.
         let l = game_list(&[], &["2", "3"]);
-        let st = compute_list(&db, &a, &cards, None, &l, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute_list(
+            &db,
+            &a,
+            &cards,
+            None,
+            &l,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(st.kind, DeckKind::Limited);
         assert_eq!(st.cards, 2);
     }
@@ -1442,9 +1699,16 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let a = talon_api();
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         // Each currency on its own cheapest printing.
         assert!((st.prices.total_eur - 16.34).abs() < 1e-9);
         assert!((st.prices.total_usd - 12.00).abs() < 1e-9);
@@ -1455,13 +1719,27 @@ mod tests {
         assert!(searches[0].contains("prefer:eur-low"));
         assert!(searches[1].contains("prefer:usd-low"));
         // Saved for a day: the second time nothing is searched, and the library (offline) has it.
-        compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(a.searches.lock().unwrap().len(), 2);
-        let st = compute_offline(&db, &cards, PriceBasis::Cheapest)
-            .await
-            .unwrap();
+        let st = compute_offline(
+            &db,
+            &cards,
+            None,
+            None,
+            PriceBasis::Cheapest,
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!((st.prices.total_eur - 16.34).abs() < 1e-9);
     }
 
@@ -1470,9 +1748,16 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let a = talon_api();
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!(
             (st.prices.total_eur - 87.23).abs() < 1e-9,
             "the foil one, without another"
@@ -1481,9 +1766,16 @@ mod tests {
             a.searches.lock().unwrap().is_empty(),
             "the chosen one searches nothing"
         );
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Highest))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Highest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!((st.prices.total_eur - 87.23).abs() < 1e-9);
         assert!((st.prices.total_usd - 41.29).abs() < 1e-9);
     }
@@ -1499,9 +1791,16 @@ mod tests {
         }
         a.cards[0].prices.usd = Some("41.29".into());
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!((st.prices.total_eur - 16.34).abs() < 1e-9);
         assert!((st.prices.total_usd - 41.29).abs() < 1e-9);
 
@@ -1510,9 +1809,16 @@ mod tests {
         let mut a = talon_api();
         cache::save(&db, &a.cards[0]).unwrap();
         a.offline = true;
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!((st.prices.total_eur - 87.23).abs() < 1e-9);
     }
 
@@ -1521,17 +1827,31 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let a = talon_api();
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Cheapest))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Cheapest),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         let c = &st.prices.cards[0];
         let from = c.eur_from.as_ref().unwrap();
         assert_eq!((from.set.as_str(), from.why), ("sds", PriceWhy::Cheapest));
         assert!(!from.foil);
         // On the chosen printing: the foil one, said so.
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         let from = st.prices.cards[0].eur_from.clone().unwrap();
         assert_eq!(
             (from.set.as_str(), from.why, from.foil),
@@ -1546,9 +1866,16 @@ mod tests {
         // The deck's printing has no price at all (Scryfall gives none to some printings).
         a.cards[0].prices = Prices::default();
         let cards = vec![for_scryfall("1", "m3c")];
-        let st = compute(&db, &a, &cards, None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert_eq!(st.prices.without_eur, 0, "it does not count as 0");
         assert!((st.prices.total_eur - 16.34).abs() < 1e-9);
         let from = st.prices.cards[0].eur_from.clone().unwrap();
@@ -1571,7 +1898,9 @@ mod tests {
             refresh: false,
         };
         // Nobody empties the queue here: it waits its moment and counts with the chosen one.
-        let st = compute(&db, &a, &cards, None, pricing).await.unwrap();
+        let st = compute(&db, &a, &cards, None, pricing, &Ask::default())
+            .await
+            .unwrap();
         assert!((st.prices.total_eur - 87.23).abs() < 1e-9);
         assert_eq!(st.prices.pending, 1);
         assert_eq!(queue.pending(), 2, "both currencies are queued");
@@ -1595,9 +1924,16 @@ mod tests {
             },
         );
         copy.meta.image_printing = Some("m3c".into());
-        let st = compute(&db, &a, &[copy], None, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &[copy],
+            None,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         assert!(
             (st.prices.total_eur - 16.34).abs() < 1e-9,
             "what it costs to play it"
@@ -1624,9 +1960,16 @@ mod tests {
         ]);
         let cards = ["caverns", "gris", "cataclysm"].map(|id| for_scryfall(id, id));
         let kind = Some(DeckKind::Commander);
-        let st = compute(&db, &a, &cards, kind, now(PriceBasis::Chosen))
-            .await
-            .unwrap();
+        let st = compute(
+            &db,
+            &a,
+            &cards,
+            kind,
+            now(PriceBasis::Chosen),
+            &Ask::default(),
+        )
+        .await
+        .unwrap();
         let level = |name: &str| {
             let c = st.prices.cards.iter().find(|c| c.name == name).unwrap();
             c.bracket.unwrap().level
@@ -1635,5 +1978,111 @@ mod tests {
         assert_eq!(level("Griselbrand"), Some(3), "no longer banned");
         assert_eq!(level("Cataclysm"), Some(5));
         assert_eq!(st.bracket.unwrap().level, 5);
+    }
+
+    /// The bracket is the same in the statistics, in the library and in the report, and the combos
+    /// are only asked for in a Commander deck.
+    #[tokio::test]
+    async fn the_combos_count_the_same_everywhere() {
+        use crate::combos::queue::ComboQueue;
+        use crate::store::combos::{save, set_dismissed, Saved};
+        use tapete_core::stats::combos::{ComboResult, DeckCombo};
+
+        let db = Db::in_memory().unwrap();
+        let id = |i: usize| format!("{i:08}-0000-4000-8000-000000000000");
+        let mut cards = Vec::new();
+        for i in 0..100 {
+            let mut s = test_card(&format!("s{i}"), "Creature — Bear", None);
+            s.name = format!("Card {i}");
+            s.legalities.insert("commander".into(), "legal".into());
+            s.oracle_id = Some(id(i));
+            cache::save(&db, &s).unwrap();
+            cards.push(for_scryfall(&format!("c{i}"), &format!("s{i}")));
+        }
+        let mut deck = crate::store::decks::create(&db, "Bears", None).unwrap();
+        deck.cards = cards.clone();
+        // The written list says who leads it.
+        deck.cards[0].meta.name = "Card 0".into();
+        deck.decklist_text = "Commander\n1 Card 0\n\nDeck\n1 Card 1\n".into();
+        crate::store::decks::save(&db, &deck).unwrap();
+
+        let queue = ComboQueue::default();
+        let ask = || Ask {
+            queue: Some(&queue),
+            ..asking(&db, Some(&deck.id), None).unwrap()
+        };
+        assert_eq!(ask().commanders, HashSet::from(["c0".to_string()]));
+        let level = |kind| {
+            let ask = ask();
+            let (db, cards) = (&db, &deck.cards);
+            async move {
+                compute_offline(db, cards, kind, None, PriceBasis::Cheapest, &ask)
+                    .await
+                    .unwrap()
+                    .bracket
+            }
+        };
+        // A deck of sixty asks nothing.
+        assert!(level(Some(DeckKind::Constructed)).await.is_none());
+        assert!(queue.is_empty());
+        let b = level(None).await.unwrap();
+        assert_eq!((b.level, b.combos_pending, queue.len()), (2, true, 1));
+
+        let counted: Vec<&DeckCard> = deck.cards.iter().collect();
+        let data = card_data(
+            &db,
+            &Offline,
+            &counted,
+            Pricing::saved(PriceBasis::Cheapest),
+        )
+        .await
+        .unwrap();
+        let input = inputs(&counted, &data, &ask().commanders);
+        let question = combos::Question::of(&input).unwrap();
+        assert_eq!(
+            (question.cards.len(), question.commanders),
+            (100, vec![id(0)])
+        );
+        let saved = Saved {
+            combos: vec![DeckCombo {
+                id: "1-2".into(),
+                cards: vec![id(1), id(2)],
+                pieces: 2,
+                results: vec![ComboResult {
+                    name: "Win the game".into(),
+                    status: "S".into(),
+                }],
+                ..DeckCombo::default()
+            }],
+            as_of: Some("2026-12-16T20:11:21Z".into()),
+            fetched_at: crate::store::now_ms(),
+        };
+        let fingerprint = combos::Question::of(&input).unwrap().fingerprint();
+        save(&db, &fingerprint, &saved).unwrap();
+
+        let library = || async {
+            crate::library::details_of(&db, &deck, PriceBasis::Cheapest, None, None)
+                .await
+                .unwrap()
+                .bracket
+        };
+        let report = || {
+            let known = combos::look(&db, &input, &asking(&db, Some(&deck.id), None).unwrap());
+            report(&input, &known.unwrap().combos).unwrap().level
+        };
+        let b = level(None).await.unwrap();
+        assert_eq!(b.combos_as_of.as_deref(), Some("2026-12-16T20:11:21Z"));
+        assert_eq!((b.level, library().await, report()), (4, Some(4), 4));
+        set_dismissed(&db, &deck.id, "1-2", true).unwrap();
+        let b = level(None).await.unwrap();
+        assert_eq!((b.level, library().await, report()), (2, Some(2), 2));
+        // A copy of the deck keeps what was not meant.
+        let copy = crate::store::decks::duplicate(&db, &deck.id, "Copy").unwrap();
+        assert_eq!(
+            crate::store::combos::dismissed(&db, &copy.id)
+                .unwrap()
+                .len(),
+            1
+        );
     }
 }

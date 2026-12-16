@@ -4,7 +4,11 @@
 //! bracket estimate. The app passes it one entry per copy with whatever Scryfall data it
 //! has; here it is only counted.
 
+pub mod bracket;
+pub mod combos;
+pub mod goldfish;
 pub mod mana;
+pub mod power;
 pub mod probability;
 pub mod roles;
 
@@ -13,6 +17,9 @@ use std::collections::{BTreeMap, HashMap};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use bracket::{card_bracket, Found};
+pub use bracket::{Bracket, BracketWhy, CardBracket};
+pub use combos::{CombosState, DeckCombo, DeckCombos};
 use mana::COLORS;
 use roles::{Text, ROLES};
 
@@ -22,6 +29,10 @@ pub struct StatInput {
     /// The copy's id in the deck (to select it from the statistics).
     pub id: String,
     pub name: String,
+    /// Scryfall's oracle id: the same in all its printings. The combos name the cards by it.
+    pub oracle_id: Option<String>,
+    /// It leads the deck (only if the deck says who does: its game list).
+    pub is_commander: bool,
     pub cmc: Option<f64>,
     /// The cost (`{2}{W}{U}`); in double-faced ones, that of the front face.
     pub mana_cost: Option<String>,
@@ -174,34 +185,6 @@ pub struct Role {
     pub cards: Vec<CardCount>,
 }
 
-/// The lowest Commander bracket a card lets its deck be in. The official brackets are the
-/// deck's, not the card's: this is what the card imposes by itself, with the same rules as
-/// `Bracket` (which also counts what several cards add up to: more Game Changers than fit, two
-/// extra turns).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct CardBracket {
-    /// 1 to 5; `None` if it cannot be played in Commander.
-    pub level: Option<u8>,
-    pub why: BracketWhy,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub enum BracketWhy {
-    /// Nothing in it raises the bracket.
-    Nothing,
-    /// One fits in any bracket; what counts is having several.
-    ExtraTurn,
-    GameChanger,
-    FastMana,
-    LandDenial,
-    /// Banned or not legal in Commander.
-    NotLegal,
-}
-
 /// The state of a card in a format, as Scryfall says it (`legal`, `not_legal`, `banned`,
 /// `restricted`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -344,31 +327,6 @@ pub struct Problem {
     pub cards: Vec<CardCount>,
     pub expected: Option<u32>,
     pub current: Option<u32>,
-}
-
-/// Commander bracket estimate from what can be seen in the cards (it does not detect
-/// combos), with the official limits of 14 December 2026:
-///
-/// | Bracket | Game Changers | Fast mana among them | Extra turns | Mass land denial |
-/// |---|---|---|---|---|
-/// | 1 and 2 | 0 | 0 | one card | no |
-/// | 3 | 3 | 0 | one card | no |
-/// | 4 | 6 | 3 | any | no |
-/// | 5 | any | any | any | yes |
-///
-/// Brackets 1 and 2 only differ in the deck's theme, so 1 is never given. Tutors do not count
-/// (the strongest ones are Game Changers).
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct Bracket {
-    /// The minimum bracket the cards allow: 2 to 5.
-    pub level: u8,
-    pub game_changers: Vec<CardCount>,
-    /// Those of `game_changers` that are permanent fast mana.
-    pub fast_mana: Vec<CardCount>,
-    pub extra_turns: Vec<CardCount>,
-    pub mass_land_denial: Vec<CardCount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -519,25 +477,6 @@ fn is_permanent(card_type: &str) -> bool {
     !matches!(card_type, "Instant" | "Sorcery")
 }
 
-/// What a card imposes by itself on a Commander deck (see `CardBracket`).
-fn card_bracket(c: &StatInput) -> CardBracket {
-    let legal = c.legalities.get("commander").map(String::as_str);
-    let (level, why) = if matches!(legal, Some("not_legal" | "banned")) {
-        (None, BracketWhy::NotLegal)
-    } else if c.land_denial {
-        (Some(5), BracketWhy::LandDenial)
-    } else if c.fast_mana {
-        (Some(4), BracketWhy::FastMana)
-    } else if c.game_changer {
-        (Some(3), BracketWhy::GameChanger)
-    } else if c.extra_turn {
-        (Some(1), BracketWhy::ExtraTurn)
-    } else {
-        (Some(1), BracketWhy::Nothing)
-    };
-    CardBracket { level, why }
-}
-
 fn card_legalities(c: &StatInput) -> Vec<CardLegality> {
     CARD_FORMATS
         .iter()
@@ -662,6 +601,15 @@ pub fn recommended_land_count(kind: DeckKind, average_cost: f64, cheap: u32) -> 
 }
 
 pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
+    stats_with_combos(input, kind, &DeckCombos::default())
+}
+
+/// The statistics knowing the combos the deck has, which count for its bracket.
+pub fn stats_with_combos(
+    input: &[StatInput],
+    kind: Option<DeckKind>,
+    combos: &DeckCombos,
+) -> DeckStats {
     let detected = deduce(input);
     let kind = kind.unwrap_or(detected);
 
@@ -1096,26 +1044,17 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     }
 
     let bracket = (kind == DeckKind::Commander).then(|| {
-        let gc = game_changers.list();
-        let turns = roles.get("extraTurn").cloned().unwrap_or_default().list();
-        let mld = roles.get("landDenial").cloned().unwrap_or_default().list();
-        let fast = fast_mana.list();
-        let level = if !mld.is_empty() || gc.len() > 6 || fast.len() > 3 {
-            5
-        } else if gc.len() > 3 || !fast.is_empty() || turns.len() >= 2 {
-            4
-        } else if !gc.is_empty() {
-            3
-        } else {
-            2
-        };
-        Bracket {
-            level,
-            game_changers: gc,
-            fast_mana: fast,
-            extra_turns: turns,
-            mass_land_denial: mld,
-        }
+        let of_role = |k| roles.get(k).cloned().unwrap_or_default().list();
+        bracket::assess(
+            Found {
+                game_changers: game_changers.list(),
+                fast_mana: fast_mana.list(),
+                extra_turns: of_role("extraTurn"),
+                mass_land_denial: of_role("landDenial"),
+            },
+            input,
+            combos,
+        )
     });
 
     let roles_v: Vec<Role> = ROLES
@@ -1391,92 +1330,6 @@ mod tests {
             .problems
             .iter()
             .any(|p| p.code == "size" && p.current == Some(99)));
-    }
-
-    #[test]
-    fn bracket_level() {
-        let mut v: Vec<StatInput> = (0..100)
-            .map(|i| card(&format!("C{i}"), 2.0, "Instant", &["U"], None))
-            .collect();
-        let level = |v: &[StatInput]| stats(v, None).bracket.unwrap().level;
-        // Up to three Game Changers in 3 and up to six in 4.
-        for (n, expected) in [(0, 2), (1, 3), (3, 3), (4, 4), (6, 4), (7, 5)] {
-            for (i, c) in v.iter_mut().enumerate() {
-                c.game_changer = i < n;
-            }
-            assert_eq!(level(&v), expected, "{n} Game Changers");
-        }
-        // Fast mana ones: none in 3, up to three in 4.
-        for (n, expected) in [(1, 4), (3, 4), (4, 5)] {
-            for (i, c) in v.iter_mut().enumerate() {
-                c.game_changer = i < n;
-                c.fast_mana = i < n;
-            }
-            assert_eq!(level(&v), expected, "{n} of fast mana");
-        }
-        for c in &mut v {
-            c.game_changer = false;
-            c.fast_mana = false;
-        }
-        // One extra turn fits anywhere; two do not.
-        v[7].extra_turn = true;
-        assert_eq!(level(&v), 2);
-        v[8].extra_turn = true;
-        assert_eq!(level(&v), 4);
-        // Tutors do not count.
-        let mut tutors = v.clone();
-        tutors[7].extra_turn = false;
-        tutors[8].extra_turn = false;
-        for c in tutors.iter_mut().take(10) {
-            c.oracle_text = "Search your library for a card, put it into your hand.".into();
-        }
-        assert_eq!(level(&tutors), 2);
-        v[5].land_denial = true;
-        let b = stats(&v, None).bracket.unwrap();
-        assert_eq!(b.level, 5);
-        assert_eq!(b.mass_land_denial[0].name, "C5");
-    }
-
-    #[test]
-    fn each_card_says_its_bracket_and_formats() {
-        let mut v: Vec<StatInput> = (0..100)
-            .map(|i| card(&format!("C{i}"), 2.0, "Instant", &["U"], None))
-            .collect();
-        v[0].game_changer = true;
-        v[1].land_denial = true;
-        v[2].extra_turn = true;
-        v[6].game_changer = true;
-        v[6].fast_mana = true;
-        // Like Teyo, Aegis Adept: only on Arena. It has no price either, and it is listed.
-        v[3].legalities = BTreeMap::from([
-            ("commander".to_string(), "not_legal".to_string()),
-            ("historic".to_string(), "legal".to_string()),
-            ("future".to_string(), "legal".to_string()),
-        ]);
-        // Banned rules over what it does.
-        v[4].game_changer = true;
-        v[4].legalities = BTreeMap::from([("commander".to_string(), "banned".to_string())]);
-        let s = stats(&v, None);
-        let of = |n: &str| s.prices.cards.iter().find(|c| c.name == n).unwrap();
-        let bracket = |n: &str| of(n).bracket.map(|b| (b.level, b.why)).unwrap();
-        assert_eq!(bracket("C0"), (Some(3), BracketWhy::GameChanger));
-        assert_eq!(bracket("C1"), (Some(5), BracketWhy::LandDenial));
-        assert_eq!(bracket("C2"), (Some(1), BracketWhy::ExtraTurn));
-        assert_eq!(bracket("C6"), (Some(4), BracketWhy::FastMana));
-        assert_eq!(bracket("C3"), (None, BracketWhy::NotLegal));
-        assert_eq!(bracket("C4"), (None, BracketWhy::NotLegal));
-        assert_eq!(bracket("C5"), (Some(1), BracketWhy::Nothing));
-        // Only the shown formats, in their order.
-        let formats: Vec<_> = of("C3")
-            .legalities
-            .iter()
-            .map(|l| (l.format.as_str(), l.status.as_str()))
-            .collect();
-        assert_eq!(formats, [("commander", "not_legal"), ("historic", "legal")]);
-        // The brackets are Commander's.
-        let s = stats(&v, Some(DeckKind::Constructed));
-        assert!(s.prices.cards.iter().all(|c| c.bracket.is_none()));
-        assert!(s.prices.cards.iter().any(|c| !c.legalities.is_empty()));
     }
 
     #[test]

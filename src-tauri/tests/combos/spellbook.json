@@ -1,0 +1,307 @@
+{
+	"bracketTag": "R",
+	"cards": [],
+	"combos": [
+		{
+			"combo": {
+				"id": "4896-5168",
+				"uses": [
+					{
+						"card": {
+							"id": 5168,
+							"name": "Bloom Tender",
+							"oracleId": "0c23fefe-9891-4dd8-9bb1-eebdb3274e31"
+						},
+						"zoneLocations": ["B"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					},
+					{
+						"card": {
+							"id": 4896,
+							"name": "High Alert",
+							"oracleId": "5f657279-cc0f-4431-b517-47bd1c7109b6"
+						},
+						"zoneLocations": ["B"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					}
+				],
+				"requires": [],
+				"produces": [
+					{
+						"feature": {
+							"id": 20,
+							"name": "Infinite red mana",
+							"uncountable": true,
+							"status": "S"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 35,
+							"name": "Infinite green mana",
+							"uncountable": true,
+							"status": "S"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 108,
+							"name": "Infinite black mana",
+							"uncountable": true,
+							"status": "S"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 312,
+							"name": "Infinite mana of colors among permanents you control",
+							"uncountable": true,
+							"status": "S"
+						},
+						"quantity": 1
+					}
+				],
+				"manaValueNeeded": 0,
+				"notablePrerequisites": "Bloom Tender does not have summoning sickness.\nYou control a black and a red permanent.",
+				"popularity": 1164,
+				"bracketTag": "S",
+				"status": "OK"
+			},
+			"relevant": true
+		},
+		{
+			"combo": {
+				"id": "1090-2781",
+				"uses": [
+					{
+						"card": {
+							"id": 1090,
+							"name": "Restoration Angel",
+							"oracleId": "dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa"
+						},
+						"zoneLocations": ["B"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					},
+					{
+						"card": {
+							"id": 2781,
+							"name": "Felidar Guardian",
+							"oracleId": "33869ba6-13e5-4e48-8963-92f7965648fb"
+						},
+						"zoneLocations": ["H"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					}
+				],
+				"requires": [],
+				"produces": [
+					{
+						"feature": {
+							"id": 4,
+							"name": "Infinite creature ETB",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 3,
+							"name": "Infinite creature LTB",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					}
+				],
+				"manaValueNeeded": 4,
+				"notablePrerequisites": "",
+				"popularity": 58042,
+				"bracketTag": "E",
+				"status": "OK"
+			},
+			"relevant": false
+		},
+		{
+			"combo": {
+				"id": "2577-4050",
+				"uses": [
+					{
+						"card": {
+							"id": 2577,
+							"name": "Gravecrawler",
+							"oracleId": "09ff28b1-b6c9-48e6-b12e-2f0e644f709f"
+						},
+						"zoneLocations": ["B"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					},
+					{
+						"card": {
+							"id": 4050,
+							"name": "Phyrexian Altar",
+							"oracleId": "8d02b297-97c4-4379-9862-0a462400f66f"
+						},
+						"zoneLocations": ["B"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					}
+				],
+				"requires": [],
+				"produces": [
+					{
+						"feature": {
+							"id": 7,
+							"name": "Infinite death triggers",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 4,
+							"name": "Infinite creature ETB",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 3,
+							"name": "Infinite creature LTB",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 6,
+							"name": "Infinite creature sacrifice triggers",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 17,
+							"name": "Infinite storm count",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					}
+				],
+				"manaValueNeeded": 0,
+				"notablePrerequisites": "You control an additional Zombie.",
+				"popularity": 84581,
+				"bracketTag": "E",
+				"status": "OK"
+			},
+			"relevant": false
+		},
+		{
+			"combo": {
+				"id": "742-1295",
+				"uses": [
+					{
+						"card": {
+							"id": 742,
+							"name": "Demonic Consultation",
+							"oracleId": "9a1412db-45ad-46ea-8f12-a85d203113d8"
+						},
+						"zoneLocations": ["H"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					},
+					{
+						"card": {
+							"id": 1295,
+							"name": "Thassa's Oracle",
+							"oracleId": "1de1b591-a73f-4974-b507-8c63e07a0868"
+						},
+						"zoneLocations": ["H"],
+						"battlefieldCardState": "",
+						"exileCardState": "",
+						"libraryCardState": "",
+						"graveyardCardState": "",
+						"mustBeCommander": false,
+						"quantity": 1,
+						"usedFace": null
+					}
+				],
+				"requires": [],
+				"produces": [
+					{
+						"feature": {
+							"id": 88,
+							"name": "Exile your library",
+							"uncountable": true,
+							"status": "H"
+						},
+						"quantity": 1
+					},
+					{
+						"feature": {
+							"id": 2,
+							"name": "Win the game",
+							"uncountable": true,
+							"status": "S"
+						},
+						"quantity": 1
+					}
+				],
+				"manaValueNeeded": 3,
+				"notablePrerequisites": "",
+				"popularity": 155680,
+				"bracketTag": "R",
+				"status": "OK"
+			},
+			"relevant": true
+		}
+	]
+}

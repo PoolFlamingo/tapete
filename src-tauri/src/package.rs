@@ -52,7 +52,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::package_layout;
 use crate::store::blobs::{is_fingerprint, BlobRecord, BlobStore};
 use crate::store::db::Db;
-use crate::store::{collections, decks, game_lists, lineage, tags};
+use crate::store::{collections, combos, decks, game_lists, lineage, tags};
 use table_engine::list::GameList;
 
 pub const FORMAT: &str = "tapete-deck";
@@ -143,6 +143,10 @@ struct Library {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "deckKind", alias = "clase")]
     deck_kind: Option<tapete_core::stats::DeckKind>,
+    /// The combos that are not meant (since 4.3). An earlier app ignores them.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(rename = "dismissedCombos")]
+    dismissed_combos: BTreeSet<String>,
     /// The game lists (game table), with the copy ids of the deck.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "gameLists", alias = "listas")]
@@ -428,6 +432,7 @@ fn write<W: Write + Seek>(
         notes: decks::notes_of(db, &deck.id)?,
         language: decks::language_of(db, &deck.id)?,
         deck_kind: decks::kind_of(db, &deck.id)?,
+        dismissed_combos: combos::dismissed(db, &deck.id)?,
         game_lists: game_lists::of_deck(db, &deck.id)?,
         lineage: Some(lineage_value.lineage),
         updated_at: Some(lineage_value.updated_at),
@@ -874,6 +879,9 @@ pub fn import_with<R: Read + Seek>(
         }
         if let Some(k) = b.deck_kind {
             tags::set_kind(db, std::slice::from_ref(&deck.id), Some(k))?;
+        }
+        if fresh && !b.dismissed_combos.is_empty() {
+            combos::replace_dismissed(db, &deck.id, &b.dismissed_combos)?;
         }
         Ok(())
     })();
@@ -1374,6 +1382,9 @@ mod tests {
         let d = deck_with_images(&db, &s);
         let t = tags::create(&db, "Torneo", "red").unwrap();
         tags::tag_decks(&db, std::slice::from_ref(&d.id), &[t.id], &[]).unwrap();
+        combos::set_dismissed(&db, &d.id, "4896-5168", true).unwrap();
+        combos::set_dismissed(&db, &d.id, "1-2", true).unwrap();
+        combos::set_dismissed(&db, &d.id, "1-2", false).unwrap();
         tags::set_notes(&db, &d.id, "Mazo del viernes").unwrap();
         tags::set_language(&db, std::slice::from_ref(&d.id), Some("es")).unwrap();
         tags::set_kind(
@@ -1399,6 +1410,10 @@ mod tests {
             Some(tapete_core::stats::DeckKind::Commander)
         );
         assert_eq!(tags::list(&db2).unwrap().len(), 1);
+        assert_eq!(
+            combos::dismissed(&db2, &fresh.id).unwrap(),
+            BTreeSet::from(["4896-5168".to_string()])
+        );
     }
 
     #[test]

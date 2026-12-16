@@ -1,0 +1,215 @@
+[
+	{
+		"id": "1090-2781",
+		"cards": ["dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa", "33869ba6-13e5-4e48-8963-92f7965648fb"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 4,
+		"conditional": false,
+		"popularity": 58042,
+		"tag": "E",
+		"results": [
+			{
+				"name": "Infinite creature ETB",
+				"status": "H"
+			},
+			{
+				"name": "Infinite creature LTB",
+				"status": "H"
+			}
+		]
+	},
+	{
+		"id": "2577-4050",
+		"cards": ["09ff28b1-b6c9-48e6-b12e-2f0e644f709f", "8d02b297-97c4-4379-9862-0a462400f66f"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 0,
+		"conditional": true,
+		"popularity": 84581,
+		"tag": "E",
+		"results": [
+			{
+				"name": "Infinite death triggers",
+				"status": "H"
+			},
+			{
+				"name": "Infinite creature ETB",
+				"status": "H"
+			},
+			{
+				"name": "Infinite creature LTB",
+				"status": "H"
+			},
+			{
+				"name": "Infinite creature sacrifice triggers",
+				"status": "H"
+			},
+			{
+				"name": "Infinite storm count",
+				"status": "H"
+			}
+		]
+	},
+	{
+		"id": "3002-5065",
+		"cards": ["16cadebf-c484-41f8-9e38-5c2c528f5b54", "087f9ad7-e74f-40e2-8102-1ed2925d0418"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 1,
+		"conditional": false,
+		"popularity": 4536,
+		"tag": "R",
+		"results": [
+			{
+				"name": "Exile target opponent's library",
+				"status": "S"
+			}
+		]
+	},
+	{
+		"id": "3263-5089",
+		"cards": ["a20dd48d-d344-4db1-b0e9-a2b71c3cc9d1", "ae1f2ab5-c6a5-4d49-a746-3cb4668bf805"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 0,
+		"conditional": false,
+		"popularity": 23510,
+		"tag": "R",
+		"results": [
+			{
+				"name": "Activated abilities of permanents your opponents control can't be activated",
+				"status": "H"
+			},
+			{
+				"name": "Activated abilities can't be activated",
+				"status": "H"
+			},
+			{
+				"name": "Lock",
+				"status": "H"
+			},
+			{
+				"name": "Mass Land Denial",
+				"status": "H"
+			}
+		]
+	},
+	{
+		"id": "3946-6850",
+		"cards": ["73e7a2ad-d11c-4867-b97d-f971809da778", "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 0,
+		"conditional": false,
+		"popularity": 26225,
+		"tag": "S",
+		"results": [
+			{
+				"name": "Prevent all damage that would be dealt to you",
+				"status": "H"
+			},
+			{
+				"name": "Lock",
+				"status": "H"
+			}
+		]
+	},
+	{
+		"id": "4896-5168",
+		"cards": ["0c23fefe-9891-4dd8-9bb1-eebdb3274e31", "5f657279-cc0f-4431-b517-47bd1c7109b6"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 0,
+		"conditional": true,
+		"popularity": 1164,
+		"tag": "S",
+		"results": [
+			{
+				"name": "Infinite red mana",
+				"status": "S"
+			},
+			{
+				"name": "Infinite green mana",
+				"status": "S"
+			},
+			{
+				"name": "Infinite black mana",
+				"status": "S"
+			},
+			{
+				"name": "Infinite mana of colors among permanents you control",
+				"status": "S"
+			}
+		]
+	},
+	{
+		"id": "643-4218",
+		"cards": ["3437d504-bf62-4c27-b15f-f6330182ff7e", "9b2cdbed-c733-409b-b0e4-2c8960c25111"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 10,
+		"conditional": false,
+		"popularity": 22612,
+		"tag": "C",
+		"results": [
+			{
+				"name": "Put all creature cards from your library onto the battlefield",
+				"status": "S"
+			}
+		]
+	},
+	{
+		"id": "690-3966",
+		"cards": ["8f933fae-6c0c-42d7-a817-14760d8285cd", "73089a39-a2f6-4aa2-a058-e6551475153d"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 0,
+		"conditional": true,
+		"popularity": 156524,
+		"tag": "S",
+		"results": [
+			{
+				"name": "Infinite lifegain triggers",
+				"status": "C"
+			},
+			{
+				"name": "Infinite lifeloss",
+				"status": "S"
+			},
+			{
+				"name": "Infinite lifegain",
+				"status": "S"
+			}
+		]
+	},
+	{
+		"id": "742-1295",
+		"cards": ["9a1412db-45ad-46ea-8f12-a85d203113d8", "1de1b591-a73f-4974-b507-8c63e07a0868"],
+		"commander": [],
+		"pieces": 2,
+		"needs": [],
+		"mana": 3,
+		"conditional": false,
+		"popularity": 155680,
+		"tag": "R",
+		"results": [
+			{
+				"name": "Exile your library",
+				"status": "H"
+			},
+			{
+				"name": "Win the game",
+				"status": "S"
+			}
+		]
+	}
+]

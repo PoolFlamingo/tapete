@@ -1,0 +1,110 @@
+{
+	"asOf": "2026-12-16T20:11:21.278742+00:00",
+	"combos": [
+		{
+			"id": "742-1295",
+			"cards": ["9a1412db-45ad-46ea-8f12-a85d203113d8", "1de1b591-a73f-4974-b507-8c63e07a0868"],
+			"commander": [],
+			"pieces": 2,
+			"needs": [],
+			"mana": 3,
+			"conditional": false,
+			"popularity": 155680,
+			"tag": "R",
+			"results": [
+				{
+					"name": "Exile your library",
+					"status": "H"
+				},
+				{
+					"name": "Win the game",
+					"status": "S"
+				}
+			]
+		},
+		{
+			"id": "2577-4050",
+			"cards": ["09ff28b1-b6c9-48e6-b12e-2f0e644f709f", "8d02b297-97c4-4379-9862-0a462400f66f"],
+			"commander": [],
+			"pieces": 2,
+			"needs": [],
+			"mana": 0,
+			"conditional": true,
+			"popularity": 84581,
+			"tag": "E",
+			"results": [
+				{
+					"name": "Infinite death triggers",
+					"status": "H"
+				},
+				{
+					"name": "Infinite creature ETB",
+					"status": "H"
+				},
+				{
+					"name": "Infinite creature LTB",
+					"status": "H"
+				},
+				{
+					"name": "Infinite creature sacrifice triggers",
+					"status": "H"
+				},
+				{
+					"name": "Infinite storm count",
+					"status": "H"
+				}
+			]
+		},
+		{
+			"id": "1090-2781",
+			"cards": ["dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa", "33869ba6-13e5-4e48-8963-92f7965648fb"],
+			"commander": [],
+			"pieces": 2,
+			"needs": [],
+			"mana": 4,
+			"conditional": false,
+			"popularity": 58042,
+			"tag": "E",
+			"results": [
+				{
+					"name": "Infinite creature ETB",
+					"status": "H"
+				},
+				{
+					"name": "Infinite creature LTB",
+					"status": "H"
+				}
+			]
+		},
+		{
+			"id": "4896-5168",
+			"cards": ["0c23fefe-9891-4dd8-9bb1-eebdb3274e31", "5f657279-cc0f-4431-b517-47bd1c7109b6"],
+			"commander": [],
+			"pieces": 2,
+			"needs": [],
+			"mana": 0,
+			"conditional": true,
+			"popularity": 1164,
+			"tag": "S",
+			"results": [
+				{
+					"name": "Infinite red mana",
+					"status": "S"
+				},
+				{
+					"name": "Infinite green mana",
+					"status": "S"
+				},
+				{
+					"name": "Infinite black mana",
+					"status": "S"
+				},
+				{
+					"name": "Infinite mana of colors among permanents you control",
+					"status": "S"
+				}
+			]
+		}
+	],
+	"truncated": false
+}

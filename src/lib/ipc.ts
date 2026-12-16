@@ -192,9 +192,20 @@ export interface Commands {
 			kind: DeckKind | null;
 			list: GameList | null;
 			prices: PriceOptions;
+			combos: import("@/bindings/CombosOptions").CombosOptions;
 		};
 		result: DeckStats;
 	};
+	/** How the deck plays, with what is already saved (it plays it a thousand times). */
+	deck_bracket_report: {
+		args: { cards: DeckCard[]; list: GameList | null; deck: string | null };
+		result: import("@/bindings/BracketReport").BracketReport | null;
+	};
+	combo_dismiss: { args: { deck: string; combo: string; dismissed: boolean }; result: null };
+	/** Opens its page on Commander Spellbook (`null`: the home page). */
+	combo_open: { args: { combo: string | null }; result: null };
+	combos_online: { args: Record<string, never>; result: boolean };
+	combos_online_set: { args: { online: boolean }; result: null };
 	deck_list_prices: {
 		args: {
 			deck: string;
@@ -528,6 +539,8 @@ export interface Events {
 	"prices://updated": import("@/bindings/PricesUpdated").PricesUpdated;
 	/** The weekly lists behind the Commander brackets changed (`scryfall/bracket_lists.rs`). */
 	"brackets://updated": null;
+	/** The background queue saved the combos of a deck, or could not get them (`combos/queue.rs`). */
+	"combos://updated": import("@/bindings/CombosUpdated").CombosUpdated;
 }
 
 /** Listens to a Rust event. Returns the function that stops listening. */

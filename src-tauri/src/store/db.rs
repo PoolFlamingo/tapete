@@ -29,6 +29,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
         16,
         include_str!("migrations/0016_price_basis_by_currency.sql"),
     ),
+    (17, include_str!("migrations/0017_deck_combos.sql")),
 ];
 
 /// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
@@ -365,9 +366,15 @@ mod tests {
         let applied = now.remove("schema_migrations").unwrap();
         assert_eq!(applied.len(), MIGRATIONS.len());
         expected.remove("schema_migrations");
-        // A table created after 4.1, empty.
-        let price_basis = now.remove("scryfall_price_basis");
-        assert!(price_basis.is_some_and(|rows| rows.is_empty()));
+        // The tables created after 4.1, empty.
+        for table in [
+            "scryfall_price_basis",
+            "deck_combos",
+            "deck_dismissed_combos",
+        ] {
+            let rows = now.remove(table);
+            assert!(rows.is_some_and(|rows| rows.is_empty()), "{table}");
+        }
         assert_eq!(now, expected);
         // No key of the sample is left in Spanish (and none was missed above).
         for row in &now["app_settings"] {

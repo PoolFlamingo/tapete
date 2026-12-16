@@ -11,7 +11,16 @@ import { CardList, FilterBlock, StatFigure } from "./parts";
 import { BRACKETS, COLORS, type Currency, currencyFormat, TYPES } from "./texts";
 
 /** What stands out: figures, the curve, the colors and the warnings. */
-export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }) {
+export function Overview({
+	s,
+	coin: currency,
+	onBracket,
+}: {
+	s: DeckStats;
+	coin: Currency;
+	/** Goes to the bracket's tab. */
+	onBracket: () => void;
+}) {
 	const { t, lang } = useLang();
 	const [view, setView] = useState<"type" | "permanents">("type");
 	const money = currencyFormat(lang, currency);
@@ -66,14 +75,18 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 					note={unpriced ? t("{n} without a price", { n: unpriced }) : t("all priced")}
 				/>
 				{s.bracket ? (
-					<StatFigure
-						title={t("Bracket (estimate)")}
-						value={String(s.bracket.level)}
-						note={`${BRACKETS[s.bracket.level]?.name ?? ""} · ${t("{n} Game Changers", {
-							n: s.bracket.gameChangers.length,
-						})}`}
-						help={t(BRACKETS[s.bracket.level]?.help ?? "")}
-					/>
+					<button type="button" className="text-left" onClick={onBracket}>
+						<StatFigure
+							title={t("Bracket")}
+							value={String(s.bracket.level)}
+							note={`${BRACKETS[s.bracket.level]?.name ?? ""} · ${
+								s.bracket.combosState === "unchecked"
+									? t("combos not checked")
+									: t("{n} Game Changers", { n: s.bracket.gameChangers.length })
+							}`}
+							className="transition-colors hover:border-primary"
+						/>
+					</button>
 				) : (
 					<StatFigure
 						title={t("Chance of 2-4 lands")}

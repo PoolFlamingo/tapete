@@ -608,6 +608,16 @@ lacks a string gets the English one.
   text; on an official update, look again at the limits, the names (`BRACKETS`) and `FAST_MANA`, which is by hand. The dialog (`features/stats/`) goes in tabs and only paints. It can be computed over one
   game list (`deck_stats` with `list`; «Ver completo» by default), where everything in the list counts, marked or
   not, except `copy` cards (Pablo, 2026-12-13). The €/$ choice is shared with the lists (`stats/currency.ts`).
+- **Deck bracket and combos** (Pablo, 2026-12-16; plan `plans/20261216 - brackets-del-mazo/`): the «Bracket» tab of the statistics
+  (`features/stats/bracket/`), like ScrollVault's. Level, reasons and cuts in `tapete-core::stats::bracket`; `combos.rs` says
+  what each combo means: clear two-card ones raise it to 4, **doubtful ones only warn** (also the commander with two more cards), and
+  one marked «not intended» stops counting (`deck_dismissed_combos`, migration 17; it travels in the `.tapdeck`). 🛑 The
+  thousand games (`goldfish.rs`) and the power score (`power.rs`, our own figures, pinned by `tests/power.rs`) **never change the
+  bracket**. 🛑 One level everywhere: tab, Summary and library go through `commands/stats.rs::with_combos`. The combos
+  (`src-tauri/src/combos/`) come from the Tapete server (`POST /api/v1/combos`, unsigned: only oracle ids go out, never the
+  deck's name or the identity), which renews Commander Spellbook's data at 00:00 UTC or by hand from its panel; if it does not
+  answer, Commander Spellbook is asked for that deck (never by the library). No screen waits for them (`combos://updated`), and
+  without having looked it says «not checked», never that there are none. On by default, with a switch (`combos.online`).
 - Linked custom cards: `CardSource::Custom { scryfallId?, external? }`
   (`external`: `ExternalRef { source, id }`, a card Scryfall does not have;
   an optional field and not a new variant, so that 2.2.0 keeps opening the

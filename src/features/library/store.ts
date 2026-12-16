@@ -75,6 +75,20 @@ async function loadDetails() {
 	useLibrary.setState({ details: Object.fromEntries(v.map((d) => [d.id, d])) });
 }
 
+/** The combos of a deck arrived (its bracket may be another one): the details again, at most every
+ * `RECOUNT_MS`. Rust only counts again the decks that changed. */
+let combosTimer: number | null = null;
+function followCombos() {
+	void on("combos://updated", (c) => {
+		if (c.failed || combosTimer !== null) return;
+		combosTimer = window.setTimeout(() => {
+			combosTimer = null;
+			if (useLibrary.getState().decks !== null) void loadDetails().catch(() => {});
+		}, RECOUNT_MS);
+	});
+}
+followCombos();
+
 // Another printing to price on: the library's figures change too (if it was loaded).
 usePriceBasis.subscribe((s, before) => {
 	if (s.basis !== before.basis && useLibrary.getState().decks !== null) {

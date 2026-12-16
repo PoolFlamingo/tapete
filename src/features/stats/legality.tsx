@@ -5,12 +5,11 @@ import { TouchHelp } from "@/components/touch-help";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { cn } from "@/lib/utils";
 import { CardList, FilterBlock } from "./parts";
-import { BRACKETS, DECK_KIND_NAMES } from "./texts";
+import { DECK_KIND_NAMES } from "./texts";
 
-/** Legality per format, construction rules and Commander bracket. */
+/** Legality per format and construction rules (the bracket has its own tab). */
 export function LegalityTab({ s }: { s: DeckStats }) {
 	const { t } = useLang();
-	const b = s.bracket;
 	return (
 		<div className="flex flex-col gap-2.5">
 			<FilterBlock title={t("Legality by format")}>
@@ -85,30 +84,6 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 					)
 				)}
 			</FilterBlock>
-
-			{b && (
-				<FilterBlock
-					title={t("Commander bracket (estimate)")}
-					extra={
-						<span className="rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-							{b.level} · {BRACKETS[b.level]?.name ?? ""}
-						</span>
-					}
-				>
-					<p className="text-[11px] text-muted-foreground">
-						{t(BRACKETS[b.level]?.help ?? "")}{" "}
-						{t(
-							"It's the lowest the cards allow: it can't detect combos or the deck's intent, which also count.",
-						)}
-					</p>
-					<div className="flex flex-col gap-1">
-						<CardList title={t("Game Changers")} cards={b.gameChangers} openAtStart />
-						<CardList title={t("Game Changers of fast mana")} cards={b.fastMana} />
-						<CardList title={t("Extra turns")} cards={b.extraTurns} />
-						<CardList title={t("Mass land denial")} cards={b.massLandDenial} />
-					</div>
-				</FilterBlock>
-			)}
 		</div>
 	);
 }

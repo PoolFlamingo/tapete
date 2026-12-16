@@ -180,8 +180,10 @@ A full panel with data and prices from Scryfall:
   and the probability of reaching each land drop, going first or second.
 - **Prices** in euros (Cardmarket) or dollars (TCGplayer) for the chosen printing,
   by type and from most to least expensive.
-- **Legality** by format and estimated Commander bracket. The format is detected
-  automatically or chosen by hand.
+- **Commander bracket**: which one the deck is in and why, its two-card combos
+  (from [Commander Spellbook](https://commanderspellbook.com)), which cards to take
+  out to play in a lower one, its power out of 10 and on which turn it would win.
+- **Legality** by format. The format is detected automatically or chosen by hand.
 
 ![Statistics summary](docs/screenshots/en/stats-summary.jpg)
 

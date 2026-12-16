@@ -183,8 +183,10 @@ Un panel completo con datos y precios de Scryfall:
   rival.
 - **Precios** en euros (Cardmarket) o dólares (TCGplayer) de la impresión
   elegida, por tipo y de la más cara a la más barata.
-- **Legalidad** por formato y bracket estimado de Commander. El formato se
-  detecta solo o se elige a mano.
+- **Bracket de Commander**: en cuál está el deck y por qué, sus combos de dos
+  cartas (de [Commander Spellbook](https://commanderspellbook.com)), qué cartas
+  quitar para jugar en uno más bajo, su potencia sobre 10 y en qué turno ganaría.
+- **Legalidad** por formato. El formato se detecta solo o se elige a mano.
 
 ![Resumen de estadísticas](docs/screenshots/stats-summary.jpg)
 

@@ -9,6 +9,7 @@
 pub mod android;
 pub mod app_icon;
 pub mod archidekt;
+pub mod combos;
 pub mod commands;
 #[cfg(test)]
 mod compat_4_1;
@@ -321,6 +322,11 @@ pub fn run() {
             commands::library::preset_delete,
             commands::layout::arrange_cards,
             commands::stats::deck_stats,
+            commands::stats::deck_bracket_report,
+            commands::stats::combo_dismiss,
+            commands::stats::combo_open,
+            commands::stats::combos_online,
+            commands::stats::combos_online_set,
             commands::stats::deck_list_prices,
             commands::identify::ocr_ready,
             commands::identify::card_identify,

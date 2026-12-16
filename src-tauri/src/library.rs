@@ -12,6 +12,7 @@ use tapete_core::model::{CardSource, Deck, DeckCard};
 use tapete_core::stats::DeckKind;
 use ts_rs::TS;
 
+use crate::combos::queue::ComboQueue;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::price_basis::{self, Currency, Pick, PriceBasis};
 use crate::scryfall::price_queue::{Key, PriceQueue};
@@ -68,6 +69,15 @@ pub struct DetailsCache {
     m: Mutex<HashMap<String, (Computed, DeckDetails)>>,
 }
 
+impl DetailsCache {
+    /// Something apart from the deck changed (its combos): its details are counted again.
+    pub fn forget(&self, deck: &str) {
+        if let Ok(mut m) = self.m.lock() {
+            m.remove(deck);
+        }
+    }
+}
+
 fn lock<T>(m: &Mutex<T>) -> AppResult<std::sync::MutexGuard<'_, T>> {
     m.lock().map_err(|_| AppError::new(ErrorCode::Internal))
 }
@@ -86,8 +96,24 @@ fn deck_card_language(c: &DeckCard) -> Option<&str> {
 }
 
 /// The details of an already opened deck.
-pub async fn details_of(db: &Db, deck: &Deck, basis: PriceBasis) -> AppResult<DeckDetails> {
-    let s = crate::commands::stats::compute_offline(db, &deck.cards, basis).await?;
+///
+/// The combos it does not know of are queued in `queue`, for later.
+pub async fn details_of(
+    db: &Db,
+    deck: &Deck,
+    basis: PriceBasis,
+    kind: Option<DeckKind>,
+    queue: Option<&ComboQueue>,
+) -> AppResult<DeckDetails> {
+    let ask = crate::combos::Ask {
+        deck: Some(&deck.id),
+        commanders: crate::combos::leaders(db, deck)?,
+        queue,
+        in_background: true,
+        refresh: false,
+    };
+    let s =
+        crate::commands::stats::compute_offline(db, &deck.cards, kind, None, basis, &ask).await?;
     let mut color_identity: Vec<String> = s.color_identity.clone();
     color_identity.sort_by_key(|c| WUBRG.iter().position(|w| w == c).unwrap_or(9));
     let mut languages: BTreeMap<String, u32> = BTreeMap::new();
@@ -161,6 +187,7 @@ pub async fn details(
     cache: &DetailsCache,
     ids: &[String],
     basis: PriceBasis,
+    queue: Option<&ComboQueue>,
 ) -> AppResult<Vec<DeckDetails>> {
     let list = decks::list(db)?;
     let mut out = Vec::new();
@@ -177,7 +204,7 @@ pub async fn details(
             Some(x) => x,
             None => {
                 let deck = decks::open(db, &d.id)?;
-                let x = details_of(db, &deck, basis).await?;
+                let x = details_of(db, &deck, basis, d.kind_override, queue).await?;
                 lock(&cache.m)?.insert(d.id.clone(), (when, x.clone()));
                 x
             }
@@ -330,7 +357,7 @@ mod tests {
         ];
         decks::save(&db, &deck).unwrap();
         let cache = DetailsCache::default();
-        let v = details(&db, &cache, &[], PriceBasis::Cheapest)
+        let v = details(&db, &cache, &[], PriceBasis::Cheapest, None)
             .await
             .unwrap();
         assert_eq!(v.len(), 1);
@@ -356,7 +383,7 @@ mod tests {
         };
         crate::store::tags::set_kind(&db, std::slice::from_ref(&deck.id), Some(other)).unwrap();
         assert_eq!(
-            details(&db, &cache, &[], PriceBasis::Cheapest)
+            details(&db, &cache, &[], PriceBasis::Cheapest, None)
                 .await
                 .unwrap()[0]
                 .kind,
@@ -365,16 +392,18 @@ mod tests {
         assert_eq!(decks::kind_of(&db, &deck.id).unwrap(), Some(other));
         crate::store::tags::set_kind(&db, std::slice::from_ref(&deck.id), None).unwrap();
         assert_eq!(
-            details(&db, &cache, &[], PriceBasis::Cheapest)
+            details(&db, &cache, &[], PriceBasis::Cheapest, None)
                 .await
                 .unwrap()[0]
                 .kind,
             deduced
         );
         // Only the requested ones.
-        assert!(details(&db, &cache, &["otro".into()], PriceBasis::Cheapest)
-            .await
-            .unwrap()
-            .is_empty());
+        assert!(
+            details(&db, &cache, &["otro".into()], PriceBasis::Cheapest, None)
+                .await
+                .unwrap()
+                .is_empty()
+        );
     }
 }

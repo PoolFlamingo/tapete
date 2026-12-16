@@ -42,6 +42,8 @@ pub struct AppState {
     pub details: crate::library::DetailsCache,
     /// The prices on another printing asked for in the background (`scryfall::price_queue`).
     pub prices: crate::scryfall::price_queue::PriceQueue,
+    /// The combos of the decks asked for in the background (`combos`).
+    pub combos: crate::combos::queue::ComboQueue,
     /// How many thumbnails are processed at once (one per core).
     pub renders: tokio::sync::Semaphore,
     /// The game of the game table, if one is open.
@@ -92,6 +94,7 @@ impl AppState {
             images: Default::default(),
             details: Default::default(),
             prices: Default::default(),
+            combos: Default::default(),
             renders: tokio::sync::Semaphore::new(
                 std::thread::available_parallelism()
                     .map(|n| n.get())

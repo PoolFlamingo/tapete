@@ -1144,10 +1144,15 @@ pub fn table_list_save(
     deck: String,
     list: GameList,
 ) -> AppResult<GameList> {
-    game_lists::save(&state.db, &deck, &list)
+    let saved = game_lists::save(&state.db, &deck, &list)?;
+    // Who leads the deck may be another one now, and with it its combos.
+    state.details.forget(&deck);
+    Ok(saved)
 }
 
 #[tauri::command]
 pub fn table_list_delete(state: State<'_, AppState>, deck: String, id: String) -> AppResult<()> {
-    game_lists::remove(&state.db, &deck, &id)
+    game_lists::remove(&state.db, &deck, &id)?;
+    state.details.forget(&deck);
+    Ok(())
 }

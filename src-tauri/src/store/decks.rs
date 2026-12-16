@@ -392,6 +392,11 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
         "INSERT INTO deck_tags (deck_id, tag_id) SELECT ?2, tag_id FROM deck_tags WHERE deck_id = ?1",
         (id, &d.id),
     )?;
+    c.execute(
+        "INSERT INTO deck_dismissed_combos (deck_id, combo_id)
+         SELECT ?2, combo_id FROM deck_dismissed_combos WHERE deck_id = ?1",
+        (id, &d.id),
+    )?;
     // The game lists, with the new ids of the copies (without the lock: `game_lists` asks for the
     // connection again).
     drop(c);

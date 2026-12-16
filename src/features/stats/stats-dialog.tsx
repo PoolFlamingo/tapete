@@ -29,6 +29,7 @@ import { call, on } from "@/lib/ipc";
 import { backOnEscape } from "@/lib/mobile-section";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
+import { BracketTab } from "./bracket/bracket-tab";
 import { useCurrency, usePriceBasis } from "./currency";
 import { CurrencyToggle } from "./currency-toggle";
 import { LegalityTab } from "./legality";
@@ -41,7 +42,7 @@ import { DECK_KIND_NAMES } from "./texts";
 import { TypesTab } from "./types";
 import { usePricesArriving } from "./use-prices-arriving";
 
-type Tab = "summary" | "mana" | "types" | "roles" | "odds" | "prices" | "legality";
+type Tab = "summary" | "bracket" | "mana" | "types" | "roles" | "odds" | "prices" | "legality";
 
 /** The value of the list selector that means the whole deck. */
 const WHOLE = "whole";
@@ -111,6 +112,9 @@ function Content() {
 	const [attempt, setAttempt] = useState(0);
 	// The next count asks for every price again («Update prices»).
 	const refreshNext = useRef(false);
+	// The next count looks for the combos again («Look for the combos again»).
+	const combosNext = useRef(false);
+	const combosPending = useRef(false);
 
 	useEffect(() => {
 		if (!cards) return;
@@ -119,26 +123,40 @@ function Content() {
 		setError(null);
 		const refresh = refreshNext.current;
 		refreshNext.current = false;
-		call("deck_stats", { cards: cards, kind, list, prices: { basis, currency, refresh } })
+		const combos = { deck: deckId, refresh: combosNext.current };
+		combosNext.current = false;
+		call("deck_stats", { cards: cards, kind, list, prices: { basis, currency, refresh }, combos })
 			.then((r) => isCurrent && setS(r))
 			.catch((e) => isCurrent && setError(e))
 			.finally(() => isCurrent && setLoading(false));
 		return () => {
 			isCurrent = false;
 		};
-	}, [cards, kind, list, basis, currency, attempt]);
+	}, [cards, kind, list, basis, currency, attempt, deckId]);
 	// The prices still coming from Scryfall in the background: counted again as they arrive.
 	usePricesArriving(s?.prices.pending ?? 0, () => setAttempt((n) => n + 1));
 	// The lists behind the brackets are renewed once a week, in the background.
 	useEffect(() => {
-		const stop = on("brackets://updated", () => setAttempt((n) => n + 1));
+		const again = () => setAttempt((n) => n + 1);
+		// And the combos arrive when they are got: those of other decks (the library's) change nothing.
+		const stops = [
+			on("brackets://updated", again),
+			on("combos://updated", () => combosPending.current && again()),
+		];
 		return () => {
-			void stop.then((f) => f());
+			for (const stop of stops) void stop.then((f) => f());
 		};
 	}, []);
 
+	const bracket = s?.bracket ?? null;
+	combosPending.current = bracket?.combosPending ?? false;
+	// The bracket is only Commander's: in another format its tab is not there.
+	const only = (x: Tab) => (x === "bracket" && !bracket ? "summary" : x);
 	const tabs: { value: Tab; text: string; icon: string }[] = [
 		{ value: "summary", text: t("Overview"), icon: "lucide:layout-dashboard" },
+		...(bracket
+			? [{ value: "bracket" as const, text: t("Bracket"), icon: "game-icons:laurel-crown" }]
+			: []),
 		{ value: "mana", text: t("Mana"), icon: "lucide:droplet" },
 		{ value: "types", text: t("Types"), icon: "lucide:shapes" },
 		{ value: "roles", text: t("Roles"), icon: "lucide:wrench" },
@@ -180,7 +198,7 @@ function Content() {
 					{t("Reading card data…")}
 				</div>
 			) : (
-				<Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-0 flex-1">
+				<Tabs value={only(tab)} onValueChange={(v) => setTab(v as Tab)} className="min-h-0 flex-1">
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						{!mobile && (
 							<TabsList>
@@ -194,7 +212,7 @@ function Content() {
 						{inlineSection && (
 							<div className="min-w-0 flex-1">
 								<SectionBar
-									title={tabs.find((p) => p.value === entered)?.text ?? ""}
+									title={tabs.find((p) => entered && p.value === only(entered))?.text ?? ""}
 									onBack={() => setEntered(null)}
 								/>
 							</div>
@@ -260,7 +278,7 @@ function Content() {
 						{inSection && !inlineSection && (
 							<div className="pb-2.5">
 								<SectionBar
-									title={tabs.find((p) => p.value === entered)?.text ?? ""}
+									title={tabs.find((p) => entered && p.value === only(entered))?.text ?? ""}
 									onBack={() => setEntered(null)}
 								/>
 							</div>
@@ -268,8 +286,30 @@ function Content() {
 						{!(mobile && entered === null) && (
 							<>
 								<TabsContent value="summary">
-									<Overview s={s} coin={currency} />
+									<Overview
+										s={s}
+										coin={currency}
+										onBracket={() => {
+											setTab("bracket");
+											if (mobile) setEntered("bracket");
+										}}
+									/>
 								</TabsContent>
+								{bracket && cards && (
+									<TabsContent value="bracket">
+										<BracketTab
+											s={s}
+											b={bracket}
+											cards={cards}
+											list={list}
+											deckId={deckId}
+											onAgain={(refresh) => {
+												combosNext.current = refresh;
+												setAttempt((n) => n + 1);
+											}}
+										/>
+									</TabsContent>
+								)}
 								<TabsContent value="mana">
 									<Mana s={s} />
 								</TabsContent>

@@ -3,6 +3,7 @@
 
 pub mod blobs;
 pub mod collections;
+pub mod combos;
 pub mod db;
 pub mod decks;
 pub mod friends;
