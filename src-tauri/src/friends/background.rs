@@ -123,6 +123,10 @@ pub(crate) fn notifications_for(
             None => per_friend.push((m.from.clone(), invitation)),
         }
     }
+    // «Do not disturb»: they count as notified, so that they do not all come out on leaving it.
+    if s.me.presence.as_deref() == Some("busy") {
+        return (Vec::new(), remaining);
+    }
     let notices = per_friend
         .into_iter()
         .filter_map(|(k, invitation)| {
@@ -223,6 +227,10 @@ mod tests {
             encryption_key: encryption_hex,
             encryption_key_signature: signature_hex,
             online: false,
+            presence: None,
+            status_text: None,
+            activity: None,
+            game_mode: None,
             last_seen: None,
         }
     }
@@ -301,6 +309,23 @@ mod tests {
             notifications_for(&me, &s, &texts(), &BTreeMap::new(), &remaining);
         assert_eq!(notices.len(), 1);
         assert_eq!(remaining, ["4"]);
+    }
+
+    #[test]
+    fn do_not_disturb_notifies_nothing_then_or_later() {
+        let me = SecretKey::generate();
+        let ana = SecretKey::generate();
+        let mut s = sync(
+            vec![friend(&ana, "Ana")],
+            vec![message("1", &ana, &me, Content::Text { text: "x".into() })],
+        );
+        s.me.presence = Some("busy".into());
+        let (notices, remaining) = notifications_for(&me, &s, &texts(), &BTreeMap::new(), &[]);
+        assert!(notices.is_empty());
+        assert_eq!(remaining, ["1"]);
+        s.me.presence = Some("online".into());
+        let (notices, _) = notifications_for(&me, &s, &texts(), &BTreeMap::new(), &remaining);
+        assert!(notices.is_empty());
     }
 
     #[test]

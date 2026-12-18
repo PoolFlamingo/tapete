@@ -1,5 +1,5 @@
 //! **System notifications** when a message arrives (plan D4b): only if the window does not have
-//! focus, and never with the message text (only "Message from <nickname>").
+//! focus, not in «do not disturb» (`presence.rs`), and never with the message text (only "Message from <nickname>").
 //!
 //! Rust writes no prose: the screen passes it the texts already translated with `t()`
 //! (`friends_texts`, at startup and on changing language) and here only the nickname is filled in.
@@ -13,6 +13,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
 use ts_rs::TS;
 
+use super::presence::{self, Presence};
 use crate::state::AppState;
 use crate::store::friends as friends_store;
 
@@ -61,6 +62,10 @@ pub(crate) fn body(t: &NoticeTexts, nickname: &str, invitation: bool) -> String 
 
 pub fn new_messages(app: &AppHandle, friends: &[String]) {
     if window_focused(app) {
+        return;
+    }
+    // «Do not disturb»: they wait in the app, without a system notification.
+    if presence::mine(&app.state::<AppState>()).presence == Presence::Busy {
         return;
     }
     let Some(texts) = TEXTS.lock().ok().and_then(|g| g.clone()) else {

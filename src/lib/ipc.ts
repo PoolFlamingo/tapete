@@ -64,6 +64,7 @@ import type { ListPrices } from "@/bindings/ListPrices";
 import type { ListWarning } from "@/bindings/ListWarning";
 import type { MatchView } from "@/bindings/MatchView";
 import type { MissingPack } from "@/bindings/MissingPack";
+import type { MyStatus } from "@/bindings/MyStatus";
 import type { NearbyDevice } from "@/bindings/NearbyDevice";
 import type { NetState } from "@/bindings/NetState";
 import type { NoticeTexts } from "@/bindings/NoticeTexts";
@@ -486,6 +487,8 @@ export interface Commands {
 		args: { key: string; alias: string; note: string };
 		result: FriendsState;
 	};
+	friends_status_set: { args: { status: MyStatus }; result: FriendsState };
+	friends_activity: { args: Record<string, never>; result: null };
 	friends_typing: { args: { key: string }; result: null };
 	friends_texts: { args: { texts: NoticeTexts }; result: null };
 	friends_privacy: { args: Record<string, never>; result: null };

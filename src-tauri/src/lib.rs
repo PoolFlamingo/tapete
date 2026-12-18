@@ -222,6 +222,8 @@ pub fn run() {
             commands::friends::friends_pace,
             commands::friends::friends_personal,
             commands::friends::friends_typing,
+            commands::friends::friends_status_set,
+            commands::friends::friends_activity,
             commands::friends::friends_texts,
             commands::friends::friends_privacy,
             commands::folders::folder_remember,

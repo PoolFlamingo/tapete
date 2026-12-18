@@ -2,7 +2,8 @@
 //! every 60 s with the app open, every 10 s with a chat open if `/events` is not connected,
 //! nothing in the background on the phone, and with a growing wait if the server fails.
 //!
-//! Each round: `hello` if the nickname, the version or the key changed; retries what was left
+//! Each round: `hello` if the nickname, the version or the key changed; what my friends see of me
+//! if it changed (`presence.rs`, always before `sync`, which shows me as connected); retries what was left
 //! unsent; requests `sync`, decrypts and saves the messages, confirms them (`ack`: the server
 //! deletes them), records the delivery receipts and leaves the state for the screen
 //! (`friends://state`). New messages go in `friends://messages` (the keys of the friends who wrote).
@@ -16,6 +17,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::client::{Hello, ServerFriend, Sync};
 use super::encryption::{self, Content, Letter};
+use super::presence::{self, FriendPresence, Playing};
 use super::{now_ms, FriendView, FriendsState, NoticeView, RequestView};
 use super::{ACTIVE, CODE, CURSOR, HELLO};
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -195,7 +197,9 @@ pub(crate) fn view(st: &AppState, key: &SecretKey, s: &Sync) -> AppResult<Friend
             nickname: f.nickname.clone(),
             alias: personal.get(&f.key).and_then(|p| p.alias.clone()),
             note: personal.get(&f.key).and_then(|p| p.note.clone()),
-            online: f.online,
+            presence: FriendPresence::of(f.online, f.presence.as_deref()),
+            status_text: f.status_text.clone().filter(|t| !t.is_empty()),
+            game: Playing::read(f.activity.as_deref(), f.game_mode.as_deref()),
             seen: f.last_seen.clone(),
             key_valid: valid,
             verified: trust.verified,
@@ -217,6 +221,8 @@ pub(crate) fn view(st: &AppState, key: &SecretKey, s: &Sync) -> AppResult<Friend
         active: true,
         code: Some(s.me.friend_code.clone()).filter(|c| !c.is_empty()),
         key: me,
+        me: presence::mine(st),
+        away: presence::away_by_itself(st),
         friends,
         incoming: s.requests.incoming.iter().map(request).collect(),
         outgoing: s.requests.outgoing.iter().map(request).collect(),
@@ -245,12 +251,16 @@ pub fn initial_state(st: &AppState) -> FriendsState {
         active: is_active(st),
         code: read(st, CODE).ok().flatten(),
         key: signature_hex(&st.net.key()),
+        me: presence::mine(st),
+        away: presence::away_by_itself(st),
         ..FriendsState::default()
     }
 }
 
-pub(crate) fn publish(app: &AppHandle, e: FriendsState) {
+pub(crate) fn publish(app: &AppHandle, mut e: FriendsState) {
     if let Some(st) = app.try_state::<AppState>() {
+        e.me = presence::mine(&st);
+        e.away = presence::away_by_itself(&st);
         if let Ok(mut g) = st.friends.state.lock() {
             *g = e.clone();
         }
@@ -267,6 +277,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     let _turn_guard = st.friends.turn.lock().await;
     let key = st.net.key();
     introduce_self(app, &st, &key).await?;
+    presence::announce_first(&st, &key).await?;
 
     // What was left unsent for lack of network.
     let pending = friends_store::pending(&st.db)?;
@@ -337,6 +348,7 @@ pub async fn key_replaced(app: &AppHandle) -> AppResult<()> {
     for k in [CODE, CURSOR, HELLO] {
         settings::set(&st.db, k, "")?;
     }
+    presence::forget_told(&st).await;
     if let Ok(mut a) = st.friends.friends.lock() {
         a.clear();
     }
@@ -351,6 +363,7 @@ pub async fn key_replaced(app: &AppHandle) -> AppResult<()> {
 /// already running.
 pub fn start(app: AppHandle) {
     super::live::start(app.clone());
+    presence::start(app.clone());
     let st = app.state::<AppState>();
     if !is_active(&st) || st.friends.running.swap(true, Ordering::SeqCst) {
         return;

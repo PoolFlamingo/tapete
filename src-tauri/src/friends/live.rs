@@ -75,6 +75,8 @@ pub fn start(app: AppHandle) {
 async fn listen(app: &AppHandle) -> AppResult<()> {
     let st = app.state::<AppState>();
     let key = st.net.key();
+    // Connecting shows me to my friends: first, how they have to see me.
+    super::presence::announce_first(&st, &key).await?;
     let mut r = st.friends.client()?.open_live(&key).await?;
     // While open, it remains valid if the app is still in front, with friends and with this key
     // (checked with each chunk; the heartbeat arrives every 20 s).

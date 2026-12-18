@@ -9,6 +9,7 @@ use ts_rs::TS;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::friends::encryption::{self, Content, Letter};
 use crate::friends::notifications::{self, NoticeTexts};
+use crate::friends::presence::{self, MyStatus};
 use crate::friends::sync_now::{self, initial_state, is_active, publish};
 use crate::friends::{now_ms, FriendsState, ACTIVE, CODE, CURSOR, HELLO};
 use crate::state::AppState;
@@ -76,6 +77,8 @@ pub async fn friends_disable(
         for k in [CODE, CURSOR, HELLO] {
             settings::set(&st.db, k, "")?;
         }
+        // With it went what my friends had to see: coming back, it is told again.
+        presence::forget_told(&st).await;
     }
     settings::set(&st.db, ACTIVE, "0")?;
     // Closes `/events`; the listener sees it is no longer active and stops.
@@ -361,6 +364,21 @@ pub fn friends_personal(
     }
     publish(&app, e.clone());
     Ok(e)
+}
+
+/// Changes what my friends see of me: status, text and whether they see that I am in a game.
+#[tauri::command]
+pub async fn friends_status_set(app: AppHandle, status: MyStatus) -> AppResult<FriendsState> {
+    let st = app.state::<AppState>();
+    require_enabled(&st)?;
+    presence::change(&app, status).await?;
+    Ok(st.friends.state())
+}
+
+/// The app is being used (the screen says it every so often, while it is): without this, «away».
+#[tauri::command]
+pub fn friends_activity(state: State<'_, AppState>) {
+    presence::used(&state);
 }
 
 /// "I am typing" to a friend: the server passes it on at once if they are connected. The

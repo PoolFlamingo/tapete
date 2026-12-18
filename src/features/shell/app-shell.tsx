@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WithTooltip } from "@/components/ui/with-tooltip";
+import { watchActivity } from "@/features/friends/activity";
 import { FriendsButton } from "@/features/friends/friends-button";
 import { FriendNoticeTexts, FriendsDialog } from "@/features/friends/friends-dialog";
 import { useIncomingLinks } from "@/features/friends/links";
@@ -104,6 +105,7 @@ export function AppShell({
 	const tableFullscreen = useTableFullscreen();
 	useInitialTutorial();
 	useEffect(() => startFriends(), []);
+	useEffect(() => watchActivity(), []);
 	const mainRef = useRef<HTMLElement>(null);
 	useScrollPerView(mobile && view === "deck" ? `deck:${subtab}` : view, mainRef);
 	// Leaving “Design” with the card unsaved asks, and it can be saved right there (as on changing

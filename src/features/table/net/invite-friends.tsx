@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { FriendPresence } from "@/bindings/FriendPresence";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
+import { PresenceDot } from "@/features/friends/presence";
 import { call } from "@/lib/ipc";
-import { cn } from "@/lib/utils";
 import { friendName, useFriends } from "@/stores/friends-store";
+
+/** Who is worth inviting first. */
+const ORDER: Record<FriendPresence, number> = { online: 0, away: 1, busy: 2, offline: 3 };
 
 /**
  * **Invite friends to the game** from the waiting room, as on Steam: each friend with their button,
- * the connected ones first. The invitation is an encrypted message with the code without IP
+ * the available ones first (do not disturb, after them). The invitation is an encrypted message with the code without IP
  * (`friends_invite`, `net::code::relay_only`); the friend presses "Join" and comes in with their deck.
  * If you got here with "Invite to a game" from Friends (`inviteTo`), that invitation goes out by itself.
  */
@@ -47,7 +51,7 @@ export function InviteFriends({ code }: { code: string }) {
 		.filter((a) => a.keyValid)
 		.sort(
 			(a, b) =>
-				Number(b.online) - Number(a.online) || friendName(a).localeCompare(friendName(b), lang),
+				ORDER[a.presence] - ORDER[b.presence] || friendName(a).localeCompare(friendName(b), lang),
 		);
 	if (friends.length === 0) return null;
 
@@ -62,14 +66,7 @@ export function InviteFriends({ code }: { code: string }) {
 							key={a.key}
 							className="flex min-h-9 items-center gap-2 rounded-lg border px-2 py-1"
 						>
-							<span
-								className={cn(
-									"size-2 shrink-0 rounded-full",
-									a.online ? "bg-emerald-500" : "bg-muted-foreground/40",
-								)}
-								role="img"
-								aria-label={a.online ? t("Online") : t("Offline")}
-							/>
+							<PresenceDot presence={a.presence} />
 							<span className="min-w-0 flex-1 truncate text-xs">{friendName(a)}</span>
 							<Button
 								size="sm"

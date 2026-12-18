@@ -953,6 +953,12 @@ lacks a string gets the English one.
   0010, `friend_messages`, `friend_keys`: an encryption key that changes is flagged and removes what was verified;
   0011, `friend_aliases`: the name and note I give a friend, only here, `friends_personal`, `friendName`).
   “Your name” in Friends is the same as in deck transfer (`transfer_name_set`, which wakes the `sync` for the `hello`).
+  **Status** (Pablo, 2026-12-18; `friends/presence.rs`, `my-status.tsx`): online, away (by itself after 10 min without
+  using the app), do not disturb (no system notifications, also with the app closed) or invisible, a status message
+  (not encrypted) and the type of game (solo, local, online; 1v1, 2v2, 3v3, teams, free-for-all: never how many or with
+  whom), which can be turned off. 🛑 `POST /presence` goes **before** `sync` and `/events` (`announce_first`) and, when
+  invisible, without it neither goes out. The server hides the invisible ones (offline, «last seen» frozen): never show
+  or log anything that tells them apart.
   `friends_*` commands, screen in `features/friends/` and `stores/friends-store.ts`. A game invitation is
   a message with the direct code **without IP** (`net::code::relay_only`); inviting works like in Steam (Pablo, 2026-11-10):
   “Invite friends” in the waiting room (`table/net/invite-friends.tsx`) or “Invite to a game” in the chat, which without a

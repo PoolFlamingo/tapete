@@ -20,10 +20,11 @@ import { currentFormFactor, useFormFactor } from "@/lib/form-factor";
 import { call, on } from "@/lib/ipc";
 import { localeOf } from "@/lib/languages";
 import { cn } from "@/lib/utils";
-import { friendName, useFriends, useTyping } from "@/stores/friends-store";
+import { friendName, useFriends } from "@/stores/friends-store";
 import { useNet } from "@/stores/net-store";
 import { useUi } from "@/stores/ui-store";
 import { NameAndNote } from "./names";
+import { FriendStatus, PresenceDot } from "./presence";
 import { ReportDialog, Security } from "./security";
 
 /** How often, at most, “typing” is notified (the other side shows it for 6 s). */
@@ -49,7 +50,6 @@ export function Conversation({
 	const [security, setSecurity] = useState(false);
 	const [report, setReport] = useState(false);
 	const [rename, setRename] = useState(false);
-	const isTyping = useTyping(friend.key);
 	const name = friendName(friend);
 	const lastNotice = useRef(0);
 	// “I am typing”, at most every 3 s and only with something written.
@@ -184,23 +184,10 @@ export function Conversation({
 						<Icon icon="lucide:arrow-left" className="size-4" />
 					</Button>
 				</WithTooltip>
-				<span
-					className={cn(
-						"size-2.5 shrink-0 rounded-full",
-						friend.online ? "bg-emerald-500" : "bg-muted-foreground/40",
-					)}
-					role="img"
-					aria-label={friend.online ? t("Online") : t("Offline")}
-				/>
+				<PresenceDot presence={friend.presence} />
 				<span className="flex min-w-0 flex-1 flex-col">
 					<span className="truncate text-sm font-semibold">{name}</span>
-					{isTyping ? (
-						<span className="truncate text-[11px] text-primary">{t("Typing…")}</span>
-					) : (
-						friend.alias && (
-							<span className="truncate text-[11px] text-muted-foreground">{friend.nickname}</span>
-						)
-					)}
+					<FriendStatus friend={friend} />
 				</span>
 				<FriendMenu
 					title={name}

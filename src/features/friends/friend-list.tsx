@@ -14,13 +14,13 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { copyText, shareText, useCanShare } from "@/features/table/share";
 import { svgUrl } from "@/features/transfer/receive";
 import { call } from "@/lib/ipc";
-import { localeOf } from "@/lib/languages";
 import { isScannerAvailable, openCameraSettings, scanQr } from "@/lib/scanner";
 import { useBusy } from "@/lib/use-busy";
 import { cn } from "@/lib/utils";
-import { friendName, useFriends, useTyping } from "@/stores/friends-store";
-import { seenAgo } from "./last-seen";
+import { friendName, useFriends } from "@/stores/friends-store";
+import { MyStatusSection } from "./my-status";
 import { YourName } from "./names";
+import { FriendStatus, PresenceDot } from "./presence";
 
 /** The list: my code, add, requests, friends and leave. */
 export function FriendList({
@@ -114,6 +114,7 @@ export function FriendList({
 				))}
 
 				<YourName onError={onError} />
+				<MyStatusSection me={state.me} onError={onError} />
 
 				<section className="flex flex-col gap-1.5 rounded-lg border p-2.5">
 					<span className="font-medium">{t("Your friend code")}</span>
@@ -301,35 +302,17 @@ function RequestRow({ s, children }: { s: RequestView; children: React.ReactNode
 }
 
 function FriendRow({ a }: { a: FriendView }) {
-	const { t, lang } = useLang();
-	const seen = a.online ? null : seenAgo(a.seen, localeOf(lang));
-	const isTyping = useTyping(a.key);
-	// Under the name: “typing…”; otherwise, their name (if I gave them another) and when they were
-	// seen.
-	const below = [a.alias ? a.nickname : null, seen ? t("Seen {when}", { when: seen }) : null]
-		.filter(Boolean)
-		.join(" · ");
+	const { t } = useLang();
 	return (
 		<button
 			type="button"
 			onClick={() => useFriends.getState().showChat(a.key)}
 			className="flex min-h-11 items-center gap-2 rounded-lg border p-2 text-left hover:bg-accent active:bg-accent"
 		>
-			<span
-				className={cn(
-					"size-2.5 shrink-0 rounded-full",
-					a.online ? "bg-emerald-500" : "bg-muted-foreground/40",
-				)}
-				role="img"
-				aria-label={a.online ? t("Online") : t("Offline")}
-			/>
+			<PresenceDot presence={a.presence} />
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="truncate font-medium">{friendName(a)}</span>
-				{isTyping ? (
-					<span className="truncate text-[11px] text-primary">{t("Typing…")}</span>
-				) : (
-					below && <span className="truncate text-[11px] text-muted-foreground">{below}</span>
-				)}
+				<FriendStatus friend={a} />
 			</span>
 			{a.note && (
 				<Icon

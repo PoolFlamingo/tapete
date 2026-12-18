@@ -93,6 +93,9 @@ pub struct Sync {
 #[serde(rename_all = "camelCase")]
 pub struct Me {
     pub friend_code: String,
+    /// What I last said I show (`presence.rs`); a server before statuses does not send it.
+    #[serde(default)]
+    pub presence: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -104,6 +107,15 @@ pub struct ServerFriend {
     pub encryption_key_signature: String,
     #[serde(default)]
     pub online: bool,
+    /// These four, only from a server with statuses.
+    #[serde(default)]
+    pub presence: Option<String>,
+    #[serde(default)]
+    pub status_text: Option<String>,
+    #[serde(default)]
+    pub activity: Option<String>,
+    #[serde(default)]
+    pub game_mode: Option<String>,
     pub last_seen: Option<String>,
 }
 
@@ -490,6 +502,18 @@ impl FriendsClient {
         }
         let _: serde_json::Value = self
             .to_fetch(key, Method::POST, "/typing", Some(&TypingTo { to }))
+            .await?;
+        Ok(())
+    }
+
+    /// What my friends see of me, whole (a server before statuses answers 404 without a `code`).
+    pub async fn presence(
+        &self,
+        key: &SecretKey,
+        a: &super::presence::Announcement,
+    ) -> AppResult<()> {
+        let _: serde_json::Value = self
+            .to_fetch(key, Method::POST, "/presence", Some(a))
             .await?;
         Ok(())
     }

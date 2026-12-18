@@ -13,6 +13,7 @@ use iroh::SecretKey;
 
 use super::client::{base, FriendsClient, Hello};
 use super::encryption::{self, Content, Letter};
+use super::presence::{Announcement, FriendPresence, GameKind, GameSplit, Playing, Presence};
 
 fn identity() -> SecretKey {
     let mut s = [0u8; 32];
@@ -204,6 +205,67 @@ async fn background_check_notifies_once_and_collects_nothing() {
         .is_empty());
     // And the message is still on the server for the app.
     assert_eq!(c.sync(&bea, None).await.unwrap().messages.len(), 1);
+
+    c.delete_me(&ana).await.unwrap();
+    c.delete_me(&bea).await.unwrap();
+}
+
+/// The statuses: the names both sides use are the same, and an invisible friend looks offline.
+#[tokio::test]
+#[ignore]
+async fn a_friend_sees_the_status_and_never_that_one_is_invisible() {
+    let c = FriendsClient::create(base()).unwrap();
+    let ana = identity();
+    let bea = identity();
+    sign_up(&c, &ana, "Ana estado").await;
+    let bea_code = sign_up(&c, &bea, "Bea estado").await;
+    c.request_friend(&ana, &bea_code).await.unwrap();
+    let s = c.sync(&bea, None).await.unwrap();
+    c.respond(&bea, &s.requests.incoming[0].id, true)
+        .await
+        .unwrap();
+
+    // With `/events` open: the game is only seen like that.
+    let live = c.open_live(&ana).await.unwrap();
+    let playing = Announcement {
+        presence: Presence::Busy,
+        text: Some("Busco mesa 🎲".into()),
+        activity: Some(GameKind::Online),
+        game_mode: Some(GameSplit::TwoVsTwo),
+    };
+    c.presence(&ana, &playing).await.unwrap();
+    let s = c.sync(&bea, None).await.unwrap();
+    let f = &s.friends[0];
+    assert_eq!(
+        FriendPresence::of(f.online, f.presence.as_deref()),
+        FriendPresence::Busy
+    );
+    assert_eq!(f.status_text.as_deref(), Some("Busco mesa 🎲"));
+    assert_eq!(
+        Playing::read(f.activity.as_deref(), f.game_mode.as_deref()),
+        Some(Playing {
+            kind: GameKind::Online,
+            mode: Some(GameSplit::TwoVsTwo)
+        })
+    );
+
+    let hidden = Announcement {
+        presence: Presence::Invisible,
+        text: None,
+        activity: None,
+        game_mode: None,
+    };
+    c.presence(&ana, &hidden).await.unwrap();
+    let seen = c.sync(&bea, None).await.unwrap().friends[0]
+        .last_seen
+        .clone();
+    let mine = c.sync(&ana, None).await.unwrap();
+    assert_eq!(mine.me.presence.as_deref(), Some("invisible"));
+    let s = c.sync(&bea, None).await.unwrap();
+    assert!(!s.friends[0].online);
+    assert_eq!(s.friends[0].last_seen, seen, "the time does not move");
+    assert_eq!(s.friends[0].activity, None);
+    drop(live);
 
     c.delete_me(&ana).await.unwrap();
     c.delete_me(&bea).await.unwrap();

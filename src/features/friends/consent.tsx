@@ -43,6 +43,11 @@ export function Consent({ onError }: { onError: (e: unknown) => void }) {
 						</li>
 						<li>{t("Your platform and app version.")}</li>
 						<li>{t("Who you're friends with and when you were last online.")}</li>
+						<li>
+							{t(
+								"The status you show your friends and, unless you turn it off, the type of game you're in.",
+							)}
+						</li>
 						<li>{t("Your messages, encrypted: the server can't read them.")}</li>
 					</ul>
 				</div>
@@ -53,7 +58,7 @@ export function Consent({ onError }: { onError: (e: unknown) => void }) {
 					</span>
 					<ul className="list-disc space-y-1 pl-4 text-muted-foreground">
 						<li>{t("The text of your messages or your invitations.")}</li>
-						<li>{t("Your decks, your cards or your games.")}</li>
+						<li>{t("Your decks, your cards or what happens in your games.")}</li>
 						<li>{t("Your real name, your email or your contacts.")}</li>
 					</ul>
 				</div>
