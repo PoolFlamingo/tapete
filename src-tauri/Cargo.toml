@@ -1,6 +1,6 @@
 [package]
 name = "tapete"
-version = "4.2.10"
+version = "4.2.11"
 description = "Tapete — prepare, test and play your Magic decks"
 authors = ["Pablo"]
 edition = "2021"
