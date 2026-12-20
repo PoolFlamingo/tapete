@@ -95,5 +95,8 @@
 	"Downloaded": "다운로드됨",
 	"Logo and game icons: game-icons.net (CC BY 3.0)": "로고와 게임 아이콘: game-icons.net (CC BY 3.0)",
 	"Open a theme in the tweakcn gallery, press its share button and paste the link here: Ctrl+V anywhere in this dialog works. It's downloaded with its fonts and added to the theme list.": "tweakcn 갤러리에서 테마를 열고 공유 버튼을 누른 뒤 여기에 링크를 붙여 넣으세요. 이 창 어디서든 Ctrl+V로 붙여 넣을 수 있습니다. 글꼴과 함께 내려받아 테마 목록에 추가됩니다.",
-	"tweakcn community gallery": "tweakcn 커뮤니티 갤러리"
+	"tweakcn community gallery": "tweakcn 커뮤니티 갤러리",
+	"System tray": "시스템 트레이",
+	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "창을 닫아도 Tapete는 시스템 트레이에 열린 채로 남아요. 완전히 종료하려면 아이콘 메뉴에서 'Tapete 종료'를 누르세요.",
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "이 데스크톱은 트레이 아이콘을 표시하지 않아서, 창을 닫으면 Tapete가 종료돼요."
 }

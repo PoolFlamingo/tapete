@@ -38,6 +38,7 @@ import { SaveIndicator } from "./save-indicator";
 import { useScrollPerView } from "./scroll-per-view";
 import { backDestination, defaultBackAction } from "./shell-back";
 import { useTableFullscreen } from "./table-fullscreen";
+import { TrayMenu } from "./tray-menu";
 import { WindowControls } from "./window-controls";
 
 /**
@@ -176,6 +177,7 @@ export function AppShell({
 			<TransferDialogs />
 			<GameListsDialogs />
 			<ConfirmClose />
+			<TrayMenu onView={changeView} />
 			<ConfirmDialog
 				isOpen={!!leaveDesign}
 				onClose={() => setLeaveDesign(null)}

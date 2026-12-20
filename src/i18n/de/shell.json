@@ -44,5 +44,7 @@
 	"Show the card list": "Kartenliste einblenden",
 	"Hide the card list": "Kartenliste ausblenden",
 	"Show the export panel": "Export-Bereich einblenden",
-	"Hide the export panel": "Export-Bereich ausblenden"
+	"Hide the export panel": "Export-Bereich ausblenden",
+	"Open Tapete": "Tapete öffnen",
+	"Exit Tapete": "Tapete beenden"
 }

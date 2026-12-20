@@ -44,5 +44,7 @@
 	"Show the card list": "Kaartlijst tonen",
 	"Hide the card list": "Kaartlijst verbergen",
 	"Show the export panel": "Exportpaneel tonen",
-	"Hide the export panel": "Exportpaneel verbergen"
+	"Hide the export panel": "Exportpaneel verbergen",
+	"Open Tapete": "Tapete openen",
+	"Exit Tapete": "Tapete afsluiten"
 }

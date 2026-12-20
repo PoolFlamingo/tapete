@@ -132,6 +132,8 @@ jni = "0.21"
 gethostname = "1"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# The system tray (`tray.rs`), desktop only. On Linux it loads libayatana-appindicator at run time.
+tauri = { version = "2.12", features = ["tray-icon"] }
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # Remembers size, position and whether it was maximized.
 tauri-plugin-window-state = "2"
@@ -142,6 +144,9 @@ tauri-plugin-window-state = "2"
 # mobile there is no clipboard image.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+# To know whether the tray library is there before using it (`tray.rs`): without it, it panics. The
+# same version `libappindicator-sys` already brings.
+libloading = "0.7"
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 arboard = { version = "3", default-features = false, features = ["image-data"] }

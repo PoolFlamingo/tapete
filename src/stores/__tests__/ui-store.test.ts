@@ -86,6 +86,7 @@ describe("screen store", () => {
 				"designCopies",
 				"imagePolicy",
 				"cardInfo",
+				"closeToTray",
 				"lang",
 				"table",
 				"confirmOnLoad",

@@ -7,7 +7,7 @@ import { cancelJob } from "@/features/decklist/actions";
 import { save as saveGame } from "@/features/table/connection";
 import { leaveNet } from "@/features/table/net/net-connection";
 import { hasPendingWork, type PendingWork, pendingItems } from "@/lib/close-guard";
-import { call } from "@/lib/ipc";
+import { call, on } from "@/lib/ipc";
 import { saveNow } from "@/stores/deck-store";
 import { useEditing } from "@/stores/editing-store";
 import { useNet } from "@/stores/net-store";
@@ -22,8 +22,16 @@ async function saveOpenDeck(): Promise<boolean> {
 	}
 }
 
+/** Closes the window for good, and the app with it. */
+async function destroyWindow(): Promise<void> {
+	await getCurrentWindow().destroy();
+}
+
 /**
- * **Closing the window**: if there is a long job running, an update downloading, something unsaved
+ * **Closing the window** leaves the app in the system tray (Settings > “System tray”, `tray.rs`): it
+ * saves and hides, without asking, because nothing is interrupted.
+ *
+ * **Closing for good** (“Exit” in the tray menu, or the window without a tray): if there is a long job running, an update downloading, something unsaved
  * in a dialog or in the card being designed, the close is held and a question is asked; with none
  * of that, the deck is saved (in case the last change did not reach autosave) and it closes.
  *
@@ -41,8 +49,31 @@ export function ConfirmClose() {
 	const isOpen = useRef(false);
 
 	useEffect(() => {
-		let remove: (() => void) | null = null;
+		const unlisten: (() => void)[] = [];
 		let alive = true;
+		const keep = (f: () => void) => {
+			if (alive) unlisten.push(f);
+			else f();
+		};
+		// “Exit” in the tray menu: the window may be hidden, so it is only shown if there is
+		// something to ask.
+		void on("tray://exit", async () => {
+			void call("app_close_seen").catch(() => {});
+			if (!isOpen.current) {
+				const saved = await saveOpenDeck();
+				await saveGame();
+				const p = pendingItems(!saved);
+				if (!hasPendingWork(p)) {
+					await destroyWindow();
+					return;
+				}
+				isOpen.current = true;
+				setPending(p);
+			}
+			await call("tray_show").catch(() => {});
+		})
+			.then(keep)
+			.catch(() => {});
 		try {
 			void getCurrentWindow()
 				.onCloseRequested(async (e) => {
@@ -55,23 +86,26 @@ export function ConfirmClose() {
 					}
 					const saved = await saveOpenDeck();
 					await saveGame();
+					// Rust says whether it was hidden: not with the setting off, nor on a desktop
+					// that shows no tray icons.
+					if (await call("tray_hide").catch(() => false)) {
+						e.preventDefault();
+						return;
+					}
 					const p = pendingItems(!saved);
 					if (!hasPendingWork(p)) return;
 					e.preventDefault();
 					isOpen.current = true;
 					setPending(p);
 				})
-				.then((unlisten) => {
-					if (alive) remove = unlisten;
-					else unlisten();
-				})
+				.then(keep)
 				.catch(() => {});
 		} catch {
 			// Outside Tauri (the view in a browser): there is no window to close.
 		}
 		return () => {
 			alive = false;
-			remove?.();
+			for (const f of unlisten) f();
 		};
 	}, []);
 
@@ -88,7 +122,7 @@ export function ConfirmClose() {
 		// instead of disappearing (and the others having to wait to notice).
 		if (useNet.getState().role) await leaveNet();
 		try {
-			await getCurrentWindow().destroy();
+			await destroyWindow();
 		} catch {
 			toast.error(t("The window could not be closed."));
 		}

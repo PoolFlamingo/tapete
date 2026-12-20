@@ -45,6 +45,14 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
     }
 }
 
+/// What is remembered of the window: everything but whether it was visible (it starts hidden and the
+/// page shows it).
+#[cfg(desktop)]
+pub(crate) fn window_state_flags() -> tauri_plugin_window_state::StateFlags {
+    use tauri_plugin_window_state::StateFlags;
+    StateFlags::all() & !StateFlags::VISIBLE
+}
+
 /// How long the screen has to answer a close request before the window is closed without it.
 pub const CLOSE_GRACE: Duration = Duration::from_secs(4);
 /// How long a forced close waits for the game to be saved.
@@ -96,8 +104,10 @@ pub fn close_seen() {
     CLOSE.seen();
 }
 
+/// Waits for the screen to answer a close request (the window's, or «Exit» in the tray menu) and
+/// closes without it if it does not.
 #[cfg(desktop)]
-fn watch_close(app: &AppHandle) {
+pub(crate) fn watch_close(app: &AppHandle) {
     let n = CLOSE.request();
     let app = app.clone();
     std::thread::spawn(move || {

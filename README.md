@@ -217,6 +217,10 @@ materials, effects and interface size.
 «More themes…» installs any theme from the
 [tweakcn](https://tweakcn.com/community) community by its link, with its fonts.
 
+Closing the window leaves Tapete in the system tray, with the icon in the theme's
+colour and a menu that opens it on any of its tabs; it can be turned off in
+Settings.
+
 ![Settings](docs/screenshots/en/settings.jpg)
 
 ---

@@ -14,11 +14,13 @@ import {
 } from "@/components/ui/dialog";
 import { useFormFactor } from "@/lib/form-factor";
 import { backOnEscape } from "@/lib/mobile-section";
+import { useIsMobile } from "@/lib/platform";
 import { Appearance } from "./appearance";
 import { FramePackSettings } from "./frame-packs";
 import { LanguageNames } from "./language-names";
 import { StorageSettings } from "./storage";
 import { TableSettings } from "./table";
+import { TraySettings } from "./tray";
 import { RestartToUpdate, Updates } from "./updates";
 
 /** App settings: language, updates, names in other languages and appearance. */
@@ -32,6 +34,7 @@ export function SettingsDialog({
 	const { t, lang, setLang } = useLang();
 	const version = useVersion();
 	const mobile = useFormFactor().size === "phone";
+	const noTray = useIsMobile();
 	// On mobile, a list that goes into each section (`null` = the list).
 	const [section, setSection] = useState<string | null>(null);
 	useEffect(() => {
@@ -59,6 +62,16 @@ export function SettingsDialog({
 			icon: "lucide:refresh-cw",
 			body: <Updates />,
 		},
+		...(noTray
+			? []
+			: [
+					{
+						id: "tray",
+						title: t("System tray"),
+						icon: "lucide:panel-bottom",
+						body: <TraySettings />,
+					},
+				]),
 		{
 			id: "names",
 			title: t("Names in other languages"),

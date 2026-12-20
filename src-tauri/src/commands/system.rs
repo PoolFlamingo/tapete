@@ -61,6 +61,43 @@ pub fn app_close_seen() {
     crate::lifecycle::close_seen();
 }
 
+/// Puts the icon in the system tray with these texts, or removes it with `None` (`tray.rs`): the
+/// screen sends it at startup and when the language or the setting changes.
+#[tauri::command]
+pub async fn tray_set(
+    app: tauri::AppHandle,
+    texts: Option<crate::tray::TrayTexts>,
+) -> AppResult<()> {
+    blocking(move || crate::tray::set(&app, texts.as_ref()))
+        .await?
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
+}
+
+/// Leaves the app in the tray, without a window. `false` if it cannot (the setting is off or this
+/// desktop shows no icons): then it closes.
+#[tauri::command]
+pub async fn tray_hide(app: tauri::AppHandle) -> AppResult<bool> {
+    blocking(move || crate::tray::hide(&app)).await
+}
+
+/// Brings the window back from the tray and to the front.
+#[tauri::command]
+pub fn tray_show(app: tauri::AppHandle) {
+    crate::tray::show(&app);
+}
+
+/// Whether this system shows tray icons (on mobile, never).
+#[tauri::command]
+pub async fn tray_available() -> AppResult<bool> {
+    blocking(crate::tray::available).await
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
+}
+
 /// Hides or shows the Android system bars (the table's
 /// full screen). On desktop it does nothing: the screen uses the window.
 #[tauri::command]

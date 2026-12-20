@@ -44,5 +44,7 @@
 	"Show the card list": "Afficher la liste des cartes",
 	"Hide the card list": "Masquer la liste des cartes",
 	"Show the export panel": "Afficher le panneau d'exportation",
-	"Hide the export panel": "Masquer le panneau d'exportation"
+	"Hide the export panel": "Masquer le panneau d'exportation",
+	"Open Tapete": "Ouvrir Tapete",
+	"Exit Tapete": "Quitter Tapete"
 }

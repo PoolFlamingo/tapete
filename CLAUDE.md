@@ -689,7 +689,7 @@ lacks a string gets the English one.
   (inherited from judlex) and only accepts themes that are in `THEMES`. The modal is
   `features/settings/tweakcn-themes.tsx` (“More themes…” in Appearance).
 - **App icon in the theme color** (`lib/live-icon.ts` → `app_icon`, `src-tauri/src/app_icon.rs`; Pablo, 2026-12-07 for
-  Windows and macOS): the window icon everywhere; on Linux the user icon theme, a launcher copy and the desktop
+  Windows and macOS): the window icon everywhere, and the tray one; on Linux the user icon theme, a launcher copy and the desktop
   shortcuts; on Windows the `.lnk` of the Start menu, desktop and pinned taskbar point to a color `.ico`
   (`app_icon/win.rs`, COM; `tapete_core::icon::ico`); on macOS the Dock (`applicationIconImage`) and the bundle's custom
   icon (`app_icon/mac.rs`, `NSWorkspace.setIcon`). 🛑 Only shortcuts that open this app and keep its icon (or one of
@@ -712,7 +712,14 @@ lacks a string gets the English one.
   password) and in the `TAURI_SIGNING_PRIVATE_KEY` secret; the public one, in
   `tauri.conf.json`. If it is lost, nobody receives any more updates.
   `pnpm release` puts the notes in the draft's `latest.json`.
-- **Leaving with things half done asks.** Closing the window
+- **System tray** (Pablo, 2026-12-20; `src-tauri/src/tray.rs`, `features/shell/tray-menu.tsx`, `settings/tray.tsx`): closing
+  the window hides it without asking (`tray_hide`, after saving) and the app stays in the tray; `ui-store.closeToTray`, on by
+  default. The menu opens it where it was or on a tab (`tray://view` → `changeView`) and «Exit Tapete» (`tray://exit`) is the real
+  close, through `ConfirmClose` and the watchdog. The texts arrive from the screen (`tray_set`) and the color from `app_icon.rs`.
+  🛑 On Linux it only hides if somebody shows the icons (`tray::available`, asked on every close): GNOME without its extension
+  would leave an app nobody can reach. 🛑 Hiding a window on X11 gives a false move that window-state would save: `tray::hide`
+  keeps the good state and `tray::on_exit` puts it back.
+- **Leaving with things half done asks.** Exiting (or closing the window without a tray)
   (`features/shell/confirm-close.tsx`, `onCloseRequested`) saves the deck and,
   if there is a long job, an update downloading, the card being designed
   not saved or a dialog with something in progress or unsaved, stops the close and

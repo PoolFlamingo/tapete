@@ -24,6 +24,8 @@ type Preferences = {
 	cardInfo: boolean;
 	/** Look for and download new versions by itself (at startup and every few hours). */
 	autoUpdate: boolean;
+	/** On desktop, closing the window leaves the app in the system tray. */
+	closeToTray: boolean;
 	/** In Design, the arrows also go through each card's copies. */
 	designCopies: boolean;
 	/** The screens whose tutorial has already appeared (it only appears by itself the first time). */
@@ -235,6 +237,7 @@ const DEFAULTS: Preferences = {
 	zoom: 0.8,
 	cardInfo: false,
 	autoUpdate: true,
+	closeToTray: true,
 	designCopies: false,
 	seenTutorials: [],
 	table: DEFAULT_TABLE_PREFS,
@@ -279,6 +282,7 @@ function savePrefs(s: Preferences) {
 		zoom: s.zoom,
 		cardInfo: s.cardInfo,
 		autoUpdate: s.autoUpdate,
+		closeToTray: s.closeToTray,
 		designCopies: s.designCopies,
 		seenTutorials: s.seenTutorials,
 		table: s.table,

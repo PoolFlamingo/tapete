@@ -108,6 +108,7 @@ import type { TransferChoice } from "@/bindings/TransferChoice";
 import type { TransferDecision } from "@/bindings/TransferDecision";
 import type { TransferResolution } from "@/bindings/TransferResolution";
 import type { TransferTarget } from "@/bindings/TransferTarget";
+import type { TrayTexts } from "@/bindings/TrayTexts";
 import type { UpdateInfo } from "@/bindings/UpdateInfo";
 import type { UpdateStatus } from "@/bindings/UpdateStatus";
 
@@ -126,6 +127,10 @@ export interface Commands {
 	app_exit: { args: Record<string, never>; result: null };
 	app_close_seen: { args: Record<string, never>; result: null };
 	app_icon: { args: { colors: IconColorsHex }; result: null };
+	tray_set: { args: { texts: TrayTexts | null }; result: null };
+	tray_hide: { args: Record<string, never>; result: boolean };
+	tray_show: { args: Record<string, never>; result: null };
+	tray_available: { args: Record<string, never>; result: boolean };
 	app_fullscreen: { args: { enabled: boolean }; result: null };
 	app_share_text: { args: { text: string }; result: null };
 	update_status: { args: Record<string, never>; result: UpdateStatus };
@@ -533,6 +538,10 @@ export interface Events {
 	"optimize://progress": import("@/bindings/OptimizeProgress").OptimizeProgress;
 	"optimize://done": import("@/bindings/OptimizeDone").OptimizeDone;
 	"link://incoming": IncomingLink;
+	/** A tab chosen in the tray menu (the window is already shown). */
+	"tray://view": import("@/bindings/TrayView").TrayView;
+	/** “Exit” in the tray menu: save, ask if something would be lost, and close for good. */
+	"tray://exit": null;
 	"friends://state": FriendsState;
 	/** The keys of the friends who wrote something new. */
 	"friends://messages": string[];

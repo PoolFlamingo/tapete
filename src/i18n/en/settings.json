@@ -98,5 +98,8 @@
 	"Downloaded": "Downloaded",
 	"Logo and game icons: game-icons.net (CC BY 3.0)": "Logo and game icons: game-icons.net (CC BY 3.0)",
 	"Open a theme in the tweakcn gallery, press its share button and paste the link here: Ctrl+V anywhere in this dialog works. It's downloaded with its fonts and added to the theme list.": "Open a theme in the tweakcn gallery, press its share button and paste the link here: Ctrl+V anywhere in this dialog works. It's downloaded with its fonts and added to the theme list.",
-	"tweakcn community gallery": "tweakcn community gallery"
+	"tweakcn community gallery": "tweakcn community gallery",
+	"System tray": "System tray",
+	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.",
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "This desktop doesn't show tray icons, so closing the window closes Tapete."
 }

@@ -100,5 +100,8 @@
 	"Downloaded": "Завантажено",
 	"Logo and game icons: game-icons.net (CC BY 3.0)": "Логотип та ігрові значки: game-icons.net (CC BY 3.0)",
 	"Open a theme in the tweakcn gallery, press its share button and paste the link here: Ctrl+V anywhere in this dialog works. It's downloaded with its fonts and added to the theme list.": "Відкрийте тему в галереї tweakcn, натисніть її кнопку «Поділитися» і вставте посилання сюди: підійде Ctrl+V будь-де у вікні. Тема завантажиться разом зі шрифтами й з'явиться у списку тем.",
-	"tweakcn community gallery": "Галерея спільноти tweakcn"
+	"tweakcn community gallery": "Галерея спільноти tweakcn",
+	"System tray": "Системний трей",
+	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Після закриття вікна Tapete залишається відкритим у системному треї. Щоб закрити його повністю, виберіть «Вийти з Tapete» в меню піктограми.",
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Ця стільниця не показує піктограми в треї, тому після закриття вікна Tapete закривається."
 }

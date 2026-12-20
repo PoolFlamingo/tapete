@@ -14,6 +14,7 @@
 //!   color `.ico` (`app_icon/win.rs`): the window icon alone only reaches the running button;
 //! - on macOS the Dock (`applicationIconImage`) and the bundle's custom icon, which Finder,
 //!   Launchpad and the pinned Dock show (`app_icon/mac.rs`): `set_icon` does nothing there;
+//! - the tray icon is painted with them too (`tray.rs`);
 //! - the colors are saved (`app_settings` `app.icon`) and at startup they are set again before
 //!   showing the window: the app already opens with its color (and the shortcuts an update or a
 //!   reinstall rewrote get it back).
@@ -68,13 +69,23 @@ impl IconColorsHex {
 /// only goes out if no other color has arrived since.
 static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// At startup: the icon with the saved colors (if there are any).
-pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
-    let saved = settings::get(&st.db, KEY)
+fn read_saved(st: &AppState) -> Option<tapete_core::icon::IconColors> {
+    settings::get(&st.db, KEY)
         .ok()
         .flatten()
         .and_then(|j| serde_json::from_str::<IconColorsHex>(&j).ok())
-        .and_then(|c| c.colors());
+        .and_then(|c| c.colors())
+}
+
+/// The colors of the last theme, or the factory ones (the tray icon is created with them).
+#[cfg(desktop)]
+pub(crate) fn saved_colors(st: &AppState) -> tapete_core::icon::IconColors {
+    read_saved(st).unwrap_or(tapete_core::icon::FACTORY)
+}
+
+/// At startup: the icon with the saved colors (if there are any).
+pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
+    let saved = read_saved(st);
     #[cfg(target_os = "linux")]
     {
         // Bring the system side up to date without slowing down startup (and remove the launcher
@@ -110,6 +121,7 @@ pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<(
     #[cfg(target_os = "linux")]
     update_linux_theme(app, &st.paths.data, &c);
     set_on_windows(app, &c, 256);
+    crate::tray::set_colors(app, &c);
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     system_icons(app, &st.paths.data, &c);
     notify_again(app, c);

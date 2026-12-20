@@ -99,5 +99,8 @@
 	"Downloaded": "Scaricato",
 	"Logo and game icons: game-icons.net (CC BY 3.0)": "Logo e icone di gioco: game-icons.net (CC BY 3.0)",
 	"Open a theme in the tweakcn gallery, press its share button and paste the link here: Ctrl+V anywhere in this dialog works. It's downloaded with its fonts and added to the theme list.": "Apri un tema nella galleria di tweakcn, premi il suo pulsante di condivisione e incolla qui il link: basta Ctrl+V in qualsiasi punto della finestra. Viene scaricato con i suoi caratteri e aggiunto all'elenco dei temi.",
-	"tweakcn community gallery": "Galleria della community di tweakcn"
+	"tweakcn community gallery": "Galleria della community di tweakcn",
+	"System tray": "Area di notifica",
+	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Quando chiudi la finestra, Tapete resta aperto nell'area di notifica. Per chiuderlo del tutto, usa «Esci da Tapete» nel menu dell'icona.",
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Questo desktop non mostra icone nell'area di notifica, quindi chiudendo la finestra si chiude Tapete."
 }

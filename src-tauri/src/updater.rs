@@ -353,8 +353,8 @@ async fn install_android(app: &AppHandle, app_state: &AppUpdater, version: &str)
 
 #[cfg(desktop)]
 fn save_window(app: &AppHandle) {
-    use tauri_plugin_window_state::{AppHandleExt, StateFlags};
-    let _ = app.save_window_state(StateFlags::all() & !StateFlags::VISIBLE);
+    use tauri_plugin_window_state::AppHandleExt;
+    let _ = app.save_window_state(crate::lifecycle::window_state_flags());
 }
 
 /// On mobile there is no window state to save.

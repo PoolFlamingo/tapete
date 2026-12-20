@@ -220,6 +220,10 @@ claro u oscuro, más de cuarenta temas de color, tres estilos de superficie
 (plano, relieve y cristal), materiales, efectos y tamaño de la interfaz. «Más temas…» instala cualquier tema de la comunidad de
 [tweakcn](https://tweakcn.com/community) por su enlace, con sus letras.
 
+Al cerrar la ventana, Tapete se queda en la bandeja del sistema, con el icono en
+el color del tema y un menú que lo abre en cualquiera de sus pestañas; se puede
+desactivar en Ajustes.
+
 ![Ajustes](docs/screenshots/settings.jpg)
 
 ---

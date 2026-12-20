@@ -42,6 +42,7 @@ pub mod table;
 pub mod themes;
 pub mod tls;
 pub mod transfer;
+pub mod tray;
 pub mod updater;
 pub mod webkit_env;
 
@@ -51,13 +52,15 @@ pub fn run() {
     webkit_env::prepare();
     // `TAPETE_PERFIL` (debug only): several instances with their own data.
     let profile = net::profile::current();
-    // Single instance: a `tapete://` link opens the first one and hands it over. It goes
+    // Single instance: a `tapete://` link opens the first one and hands it over, and opening the app
+    // again brings its window to the front (it may be hidden in the tray). It goes
     // first (the plugin asks for it) and not with `TAPETE_PERFIL`, which exists precisely to open
     // several at once.
     #[cfg(desktop)]
     let builder = if profile.is_none() {
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, argv, _| {
             deep_link::receive(app, argv);
+            tray::show(app);
         }))
     } else {
         tauri::Builder::default()
@@ -94,10 +97,7 @@ pub fn run() {
     let builder = if profile.is_none() {
         builder.plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(
-                    tauri_plugin_window_state::StateFlags::all()
-                        & !tauri_plugin_window_state::StateFlags::VISIBLE,
-                )
+                .with_state_flags(lifecycle::window_state_flags())
                 .build(),
         )
     } else {
@@ -202,6 +202,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::system::ping,
             commands::system::app_icon,
+            commands::system::tray_set,
+            commands::system::tray_hide,
+            commands::system::tray_show,
+            commands::system::tray_available,
             commands::friends::friends_state,
             commands::friends::friends_qr,
             commands::friends::friends_enable,
@@ -451,12 +455,29 @@ pub fn run() {
             commands::net::table_ghost,
             commands::net::table_signal,
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(e) = outcome {
-        // Without a window there is nowhere to show it: to standard error and out.
-        eprintln!("Tapete could not start: {e}");
-        std::process::exit(1);
+    match outcome {
+        Ok(app) => app.run(|_app, _event| {
+            #[cfg(desktop)]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                tray::on_exit();
+            }
+            // The Dock icon, with the window hidden in the tray.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } = _event
+            {
+                tray::show(_app);
+            }
+        }),
+        Err(e) => {
+            // Without a window there is nowhere to show it: to standard error and out.
+            eprintln!("Tapete could not start: {e}");
+            std::process::exit(1);
+        }
     }
 }
 

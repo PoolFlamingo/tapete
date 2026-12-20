@@ -44,5 +44,7 @@
 	"Show the card list": "카드 목록 표시",
 	"Hide the card list": "카드 목록 숨기기",
 	"Show the export panel": "내보내기 패널 표시",
-	"Hide the export panel": "내보내기 패널 숨기기"
+	"Hide the export panel": "내보내기 패널 숨기기",
+	"Open Tapete": "Tapete 열기",
+	"Exit Tapete": "Tapete 종료"
 }

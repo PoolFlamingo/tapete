@@ -44,5 +44,7 @@
 	"Show the card list": "カードリストを表示",
 	"Hide the card list": "カードリストを隠す",
 	"Show the export panel": "書き出しパネルを表示",
-	"Hide the export panel": "書き出しパネルを隠す"
+	"Hide the export panel": "書き出しパネルを隠す",
+	"Open Tapete": "Tapete を開く",
+	"Exit Tapete": "Tapete を終了"
 }
