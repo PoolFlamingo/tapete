@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { LABEL_COLORS } from "./colors";
 import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
+import { LinkedCounters } from "./linked/badges";
+import { linkedSum } from "./linked/logic";
 import { pileSize } from "./piles";
 import { ptOf } from "./pt";
 
@@ -27,6 +29,11 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	const pt = ptOf(c);
 	const players = useTable((s) => s.players);
 	const counters = Object.entries(c.counters);
+	// What the linked effects give (`linked/badges.tsx`): it goes with the rest, with its link.
+	const linked = c.linked ?? NONE;
+	const sum = linkedSum(c.linked);
+	const linkedTraits = sum.traits.filter((x) => !c.keywords.includes(x.kind));
+	const doesNotUntap = c.doesNotUntap || sum.noUntap;
 	const stolen = c.controller !== c.owner;
 	const isCopy = c.isToken && c.copyOf !== null;
 	const notes = useTable(
@@ -49,7 +56,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 					))}
 				</div>
 			)}
-			{counters.length > 0 && (
+			{counters.length + linked.length > 0 && (
 				<div className="pointer-events-none absolute top-1/2 left-0.5 flex -translate-y-1/2 flex-col gap-0.5">
 					{counters.map(([kind, n]) => {
 						const mana = manaOf(kind);
@@ -81,12 +88,13 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 							</span>
 						);
 					})}
+					{linked.length > 0 && <LinkedCounters linked={linked} />}
 				</div>
 			)}
 			{(stolen ||
 				isCopy ||
 				c.returnTo !== null ||
-				c.doesNotUntap ||
+				doesNotUntap ||
 				c.phasedOut ||
 				notes.length > 0) && (
 				// The two top corners, in a layer that measures the same as the card: `@max-…`
@@ -113,7 +121,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 							)}
 						</div>
 					)}
-					{(c.returnTo !== null || c.doesNotUntap || c.phasedOut || notes.length > 0) && (
+					{(c.returnTo !== null || doesNotUntap || c.phasedOut || notes.length > 0) && (
 						// On the right, what lasts on the card: borrowed control, that it does not
 						// untap, that it is phased out, and its notes.
 						<div className="absolute top-0.5 right-0.5 flex max-w-[45cqw] flex-col items-end gap-0.5">
@@ -125,7 +133,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 								/>
 							)}
 							<div className="flex flex-wrap justify-end gap-0.5">
-								{c.doesNotUntap && (
+								{doesNotUntap && (
 									<StatusBadge icon="game-icons:padlock" help={t("Doesn't untap")} />
 								)}
 								{c.phasedOut && <StatusBadge icon="game-icons:portal" help={t("Phase out")} />}
@@ -155,20 +163,44 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 					)}
 				</div>
 			)}
-			{c.keywords.length > 0 && (
-				<div className="pointer-events-none absolute right-0.5 bottom-[22%] flex max-w-[70%] flex-wrap justify-end gap-0.5">
-					{c.keywords.map((p) => (
-						<span
-							key={p}
-							className={cn(
-								"flex items-center gap-0.5 rounded bg-sky-700/90 px-1 text-[8px] leading-3 text-white",
-								isTemporary(p) && "ring-1 ring-amber-300/80",
-							)}
-						>
-							{isTemporary(p) && <Icon icon="lucide:clock" className="size-2 text-amber-300" />}
-							{counterName(p, t)}
-						</span>
-					))}
+			{c.keywords.length + linkedTraits.length > 0 && (
+				<div className="pointer-events-none absolute inset-0 @container">
+					<div className="absolute right-0.5 bottom-[22%] flex max-w-[70%] flex-wrap justify-end gap-0.5">
+						{c.keywords.map((p) => (
+							<span
+								key={p}
+								className={cn(
+									"flex items-center gap-0.5 rounded bg-sky-700/90 px-1 text-[8px] leading-3 text-white",
+									isTemporary(p) && "ring-1 ring-amber-300/80",
+								)}
+							>
+								{isTemporary(p) && <Icon icon="lucide:clock" className="size-2 text-amber-300" />}
+								{counterName(p, t)}
+							</span>
+						))}
+						{linkedTraits.map(({ kind, temporary }) => (
+							<span
+								key={kind}
+								className={cn(
+									"flex items-center gap-0.5 rounded bg-emerald-800/90 px-1 text-[8px] leading-3 text-white @max-[96px]:hidden",
+									temporary && "ring-1 ring-amber-300/80",
+								)}
+							>
+								<Icon
+									icon={temporary ? "lucide:clock" : "lucide:link-2"}
+									className={cn("size-2", temporary ? "text-amber-300" : "text-emerald-200")}
+								/>
+								{counterName(kind, t)}
+							</span>
+						))}
+						{/* On a small card they would cover the counters: only how many (the rest, enlarged). */}
+						{linkedTraits.length > 0 && (
+							<span className="hidden items-center gap-0.5 rounded bg-emerald-800/90 px-1 text-[9px] leading-3 font-bold text-white @max-[96px]:flex">
+								<Icon icon="lucide:sparkles" className="size-2 text-emerald-200" />
+								{linkedTraits.length}
+							</span>
+						)}
+					</div>
 				</div>
 			)}
 			{pt && (

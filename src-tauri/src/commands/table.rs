@@ -4,12 +4,14 @@
 use serde::Serialize;
 use table_engine::action::Action;
 use table_engine::format::Format;
+use table_engine::linked::NewEffect;
 use table_engine::list::{check, DeckRules, GameList, ListCard, ListWarning};
 use table_engine::model::{CardOrigin, ImageRef};
 use table_engine::setup::{table_sections, TableSection};
 use table_engine::summary::GameSummary;
 use table_engine::view::TableView;
 use table_engine::{CardId, PlayerId};
+use tapete_core::design::model::DesignLang;
 use tapete_core::model::Deck;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -493,6 +495,33 @@ pub fn table_action(
     with_session(&state, |s| s.action(action, as_player))?;
     save_if_due(&state, false);
     Ok(())
+}
+
+/// The cards a linked effect would reach if it were made now, for the dialog that makes it.
+#[tauri::command]
+pub fn table_effect_reach(
+    state: State<'_, AppState>,
+    effect: NewEffect,
+    player: PlayerId,
+) -> AppResult<Vec<CardId>> {
+    with_session(&state, |s| {
+        Ok(table_engine::linked::reach_of(
+            s.on_screen(),
+            player,
+            &effect,
+        ))
+    })
+}
+
+/// Every subtype in English, with its name in the interface language if it is known: the types
+/// of the cards are kept in English and the screen writes them.
+#[tauri::command]
+pub fn table_subtypes(lang: DesignLang) -> Vec<(String, Option<String>)> {
+    use tapete_core::design::language_types::{subtype_in, subtypes};
+    subtypes()
+        .iter()
+        .map(|s| (s.clone(), subtype_in(s, lang).map(str::to_string)))
+        .collect()
 }
 
 /// How the match (best of several) is going and who starts the game.

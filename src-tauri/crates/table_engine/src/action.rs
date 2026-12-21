@@ -61,6 +61,8 @@
 //! | `ControlTurn` | controlling another player's next turn (Mindslaver, Emrakul), or ending it (v11) |
 //! | `ResolveCombat` | the defender confirms a combat of the combat assistance (v12; blocking is `ArrowKind::Block`) |
 //! | `CombatEffect` | an effect on combat marked on a player: a Fog, Falter… (v12) |
+//! | `Link`, `LinkTargets`, `LinkPause`, `Unlink` | what a card gives to others while it is there (v13) |
+//! | `HoldCards`, `ReleaseHold` | what a card exiles or steals while it is there (v13) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
@@ -68,6 +70,7 @@ use ts_rs::TS;
 
 use crate::combat::CombatOutcome;
 use crate::ids::{CardId, PlayerId};
+use crate::linked::{HoldKind, Lasts, NewEffect};
 use crate::model::{
     ArrowKind, CardOrigin, DayNight, Endpoint, Game, ImageRef, Label, Outcome, Pos, ReminderMoment,
     SharedZone, Signal, Size, TableStep, TurnControlMode, Zone,
@@ -83,7 +86,9 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// (controlling another player's turn: Mindslaver, Emrakul, the Promised End).
 /// 12: the combat assistance: `ArrowKind::Block` (who blocks whom), `ResolveCombat` (the
 /// defender confirms a combat) and `CombatEffect` (a Fog, Falter… marked on a player).
-pub const CATALOG_VERSION: u32 = 12;
+/// 13: the linked effects: `Link`, `LinkTargets`, `LinkPause`, `Unlink`, `HoldCards` and
+/// `ReleaseHold`.
+pub const CATALOG_VERSION: u32 = 13;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1385,6 +1390,41 @@ pub enum Action {
         player: PlayerId,
         effect: String,
         value: bool,
+    },
+    /// Links an effect to a card (`linked::LinkedEffect`): it goes away with it, or before if
+    /// someone ends it. Catalogue v13.
+    Link {
+        effect: NewEffect,
+    },
+    /// Puts cards in or takes them out of an effect. In a group, the ones taken out are an
+    /// exception that lasts while they are on the battlefield. Catalogue v13.
+    LinkTargets {
+        id: u32,
+        add: Vec<CardId>,
+        remove: Vec<CardId>,
+    },
+    /// Suspends an effect or puts it back. Catalogue v13.
+    LinkPause {
+        id: u32,
+        value: bool,
+    },
+    /// Ends effects without their source going anywhere. Catalogue v13.
+    Unlink {
+        ids: Vec<u32>,
+    },
+    /// Exiles or takes control of these cards for as long as `source` is there (or until the
+    /// moment `lasts` says), as one event. Catalogue v13.
+    HoldCards {
+        source: Option<CardId>,
+        cards: Vec<CardId>,
+        kind: HoldKind,
+        lasts: Lasts,
+    },
+    /// Ends a hold: with `back`, its cards go back to where they were; without it they stay as
+    /// they are and are no longer held. Catalogue v13.
+    ReleaseHold {
+        id: u32,
+        back: bool,
     },
     // ── End ──
     #[serde(alias = "terminar")]

@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use crate::format::{Format, Options, Variants};
 use crate::ids::{CardId, PlayerId, TeamId};
+use crate::linked::{EffectOffer, Hold, LinkedEffect};
 use crate::sparring::SparringState;
 
 /// The furthest a battlefield position reaches on each axis.
@@ -75,11 +76,19 @@ pub struct Game {
     #[serde(alias = "fin")]
     pub end: Option<Outcome>,
     /// The creatures that the last confirmed combat says would die and are still on the
-    /// battlefield (`Action::ResolveCombat`): each controller sends them to the graveyard with
+    /// battlefield (`Action::ResolveCombat`), and those that a linked effect, on ending or
+    /// changing, leaves with toughness 0 or less (`linked::settle::note_deaths`): each controller sends them to the graveyard with
     /// one tap, or not. Emptied when the turn passes; a card that leaves the battlefield leaves
     /// the list. Catalogue 12: empty is not written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub combat_deaths: Vec<CardId>,
+    /// What each card gives to others while it is there (`linked`). Catalogue 13: empty is not
+    /// written, so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub linked: Vec<LinkedEffect>,
+    /// What each card holds while it is there: exiled or stolen cards. Catalogue 13.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holds: Vec<Hold>,
 }
 
 impl Game {
@@ -449,6 +458,16 @@ pub struct CardInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub combat_effect: Option<String>,
+    /// The linked effects its text offers (`linked::NewEffect` without a source yet), read when
+    /// the table is set up. Catalogue 13: empty is not written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<EffectOffer>>", optional)]
+    pub offers: Vec<EffectOffer>,
+    /// The kinds of rule it puts on the whole table that nobody applies but the players
+    /// (`cost`, `forbids`, `landDrop`, `handSize`, `entersTapped`, `replaces`): only to remind of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub table_rules: Vec<String>,
 }
 
 impl CardInfo {

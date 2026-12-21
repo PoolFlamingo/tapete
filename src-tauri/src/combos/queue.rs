@@ -51,7 +51,11 @@ struct Inner {
     waiting: VecDeque<Entry>,
     /// Waiting or being asked right now.
     queued: HashSet<String>,
-    failed: HashMap<String, Instant>,
+    /// When it failed and whether it was in the background, where only our server is asked: that
+    /// does not stop a screen, which may also ask Commander Spellbook.
+    failed: HashMap<String, (Instant, bool)>,
+    /// Being asked in the background while a screen has asked for it too.
+    also_for_screen: HashSet<String>,
 }
 
 #[derive(Default)]
@@ -85,17 +89,21 @@ impl ComboQueue {
             if by_hand {
                 q.failed.remove(fingerprint);
             }
-            if q.failed
-                .get(fingerprint)
-                .is_some_and(|t| t.elapsed() < LEAVE_ALONE)
-            {
+            if q.failed.get(fingerprint).is_some_and(|(t, only_ours)| {
+                t.elapsed() < LEAVE_ALONE && (in_background || !only_ours)
+            }) {
                 return;
             }
             let found = q.waiting.iter().position(|e| e.fingerprint == fingerprint);
             let mut entry = match found.and_then(|i| q.waiting.remove(i)) {
                 Some(e) => e,
                 // Being asked right now.
-                None if q.queued.contains(fingerprint) => return,
+                None if q.queued.contains(fingerprint) => {
+                    if !in_background {
+                        q.also_for_screen.insert(fingerprint.to_string());
+                    }
+                    return;
+                }
                 None => Entry {
                     fingerprint: fingerprint.to_string(),
                     question,
@@ -133,9 +141,19 @@ impl ComboQueue {
 
     fn done(&self, e: &Entry, failed: bool) {
         let mut q = self.lock();
+        let for_screen = q.also_for_screen.remove(&e.fingerprint);
+        if failed && e.in_background && for_screen {
+            // It stays queued: now for the screen, which has one more place to ask.
+            q.waiting.push_front(Entry {
+                in_background: false,
+                ..e.clone()
+            });
+            return;
+        }
         q.queued.remove(&e.fingerprint);
         if failed {
-            q.failed.insert(e.fingerprint.clone(), Instant::now());
+            q.failed
+                .insert(e.fingerprint.clone(), (Instant::now(), e.in_background));
         } else {
             q.failed.remove(&e.fingerprint);
         }
@@ -151,6 +169,7 @@ impl ComboQueue {
         q.waiting.clear();
         q.queued.clear();
         q.failed.clear();
+        q.also_for_screen.clear();
     }
 
     fn client(&self) -> AppResult<&CombosClient> {
@@ -282,5 +301,31 @@ mod tests {
         assert_eq!(q.len(), 1);
         q.clear();
         assert!(q.is_empty() && q.next().is_none());
+    }
+
+    /// The library asks only our server: that it does not answer does not leave the statistics
+    /// without Commander Spellbook.
+    #[test]
+    fn a_failure_in_the_background_does_not_stop_the_screen() {
+        let q = ComboQueue::default();
+        add(&q, "a", true);
+        let e = q.next().unwrap();
+        q.done(&e, true);
+        add(&q, "a", true);
+        assert!(q.is_empty(), "the library does not insist");
+        add(&q, "a", false);
+        assert!(!q.next().unwrap().in_background);
+
+        // Also when the screen arrives while the library's question is under way.
+        let q = ComboQueue::default();
+        add(&q, "b", true);
+        let e = q.next().unwrap();
+        add(&q, "b", false);
+        q.done(&e, true);
+        assert!(q.is_pending("b"));
+        let again = q.next().unwrap();
+        assert!(!again.in_background && again.decks.contains("deck"));
+        q.done(&again, true);
+        assert!(!q.is_pending("b") && q.next().is_none());
     }
 }

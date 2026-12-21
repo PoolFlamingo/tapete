@@ -801,8 +801,9 @@ html[data-touch] button[data-slot="tooltip-trigger"].min-w-0 {
     align-items: center;
     gap: 0.5rem;
   }
+  /* From the width of its text: with three equal ones a long text came out of its button. */
   html[data-form-factor="phone"] [data-slot="dialog-content"] [data-slot="dialog-footer"] > * {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
   }
 }
@@ -858,6 +859,15 @@ html[data-form-factor="phone"] [data-sonner-toaster] {
 html[data-touch] [data-slot="context-menu-shortcut"],
 html[data-touch] [data-slot="dropdown-menu-shortcut"] {
   display: none;
+}
+
+/* The chosen value of a dropdown is `flex` in `components/ui/` (it may carry an icon), and a
+   flex box cuts its text without dots: «Whole deck (10». With only text, dots. */
+[data-slot="select-trigger"] > [data-slot="select-value"]:not(:has(*)) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Fields, dropdown lists and menu rows of ~43 px with a finger (the table and the

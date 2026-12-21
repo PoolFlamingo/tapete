@@ -670,6 +670,33 @@ fn printed_types(lang: DesignLang) -> Option<&'static PrintedTypes> {
     .get(lang.code())
 }
 
+/// Every subtype known in English (`Elf`, `Equipment`…), of the ones Scryfall has printed in some
+/// language: one word each.
+pub fn subtypes() -> &'static std::collections::BTreeSet<String> {
+    static ALL: OnceLock<std::collections::BTreeSet<String>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        [
+            DesignLang::De,
+            DesignLang::Es,
+            DesignLang::Fr,
+            DesignLang::It,
+            DesignLang::Ja,
+            DesignLang::Pt,
+        ]
+        .into_iter()
+        .filter_map(printed_types)
+        .flat_map(|t| t.subtypes.keys())
+        .filter(|s| !s.contains(' '))
+        .cloned()
+        .collect()
+    })
+}
+
+/// A subtype in `lang`, as printed; `None` if it is not known there.
+pub fn subtype_in(en: &str, lang: DesignLang) -> Option<&'static str> {
+    printed_types(lang)?.subtypes.get(en).map(String::as_str)
+}
+
 /// Spanish has no hand-written table (the grammar is in
 /// `draft::spanish_type_line`): only how subtypes are joined.
 const ES: TypeTable = TypeTable {

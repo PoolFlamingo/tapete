@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { WithTooltip } from "@/components/ui/with-tooltip";
+import { useFormFactor } from "@/lib/form-factor";
 import { useTable } from "@/stores/table-store";
 import { destination, moveCards, perform, positions } from "../actions";
 import { CardImage, visibleFace } from "../card-image";
@@ -104,6 +105,7 @@ function CardGrid({
 	separatorBefore?: number;
 }) {
 	const { t } = useLang();
+	const { touch } = useFormFactor();
 	const [f, setF] = useState<SearchFilter>({ text: "", kind: initialFilter, color: "" });
 	const visibleItems = useMemo(() => filterCards(cards, f), [cards, f]);
 	const now =
@@ -132,7 +134,8 @@ function CardGrid({
 						className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
 					/>
 					<Input
-						autoFocus
+						// With a finger, the cards first: the keyboard would cover them.
+						autoFocus={!touch}
 						value={f.text}
 						onChange={(e) => setF({ ...f, text: e.target.value })}
 						placeholder={t("Name or type…")}

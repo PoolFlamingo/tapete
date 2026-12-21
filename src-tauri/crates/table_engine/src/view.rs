@@ -16,6 +16,7 @@ use crate::combat::CombatView;
 use crate::death::{out_of_game, Cause};
 use crate::format::{Format, Options, Variants};
 use crate::ids::{CardId, PlayerId, TeamId};
+use crate::linked::{self, Applied, AppliedEffect, Hold, LinkedEffect};
 use crate::model::{
     Arrow, Card, CardOrigin, Designations, Elimination, Game, GhostLife, ImageRef, Label, Marker,
     MulliganState, Note, Outcome, Player, Pos, Pt, Signal, Team, Turn, Zone, ZoneRef,
@@ -86,6 +87,25 @@ pub struct GeneralView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<CardId>>", optional)]
     pub combat_deaths: Vec<CardId>,
+    /// The linked effects in force (catalogue 13). They only name cards of the battlefield, so
+    /// they are the same for everyone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<LinkedView>>", optional)]
+    pub linked: Vec<LinkedView>,
+    /// What cards hold: exiled or stolen (catalogue 13).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Hold>>", optional)]
+    pub holds: Vec<Hold>,
+}
+
+/// A linked effect and whether it counts now (paused, its condition not met, its source phased
+/// out or turned over: it does not).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LinkedView {
+    pub effect: LinkedEffect,
+    pub active: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -201,6 +221,10 @@ pub struct CardView {
     /// Revealed to everyone (in a hidden zone).
     #[serde(alias = "revelada")]
     pub revealed: bool,
+    /// What the linked effects give it now, one by one (catalogue 13).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<AppliedEffect>>", optional)]
+    pub linked: Vec<AppliedEffect>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -288,10 +312,19 @@ fn general_view(p: &Game, m: Viewer) -> GeneralView {
         end: p.end.clone(),
         combat: crate::combat::propose(p),
         combat_deaths: p.combat_deaths.clone(),
+        linked: p
+            .linked
+            .iter()
+            .map(|e| LinkedView {
+                effect: e.clone(),
+                active: linked::is_active(p, e),
+            })
+            .collect(),
+        holds: p.holds.clone(),
     }
 }
 
-fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer) -> CardView {
+fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer, applied: &Applied) -> CardView {
     let me = m.player();
     CardView {
         id: c.id,
@@ -327,6 +360,7 @@ fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer) -> CardView {
                 _ => false,
             },
         revealed: c.view_for == crate::model::Visibility::Everyone,
+        linked: applied.of(c.id).to_vec(),
     }
 }
 
@@ -356,19 +390,20 @@ fn zone_view(p: &Game, z: &ZoneRef, m: Viewer) -> ZoneView {
 
 /// The card as the viewer sees it, if they see any of it (if it is in a hidden zone and
 /// they do not know it, `None`: for them it does not exist).
-fn card_for(p: &Game, id: CardId, m: Viewer) -> Option<CardView> {
+fn card_for(p: &Game, id: CardId, m: Viewer, applied: &Applied) -> Option<CardView> {
     let c = p.cards.get(&id)?;
     let (z, i) = p.location(id)?;
     let known = sees(p, c, &z, i, m);
     if !open_zone(p, &z, m) && !known {
         return None;
     }
-    Some(card_view(c, z, known, m))
+    Some(card_view(c, z, known, m, applied))
 }
 
 pub fn view(p: &Game, m: Viewer) -> TableView {
     let mut cards = Vec::new();
     let mut zones = Vec::new();
+    let applied = linked::applied(p);
     for (z, ids) in &p.zones {
         let vz = zone_view(p, z, m);
         let open = vz.cards.is_some();
@@ -376,7 +411,7 @@ pub fn view(p: &Game, m: Viewer) -> TableView {
             let Some(c) = p.cards.get(id) else { continue };
             let known = sees(p, c, z, i, m);
             if open || known {
-                cards.push(card_view(c, *z, known, m));
+                cards.push(card_view(c, *z, known, m, &applied));
             }
         }
         zones.push(vz);
@@ -417,8 +452,9 @@ pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
     }
     let mut cards = Vec::new();
     let mut removed = Vec::new();
+    let applied = linked::applied(p);
     for id in ids {
-        match card_for(p, id, m) {
+        match card_for(p, id, m, &applied) {
             Some(c) => cards.push(c),
             None => removed.push(id),
         }

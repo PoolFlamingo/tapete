@@ -30,8 +30,10 @@ use super::cards::{all, GhostCard};
 use super::threat::{indestructible, protected, toughness, types, weight};
 use super::{Explanation, Intensity, PhantomCard, ReactionKind, SparringReaction};
 use crate::action::{Action, Actor, Change, Event};
+use crate::combat::traits::Trait;
 use crate::ids::{CardId, PlayerId};
-use crate::model::{Game, SharedZone, Zone, ZoneRef};
+use crate::linked::{self, Applied};
+use crate::model::{Card, Game, SharedZone, Zone, ZoneRef};
 use crate::random::Rng;
 
 /// The pace of interaction per round (1 = the peak), from 0 to 12: calm at first, the
@@ -227,6 +229,7 @@ pub fn react(
     }
     let mut ctx = Context {
         p: after,
+        applied: linked::applied(after),
         player: j,
         round,
         intensity,
@@ -253,6 +256,8 @@ pub fn react(
 
 struct Context<'a> {
     p: &'a Game,
+    /// What the linked effects give (nothing in the games it was calibrated with).
+    applied: Applied,
     player: PlayerId,
     round: u32,
     intensity: Intensity,
@@ -261,6 +266,29 @@ struct Context<'a> {
 }
 
 impl Context<'_> {
+    /// Indestructible by itself, by hand or by a linked effect (Avacyn).
+    fn is_indestructible(&self, c: &Card) -> bool {
+        indestructible(&c.origin.info, Some(c))
+            || self.applied.traits(c.id).contains(&Trait::Indestructible)
+    }
+
+    /// Its toughness now, with what the linked effects give it.
+    fn toughness_of(&self, c: &Card) -> Option<i32> {
+        match self.applied.base(c.id) {
+            Some(_) => linked::pt(c, &self.applied).map(|(_, t)| t),
+            None => {
+                let bonus = self.applied.bonus(c.id).1;
+                toughness(c).map(|t| {
+                    if c.pt.fixed.is_some() {
+                        t
+                    } else {
+                        t.saturating_add(bonus)
+                    }
+                })
+            }
+        }
+    }
+
     fn name(&self, id: CardId) -> String {
         self.p
             .cards
@@ -291,7 +319,7 @@ impl Context<'_> {
         };
         let info = &c.origin.info;
         let prot = protected(info, Some(c));
-        let indestructible_flag = indestructible(info, Some(c));
+        let indestructible_flag = self.is_indestructible(c);
         self.payable(kind)
             .into_iter()
             .filter(|f| f.valid_for(info))
@@ -474,14 +502,14 @@ impl Context<'_> {
                 let Some(c) = self.p.cards.get(id) else {
                     return false;
                 };
-                if (!f.exiles || f.damage.is_some()) && indestructible(&c.origin.info, Some(c)) {
+                if (!f.exiles || f.damage.is_some()) && self.is_indestructible(c) {
                     return false;
                 }
                 match f.damage {
                     None => true,
                     // A damage wipe: only what cannot withstand it. Without a known toughness, it is not
                     // touched: the player resolves it.
-                    Some(n) => match toughness(c) {
+                    Some(n) => match self.toughness_of(c) {
                         Some(r) => r <= n,
                         None => {
                             by_hand += 1;

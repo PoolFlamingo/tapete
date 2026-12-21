@@ -9,6 +9,7 @@ import { markForTranslation } from "@/components/language-provider";
 import type { Table } from "@/stores/table-store";
 import { effectName } from "./combat-names";
 import { logName } from "./counters";
+import { givesText, targetsText } from "./linked/names";
 import { logLine } from "./sparring/texts";
 
 type T = (source: string, vars?: Record<string, string | number>) => string;
@@ -114,6 +115,12 @@ export const PHRASES: Record<Action["type"], string> = {
 	controlTurn: markForTranslation("{who} will control {player}'s next turn"),
 	resolveCombat: markForTranslation("{who} confirms the combat"),
 	combatEffect: markForTranslation("{who} marks «{effect}» on {player}"),
+	link: markForTranslation("{who} links an effect: {what}"),
+	linkTargets: markForTranslation("{who} changes which cards an effect reaches"),
+	linkPause: markForTranslation("{who} pauses an effect"),
+	unlink: markForTranslation("{who} ends an effect"),
+	holdCards: markForTranslation("{who} exiles {cards} until {card} leaves"),
+	releaseHold: markForTranslation("{who} gives back what a card was holding"),
 	extraTurn: markForTranslation("{player} will take an extra turn"),
 	pause: markForTranslation("{who} pauses or resumes the game"),
 	skipTurn: markForTranslation("{who} skips {player}'s turn"),
@@ -348,6 +355,27 @@ export function eventText(
 		});
 	}
 	if (a.type === "resolveCombat") return combatLine(a, who, m, t);
+	if (a.type === "link") {
+		const e = a.effect;
+		const what = `${givesText(e.gives, t)} → ${targetsText(e.to, m.cards, t)}`;
+		return e.source === null
+			? t(PHRASES.link, { who, what })
+			: t("{who} links an effect to {card}: {what}", {
+					who,
+					card: cardName(m, e.source, t, markup),
+					what,
+				});
+	}
+	if (a.type === "linkPause" && !a.value) return t("{who} resumes an effect", { who });
+	if (a.type === "holdCards") {
+		const cards = cardNames(m, a.cards, t, markup);
+		if (a.kind === "control") return t("{who} takes control of {cards}", { who, cards });
+		return a.source === null
+			? t("{who} exiles {cards} for a while", { who, cards })
+			: t(PHRASES.holdCards, { who, cards, card: cardName(m, a.source, t, markup) });
+	}
+	if (a.type === "releaseHold" && !a.back)
+		return t("{who} leaves in exile what a card was holding", { who });
 	if (a.type === "combatEffect") {
 		const effect = effectName(a.effect, t);
 		const player = m.players[a.player]?.name ?? "?";

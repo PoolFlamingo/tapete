@@ -71,6 +71,12 @@ export function createKeyboardWatcher() {
  */
 const FIELD = "input, [contenteditable='true']";
 
+/** How long the window may keep resizing after the keyboard starts to close, in ms. */
+const KEYBOARD_CLOSING_MS = 600;
+/** What a dialog takes to grow back once the keyboard is gone (`use-visible-height.ts`), in ms. */
+const REOPEN_MS = 250;
+const OPEN_SELECT = '[data-slot="select-trigger"][data-state="open"]';
+
 /** Hooks the viewport to `<html>`. Returns how to unhook it. */
 export function hookKeyboard(): () => void {
 	const viewport = typeof window === "undefined" ? undefined : window.visualViewport;
@@ -79,6 +85,7 @@ export function hookKeyboard(): () => void {
 	const watcher = createKeyboardWatcher();
 	let frame = 0;
 	let wasOpen = false;
+	let closedAt = Number.NEGATIVE_INFINITY;
 
 	const measure = () => {
 		frame = 0;
@@ -110,16 +117,33 @@ export function hookKeyboard(): () => void {
 				bringIntoView();
 			}
 		}
+		if (wasOpen && !e.isOpen) closedAt = performance.now();
 		wasOpen = e.isOpen;
 	};
 	const fetchNow = () => {
 		if (frame === 0) frame = requestAnimationFrame(measure);
 	};
+	// Touching a dropdown while typing hides the keyboard, that resizes the window and Radix closes
+	// a `Select` on any resize (it is placed only once): the first tap was always lost. It is opened
+	// again when the room the keyboard leaves has settled. In capture, to see it before it closes.
+	let reopening = 0;
+	const reopenSelect = () => {
+		if (!wasOpen && performance.now() - closedAt > KEYBOARD_CLOSING_MS) return;
+		const trigger = document.querySelector<HTMLElement>(OPEN_SELECT);
+		if (!trigger) return;
+		window.clearTimeout(reopening);
+		reopening = window.setTimeout(() => {
+			if (trigger.isConnected && trigger.dataset.state === "closed") trigger.click();
+		}, REOPEN_MS);
+	};
+	window.addEventListener("resize", reopenSelect, true);
 	viewport.addEventListener("resize", fetchNow);
 	viewport.addEventListener("scroll", fetchNow);
 	window.addEventListener("orientationchange", fetchNow);
 	measure();
 	return () => {
+		window.removeEventListener("resize", reopenSelect, true);
+		window.clearTimeout(reopening);
 		viewport.removeEventListener("resize", fetchNow);
 		viewport.removeEventListener("scroll", fetchNow);
 		window.removeEventListener("orientationchange", fetchNow);

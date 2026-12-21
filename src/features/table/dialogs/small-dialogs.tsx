@@ -4,7 +4,7 @@ import type { CardId } from "@/bindings/CardId";
 import type { CardRules } from "@/bindings/CardRules";
 import type { PtRow } from "@/bindings/PtRow";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
-import { NumberField, SwitchRow } from "@/components/fields";
+import { NumberField, Row, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { markForTranslation, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,8 @@ import {
 	typedKind,
 	withTemporary,
 } from "../counters";
+import { givesOfCounter } from "../linked/logic";
+import { link, pickSource } from "../linked/operations";
 import { type TableDialog, useScreen } from "../screen";
 import { prettyKey, SHORTCUTS } from "../shortcuts";
 
@@ -116,21 +118,19 @@ export function TextDialog({ d }: { d: Extract<TableDialog, { kind: "text" }> })
 }
 
 /** Add a counter: the kind (from the list or typed) and how many. */
-export function CounterDialog({
-	cards,
-	temporal: initialTemporary = false,
-}: {
-	cards: CardId[];
-	temporal?: boolean;
-}) {
+export function CounterDialog({ d }: { d: Extract<TableDialog, { kind: "counter" }> }) {
 	const { t, lang } = useLang();
+	const { cards, source, temporal: initialTemporary = false } = d;
+	const sourceName = useTable((s) =>
+		source === undefined ? null : (s.cards[source]?.origin?.name ?? t("a card")),
+	);
 	// What is added (`kind`) and what is typed to search (`text`) are different
 	// things: the search box starts empty and shows the whole catalog; typing there
 	// also leaves a custom kind (empty: one has to be chosen), and pressing a button
 	// chooses that kind without touching the search box.
-	const [kind, setKind] = useState("+1/+1");
+	const [kind, setKind] = useState(d.draft?.kind ?? "+1/+1");
 	const [text, setText] = useState("");
-	const [n, setN] = useState(1);
+	const [n, setN] = useState(d.draft?.n ?? 1);
 	const [temporary, setTemporary] = useState(initialTemporary);
 	const custom = useUi((s) => s.table.customCounters);
 	const favorites = useUi((s) => s.table.favoriteCounters);
@@ -144,12 +144,38 @@ export function CounterDialog({
 		// One typed by hand that is not in the catalog is remembered, temporary or not.
 		const added = rememberCustom(custom, chosen);
 		if (added !== custom) setTableSettings({ customCounters: added });
+		// From a card: it is not a counter written on each one but an effect that goes away with it.
+		if (source !== undefined) {
+			void link({
+				source,
+				gives: givesOfCounter(chosen, n),
+				to: { type: "cards", cards },
+				lasts: { type: temporary ? "endOfTurn" : "whileSource" },
+				condition: null,
+				offer: null,
+				snapshot: false,
+			});
+			return;
+		}
 		void perform({
 			type: "counter",
 			cards: cards,
 			kind: withTemporary(chosen, temporary),
 			delta: n,
 		});
+	};
+	/** Goes to the table to choose the card it comes from, and comes back with what was written. */
+	const chooseSource = () => {
+		const back = (from?: CardId) =>
+			useScreen.getState().open({
+				kind: "counter",
+				cards,
+				temporal: temporary,
+				...(from !== undefined && { source: from }),
+				draft: { kind: chosen || "+1/+1", n },
+			});
+		close();
+		pickSource(back);
 	};
 	const forget = () => {
 		setTableSettings({
@@ -238,6 +264,37 @@ export function CounterDialog({
 					value={temporary}
 					onChange={setTemporary}
 				/>
+				<Row
+					label={t("Comes from a card")}
+					help={t("It goes away by itself when that card leaves, and you can remove it before.")}
+				>
+					{sourceName !== null && (
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							aria-label={t("Unlink")}
+							onClick={() =>
+								useScreen.getState().open({
+									kind: "counter",
+									cards,
+									temporal: temporary,
+									draft: { kind: chosen || "+1/+1", n },
+								})
+							}
+						>
+							<Icon icon="lucide:x" />
+						</Button>
+					)}
+					<Button
+						size="sm"
+						variant={sourceName === null ? "outline" : "default"}
+						className="max-w-48 min-w-0"
+						onClick={chooseSource}
+					>
+						<Icon icon="lucide:link-2" />
+						<span className="truncate">{sourceName ?? t("Choose…")}</span>
+					</Button>
+				</Row>
 				<ScrollArea viewportClassName="max-h-[40vh]">
 					<div className="flex flex-col gap-2.5 p-1">
 						{sections.map((section) => (

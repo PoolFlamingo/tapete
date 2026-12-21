@@ -7,6 +7,10 @@ mod common;
 
 use common::*;
 use table_engine::action::{Action, Event, Intent};
+use table_engine::linked::{
+    Amount, CardFilter, Condition, Count, Gives, HoldKind, Lasts, NewEffect, Targets, Whose,
+};
+use table_engine::model::Zone;
 use table_engine::{PlayerId, Rng, UndoMode, CATALOG_VERSION};
 
 fn sample_events() -> Vec<Event> {
@@ -172,6 +176,103 @@ fn sample_events() -> Vec<Event> {
             effect: "~Prevent combat damage".into(),
             value: true,
         },
+        // v13: the linked effects, with every kind of member.
+        Action::Link {
+            effect: NewEffect {
+                source: Some(table_engine::CardId(1)),
+                gives: Gives {
+                    power: Some(Amount::fixed(1)),
+                    toughness: Some(Amount::Per {
+                        each: 1,
+                        plus: 1,
+                        count: Count::Cards {
+                            zone: Zone::Battlefield,
+                            filter: CardFilter {
+                                types: vec!["Artifact".into()],
+                                ..CardFilter::default()
+                            },
+                        },
+                    }),
+                    base: Some((Amount::fixed(4), Amount::fixed(4))),
+                    traits: vec!["Flying".into()],
+                    counters: [("everything".to_string(), 1)].into(),
+                    loses_abilities: true,
+                    no_untap: true,
+                    player_effects: vec!["Double damage".into()],
+                    players: Whose::All,
+                },
+                to: Targets::Group {
+                    filter: CardFilter {
+                        whose: Whose::Opponents,
+                        other: true,
+                        any_type: vec!["Elf".into(), "Bear".into()],
+                        not_types: vec!["Land".into()],
+                        color: Some('G'),
+                        keyword: Some("Defender".into()),
+                        token: Some(false),
+                        tapped: Some(true),
+                        ..CardFilter::default()
+                    },
+                    except: vec![table_engine::CardId(2)],
+                },
+                lasts: Lasts::WhileSource,
+                condition: Some(Condition::AtLeast {
+                    n: 2,
+                    filter: CardFilter::default(),
+                }),
+                offer: Some(0),
+                snapshot: false,
+            },
+        },
+        Action::Link {
+            effect: NewEffect {
+                source: None,
+                gives: Gives {
+                    power: Some(Amount::Per {
+                        each: 1,
+                        plus: 0,
+                        count: Count::Hand { whose: Whose::Mine },
+                    }),
+                    toughness: Some(Amount::Per {
+                        each: 1,
+                        plus: 0,
+                        count: Count::Counters {
+                            kind: "charge".into(),
+                        },
+                    }),
+                    ..Gives::default()
+                },
+                to: Targets::Cards {
+                    cards: vec![table_engine::CardId(3)],
+                },
+                lasts: Lasts::UntilTurnOf {
+                    player: PlayerId(1),
+                },
+                condition: None,
+                offer: None,
+                snapshot: true,
+            },
+        },
+        Action::LinkTargets {
+            id: 1,
+            add: vec![table_engine::CardId(1)],
+            remove: vec![table_engine::CardId(2)],
+        },
+        Action::LinkPause { id: 1, value: true },
+        Action::Unlink { ids: vec![1, 2] },
+        Action::HoldCards {
+            source: Some(table_engine::CardId(1)),
+            cards: vec![table_engine::CardId(2)],
+            kind: HoldKind::Exile,
+            lasts: Lasts::WhileControlled,
+        },
+        Action::HoldCards {
+            source: None,
+            cards: vec![table_engine::CardId(2)],
+            kind: HoldKind::Control,
+            lasts: Lasts::EndOfTurn,
+        },
+        Action::ReleaseHold { id: 1, back: true },
     ]
     .into_iter()
     .enumerate()

@@ -294,7 +294,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(60) {
+    let action = match random.below(72) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -584,6 +584,36 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
             .into(),
             value: random.coin(),
         },
+        // Catalogue 13: the linked effects and what cards hold.
+        60..=64 => Action::Link {
+            effect: random_effect(p, random, battlefield, n),
+        },
+        65 => Action::LinkTargets {
+            id: random.below(6) as u32 + 1,
+            add: vec![random_card(p, random)],
+            remove: vec![random_card(p, random)],
+        },
+        66 => Action::LinkPause {
+            id: random.below(6) as u32 + 1,
+            value: random.coin(),
+        },
+        67 => Action::Unlink {
+            ids: vec![random.below(6) as u32 + 1],
+        },
+        68..=70 => Action::HoldCards {
+            source: Some(of_zone(p, random, battlefield)),
+            cards: vec![random_card(p, random)],
+            kind: if random.coin() {
+                HoldKind::Exile
+            } else {
+                HoldKind::Control
+            },
+            lasts: random_lasts(random, n),
+        },
+        71 => Action::ReleaseHold {
+            id: random.below(4) as u32 + 1,
+            back: random.coin(),
+        },
         51 => Action::StopShowing {
             cards: vec![of_zone(p, random, hand)],
         },
@@ -600,6 +630,114 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
         },
     };
     Intent { actor, action }
+}
+
+use table_engine::linked::{
+    Amount, CardFilter, Condition, Count, Gives, HoldKind, Lasts, NewEffect, Targets, Whose,
+};
+
+fn random_lasts(random: &mut Rng, n: usize) -> Lasts {
+    match random.below(9) {
+        0 => Lasts::WhileSourceTapped,
+        1 => Lasts::WhileControlled,
+        2 => Lasts::EndOfTurn,
+        3 => Lasts::UntilTurnOf {
+            player: PlayerId(random.below(n as u64) as u8),
+        },
+        4 => Lasts::NextUntap,
+        5 => Lasts::Manual,
+        _ => Lasts::WhileSource,
+    }
+}
+
+fn random_filter(random: &mut Rng) -> CardFilter {
+    CardFilter {
+        whose: one_of(random, &[Whose::Mine, Whose::Opponents, Whose::All]).unwrap(),
+        other: random.coin(),
+        types: vec![one_of(random, &["Creature", "Bear", "Land"])
+            .unwrap()
+            .into()],
+        tapped: one_of(random, &[None, None, Some(true)]).unwrap(),
+        attacking: random.below(8) == 0,
+        ..CardFilter::default()
+    }
+}
+
+/// A linked effect: P/T, a count, a keyword, no untap…, for some cards or for a group.
+pub fn random_effect(p: &Game, random: &mut Rng, battlefield: ZoneRef, n: usize) -> NewEffect {
+    let gives = match random.below(5) {
+        0 => Gives {
+            power: Some(Amount::fixed(random.below(5) as i32 - 2)),
+            toughness: Some(Amount::fixed(random.below(5) as i32 - 3)),
+            ..Gives::default()
+        },
+        1 => Gives {
+            power: Some(Amount::Per {
+                each: 1,
+                plus: 0,
+                count: one_of(
+                    random,
+                    &[
+                        Count::Hand { whose: Whose::Mine },
+                        Count::Cards {
+                            zone: Zone::Graveyard,
+                            filter: CardFilter::default(),
+                        },
+                        Count::Cards {
+                            zone: Zone::Battlefield,
+                            filter: CardFilter::default(),
+                        },
+                        Count::Counters {
+                            kind: "+1/+1".into(),
+                        },
+                    ],
+                )
+                .unwrap(),
+            }),
+            ..Gives::default()
+        },
+        2 => Gives {
+            traits: vec!["Flying".into()],
+            counters: [("shield".to_string(), 1)].into(),
+            ..Gives::default()
+        },
+        3 => Gives {
+            no_untap: true,
+            ..Gives::default()
+        },
+        _ => Gives {
+            base: Some((Amount::fixed(1), Amount::fixed(1))),
+            loses_abilities: true,
+            ..Gives::default()
+        },
+    };
+    NewEffect {
+        source: (random.below(5) > 0).then(|| of_zone(p, random, battlefield)),
+        gives,
+        to: match random.below(5) {
+            0 => Targets::Source,
+            1 => Targets::AttachedTo,
+            2 => Targets::Cards {
+                cards: vec![of_zone(p, random, battlefield)],
+            },
+            _ => Targets::Group {
+                filter: random_filter(random),
+                except: vec![],
+            },
+        },
+        lasts: random_lasts(random, n),
+        condition: match random.below(6) {
+            0 => Some(Condition::MyTurn),
+            1 => Some(Condition::SourceUntapped),
+            2 => Some(Condition::AtLeast {
+                n: 2,
+                filter: random_filter(random),
+            }),
+            _ => None,
+        },
+        offer: None,
+        snapshot: random.below(4) == 0,
+    }
 }
 
 use table_engine::view::TableView;

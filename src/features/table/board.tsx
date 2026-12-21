@@ -102,6 +102,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 	const mode = useScreen((s) => s.mode);
 	const { touch: isTouch } = useFormFactor();
 	const mobile = useMobileTable();
+	const seatBar = useScreen((s) => (mobile ? s.seatBarWidth : 0));
 	const [selectionBox, setSelectionBox] = useState<Rect | null>(null);
 	// The battlefield's zoom and pan (only with two fingers), and whether a gesture is in progress.
 	const [view, setView] = useState<BattlefieldView>(FULL_VIEW);
@@ -135,8 +136,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 	}, []);
 
 	const base = useMemo(
-		() => layoutBoard(size.w, size.h, sizePercent, mobile),
-		[size.w, size.h, sizePercent, mobile],
+		() => layoutBoard(size.w, size.h, sizePercent, mobile, seatBar),
+		[size.w, size.h, sizePercent, mobile, seatBar],
 	);
 	// With zoom, `battlefield` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
 	const layout = useMemo(() => withView(base, view), [base, view]);
@@ -195,13 +196,16 @@ export function Board({ deckId }: { deckId: string | null }) {
 			const b = fingers.current.get(gesture.ids[1]);
 			if (!a || !b) return;
 			const c = baseRef.current.battlefield;
+			// Relative to the battlefield's corner, which the seat bar moves away from the board's.
+			const inside = (p: ScreenPoint) => ({ x: p.x - c.x, y: p.y - c.y });
 			gesture.next = twoFingerView(
-				{ view: gesture.view, a: gesture.a, b: gesture.b },
-				{ a, b },
+				{ view: gesture.view, a: inside(gesture.a), b: inside(gesture.b) },
+				{ a: inside(a), b: inside(b) },
 				c.w,
 				c.h,
 			);
 			if (battlefieldLayer.current) {
+				battlefieldLayer.current.style.transformOrigin = `${c.x}px ${c.y}px`;
 				battlefieldLayer.current.style.transform = transformBetween(gesture.view, gesture.next);
 			}
 		};
@@ -435,8 +439,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 	const onBattlefieldPress = (e: React.PointerEvent) => {
 		if (e.button !== 0) return;
 		if (e.pointerType === "touch" && fingers.current.size > 1) return;
-		if (useScreen.getState().mode) {
-			useScreen.getState().setMode(null);
+		const { mode } = useScreen.getState();
+		if (mode) {
+			// Missing a card does not lose the ones already chosen: there is «Cancel».
+			if (mode.kind !== "pick" || mode.picked.length === 0) useScreen.getState().setMode(null);
 			return;
 		}
 		const p0 = point(e);
@@ -630,7 +636,29 @@ export function Board({ deckId }: { deckId: string | null }) {
 							</Button>
 						</div>
 					)}
-					{mode && mode.kind !== "block" && (
+					{mode?.kind === "pick" && (
+						<div className="absolute top-14 left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow">
+							<span className="min-w-0">{mode.text}</span>
+							{!mode.one && (
+								<Button
+									size="xs"
+									variant="secondary"
+									disabled={mode.picked.length === 0}
+									onClick={() => {
+										useScreen.getState().setMode(null);
+										mode.run(mode.picked);
+									}}
+								>
+									{t("Done")}
+									{mode.picked.length > 0 && ` (${mode.picked.length})`}
+								</Button>
+							)}
+							<Button size="xs" variant="ghost" onClick={() => useScreen.getState().setMode(null)}>
+								{t("Cancel")}
+							</Button>
+						</div>
+					)}
+					{mode && mode.kind !== "block" && mode.kind !== "pick" && (
 						<div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground shadow">
 							{mode.kind === "arrow" && mode.arrow === "block"
 								? t("Choose the attacker to block: on its board or in the combat panel")

@@ -160,6 +160,28 @@ describe("the mobile seat bar", () => {
 		press(stage.querySelector('[aria-label="Show the players"]') as Element);
 	});
 
+	it("says how much of the board it covers, and nothing when folded or gone", () => {
+		const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(112);
+		const covered = () => useScreen.getState().seatBarWidth;
+		paint();
+		expect(covered()).toBe(112);
+		// A target opens a wider bar by itself: the cards being aimed at stay put.
+		width.mockReturnValue(164);
+		act(() =>
+			useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "attack" }),
+		);
+		expect(covered()).toBe(112);
+		act(() => useScreen.getState().setMode(null));
+		width.mockReturnValue(112);
+		press(stage.querySelector('[aria-label="Fold the player bar"]') as Element);
+		expect(covered()).toBe(0);
+		press(stage.querySelector('[aria-label="Show the players"]') as Element);
+		expect(covered()).toBe(112);
+		act(() => root.render(null));
+		expect(covered()).toBe(0);
+		width.mockRestore();
+	});
+
 	it("shows how many attacks each player has", () => {
 		useTable.setState({
 			general: {

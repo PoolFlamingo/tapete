@@ -34,7 +34,8 @@ const strip = (s: string) => s.replace(/^~/, "").trim().toLowerCase();
 
 /**
  * Whether a card has a trait that the screen can see by itself: its own (of the face it
- * shows), the keyword counters put by hand and what its Auras and Equipment give. The
+ * shows), the keyword counters put by hand, what its Auras and Equipment give and the linked
+ * effects. The
  * catalogue's global effects are only in the engine's proposal.
  */
 export function hasTrait(c: CardView, cards: Cards, trait: string): boolean {
@@ -43,7 +44,10 @@ export function hasTrait(c: CardView, cards: Cards, trait: string): boolean {
 	const given = Object.values(cards).flatMap((a) =>
 		a?.attachedTo === c.id && !a.faceDown ? (a.origin?.info.grants ?? []) : [],
 	);
-	return [...own, ...c.keywords, ...given].some((x) => strip(x) === want);
+	const linked = (c.linked ?? []).flatMap((a) => a.traits);
+	// Without abilities, only what was put by hand and what the linked effects give.
+	const its = c.linked?.some((a) => a.losesAbilities) ? [] : [...own, ...given];
+	return [...its, ...c.keywords, ...linked].some((x) => strip(x) === want);
 }
 
 /** Of the creatures that attack, the ones the assistance taps: untapped and without vigilance. */

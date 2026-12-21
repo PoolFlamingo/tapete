@@ -5,6 +5,7 @@ pub mod combat_text;
 pub mod dice;
 pub mod history;
 pub mod images;
+pub mod linked_text;
 pub mod matches;
 pub mod originals;
 pub mod playmat;

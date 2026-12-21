@@ -24,6 +24,7 @@ import { FpsCounter, FpsWatcher } from "./fps";
 import { GameOver } from "./game-over";
 import { createClickAfterMenuFilter } from "./gestures";
 import { LargeView } from "./large-view";
+import { useOfferWatcher } from "./linked/offers";
 import { usePurgeLive } from "./live/ghosts";
 import { SidePanel } from "./log-panel";
 import { MissedPill } from "./missed-pill";
@@ -104,6 +105,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 	useCommunicationShortcuts();
 	const onMobile = useMobileTable();
 	useReminderWatcher();
+	useOfferWatcher();
 	const barHidden = useUi((s) => s.table.barHidden);
 	// When hiding it, the bar goes up and out the top while the tab comes down; when showing it, the reverse.
 	const bar = useExitTransition(!barHidden);

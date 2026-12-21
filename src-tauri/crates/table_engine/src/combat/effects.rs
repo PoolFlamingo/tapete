@@ -15,8 +15,9 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 
 use super::traits::{PlayerEffect, Trait};
-use super::{base_traits, on_battlefield, pt};
+use super::{base_traits, on_battlefield};
 use crate::ids::PlayerId;
+use crate::linked::{self, pt, Applied};
 use crate::model::{Card, Game};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -106,7 +107,7 @@ fn reaches(p: &Game, scope: Scope, owner: PlayerId, player: PlayerId) -> bool {
 
 /// Whether a card meets a filter (the traits looked at are its own, by hand and from what
 /// it carries: not the global ones, so that one effect does not depend on another).
-pub fn meets(p: &Game, c: &Card, f: Option<&Filter>) -> bool {
+pub fn meets(p: &Game, c: &Card, f: Option<&Filter>, applied: &Applied) -> bool {
     let Some(f) = f else { return true };
     if let Some(t) = f.has.as_deref().and_then(Trait::parse) {
         if !base_traits(p, c).contains(&t) {
@@ -125,7 +126,7 @@ pub fn meets(p: &Game, c: &Card, f: Option<&Filter>) -> bool {
             return false;
         }
     }
-    let (power, toughness) = pt(c).unwrap_or((0, 0));
+    let (power, toughness) = pt(c, applied).unwrap_or((0, 0));
     if f.toughness_greater_than_power == Some(true) && toughness <= power {
         return false;
     }
@@ -143,12 +144,12 @@ pub fn meets(p: &Game, c: &Card, f: Option<&Filter>) -> bool {
 }
 
 /// The traits that the catalogue gives to a creature now.
-pub fn global_traits(p: &Game, c: &Card) -> BTreeSet<Trait> {
+pub fn global_traits(p: &Game, c: &Card, applied: &Applied) -> BTreeSet<Trait> {
     let mut out = BTreeSet::new();
     for (source, e) in sources(p) {
         if e.grants.is_empty()
             || !reaches(p, e.scope, source.controller, c.controller)
-            || !meets(p, c, e.filter.as_ref())
+            || !meets(p, c, e.filter.as_ref(), applied)
         {
             continue;
         }
@@ -158,7 +159,7 @@ pub fn global_traits(p: &Game, c: &Card) -> BTreeSet<Trait> {
 }
 
 /// A player's effects on combat now: those of the catalogue (with the filter that says which
-/// of their sources it applies to) and those marked on the player. Repeated ones count
+/// of their sources it applies to), those marked on the player and the linked ones. Repeated ones count
 /// (Furnace of Rath and Dictate of the Twin Gods together quadruple).
 pub fn player_effects(p: &Game, player: PlayerId) -> Vec<(PlayerEffect, Option<Filter>)> {
     let mut out = Vec::new();
@@ -178,6 +179,11 @@ pub fn player_effects(p: &Game, player: PlayerId) -> Vec<(PlayerEffect, Option<F
                 .map(|x| (x, None)),
         );
     }
+    out.extend(
+        linked::player_effects(p, player)
+            .into_iter()
+            .map(|x| (x, None)),
+    );
     out
 }
 

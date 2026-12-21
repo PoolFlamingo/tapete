@@ -201,7 +201,9 @@ async fn find_printing<A: CardApi>(
             .unwrap_or_default();
         all.retain(|e| e.lang == code && has_printed_text(e));
         all.sort_by(|a, b| b.released_at.cmp(&a.released_at));
-        if let Some(e) = all.into_iter().next() {
+        if !all.is_empty() {
+            let mut e = all.remove(0);
+            borrow_printed_names(&mut e, &all);
             cache::save(db, &e)?;
             return Ok(Some(e));
         }
@@ -216,6 +218,37 @@ async fn find_printing<A: CardApi>(
         cache::save(db, e)?;
     }
     Ok(e)
+}
+
+/// Scryfall gives some printings the English name with the rules translated (Growing Rites of
+/// Itlimoc in Spanish, LCI): the name is taken from another printing in the same language
+/// (`others`, the most recent first), because the rules use the translated one.
+fn borrow_printed_names(p: &mut ScryCard, others: &[ScryCard]) {
+    fn translated<'a>(printed: Option<&'a String>, name: &str) -> Option<&'a String> {
+        printed.filter(|n| *n != name && !n.contains(" // "))
+    }
+    if p.card_faces.is_empty() {
+        if translated(p.printed_name.as_ref(), &p.name).is_none() {
+            if let Some(n) = others
+                .iter()
+                .find_map(|o| translated(o.printed_name.as_ref(), &p.name))
+            {
+                p.printed_name = Some(n.clone());
+            }
+        }
+        return;
+    }
+    for (i, f) in p.card_faces.iter_mut().enumerate() {
+        if translated(f.printed_name.as_ref(), &f.name).is_some() {
+            continue;
+        }
+        if let Some(n) = others.iter().find_map(|o| {
+            let other = o.card_faces.get(i).filter(|x| x.name == f.name)?;
+            translated(other.printed_name.as_ref(), &f.name)
+        }) {
+            f.printed_name = Some(n.clone());
+        }
+    }
 }
 
 fn has_printed_text(c: &ScryCard) -> bool {
@@ -763,6 +796,55 @@ mod tests {
             "layout":"normal","type_line":"Legendary Creature — Hydra Avatar",
             "oracle_text":"Protection from everything.","rarity":"mythic"
         }))
+    }
+
+    #[tokio::test]
+    async fn name_left_in_english_comes_from_another_printing() {
+        let db = Db::in_memory().unwrap();
+        let card = |id: &str, set: &str, released: &str, names: [&str; 2]| {
+            sample_card(serde_json::json!({
+                "id":id,"oracle_id":"o2","name":"Treasure Map // Treasure Cove","lang":"es",
+                "set":set,"collector_number":"1","layout":"transform","released_at":released,
+                "card_faces":[
+                    {"name":"Treasure Map","printed_name":names[0],"printed_text":"Pon un contador sobre el Mapa del tesoro."},
+                    {"name":"Treasure Cove","printed_name":names[1],"printed_text":"(Se transforma del Mapa del tesoro.)"}
+                ]
+            }))
+        };
+        let old = card(
+            "x",
+            "xln",
+            "2017-09-29",
+            ["Mapa del tesoro", "Cala del tesoro"],
+        );
+        let new = card("l", "lci", "2023-11-17", ["Treasure Map", "Treasure Cove"]);
+        let mut en = new.clone();
+        en.id = "e".into();
+        en.lang = "en".into();
+        let api = RecordingApi(Default::default(), vec![old, new.clone()]);
+        let p = printing(&db, &api, &en, DesignLang::Es)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(p.id, "l");
+        assert_eq!(
+            p.card_faces[0].printed_name.as_deref(),
+            Some("Mapa del tesoro")
+        );
+        assert_eq!(
+            p.card_faces[1].printed_name.as_deref(),
+            Some("Cala del tesoro")
+        );
+        // Without another printing, it stays as it was.
+        let api = RecordingApi(Default::default(), vec![new]);
+        let p = printing(&db, &api, &en, DesignLang::Es)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            p.card_faces[0].printed_name.as_deref(),
+            Some("Treasure Map")
+        );
     }
 
     #[tokio::test]

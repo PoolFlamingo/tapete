@@ -17,6 +17,8 @@ import { destination, moveCards, perform, positions } from "./actions";
 import { corrected, fightSignature, fightsFor, myDeaths, receivedBy } from "./combat-logic";
 import { BLOCK_PROBLEMS, traitName } from "./combat-names";
 import { HoldStepButton } from "./hold-step";
+import { OfferNotice } from "./linked/offers";
+import { ReleasedPrompt } from "./linked/table-effects";
 import { ghostName } from "./mobile/life-logic";
 import { useScreen } from "./screen";
 import { useMobileTable } from "./table-format";
@@ -66,7 +68,10 @@ export function CombatPanel() {
 	}, [choosingBlockers]);
 	// Sideways on a phone the seat bar reaches the bottom: the chip goes to its right.
 	const { horizontal } = useFormFactor();
-	if (!enabled || (all.length === 0 && mine.length === 0)) return null;
+	// Without the combat assistance there are no fights, but here also wait what the linked effects
+	// leave to decide: the deaths (the one that gave the +1/+1 is gone), what can come back from
+	// exile and what a card offers when it enters.
+	const fighting = enabled && all.length > 0;
 	const cardsOf = all.map((f) => (
 		<FightCard key={sideKey(f.defender)} fight={f} canConfirm={confirm.includes(f)} />
 	));
@@ -77,7 +82,9 @@ export function CombatPanel() {
 				mobile && horizontal ? "left-32" : "left-3",
 			)}
 		>
-			{all.length > 0 &&
+			<OfferNotice />
+			<ReleasedPrompt />
+			{fighting &&
 				(mobile ? (
 					<>
 						<button

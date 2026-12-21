@@ -131,6 +131,12 @@ fn name(a: &Action) -> &'static str {
         Action::ControlTurn { .. } => "ControlarTurno",
         Action::ResolveCombat { .. } => "ResolverCombate",
         Action::CombatEffect { .. } => "EfectoDeCombate",
+        Action::Link { .. } => "Link",
+        Action::LinkTargets { .. } => "LinkTargets",
+        Action::LinkPause { .. } => "LinkPause",
+        Action::Unlink { .. } => "Unlink",
+        Action::HoldCards { .. } => "HoldCards",
+        Action::ReleaseHold { .. } => "ReleaseHold",
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
@@ -946,6 +952,45 @@ fn every_catalog_action() {
         .contains("~Prevent combat damage"));
     made.extend(k.made.clone());
 
+    // The linked effects and what a card holds (their rules, in `linked.rs`).
+    let mut l = Table::is_new(2);
+    let (source, other) = (l.put_on_battlefield("Bear"), l.put_on_battlefield("Garruk"));
+    l.do_it(Action::Link {
+        effect: table_engine::linked::NewEffect {
+            source: Some(source),
+            gives: table_engine::linked::Gives {
+                traits: vec!["Flying".into()],
+                ..Default::default()
+            },
+            to: table_engine::linked::Targets::Cards {
+                cards: vec![source],
+            },
+            lasts: table_engine::linked::Lasts::WhileSource,
+            condition: None,
+            offer: None,
+            snapshot: false,
+        },
+    });
+    l.do_it(Action::LinkTargets {
+        id: 1,
+        add: vec![other],
+        remove: vec![source],
+    });
+    l.do_it(Action::LinkPause { id: 1, value: true });
+    assert!(l.p().linked[0].paused);
+    l.do_it(Action::Unlink { ids: vec![1] });
+    assert!(l.p().linked.is_empty());
+    l.do_it(Action::HoldCards {
+        source: Some(source),
+        cards: vec![other],
+        kind: table_engine::linked::HoldKind::Exile,
+        lasts: table_engine::linked::Lasts::WhileSource,
+    });
+    assert!(l.zone(ME, Zone::Exile).contains(&other));
+    l.do_it(Action::ReleaseHold { id: 1, back: true });
+    assert!(l.zone(ME, Zone::Battlefield).contains(&other));
+    made.extend(l.made.clone());
+
     // The solo and Planechase/Archenemy things, at their own table.
     let mut s = Table::is_new(1);
     s.do_it(Action::GhostLife { delta: -5 });
@@ -1108,6 +1153,12 @@ fn every_catalog_action() {
 const ALL: &[&str] = &[
     "ResolverCombate",
     "EfectoDeCombate",
+    "Link",
+    "LinkTargets",
+    "LinkPause",
+    "Unlink",
+    "HoldCards",
+    "ReleaseHold",
     "AmontonarTierras",
     "ControlarTurno",
     "FijarPaso",

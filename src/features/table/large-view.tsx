@@ -9,6 +9,7 @@ import { useUi } from "@/stores/ui-store";
 import { CardImage, visibleFace } from "./card-image";
 import { counterName, isTemporary } from "./counters";
 import { closeEnlarged, enlargedWidth, useCloseOnOutsideTap } from "./enlarge";
+import { LinkedBreakdown } from "./linked/badges";
 import { MobileEnlargedCard } from "./mobile-enlarged-card";
 import { ptOf } from "./pt";
 import { PANEL_WIDTH, useScreen } from "./screen";
@@ -74,6 +75,7 @@ export function LargeView() {
 			counters.length > 0 ||
 			pt?.changed ||
 			c.keywords.length > 0 ||
+			(c.linked?.length ?? 0) > 0 ||
 			own.length > 0 ||
 			c.labels.length > 0 ||
 			c.controller !== c.owner ||
@@ -128,6 +130,7 @@ export function LargeView() {
 					)}
 				</div>
 			)}
+			{c.linked && c.linked.length > 0 && <LinkedBreakdown linked={c.linked} />}
 			{own.length > 0 && (
 				<span className="flex flex-wrap items-center gap-x-1.5 text-white/80">
 					<Icon icon="game-icons:crossed-swords" className="size-3" />

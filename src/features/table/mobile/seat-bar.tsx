@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -55,7 +55,18 @@ export function SeatBar() {
 	const panel = useExitTransition(isOpen);
 	const button = useExitTransition(!isOpen);
 	const hasGhost = ghost?.visible === true && showGhost;
-	if (seats.length < 2 && !hasGhost) return null;
+	const shown = seats.length >= 2 || hasGhost;
+	const bar = useRef<HTMLDivElement>(null);
+	// The battlefield starts where the bar ends (`layoutBoard`). Not with the bar that a target
+	// opens by itself, which is wider: the cards being aimed at would move.
+	useLayoutEffect(() => {
+		const el = bar.current;
+		const { setSeatBarWidth } = useScreen.getState();
+		if (!shown || collapsed || !el) setSeatBarWidth(0);
+		else if (!isTargeting) setSeatBarWidth(el.offsetLeft + el.offsetWidth);
+	}, [shown, collapsed, isTargeting]);
+	useLayoutEffect(() => () => useScreen.getState().setSeatBarWidth(0), []);
+	if (!shown) return null;
 
 	const collapse = (on: boolean) => {
 		savedCollapsed = on;
@@ -93,6 +104,7 @@ export function SeatBar() {
 		<>
 			{collapsedButton}
 			<div
+				ref={bar}
 				// Up to the hand strip (the same calculation as `layoutBoard`): it does not cover it.
 				style={{ bottom: "calc(min(220px, max(90px, 22%)) + 4px)" }}
 				className={cn(

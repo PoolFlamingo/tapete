@@ -320,3 +320,18 @@ describe("layoutBoard on a phone in portrait", () => {
 		expect(layoutBoard(873, 392, 100, true)).toEqual(layoutBoard(873, 392));
 	});
 });
+
+describe("the battlefield beside the seat bar", () => {
+	it("starts where the bar ends and leaves the hand and the zones where they were", () => {
+		const free = layoutBoard(866, 412, 100, true);
+		const beside = layoutBoard(866, 412, 100, true, 116);
+		expect(free.battlefield.x).toBe(0);
+		expect(beside.battlefield).toEqual({ ...free.battlefield, x: 116, w: 750 });
+		expect(beside.hand).toEqual(free.hand);
+		expect(beside.zones).toEqual(free.zones);
+	});
+
+	it("never takes more than half the board", () => {
+		expect(layoutBoard(200, 400, 100, true, 180).battlefield).toMatchObject({ x: 100, w: 100 });
+	});
+});

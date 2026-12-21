@@ -8,7 +8,6 @@ import type { TableStep } from "@/bindings/TableStep";
 import type { Zone } from "@/bindings/Zone";
 import { standaloneTranslation as t } from "@/components/language-provider";
 import { useTable } from "@/stores/table-store";
-import { useUi } from "@/stores/ui-store";
 import {
 	actionTargets,
 	destination,
@@ -17,7 +16,6 @@ import {
 	positions,
 	sharedDestination,
 } from "./actions";
-import { notifyBonus } from "./bonus-notice";
 import { showsIt } from "./privacy";
 import { useReminders } from "./reminder-store";
 import { pendingForPass } from "./reminders";
@@ -124,31 +122,12 @@ export function startAttaching(id: CardId) {
 	useScreen.getState().setMode({ kind: "attach", card: id });
 }
 
-/** Attaches `id` to `a` and, if due, offers its bonus (`offerBonus`). */
-export async function attach(id: CardId, a: CardId) {
-	if (await perform({ type: "attach", card: id, to: a })) offerBonus(id, a);
-}
-
-const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
-
 /**
- * After attaching an aura or equipment with a fixed "+N/+N" ("Equipped creature
- * gets +2/+2"), offers to add it to the creature in the "other" row (Settings >
- * Table). The engine does not add it by itself: many make it conditional and the
- * player decides.
+ * Attaches `id` to `a`. What its text gives to whoever carries it is offered by
+ * `useOfferWatcher` (`linked/offers.tsx`).
  */
-export function offerBonus(attachment: CardId, a: CardId) {
-	if (!useUi.getState().table.offerBonus) return;
-	const bonus = card(attachment)?.origin?.info.flatBonus;
-	const creature = card(a)?.origin;
-	if (!bonus || !creature?.info.isCreature) return;
-	const [x, y] = bonus;
-	notifyBonus({
-		team: card(attachment)?.origin?.name ?? "",
-		creature: creature.name,
-		bonus: `${signed(x)}/${signed(y)}`,
-		onAdd: () => void perform({ type: "plusXPlusY", cards: [a], x, y, row: "others" }),
-	});
+export function attach(id: CardId, a: CardId) {
+	return perform({ type: "attach", card: id, to: a });
 }
 
 /** Shows these cards (the clicked one and its selection) to everyone, or only to one player. */

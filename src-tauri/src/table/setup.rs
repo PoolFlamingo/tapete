@@ -27,6 +27,7 @@ use tapete_core::model::{
 
 use super::combat_text::combat_text;
 use super::images::{self, TABLE_WIDTH};
+use super::linked_text::linked_text;
 use super::unidentified::{self, is_unidentified, missing_of, section_at_table, Unidentified};
 use crate::design::paint::{collections_by_id, effective_of, fingerprint_of, paint};
 use crate::error::AppResult;
@@ -109,7 +110,7 @@ static BONUS: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"(?i)(?:equipped|enchanted) creature gets \+(\d+)/\+(\d+)").ok());
 
 /// The flat «+N/+N» of an aura or an equipment (never «for each»).
-fn flat_bonus(text: &str) -> Option<(i32, i32)> {
+pub(super) fn flat_bonus(text: &str) -> Option<(i32, i32)> {
     let re = BONUS.as_ref()?;
     let m = re.captures(text)?;
     let rest = &text[m.get(0)?.end()..];
@@ -156,6 +157,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
             .collect()
     };
     let combat = combat_text(&faces, &oracle, &keywords, &s.name);
+    let linked = linked_text(&faces, kind.as_deref().unwrap_or_default());
     let is_land = front.contains("land");
     let roles = tapete_core::stats::roles::roles(&tapete_core::stats::roles::Text {
         oracle: &oracle,
@@ -197,6 +199,8 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         combat_traits: combat.traits,
         grants: combat.grants,
         combat_effect: combat.effect,
+        offers: linked.offers,
+        table_rules: linked.table_rules,
     }
 }
 
@@ -367,6 +371,7 @@ fn design_info(d: &CardData) -> CardInfo {
         .collect::<Vec<_>>()
         .join(" // ");
     let combat = combat_text(&faces, &oracle, &d.keywords, &english);
+    let linked = linked_text(&faces, kind.as_deref().unwrap_or_default());
     let roles = tapete_core::stats::roles::roles(&tapete_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &d.keywords,
@@ -397,6 +402,8 @@ fn design_info(d: &CardData) -> CardInfo {
         combat_traits: combat.traits,
         grants: combat.grants,
         combat_effect: combat.effect,
+        offers: linked.offers,
+        table_rules: linked.table_rules,
     }
 }
 

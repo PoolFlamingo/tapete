@@ -16,7 +16,8 @@ import { CARD_EDGE, handVars, PRESETS_3D } from "./depth";
 import { hasHover, useEnlarge } from "./enlarge";
 import { useFlip } from "./flip";
 import { useNoAnimations } from "./fps";
-import { CardMenu } from "./menus/card-menu";
+import { LinkedMark } from "./linked/marks";
+import { CardMenu, useOpenCardMenu } from "./menus/card-menu";
 import { isRecentCard } from "./recent";
 import { useScreen } from "./screen";
 import { useWave } from "./wave";
@@ -211,6 +212,7 @@ export const TableCardView = memo(function TableCardView({
 							width={width}
 							name={known ? c.origin?.name : undefined}
 						/>
+						{c.zone.type === "owned" && c.zone.zone === "battlefield" && <LinkedMark id={id} />}
 						{badges &&
 							(c.tapped ? (
 								// Tapped, the badges go upright over the visible landscape box, so that they can
@@ -240,19 +242,32 @@ export const TableCardView = memo(function TableCardView({
 						)}
 					</div>
 				</div>
-				{isOnlySelected && <CardMenuButton card={ref} />}
+				{isOnlySelected && <CardMenuButton card={ref} low={inPile(c)} />}
 			</div>
 		</CardMenu>
 	);
 });
 
+/** Whether it is the top one of a zone at the edge (graveyard, exile, command). */
+const inPile = (c: CardView) =>
+	c.zone.type === "owned" && c.zone.zone !== "battlefield" && c.zone.zone !== "hand";
+
 /**
  * The chosen card's "⋯" button: opens its menu, like right click or holding it.
  * It is only visible with a finger (`[data-touch]`). It is small on the card
- * but its touch area measures 44 px.
+ * but its touch area measures 44 px. `low`: at the bottom of the card, because above
+ * the top one of a zone is the zone's name, which opens it (with several commanders, the
+ * only way to the others).
  */
-function CardMenuButton({ card }: { card: React.RefObject<HTMLDivElement | null> }) {
+function CardMenuButton({
+	card,
+	low = false,
+}: {
+	card: React.RefObject<HTMLDivElement | null>;
+	low?: boolean;
+}) {
 	const { t } = useLang();
+	const openMenu = useOpenCardMenu();
 	return (
 		<button
 			type="button"
@@ -261,16 +276,12 @@ function CardMenuButton({ card }: { card: React.RefObject<HTMLDivElement | null>
 			onClick={(e) => {
 				e.stopPropagation();
 				const r = e.currentTarget.getBoundingClientRect();
-				card.current?.dispatchEvent(
-					new MouseEvent("contextmenu", {
-						bubbles: true,
-						cancelable: true,
-						clientX: r.left + r.width / 2,
-						clientY: r.top + r.height / 2,
-					}),
-				);
+				openMenu(card.current, r.left + r.width / 2, r.top + r.height / 2);
 			}}
-			className="absolute -top-3 -right-3 z-10 hidden size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg before:absolute before:-inset-2 before:content-[''] [[data-touch]_&]:flex"
+			className={cn(
+				low ? "-bottom-1" : "-top-3",
+				"absolute -right-3 z-10 hidden size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg before:absolute before:-inset-2 before:content-[''] [[data-touch]_&]:flex",
+			)}
 		>
 			<Icon icon="lucide:ellipsis" className="size-4" />
 		</button>

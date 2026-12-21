@@ -48,7 +48,8 @@ use ts_rs::TS;
 /// 15: the shared commander tax (`Variants::shared_tax`), which an earlier copy would count
 /// otherwise, and the unidentified cards (`CardInfo::unidentified`), which it would resolve
 /// otherwise.
-pub const PROTOCOL: u32 = 15;
+/// 16: catalogue v13 (the linked effects and what a card holds, `CardInfo::offers`).
+pub const PROTOCOL: u32 = 16;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
@@ -617,7 +618,12 @@ pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
                 .all(|f| f.len() <= 30 && f.iter().all(|t| short_text(t, 30)))
             && info.grants.len() <= 30
             && info.grants.iter().all(|t| short_text(t, 30))
-            && info.combat_effect.as_deref().is_none_or(|t| short_text(t, 200));
+            && info.combat_effect.as_deref().is_none_or(|t| short_text(t, 200))
+            // The linked effects its text offers (catalogue 13).
+            && info.offers.len() <= 12
+            && info.offers.iter().all(|o| o.is_sound())
+            && info.table_rules.len() <= 10
+            && info.table_rules.iter().all(|t| short_text(t, 30));
         if !ok {
             return Err("card");
         }
@@ -656,6 +662,32 @@ mod tests {
             playmat: None,
             back: ImageRef::Generic,
         }
+    }
+
+    /// A linked effect offered by a deck that arrives by the network has to make sense.
+    #[test]
+    fn a_strange_offer_is_refused() {
+        use table_engine::linked::{EffectOffer, HoldKind, Lasts, OfferDoes, OfferWhen};
+        let mut d = deck(2);
+        let offer = EffectOffer {
+            text: "Exile target creature".into(),
+            face: 0,
+            when: OfferWhen::Enters,
+            does: OfferDoes::Hold {
+                kind: HoldKind::Exile,
+                lasts: Lasts::WhileSource,
+            },
+            choose_type: false,
+        };
+        d.cards[0].origin.info.offers = vec![offer.clone()];
+        assert!(validate_deck(&d).is_ok());
+        d.cards[0].origin.info.offers = vec![EffectOffer {
+            text: "a".repeat(5_000),
+            ..offer.clone()
+        }];
+        assert!(validate_deck(&d).is_err());
+        d.cards[0].origin.info.offers = vec![offer; 13];
+        assert!(validate_deck(&d).is_err());
     }
 
     fn hello() -> ToHost {

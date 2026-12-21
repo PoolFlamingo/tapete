@@ -384,9 +384,11 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 		<div className="flex min-h-0 flex-1 flex-col gap-2.5">
 			{isHost && code && (
 				<div className="flex flex-col gap-1.5">
-					<span className="text-xs font-medium">{t("Game code")}</span>
+					<span className="text-xs font-medium landscape:[[data-form-factor=phone]_&]:sr-only">
+						{t("Game code")}
+					</span>
 					<div className="flex items-start gap-1.5">
-						<code className="max-h-24 flex-1 overflow-hidden rounded-md border bg-muted/40 p-1.5 font-mono text-[10px] break-all select-text">
+						<code className="max-h-24 flex-1 landscape:[[data-form-factor=phone]_&]:max-h-10 overflow-hidden rounded-md border bg-muted/40 p-1.5 font-mono text-[10px] break-all select-text">
 							{code}
 						</code>
 						<Button size="sm" variant="outline" onClick={() => void copy("code")}>
@@ -578,36 +580,39 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 					)}
 				</div>
 			</DialogBody>
-			{isHost ? (
-				<p className="text-[11px] text-muted-foreground">
-					{t(
-						"Whoever hasn't sent their deck when the game starts is left out; spectators keep watching.",
-					)}
-				</p>
-			) : (
-				<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin" />
-					{t("Waiting for the host to start…")}
-				</p>
-			)}
-			<div className="flex flex-wrap justify-end gap-2.5">
-				<Button variant="outline" onClick={() => void leaveNet()}>
-					<Icon icon="lucide:log-out" className="size-4" />
-					{isHost ? t("Close the game") : t("Exit")}
-				</Button>
-				{isHost && (
-					<Button
-						disabled={!prepare.deckId || prepare.withoutList || !!job || problem !== null}
-						onClick={start}
-					>
-						{job ? (
-							<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
-						) : (
-							<Icon icon="lucide:play" className="size-4" />
+			{/* On the phone sideways, notice and buttons in one row: height is for the settings. */}
+			<div className="flex flex-col gap-2.5 landscape:[[data-form-factor=phone]_&]:flex-row landscape:[[data-form-factor=phone]_&]:items-center">
+				{isHost ? (
+					<p className="min-w-0 flex-1 text-[11px] text-muted-foreground">
+						{t(
+							"Whoever hasn't sent their deck when the game starts is left out; spectators keep watching.",
 						)}
-						{withDeck <= 1 ? t("Start (just you)") : t("Start ({n} players)", { n: withDeck })}
-					</Button>
+					</p>
+				) : (
+					<p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
+						<Icon icon="lucide:loader-2" className="size-3.5 animate-spin" />
+						{t("Waiting for the host to start…")}
+					</p>
 				)}
+				<div className="flex shrink-0 flex-wrap justify-end gap-2.5">
+					<Button variant="outline" onClick={() => void leaveNet()}>
+						<Icon icon="lucide:log-out" className="size-4" />
+						{isHost ? t("Close the game") : t("Exit")}
+					</Button>
+					{isHost && (
+						<Button
+							disabled={!prepare.deckId || prepare.withoutList || !!job || problem !== null}
+							onClick={start}
+						>
+							{job ? (
+								<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
+							) : (
+								<Icon icon="lucide:play" className="size-4" />
+							)}
+							{withDeck <= 1 ? t("Start (just you)") : t("Start ({n} players)", { n: withDeck })}
+						</Button>
+					)}
+				</div>
 			</div>
 		</div>
 	);

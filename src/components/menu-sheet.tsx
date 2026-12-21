@@ -156,11 +156,11 @@ export function MenuRow({
 			)}
 			{detail ? (
 				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate">{text}</span>
+					<span className="line-clamp-2">{text}</span>
 					<span className="text-xs text-muted-foreground">{detail}</span>
 				</span>
 			) : (
-				<span className="min-w-0 flex-1 truncate">{text}</span>
+				<span className="min-w-0 flex-1 line-clamp-2">{text}</span>
 			)}
 			{extra}
 		</button>

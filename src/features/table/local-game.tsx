@@ -21,8 +21,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { WithTooltip } from "@/components/ui/with-tooltip";
+import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
 import { useDeckName } from "@/lib/use-deck-name";
+import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "./colors";
 import { start } from "./connection";
@@ -87,6 +89,7 @@ export function LocalGameDialog({
 		sharedTax: useUi.getState().table.sharedTax,
 		unidentified: useUi.getState().table.unidentified,
 	}));
+	const narrow = useNarrow();
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
 	// The game lists of each deck sitting at the table, and the one being edited.
@@ -149,6 +152,20 @@ export function LocalGameDialog({
 		}
 	};
 	const problem = teamsProblem(seats, settings.mode);
+	/** On the phone upright it goes next to the name: at the end it was left alone in a row. */
+	const removeButton = (i: number) => (
+		<Button
+			size="icon"
+			variant="ghost"
+			className="size-7"
+			disabled={seats.length <= 2}
+			onClick={() => remove(i)}
+			aria-label={t("Remove")}
+		>
+			<Icon icon="lucide:x" className="size-3.5" />
+		</Button>
+	);
+
 	const noList = (a: LocalSeat) => requiresList(lists[a.deckId], settings) && !a.list;
 	const complete =
 		seats.length >= 2 && seats.every((a) => a.deckId && a.name.trim() && !noList(a)) && !problem;
@@ -233,13 +250,14 @@ export function LocalGameDialog({
 											<Input
 												value={a.name}
 												onChange={(e) => change(i, { name: e.target.value })}
-												className="h-7 w-36 text-xs"
+												className={cn("h-7 text-xs", narrow ? "min-w-0 flex-1" : "w-36")}
 												aria-label={t("Name")}
 											/>
+											{narrow && removeButton(i)}
 											<SelectField<string>
 												value={a.deckId}
 												onChange={(v) => change(i, { deckId: v, list: undefined })}
-												width="min-w-[8rem] flex-1"
+												width={narrow ? "w-full" : "min-w-[8rem] flex-1"}
 												options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
 											/>
 											{(lists[a.deckId]?.lists.length ?? 0) > 0 ||
@@ -264,16 +282,7 @@ export function LocalGameDialog({
 													onChange={(team) => change(i, { team: team })}
 												/>
 											)}
-											<Button
-												size="icon"
-												variant="ghost"
-												className="size-7"
-												disabled={seats.length <= 2}
-												onClick={() => remove(i)}
-												aria-label={t("Remove")}
-											>
-												<Icon icon="lucide:x" className="size-3.5" />
-											</Button>
+											{!narrow && removeButton(i)}
 										</SortableRow>
 									))}
 								</div>
@@ -419,6 +428,12 @@ export function LocalGameDialog({
 	);
 }
 
+/** The phone upright, where each player takes several rows. */
+function useNarrow() {
+	const { size, horizontal } = useFormFactor();
+	return size === "phone" && !horizontal;
+}
+
 /**
  * A seat's game list: that of this deck's list or the whole deck (if it does not
  * exceed the format's size), and a button to create or edit the chosen one. Each
@@ -441,12 +456,13 @@ function SeatGameList({
 	onEdit: () => void;
 }) {
 	const { t } = useLang();
+	const narrow = useNarrow();
 	return (
 		<>
 			<SelectField<string>
 				value={value ?? WHOLE_DECK}
 				onChange={(v) => onChange(v === WHOLE_DECK ? undefined : v)}
-				width="w-36"
+				width={narrow ? "min-w-0 flex-1" : "w-36"}
 				ariaLabel={t("Game list")}
 				options={[
 					...(required

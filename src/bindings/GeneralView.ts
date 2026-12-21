@@ -4,6 +4,8 @@ import type { CardId } from "./CardId";
 import type { CombatView } from "./CombatView";
 import type { Designations } from "./Designations";
 import type { GhostLife } from "./GhostLife";
+import type { Hold } from "./Hold";
+import type { LinkedView } from "./LinkedView";
 import type { Marker } from "./Marker";
 import type { MulliganState } from "./MulliganState";
 import type { Note } from "./Note";
@@ -25,4 +27,13 @@ combat?: CombatView,
 /**
  * What the last confirmed combat says would die (`Game.combat_deaths`).
  */
-combatDeaths?: Array<CardId>, };
+combatDeaths?: Array<CardId>, 
+/**
+ * The linked effects in force (catalogue 13). They only name cards of the battlefield, so
+ * they are the same for everyone.
+ */
+linked?: Array<LinkedView>, 
+/**
+ * What cards hold: exiled or stolen (catalogue 13).
+ */
+holds?: Array<Hold>, };

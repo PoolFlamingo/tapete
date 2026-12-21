@@ -15,7 +15,21 @@ import type { Zone } from "@/bindings/Zone";
 export type TableDialog =
 	| { kind: "number"; title: string; initial: number; run: (n: number) => void }
 	| { kind: "text"; title: string; max: number; run: (text: string) => void }
-	| { kind: "counter"; cards: CardId[]; temporal?: boolean }
+	| {
+			kind: "counter";
+			cards: CardId[];
+			temporal?: boolean;
+			/** The card they come from (they go away with it), once it has been chosen on the table. */
+			source?: CardId;
+			/** What was being written when it went to choose the source. */
+			draft?: { kind: string; n: number };
+	  }
+	/** Give an effect from this card (`linked/effect-dialog.tsx`). */
+	| { kind: "linkEffect"; source: CardId }
+	/** The creature type of an offer («of the chosen type»). */
+	| { kind: "linkType"; card: CardId; offer: number }
+	/** The effects on the table; `card`: only those that come from it or reach it. */
+	| { kind: "tableEffects"; card?: CardId }
 	| { kind: "editCounters"; card: CardId }
 	| { kind: "pt"; card: CardId }
 	| { kind: "label"; card: CardId }
@@ -75,7 +89,20 @@ export type TargetingMode =
 	 * The combat assistance: each creature of mine that gets clicked blocks `attacker`, until
 	 * «Done» (one board at a time on the phone: the attacker is chosen in the combat panel).
 	 */
-	| { kind: "block"; attacker: CardId };
+	| { kind: "block"; attacker: CardId }
+	/**
+	 * Choose battlefield cards of any board for something (a linked effect): each click puts one
+	 * in or takes it out, until «Done»; with `one`, the first click is the answer.
+	 */
+	| {
+			kind: "pick";
+			text: string;
+			picked: CardId[];
+			one: boolean;
+			/** The one that cannot be chosen (the source itself). */
+			not: CardId | null;
+			run: (cards: CardId[]) => void;
+	  };
 
 export type Drag = {
 	ids: CardId[];
@@ -113,6 +140,9 @@ type ScreenState = {
 	logFilter: PlayerId | null;
 	/** The log scrolls to this event (`seq`) and marks it for a moment. */
 	logFocus: number | null;
+	/** On mobile, how many px of the board's left edge the open seat bar covers (0 if folded). */
+	seatBarWidth: number;
+	setSeatBarWidth: (px: number) => void;
 	/** Opens the log, filtered to a player and/or at an event. */
 	openLog: (o?: { player?: PlayerId | null; seq?: number | null }) => void;
 	setLogFilter: (p: PlayerId | null) => void;
@@ -128,6 +158,9 @@ type ScreenState = {
 	/** The arrow (its place in `general.flechas`) pointed at in "My arrows": highlighted on the table. */
 	highlightedArrow: number | null;
 	setHighlightedArrow: (i: number | null) => void;
+	/** The linked effect pointed at in «Effects on the table»: the cards it reaches light up. */
+	highlightedEffect: number | null;
+	setHighlightedEffect: (id: number | null) => void;
 	/**
 	 * The board is changing size (the window, the split between tables, a panel): the
 	 * cards go to their new place without sliding, or they lag behind the table and
@@ -155,6 +188,8 @@ export const useScreen = create<ScreenState>((set) => ({
 	panel: null,
 	logFilter: null,
 	logFocus: null,
+	seatBarWidth: 0,
+	setSeatBarWidth: (seatBarWidth) => set({ seatBarWidth }),
 	openLog: (o) =>
 		set((s) => ({
 			panel: "log",
@@ -167,6 +202,8 @@ export const useScreen = create<ScreenState>((set) => ({
 	ghost: null,
 	highlightedArrow: null,
 	setHighlightedArrow: (highlightedArrow) => set({ highlightedArrow: highlightedArrow }),
+	highlightedEffect: null,
+	setHighlightedEffect: (highlightedEffect) => set({ highlightedEffect }),
 	resizing: false,
 	setResizing: (resizing) => set({ resizing: resizing }),
 	setGhost: (ghost) => set({ ghost: ghost }),

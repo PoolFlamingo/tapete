@@ -12,10 +12,13 @@ import type { DiscardMode } from "./DiscardMode";
 import type { Endpoint } from "./Endpoint";
 import type { ExileMode } from "./ExileMode";
 import type { Filter } from "./Filter";
+import type { HoldKind } from "./HoldKind";
 import type { ImageRef } from "./ImageRef";
 import type { Intensity } from "./Intensity";
 import type { Label } from "./Label";
+import type { Lasts } from "./Lasts";
 import type { MoveStyle } from "./MoveStyle";
+import type { NewEffect } from "./NewEffect";
 import type { Outcome } from "./Outcome";
 import type { PlayerId } from "./PlayerId";
 import type { Pos } from "./Pos";
@@ -43,4 +46,4 @@ dice: Array<[number, number]>, } | { "type": "coin", count: number, untilLost: b
 /**
  * In a sacrifice, the one the player chooses.
  */
-choice: CardId | null, } | { "type": "chat", text: string, } | { "type": "quickNotice", kind: QuickMessage, } | { "type": "addNote", text: string, temporary: boolean, private: boolean, } | { "type": "editNote", id: number, text: string, temporary: boolean, private: boolean, } | { "type": "removeNote", id: number, } | { "type": "place", cards: Array<[CardId, Pos]>, player: PlayerId | null, } | { "type": "noteOnCard", text: string, temporary: boolean, private: boolean, card: CardId | null, } | { "type": "attachNote", id: number, card: CardId | null, } | { "type": "changePlaymat", playmat: ImageRef | null, } | { "type": "setStep", step: TableStep, } | { "type": "reminder", card: CardId, text: string, at: ReminderMoment, } | { "type": "proliferate", cards: Array<CardId>, players: Array<PlayerId>, } | { "type": "pileLands" } | { "type": "controlTurn", player: PlayerId, mode: TurnControlMode, } | { "type": "resolveCombat", against: Endpoint, outcome: CombatOutcome, } | { "type": "combatEffect", player: PlayerId, effect: string, value: boolean, } | { "type": "finish", outcome: Outcome, } | { "type": "undo", until: number | null, } | { "type": "redo" };
+choice: CardId | null, } | { "type": "chat", text: string, } | { "type": "quickNotice", kind: QuickMessage, } | { "type": "addNote", text: string, temporary: boolean, private: boolean, } | { "type": "editNote", id: number, text: string, temporary: boolean, private: boolean, } | { "type": "removeNote", id: number, } | { "type": "place", cards: Array<[CardId, Pos]>, player: PlayerId | null, } | { "type": "noteOnCard", text: string, temporary: boolean, private: boolean, card: CardId | null, } | { "type": "attachNote", id: number, card: CardId | null, } | { "type": "changePlaymat", playmat: ImageRef | null, } | { "type": "setStep", step: TableStep, } | { "type": "reminder", card: CardId, text: string, at: ReminderMoment, } | { "type": "proliferate", cards: Array<CardId>, players: Array<PlayerId>, } | { "type": "pileLands" } | { "type": "controlTurn", player: PlayerId, mode: TurnControlMode, } | { "type": "resolveCombat", against: Endpoint, outcome: CombatOutcome, } | { "type": "combatEffect", player: PlayerId, effect: string, value: boolean, } | { "type": "link", effect: NewEffect, } | { "type": "linkTargets", id: number, add: Array<CardId>, remove: Array<CardId>, } | { "type": "linkPause", id: number, value: boolean, } | { "type": "unlink", ids: Array<number>, } | { "type": "holdCards", source: CardId | null, cards: Array<CardId>, kind: HoldKind, lasts: Lasts, } | { "type": "releaseHold", id: number, back: boolean, } | { "type": "finish", outcome: Outcome, } | { "type": "undo", until: number | null, } | { "type": "redo" };

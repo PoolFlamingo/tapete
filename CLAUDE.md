@@ -151,7 +151,8 @@ single interface that changes with the form factor, never separate screens; the 
   (slots are dragged by a handle; table cards, on moving more than 8 px).
   A global `keydown` treats `e.target` as possibly `document` (`instanceof Element`).
 - Dialogs: `AdaptiveDialog` (full screen on phones; short notices, `compact`),
-  never a bare `DialogContent` (except `ConfirmDialog`); panels: `Sheet`; a dialog with sections
+  never a bare `DialogContent` (except `ConfirmDialog`); panels: `Sheet`; with a finger the focus stays on the dialog, so the
+  keyboard does not open by itself (a dialog only for typing: `autoFocus` on its field); a dialog with sections
   uses `SectionList` + `SectionBar` and `onEscapeKeyDown={backOnEscape(…)}` for
   “back” (`registerBack` does not reach with a dialog open); with switches or checkboxes,
   `unsavedChanges={false}`. Tailwind with arbitrary variants, whole classes.
@@ -170,7 +171,8 @@ single interface that changes with the form factor, never separate screens; the 
   and only shifts them vertically, so an 18 rem one does not fit on a 411 dp screen if you touch between 25 % and
   65 % of the width, and it goes off screen. `index.css` (`data-form-factor="phone"`) puts them at the bottom, full width and with
   the background dimmed, and the submenu slides up as a second sheet. Every `ContextualContent` inherits it: do not use `side`, `align`
-  or widths meant for the pointer, and a new menu is tested on the emulator tapping left, centre and right.
+  or widths meant for the pointer, and a new menu is tested on the emulator tapping left, centre and right. The card's «⋯» opens
+  the whole menu through `useOpenCardMenu`, never by sending a `contextmenu` (with a finger that is the action ring).
 - 🛑 **The phone is tested in every case, not by eye** (Pablo, 2026-11-04: “it has to look good on
   mobile in every case”): each screen and dialog, upright (411×914) and sideways (914×411), **with data**
   (results, long lists), with the keyboard and after rotating; on the emulator, over CDP, with a script that
@@ -199,7 +201,8 @@ single interface that changes with the form factor, never separate screens; the 
   hand; `touch-action: none` only on the board. A tooltip with information uses
   `TapHelp` or visible text.
   “Finger” is only `pointerType` `"touch"` (`!hasHover`): the stylus behaves like the mouse. With
-  shared life (2HG), a team is a single target (`mobile/life-logic.ts`).
+  shared life (2HG), a team is a single target (`mobile/life-logic.ts`). 🛑 While the seat bar is open the battlefield starts
+  after it (`seatBarWidth` → `layoutBoard`'s `left`): the engine places cards from the left and they ended up under it.
 - On the phone there is no “close”: on going to the background everything is saved (`lib/lifecycle.ts` the
   deck and the card; `lifecycle.rs` the game) and on coming back the iroh node calls `network_change()`
   (never `install_android_jni_context`: tao already does it and twice panics).
@@ -288,7 +291,7 @@ lacks a string gets the English one.
   - `src-tauri/crates/table_engine/src/`: the pure engine (`model`, `action`,
     `resolve`, `apply`, `log`, `visibility`, `view`, `random`,
     `fingerprint`, `format`, `matches`, `death`, `absence`, `summary`,
-    `list`, `sparring/`, `combat/`); tests in `crates/table_engine/tests/` (catalogue in
+    `list`, `sparring/`, `combat/`, `linked/`); tests in `crates/table_engine/tests/` (catalogue in
     `tests/catalogo/v<N>.json`).
   - `src-tauri/src/table/`: the game open in the app (`session`, `combat_text`,
     `setup`, `saved_game`, `history`, `replay`, `matches`,
@@ -405,7 +408,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -489,6 +492,18 @@ lacks a string gets the English one.
   confirmed twice, and 🛑 it **never moves a creature**: what would die waits in `Game.combat_deaths` for its
   controller's «To the graveyard». Screen: `combat-panel.tsx` (a sheet on the phone), `combat-logic.ts`,
   `combat-names.ts`, `dialogs/combat-effects.tsx`, «Block…» in the card menu and the `block` targeting mode.
+  **Linked effects** (Pablo, 2026-12-21; plan `plans/20261221 - efectos-vinculados/`; catalogue v13, `PROTOCOL` 16): what a card gives
+  to others while it is there (an Archdruid's +1/+1, an Equipment) and what it holds (exiled «until it leaves», stolen «while you control
+  it»), in `table_engine::linked`. 🛑 **Never written on the cards**: `linked::applied` computes it every time (chosen cards or a living
+  group), so proliferate does not touch it and nothing is subtracted at the end; whoever needs power, toughness or traits uses
+  `linked::pt` and `traits_of` with that `Applied`, never the bare printed ones. 🛑 `settle` runs after **every** event in `apply` (a card
+  keeps its `CardId` between zones: one that comes back is a new object); a source phased out, turned over or with its condition not met
+  only suspends it. Stolen cards go back by themselves; exiled ones are **offered** (`Hold.released`); whoever is left with toughness 0
+  waits in `combat_deaths`. A filter or a count never looks at another linked effect (the power ones go in a second pass), and a
+  face-down card has no types for it. The text of a card is read at setup (`table/linked_text.rs` → `CardInfo.offers`): 🛑 a sentence is
+  understood whole or nothing is offered, and it is **only offered** with a button (`linked/offers.tsx`, setting `offerBonus`), never
+  applied by itself. `CardInfo.table_rules` (costs, prohibitions…) only reminds. Screen in `features/table/linked/`; choosing cards on the
+  table is the `pick` targeting mode.
   **Shared commander tax** (Pablo, 2026-12-21; `PROTOCOL` 15): a deck takes **as many commanders as wanted** (partner, a background, the four Ninja
   Turtles; more than the two of the official rules is only warned, `ListWarning::TooManyCommanders`), each with its own tax. The switch «Share commander tax» (`Variants.shared_tax`, `shared-tax-switch.tsx`, only in Commander, off by
   default, remembered in `table.sharedTax`) makes whoever plays several share it: 🛑 what counts is **losing** one (it goes back to
@@ -628,7 +643,8 @@ lacks a string gets the English one.
   bracket**. 🛑 One level everywhere: tab, Summary and library go through `commands/stats.rs::with_combos`. The combos
   (`src-tauri/src/combos/`) come from the Tapete server (`POST /api/v1/combos`, unsigned: only oracle ids go out, never the
   deck's name or the identity), which renews Commander Spellbook's data at 00:00 UTC or by hand from its panel; if it does not
-  answer, Commander Spellbook is asked for that deck (never by the library). No screen waits for them (`combos://updated`), and
+  answer, Commander Spellbook is asked for that deck (never by the library). A failure of the
+  library's background question never stops a screen's (`combos/queue.rs`). No screen waits for them (`combos://updated`), and
   without having looked it says «not checked», never that there are none. On by default, with a switch (`combos.online`).
 - Linked custom cards: `CardSource::Custom { scryfallId?, external? }`
   (`external`: `ExternalRef { source, id }`, a card Scryfall does not have;

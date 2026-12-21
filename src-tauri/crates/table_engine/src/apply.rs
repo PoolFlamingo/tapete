@@ -16,6 +16,9 @@ use crate::action::{
 };
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
+use crate::linked::{
+    self, settle, HeldCard, Hold, HoldKind, Lasts, LinkedEffect, NewEffect, Targets,
+};
 use crate::model::{
     Arrow, ArrowKind, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef,
     Marker, Note, Player, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode,
@@ -69,14 +72,31 @@ pub fn apply(p: &mut Game, ev: &Event) -> Result<Touched, Rejection> {
     }
     let mut q = p.clone();
     execute(&mut q, ev)?;
+    // What each card has from the linked effects, before and after: a source that leaves changes
+    // cards that the event does not name. A restored game already comes settled.
+    let before = linked::applied(p);
+    if !matches!(ev.change, Change::Restore { .. }) {
+        settle::settle(&mut q, move_to_battlefield_of)?;
+    }
+    let after = linked::applied(&q);
+    if !matches!(ev.change, Change::Restore { .. }) {
+        settle::note_deaths(p, &before, &mut q, &after);
+    }
     q.seq = ev.seq;
-    let t = differences(p, &q);
+    let t = differences(p, &before, &q, &after);
     *p = q;
     Ok(t)
 }
 
-fn differences(a: &Game, b: &Game) -> Touched {
+fn differences(a: &Game, a_has: &linked::Applied, b: &Game, b_has: &linked::Applied) -> Touched {
     let mut t = Touched::default();
+    if !(a.linked.is_empty() && b.linked.is_empty()) {
+        for id in a_has.cards().chain(b_has.cards()) {
+            if a_has.of(*id) != b_has.of(*id) {
+                t.cards.insert(*id);
+            }
+        }
+    }
     for (id, c) in &b.cards {
         if a.cards.get(id) != Some(c) {
             t.cards.insert(*id);
@@ -115,6 +135,13 @@ fn differences(a: &Game, b: &Game) -> Touched {
         || a.end != b.end
         || a.teams != b.teams
         || a.combat_deaths != b.combat_deaths
+        || a.linked != b.linked
+        || a.holds != b.holds
+        // Whether each effect counts now (`GeneralView.linked`) depends on the rest of the table.
+        || a.linked
+            .iter()
+            .zip(&b.linked)
+            .any(|(x, y)| linked::is_active(a, x) != linked::is_active(b, y))
         || a.players.len() != b.players.len();
     // With the combat assistance and a combat going on, the proposal (in `general`) depends on
     // the cards and the players' effects: anything that changes them changes it.
@@ -719,6 +746,18 @@ fn proliferate(q: &mut Game, cards: &[CardId], players: &[PlayerId]) -> Result<(
     Ok(())
 }
 
+/// Untaps what `j` controls, except what does not untap (by hand or by a linked effect).
+fn untap_battlefield(q: &mut Game, j: PlayerId) {
+    let applied = linked::applied(q);
+    for id in q.zone(&ZoneRef::from(j, Zone::Battlefield)).to_vec() {
+        if let Some(c) = q.cards.get_mut(&id) {
+            if !c.does_not_untap && c.controller == j && !applied.no_untap(id) {
+                c.tapped = false;
+            }
+        }
+    }
+}
+
 /// The helpers at the start of the turn.
 fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
     // Whoever was promised this player's turn (Mindslaver, Emrakul) controls it now, if they
@@ -735,15 +774,10 @@ fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
     if q.variants.steps {
         q.turn.step = Some(TableStep::Beginning);
     }
+    settle::turn_starts(q, j, move_to_battlefield_of)?;
     if q.options.assists.untap_at_start {
-        let ids: Vec<CardId> = q.zone(&ZoneRef::from(j, Zone::Battlefield)).to_vec();
-        for id in ids {
-            if let Some(c) = q.cards.get_mut(&id) {
-                if !c.does_not_untap && c.controller == j {
-                    c.tapped = false;
-                }
-            }
-        }
+        untap_battlefield(q, j);
+        settle::untapped(q, j);
     }
     let first_turn = q.turn.number == 1;
     if q.options.assists.draw_at_start && !(first_turn && q.options.first_player_skips_draw) {
@@ -777,6 +811,7 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
     for j in q.players.iter_mut() {
         j.combat_effects.retain(|e| !e.starts_with(TEMP_PREFIX));
     }
+    settle::end_of_turn(q, move_to_battlefield_of)?;
     q.notes.retain(|n| !n.temporary);
     q.arrows.clear();
     q.combat_deaths.clear();
@@ -1580,12 +1615,10 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         // ── Whole battlefield ──
         Action::UntapAll => {
-            let ids = q.zone(&ZoneRef::from(me, Zone::Battlefield)).to_vec();
-            for id in ids {
-                let c = card_mut(q, id)?;
-                if !c.does_not_untap {
-                    c.tapped = false;
-                }
+            untap_battlefield(q, me);
+            // Untapping by hand is the untap step only when the table does not do it by itself.
+            if !q.options.assists.untap_at_start && q.turn.active == me {
+                settle::untapped(q, me);
             }
             Ok(())
         }
@@ -2144,6 +2177,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 card_mut(q, *pile)?.amount -= *n;
                 let is_new = create_token(q, battlefield, b.origin.clone(), *n, pos, b.copy_of)?;
                 card_mut(q, is_new)?.face = b.face;
+                settle::split(q, *pile, is_new);
             } else {
                 let under: Vec<CardId> = q
                     .zone(&ZoneRef::from(battlefield, Zone::Battlefield))
@@ -2208,6 +2242,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                         b.copy_of,
                     )?;
                     card_mut(q, is_new)?.face = b.face;
+                    settle::split(q, *pile, is_new);
                 }
             } else {
                 let under: Vec<CardId> = q
@@ -2341,6 +2376,30 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::Proliferate { cards, players } => proliferate(q, cards, players),
         Action::PileLands => pile_lands(q, me),
+        // ── Linked effects ──
+        Action::Link { effect } => link(q, me, effect),
+        Action::LinkTargets { id, add, remove } => link_targets(q, *id, add, remove),
+        Action::LinkPause { id, value } => {
+            linked_mut(q, *id)?.paused = *value;
+            Ok(())
+        }
+        Action::Unlink { ids } => {
+            if ids.is_empty() {
+                return Err(Rejection::NotAllowed);
+            }
+            for id in ids {
+                linked_mut(q, *id)?;
+            }
+            q.linked.retain(|e| !ids.contains(&e.id));
+            Ok(())
+        }
+        Action::HoldCards {
+            source,
+            cards,
+            kind,
+            lasts,
+        } => hold_cards(q, me, *source, cards, *kind, *lasts),
+        Action::ReleaseHold { id, back } => release_hold(q, *id, *back),
         Action::ControlTurn { player, mode } => control_turn(q, me, *player, *mode),
         // ── Looks ──
         Action::ChangePlaymat { playmat } => {
@@ -2408,6 +2467,212 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         Action::RollDice { .. } | Action::Coin { .. } | Action::PlanarDie => {
             // They arrive resolved as `Change::Dice`, `Coins`, `PlanarDie`.
             Err(Rejection::NotAllowed)
+        }
+    }
+}
+
+fn linked_mut(q: &mut Game, id: u32) -> Result<&mut LinkedEffect, Rejection> {
+    q.linked
+        .iter_mut()
+        .find(|e| e.id == id)
+        .ok_or(Rejection::NotFound)
+}
+
+/// A name as it is kept: without leading and trailing spaces (`linked::is_sound` has already
+/// checked the length).
+fn trimmed(v: &[String]) -> Vec<String> {
+    v.iter().map(|x| x.trim().to_string()).collect()
+}
+
+/// Links an effect (`Action::Link`).
+fn link(q: &mut Game, me: PlayerId, e: &NewEffect) -> Result<(), Rejection> {
+    if q.linked.len() >= linked::MAX_LINKED {
+        return Err(Rejection::Limit);
+    }
+    if !linked::is_sound(e) {
+        return Err(Rejection::NotAllowed);
+    }
+    let (mut face, mut face_down, mut controller) = (0, false, me);
+    if let Some(id) = e.source {
+        on_the_battlefield(q, id)?;
+        let c = card(q, id)?;
+        if e.lasts == Lasts::WhileSourceTapped && !c.tapped {
+            return Err(Rejection::NotAllowed);
+        }
+        (face, face_down, controller) = (c.face, c.face_down, c.controller);
+    }
+    if let Lasts::UntilTurnOf { player } = e.lasts {
+        player_exists(q, player)?;
+    }
+    match &e.to {
+        Targets::Cards { cards } | Targets::Group { except: cards, .. } => {
+            // An empty list is only refused where it says who has the effect (`is_sound`).
+            if !cards.is_empty() {
+                without_repeats(cards)?;
+            }
+            for id in cards {
+                on_the_battlefield(q, *id)?;
+            }
+        }
+        Targets::AttachedTo | Targets::Source | Targets::Nobody => {}
+    }
+    // Only a list of cards can say which of them have already skipped their untap.
+    if e.lasts == Lasts::NextUntap && !matches!(e.to, Targets::Cards { .. }) {
+        return Err(Rejection::NotAllowed);
+    }
+    let (mut gives, mut to) = (e.gives.clone(), e.to.clone());
+    if e.snapshot {
+        gives = linked::counted_now(q, me, e);
+        if matches!(to, Targets::Group { .. }) {
+            let cards = linked::reach_of(q, me, e);
+            if cards.is_empty() {
+                return Err(Rejection::NotFound);
+            }
+            to = Targets::Cards { cards };
+        }
+    }
+    gives.traits = trimmed(&gives.traits);
+    gives.player_effects = trimmed(&gives.player_effects);
+    let id = q.linked.iter().map(|x| x.id).max().unwrap_or(0) + 1;
+    q.linked.push(LinkedEffect {
+        id,
+        author: me,
+        source: e.source,
+        source_face: face,
+        source_face_down: face_down,
+        controller,
+        gives,
+        to,
+        lasts: e.lasts,
+        condition: e.condition.clone(),
+        paused: false,
+        offer: e.offer,
+    });
+    Ok(())
+}
+
+/// Puts cards in an effect or takes them out (`Action::LinkTargets`).
+fn link_targets(q: &mut Game, id: u32, add: &[CardId], remove: &[CardId]) -> Result<(), Rejection> {
+    for c in add.iter().chain(remove) {
+        on_the_battlefield(q, *c)?;
+    }
+    let e = linked_mut(q, id)?;
+    // In a group what is listed is what is left out: the other way round.
+    let (list, enter, leave) = match &mut e.to {
+        Targets::Cards { cards } => (cards, add, remove),
+        Targets::Group { except, .. } => (except, remove, add),
+        Targets::AttachedTo | Targets::Source | Targets::Nobody => {
+            return Err(Rejection::NotAllowed)
+        }
+    };
+    list.retain(|c| !leave.contains(c));
+    for c in enter {
+        if !list.contains(c) {
+            list.push(*c);
+        }
+    }
+    if list.len() > linked::MAX_TARGETS {
+        return Err(Rejection::Limit);
+    }
+    Ok(())
+}
+
+/// Exiles or steals cards while something lasts (`Action::HoldCards`).
+fn hold_cards(
+    q: &mut Game,
+    me: PlayerId,
+    source: Option<CardId>,
+    cards: &[CardId],
+    kind: HoldKind,
+    lasts: Lasts,
+) -> Result<(), Rejection> {
+    without_repeats(cards)?;
+    if q.holds.len() >= linked::MAX_LINKED || cards.len() > linked::MAX_TARGETS {
+        return Err(Rejection::Limit);
+    }
+    if cards.is_empty()
+        || lasts == Lasts::NextUntap
+        || (lasts.needs_source() && source.is_none())
+        || source.is_some_and(|s| cards.contains(&s))
+    {
+        return Err(Rejection::NotAllowed);
+    }
+    let mut controller = me;
+    if let Some(id) = source {
+        on_the_battlefield(q, id)?;
+        let c = card(q, id)?;
+        if lasts == Lasts::WhileSourceTapped && !c.tapped {
+            return Err(Rejection::NotAllowed);
+        }
+        controller = c.controller;
+    }
+    if let Lasts::UntilTurnOf { player } = lasts {
+        player_exists(q, player)?;
+    }
+    let mut held = Vec::new();
+    for id in cards {
+        let (from, _) = q.location(*id).ok_or(Rejection::NotFound)?;
+        match kind {
+            HoldKind::Exile => {
+                if from.is(Zone::Exile) {
+                    return Err(Rejection::NotAllowed);
+                }
+                let owner = card(q, *id)?.owner;
+                move_card(q, *id, ZoneRef::from(owner, Zone::Exile), Spot::Top)?;
+                // A token ceases to exist: there is nothing to give back.
+                if !q.cards.contains_key(id) {
+                    continue;
+                }
+            }
+            HoldKind::Control => {
+                if on_battlefield(q, *id)? == me {
+                    return Err(Rejection::NotAllowed);
+                }
+                move_to_battlefield_of(q, *id, me)?;
+                card_mut(q, *id)?.return_to = None;
+            }
+        }
+        held.push(HeldCard { card: *id, from });
+    }
+    if held.is_empty() {
+        return Ok(());
+    }
+    let id = q.holds.iter().map(|h| h.id).max().unwrap_or(0) + 1;
+    q.holds.push(Hold {
+        id,
+        author: me,
+        source,
+        controller,
+        kind,
+        cards: held,
+        lasts,
+        released: false,
+    });
+    Ok(())
+}
+
+/// Ends a hold (`Action::ReleaseHold`).
+fn release_hold(q: &mut Game, id: u32, back: bool) -> Result<(), Rejection> {
+    let h = q
+        .holds
+        .iter()
+        .find(|h| h.id == id)
+        .cloned()
+        .ok_or(Rejection::NotFound)?;
+    if !back {
+        q.holds.retain(|x| x.id != id);
+        return Ok(());
+    }
+    match h.kind {
+        HoldKind::Control => settle::end_control(q, &h, move_to_battlefield_of),
+        HoldKind::Exile => {
+            q.holds.retain(|x| x.id != id);
+            for held in &h.cards {
+                if let Some(z) = settle::way_back(q, held) {
+                    move_card(q, held.card, z, Spot::Top)?;
+                }
+            }
+            Ok(())
         }
     }
 }

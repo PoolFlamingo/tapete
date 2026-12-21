@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useRef, useState } from "react";
 import type { CardView } from "@/bindings/CardView";
 import type { ResolveMode } from "@/bindings/ResolveMode";
 import { ContextualContent } from "@/components/contextual-content";
@@ -29,6 +29,7 @@ import {
 import { COLORS, KEYWORDS } from "../colors";
 import { COMBAT_MARKS } from "../combat-names";
 import { counterName, withTemporary } from "../counters";
+import { EffectsOfItem, EffectsSubmenu, ExileUntilItem, SpellEffectItems } from "../linked/menu";
 import * as op from "../operations";
 import { pileSize } from "../piles";
 import { othersBattlefield } from "../privacy";
@@ -42,6 +43,16 @@ function ShortcutHint({ name }: { name: string }) {
 	const keyName = shortcutKeyFor("card", name);
 	return keyName ? <ContextMenuShortcut>{keyName}</ContextMenuShortcut> : null;
 }
+
+type OpenMenu = (card: HTMLElement | null, x: number, y: number) => void;
+const OpenMenuContext = createContext<OpenMenu>(() => {});
+
+/**
+ * Opens the whole menu of the card it is called from, for the buttons painted on it («⋯»). With a
+ * finger, on my battlefield cards Radix is off (the long press is the ring's): a `contextmenu` sent
+ * by hand would be ignored.
+ */
+export const useOpenCardMenu = () => useContext(OpenMenuContext);
 
 /**
  * **A card's right-click menu** (`capturas/pablo/12–13`). It changes by zone:
@@ -64,6 +75,21 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 		}
 		const m = useTable.getState();
 		if (!m.selection.includes(c.id)) m.select([c.id]);
+	};
+	// The menu opens as a sheet (`index.css`): the long press Radix would do, done by hand once it
+	// is listening again.
+	const openFull: OpenMenu = (card, x, y) => {
+		setFull(true);
+		requestAnimationFrame(() =>
+			card?.dispatchEvent(
+				new MouseEvent("contextmenu", {
+					bubbles: true,
+					cancelable: true,
+					clientX: x,
+					clientY: y,
+				}),
+			),
+		);
 	};
 	const viewOnly = useNet((s) => s.role === "spectator");
 	// On someone else's (protected) battlefield you only look or take control.
@@ -112,22 +138,7 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 			id: "more",
 			icon: "lucide:ellipsis",
 			label: t("More"),
-			run: () => {
-				setFull(true);
-				const el = pressed.current?.el;
-				const at = ring;
-				// The menu opens as a sheet (`index.css`): the long press Radix would do, done by hand.
-				requestAnimationFrame(() =>
-					el?.dispatchEvent(
-						new MouseEvent("contextmenu", {
-							bubbles: true,
-							cancelable: true,
-							clientX: at?.x ?? 0,
-							clientY: at?.y ?? 0,
-						}),
-					),
-				);
-			},
+			run: () => openFull(pressed.current?.el ?? null, ring?.x ?? 0, ring?.y ?? 0),
 		},
 	];
 	const triggerProps = ringable
@@ -140,7 +151,7 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 			}
 		: {};
 	return (
-		<>
+		<OpenMenuContext.Provider value={openFull}>
 			<ContextMenu onOpenChange={open}>
 				<ContextMenuTrigger asChild disabled={ringable && !full} {...triggerProps}>
 					{children}
@@ -152,7 +163,16 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 						<ShortcutHint name="Inspect" />
 					</ContextMenuItem>
 					<ContextMenuSeparator />
-					{isOthers && <ControlSubmenu c={c} />}
+					{isOthers && (
+						<>
+							<ControlSubmenu c={c} />
+							<ExileUntilItem c={c} />
+							{(c.linked?.length ?? 0) > 0 && <EffectsOfItem c={c} />}
+						</>
+					)}
+					{(zone === "stack" || zone === "graveyard") && c.owner === me && (
+						<SpellEffectItems c={c} />
+					)}
 					{zone === "battlefield" && !isOthers && <BattlefieldItems c={c} />}
 					{/* A card from someone else's hand (because they showed it to you or you looked) is not
 					    played or shown for them: it is only read or moved (a chosen discard, Duress). */}
@@ -175,7 +195,7 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 				</ContextualContent>
 			</ContextMenu>
 			{ring && <RadialMenu at={ring} actions={ringActions} onClose={() => setRing(null)} />}
-		</>
+		</OpenMenuContext.Provider>
 	);
 }
 
@@ -205,6 +225,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 			<ControlSubmenu c={c} />
 			{c.faceDown && c.controller === useTable.getState().me && <ShowSubmenu c={c} />}
 			<CountersSubmenu c={c} />
+			<EffectsSubmenu c={c} />
 			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "pt", card: c.id })}>
 				<Icon icon="game-icons:crossed-swords" />
 				{t("Power and toughness…")}

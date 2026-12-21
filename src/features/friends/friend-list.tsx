@@ -293,10 +293,13 @@ export function FriendList({
 
 function RequestRow({ s, children }: { s: RequestView; children: React.ReactNode }) {
 	return (
-		<div className="flex items-center gap-2 rounded-lg border p-2">
-			<Icon icon="lucide:user-round" className="size-4 shrink-0 text-muted-foreground" />
-			<span className="min-w-0 flex-1 truncate font-medium">{s.nickname}</span>
-			{children}
+		// With little width the buttons go below: the name is what has to be read before accepting.
+		<div className="flex flex-wrap items-center gap-2 rounded-lg border p-2">
+			<div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2">
+				<Icon icon="lucide:user-round" className="size-4 shrink-0 text-muted-foreground" />
+				<span className="min-w-0 flex-1 truncate font-medium">{s.nickname}</span>
+			</div>
+			<div className="ml-auto flex shrink-0 items-center gap-2">{children}</div>
 		</div>
 	);
 }

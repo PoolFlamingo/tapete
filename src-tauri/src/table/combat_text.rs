@@ -21,7 +21,7 @@ pub struct CombatText {
 }
 
 /// Without the reminder text in brackets.
-fn without_reminder(line: &str) -> String {
+pub(super) fn without_reminder(line: &str) -> String {
     let mut out = String::new();
     let mut depth = 0u32;
     for c in line.chars() {

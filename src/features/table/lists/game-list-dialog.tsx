@@ -333,7 +333,12 @@ export function GameListDialog({
 							picked > 0,
 							() => setChoice((e) => withCopies(e, copies, picked > 0 ? 0 : copies.length)),
 							false,
-							<div key={`${cardName}-n`} className="flex items-center gap-1 text-[11px]">
+							// With a finger the buttons are bigger: the number goes above them, or they would
+							// step on the ones of the next card.
+							<div
+								key={`${cardName}-n`}
+								className="flex items-center gap-1 text-[11px] [[data-touch]_&]:w-full [[data-touch]_&]:flex-wrap [[data-touch]_&]:justify-between"
+							>
 								<Button
 									size="icon"
 									variant="outline"
@@ -343,7 +348,7 @@ export function GameListDialog({
 								>
 									−
 								</Button>
-								<span className="min-w-8 text-center tabular-nums">
+								<span className="min-w-8 text-center tabular-nums [[data-touch]_&]:order-first [[data-touch]_&]:w-full">
 									{picked}/{copies.length}
 								</span>
 								<Button
@@ -408,7 +413,7 @@ export function GameListDialog({
 			aria-label={total ? `${t("Price breakdown")}: ${total}` : t("Price breakdown")}
 			onClick={() => setShowPrices(true)}
 		>
-			<Icon icon="lucide:coins" className="size-3.5" />
+			{!(mobile && !side) && <Icon icon="lucide:coins" className="size-3.5" />}
 			{total ?? "…"}
 		</Button>
 	);
@@ -578,11 +583,12 @@ export function GameListDialog({
 							onValueChange={(v) => (v === "commander" || v === "cards") && setTab(v)}
 							className="min-w-0 flex-1"
 						>
-							<ToggleGroupItem value="commander" className="min-w-0 flex-1 gap-1 px-1 text-xs">
+							{/* Each one as wide as its name: upright on a phone they share the row with the price. */}
+							<ToggleGroupItem value="commander" className="min-w-0 flex-auto gap-1 px-1.5 text-xs">
 								<Icon icon="game-icons:crown" className="size-3.5" />
 								<span className="truncate">{t("Commander##card")}</span>
 							</ToggleGroupItem>
-							<ToggleGroupItem value="cards" className="min-w-0 flex-1 px-1 text-xs">
+							<ToggleGroupItem value="cards" className="min-w-0 flex-auto px-1.5 text-xs">
 								<span className="truncate">{t("Cards")}</span>
 							</ToggleGroupItem>
 						</ToggleGroup>

@@ -20,9 +20,10 @@ use ts_rs::TS;
 
 use super::effects::{meets, player_effects, Filter};
 use super::traits::{PlayerEffect, Protection, Trait};
-use super::{damage_power, on_battlefield, pt, traits_of, CombatOutcome, CommanderHit, Hit};
+use super::{damage_power, on_battlefield, traits_of, CombatOutcome, CommanderHit, Hit};
 use crate::format::TeamMode;
 use crate::ids::{CardId, PlayerId};
+use crate::linked::{self, pt, Applied};
 use crate::model::{ArrowKind, Card, Endpoint, Game};
 
 /// Every combat on the table, one per defender.
@@ -198,6 +199,7 @@ fn defender_of(p: &Game, attacker: &Card, to: Endpoint) -> Option<(Endpoint, Pla
 /// The attacks on the table (the first arrow of each creature) and the creatures with more
 /// than one.
 pub fn attacks(p: &Game) -> (Vec<Attack>, Vec<CardId>) {
+    let applied = linked::applied(p);
     let mut out: Vec<Attack> = Vec::new();
     let mut repeated = Vec::new();
     for f in &p.arrows {
@@ -206,7 +208,7 @@ pub fn attacks(p: &Game) -> (Vec<Attack>, Vec<CardId>) {
         }
         let Endpoint::Card(id) = f.from else { continue };
         let Some(c) = p.cards.get(&id) else { continue };
-        if !on_battlefield(p, id) || pt(c).is_none() {
+        if !on_battlefield(p, id) || pt(c, &applied).is_none() {
             continue;
         }
         let Some((defender, confirmer)) = defender_of(p, c, f.to) else {
@@ -266,6 +268,7 @@ pub(crate) fn is_block_arrow(p: &Game, f: &crate::model::Arrow, attackers: &[Car
 fn blocks(p: &Game, attacks: &[Attack]) -> (Vec<(CardId, CardId)>, Vec<CardId>) {
     let mut out: Vec<(CardId, CardId)> = Vec::new();
     let mut strangers = Vec::new();
+    let applied = linked::applied(p);
     let attackers: Vec<CardId> = attacks.iter().map(|a| a.card).collect();
     for f in &p.arrows {
         if !is_block_arrow(p, f, &attackers) {
@@ -280,7 +283,7 @@ fn blocks(p: &Game, attacks: &[Attack]) -> (Vec<(CardId, CardId)>, Vec<CardId>) 
         let (Some(bc), Some(ac)) = (p.cards.get(&b), p.cards.get(&a)) else {
             continue;
         };
-        if !on_battlefield(p, b) || pt(bc).is_none() || out.contains(&(b, a)) {
+        if !on_battlefield(p, b) || pt(bc, &applied).is_none() || out.contains(&(b, a)) {
             continue;
         }
         if defends(p, bc, attack.defender, ac.controller) {
@@ -345,11 +348,11 @@ struct Fighter {
 }
 
 impl Fighter {
-    fn new(p: &Game, c: &Card, attacking: bool) -> Fighter {
-        let (power, toughness) = pt(c).unwrap_or((0, 0));
+    fn new(p: &Game, fx: &Effects, c: &Card, attacking: bool) -> Fighter {
+        let (power, toughness) = pt(c, &fx.applied).unwrap_or((0, 0));
         Fighter {
             controller: c.controller,
-            traits: traits_of(p, c),
+            traits: traits_of(p, c, &fx.applied),
             power,
             toughness,
             colors: if c.face_down {
@@ -467,8 +470,9 @@ fn assign(
     out
 }
 
-/// The effects of every player, read once per combat.
+/// The effects of every player and what the linked effects give each card, read once per combat.
 struct Effects {
+    applied: Applied,
     by_player: BTreeMap<PlayerId, Vec<(PlayerEffect, Option<Filter>)>>,
 }
 
@@ -588,6 +592,7 @@ pub fn propose(p: &Game) -> Option<CombatView> {
     }
     let (blocks, strangers) = blocks(p, &attacks);
     let fx = Effects {
+        applied: linked::applied(p),
         by_player: p
             .players
             .iter()
@@ -612,7 +617,7 @@ pub fn propose(p: &Game) -> Option<CombatView> {
                 .cards
                 .values()
                 .filter(|c| c.controller == j && on_battlefield(p, c.id))
-                .filter(|c| traits_of(p, c).contains(&Trait::Exalted))
+                .filter(|c| traits_of(p, c, &fx.applied).contains(&Trait::Exalted))
                 .count() as i32;
             let e = bonus.entry(*alone).or_default();
             e.0 += exalted;
@@ -624,7 +629,7 @@ pub fn propose(p: &Game) -> Option<CombatView> {
             .filter(|id| {
                 p.cards
                     .get(id)
-                    .is_some_and(|c| traits_of(p, c).contains(&Trait::BattleCry))
+                    .is_some_and(|c| traits_of(p, c, &fx.applied).contains(&Trait::BattleCry))
             })
             .collect();
         for id in &mine {
@@ -700,7 +705,7 @@ fn fight(
     let mut fighters: BTreeMap<CardId, Fighter> = BTreeMap::new();
     for a in attacks {
         if let Some(c) = p.cards.get(&a.card) {
-            let mut f = Fighter::new(p, c, true);
+            let mut f = Fighter::new(p, fx, c, true);
             if let Some((dp, dt)) = bonus.get(&a.card) {
                 f.power += dp;
                 f.toughness += dt;
@@ -712,7 +717,7 @@ fn fight(
         if let Some(c) = p.cards.get(b) {
             fighters
                 .entry(*b)
-                .or_insert_with(|| Fighter::new(p, c, false));
+                .or_insert_with(|| Fighter::new(p, fx, c, false));
         }
     }
 
@@ -755,12 +760,12 @@ fn fight(
             let free = p.cards.values().any(|c| {
                 on_battlefield(p, c.id)
                     && !c.tapped
-                    && pt(c).is_some()
+                    && pt(c, &fx.applied).is_some()
                     && p.cards
                         .get(&a.card)
                         .is_some_and(|ac| defends(p, c, a.defender, ac.controller))
                     && !blocks.contains(&(c.id, a.card))
-                    && !traits_of(p, c).contains(&Trait::CantBlock)
+                    && !traits_of(p, c, &fx.applied).contains(&Trait::CantBlock)
             });
             if free {
                 warnings.push(CombatWarning::MustBeBlocked { attacker: a.card });
@@ -1079,7 +1084,7 @@ fn modified(
     let mut n = amount;
     for (e, filter) in fx.of(src.controller) {
         if let PlayerEffect::DamageBonus(x) = e {
-            if to_opponent && meets(p, card, filter.as_ref()) {
+            if to_opponent && meets(p, card, filter.as_ref(), &fx.applied) {
                 n = n.saturating_add(*x as i32);
             }
         }
@@ -1090,7 +1095,7 @@ fn modified(
             PlayerEffect::TripleDamage => 3,
             _ => continue,
         };
-        if meets(p, card, filter.as_ref()) {
+        if meets(p, card, filter.as_ref(), &fx.applied) {
             n = n.saturating_mul(times).min(1_000_000);
         }
     }

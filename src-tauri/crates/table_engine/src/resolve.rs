@@ -442,6 +442,81 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
                 Err(Rejection::NotAllowed)
             }
         }
+        // An effect comes from a card one may touch. What it reaches may be someone else's (it
+        // neither moves nor taps it, and it is in everyone's sight), but they may take their own
+        // cards out of it.
+        Action::Link { effect } => effect.source.map_or(Ok(()), |id| can_touch(p, me, id)),
+        Action::LinkTargets { id, add, remove } => {
+            let e = effect(p, *id)?;
+            if rules_over(p, me, e.author, e.source) {
+                return Ok(());
+            }
+            if !add.is_empty() || remove.is_empty() {
+                return Err(Rejection::NotPermitted);
+            }
+            all(p, me, remove)
+        }
+        Action::LinkPause { id, .. } => {
+            let e = effect(p, *id)?;
+            allowed(rules_over(p, me, e.author, e.source))
+        }
+        Action::Unlink { ids } => {
+            for id in ids {
+                let e = effect(p, *id)?;
+                allowed(rules_over(p, me, e.author, e.source))?;
+            }
+            Ok(())
+        }
+        // Like `TakeControl`: what is on the battlefield is public and whoever wants takes it.
+        Action::HoldCards { source, cards, .. } => {
+            if let Some(id) = source {
+                can_touch(p, me, *id)?;
+            }
+            for id in cards {
+                let (zone, _) = p.location(*id).ok_or(Rejection::NotFound)?;
+                if !zone.is_battlefield() {
+                    can_touch(p, me, *id)?;
+                }
+            }
+            Ok(())
+        }
+        // Also the owner of what is held: they get it back.
+        Action::ReleaseHold { id, .. } => {
+            let h = p
+                .holds
+                .iter()
+                .find(|h| h.id == *id)
+                .ok_or(Rejection::NotFound)?;
+            let mine = h
+                .cards
+                .iter()
+                .any(|c| p.cards.get(&c.card).is_some_and(|c| c.owner == me));
+            allowed(mine || rules_over(p, me, h.author, h.source))
+        }
         _ => Ok(()),
     }
+}
+
+fn effect(p: &Game, id: u32) -> Result<&crate::linked::LinkedEffect, Rejection> {
+    p.linked
+        .iter()
+        .find(|e| e.id == id)
+        .ok_or(Rejection::NotFound)
+}
+
+fn allowed(yes: bool) -> Result<(), Rejection> {
+    if yes {
+        Ok(())
+    } else {
+        Err(Rejection::NotPermitted)
+    }
+}
+
+/// Whether `me` manages an effect or a hold: they made it, they control its source or the table
+/// is open.
+fn rules_over(p: &Game, me: PlayerId, author: PlayerId, source: Option<CardId>) -> bool {
+    author == me
+        || p.options.everyone_touches_everything
+        || !p.options.others_battlefield_protected
+        || crate::linked::controller_of(p, source, author) == me
 }

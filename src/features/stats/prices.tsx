@@ -208,7 +208,7 @@ export function PriceList({
 											type="button"
 											aria-pressed={sortedByBracket}
 											className={cn(
-												"inline-flex items-center gap-0.5 uppercase hover:text-foreground",
+												"inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase hover:text-foreground",
 												sortedByBracket && "text-foreground",
 											)}
 											onClick={() => setByBracket((v) => !v)}

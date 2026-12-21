@@ -46,7 +46,10 @@ export function TableSettings({
 		>
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Play")}</h4>
 			<SwitchRow
-				label={t("Offer the aura and equipment bonus when attaching them")}
+				label={t("Offer what a card gives when it enters")}
+				help={t(
+					"The bonuses and keywords its text gives to others, ready to apply with one tap. They are always in the card's menu too.",
+				)}
 				value={m.offerBonus}
 				onChange={(v) => set({ offerBonus: v })}
 			/>

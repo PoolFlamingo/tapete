@@ -39,9 +39,17 @@ export type BoardLayout = {
 /**
  * Lays out the board: the battlefield on top; at the bottom, the hand on the
  * left and the zones on the right. `size` is the one from Settings > Table
- * (25–200 %).
+ * (25–200 %). `left` is what the open seat bar covers on mobile: the battlefield
+ * starts after it, because the engine places cards from the left and the first
+ * ones of each row ended up under the bar, where they cannot be touched.
  */
-export function layoutBoard(w: number, h: number, sizePercent = 100, mobile = false): BoardLayout {
+export function layoutBoard(
+	w: number,
+	h: number,
+	sizePercent = 100,
+	mobile = false,
+	left = 0,
+): BoardLayout {
 	const scale = Math.max(0.25, Math.min(2, sizePercent / 100));
 	// The bottom strip: 22 % of the height, between 90 and 220 px.
 	let band = Math.round(Math.max(90, Math.min(220, h * 0.22)));
@@ -58,7 +66,8 @@ export function layoutBoard(w: number, h: number, sizePercent = 100, mobile = fa
 		// And the strip gets lower with them: what is left over is for the battlefield.
 		band = Math.max(90, ch + 26);
 	}
-	const battlefield: Rect = { x: 0, y: 0, w, h: Math.max(0, h - band) };
+	const x0 = Math.max(0, Math.min(left, w / 2));
+	const battlefield: Rect = { x: x0, y: 0, w: w - x0, h: Math.max(0, h - band) };
 	const zonesWidth = zoneCount * (cw + gap) + gap;
 	const zonesY = h - band + 8;
 	const names: ScreenZone[] = ["command", "library", "graveyard", "exile"];

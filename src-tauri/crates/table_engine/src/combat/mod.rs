@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::ids::{CardId, PlayerId};
+use crate::linked::Applied;
 use crate::model::{Card, Endpoint, Game};
 use traits::{traits_of_strings, Trait};
 
@@ -86,26 +87,28 @@ fn leading_number(s: Option<&str>) -> Option<i32> {
     digits.parse::<i32>().ok().map(|n| sign * n)
 }
 
+/// The numbers of a power and toughness kind (`+1/+1`, `~-0/-2`), if it is one.
+pub fn signed_pair(kind: &str) -> Option<(i32, i32)> {
+    let signed = |x: &str| -> Option<i32> {
+        let (sign, digits) = match x.chars().next()? {
+            '+' => (1, x.get(1..)?),
+            '-' => (-1, x.get(1..)?),
+            _ => return None,
+        };
+        if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        digits.parse::<i32>().ok().map(|v| sign * v)
+    };
+    let (a, b) = kind.strip_prefix('~').unwrap_or(kind).split_once('/')?;
+    Some((signed(a)?, signed(b)?))
+}
+
 /// What the `+X/+Y` and `-X/-Y` counters add (temporary ones too), as `pt.ts::counterBonus`.
 fn counter_bonus(c: &Card) -> (i32, i32) {
     let mut out = (0i32, 0i32);
     for (kind, n) in &c.counters {
-        let k = kind.strip_prefix('~').unwrap_or(kind);
-        let Some((a, b)) = k.split_once('/') else {
-            continue;
-        };
-        let signed = |x: &str| -> Option<i32> {
-            let (sign, digits) = match x.chars().next()? {
-                '+' => (1, x.get(1..)?),
-                '-' => (-1, x.get(1..)?),
-                _ => return None,
-            };
-            if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
-                return None;
-            }
-            digits.parse::<i32>().ok().map(|v| sign * v)
-        };
-        if let (Some(f), Some(r)) = (signed(a), signed(b)) {
+        if let Some((f, r)) = signed_pair(kind) {
             out.0 = out.0.saturating_add(f.saturating_mul(*n));
             out.1 = out.1.saturating_add(r.saturating_mul(*n));
         }
@@ -113,18 +116,21 @@ fn counter_bonus(c: &Card) -> (i32, i32) {
     out
 }
 
-/// The power and toughness a card shows: the same rules as the screen's `ptOf` (`pt.ts`),
+/// The power and toughness a card shows, with the base (`base`) and the bonus (`linked`) of the
+/// linked effects (`linked::pt`, the one to use): the same rules as the screen's `ptOf` (`pt.ts`),
 /// except that a face-down card is a 2/2 (as `sparring::threat::toughness`). The fixed one
 /// overrides everything; an unknown base with modifiers counts as 0. `None` if it has neither
 /// power and toughness nor anything that changes them.
 ///
 /// The sparring keeps its own `threat::toughness` (which does not know `"1+*"`): its 500-game
 /// calibration was measured with it.
-pub fn pt(c: &Card) -> Option<(i32, i32)> {
+pub fn printed_pt(c: &Card, base: Option<(i32, i32)>, linked: (i32, i32)) -> Option<(i32, i32)> {
     if let Some(f) = c.pt.fixed {
         return Some(f);
     }
-    let (base_power, base_toughness) = if c.face_down {
+    let (base_power, base_toughness) = if let Some((p, t)) = base {
+        (Some(p), Some(t))
+    } else if c.face_down {
         (Some(2), Some(2))
     } else {
         (
@@ -133,8 +139,10 @@ pub fn pt(c: &Card) -> Option<(i32, i32)> {
         )
     };
     let (cf, cr) = counter_bonus(c);
-    let df = cf + c.pt.others.0 + c.pt.until_end_of_turn.0;
-    let dr = cr + c.pt.others.1 + c.pt.until_end_of_turn.1;
+    let sum =
+        |a: i32, b: i32, c: i32, d: i32| a.saturating_add(b).saturating_add(c).saturating_add(d);
+    let df = sum(cf, c.pt.others.0, c.pt.until_end_of_turn.0, linked.0);
+    let dr = sum(cr, c.pt.others.1, c.pt.until_end_of_turn.1, linked.1);
     if base_power.is_none() && base_toughness.is_none() && df == 0 && dr == 0 {
         return None;
     }
@@ -144,7 +152,20 @@ pub fn pt(c: &Card) -> Option<(i32, i32)> {
     ))
 }
 
-/// The traits of a card without the catalogue's global ones: its own (of the face it shows;
+/// Whether its toughness is known and not a guess: with a printed `*` and nothing else, 0 is only
+/// "we do not know".
+pub fn knows_toughness(c: &Card, base: Option<(i32, i32)>) -> bool {
+    c.pt.fixed.is_some()
+        || base.is_some()
+        || c.face_down
+        || c.origin
+            .info
+            .toughness
+            .as_deref()
+            .is_some_and(|t| t.trim().parse::<i32>().is_ok())
+}
+
+/// The traits of a card without the catalogue's global ones nor the linked effects: its own (of the face it shows;
 /// none if it is face down), the keyword counters put by hand (temporary ones too) and what
 /// the Auras and Equipment attached to it give.
 pub fn base_traits(p: &Game, c: &Card) -> BTreeSet<Trait> {
@@ -164,10 +185,18 @@ pub fn base_traits(p: &Game, c: &Card) -> BTreeSet<Trait> {
     out
 }
 
-/// Everything a card has in combat now: `base_traits` and what the catalogue gives it.
-pub fn traits_of(p: &Game, c: &Card) -> BTreeSet<Trait> {
-    let mut out = base_traits(p, c);
-    out.extend(effects::global_traits(p, c));
+/// Everything a card has in combat now: `base_traits`, what the catalogue gives it and the linked
+/// effects. If one of these takes its abilities away, only what they give and what was put by
+/// hand are left.
+pub fn traits_of(p: &Game, c: &Card, applied: &Applied) -> BTreeSet<Trait> {
+    let mut out = if applied.loses_abilities(c.id) {
+        traits_of_strings(c.keywords.iter().map(String::as_str))
+    } else {
+        let mut own = base_traits(p, c);
+        own.extend(effects::global_traits(p, c, applied));
+        own
+    };
+    out.extend(applied.traits(c.id));
     out
 }
 

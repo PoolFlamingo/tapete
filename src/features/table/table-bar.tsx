@@ -281,6 +281,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 						<Icon icon="game-icons:tombstone" />
 						{t("Graveyards and exile")}
 					</DropdownMenuItem>
+					<EffectsMenuItem />
 					<DropdownMenuItem onSelect={() => setPanel(panel === "notes" ? null : "notes")}>
 						<Icon icon="lucide:sticky-note" />
 						{t("Notes")}
@@ -348,6 +349,19 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</div>
+	);
+}
+
+/** «Effects on the table», with how many there are. */
+function EffectsMenuItem() {
+	const { t } = useLang();
+	const n = useTable((s) => (s.general?.linked?.length ?? 0) + (s.general?.holds?.length ?? 0));
+	return (
+		<DropdownMenuItem onSelect={() => useScreen.getState().open({ kind: "tableEffects" })}>
+			<Icon icon="lucide:link-2" />
+			{t("Effects on the table")}
+			{n > 0 && <span className="ml-auto tabular-nums">{n}</span>}
+		</DropdownMenuItem>
 	);
 }
 
@@ -605,6 +619,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 						<Icon icon="game-icons:tombstone" />
 						{t("Graveyards and exile")}
 					</DropdownMenuItem>
+					<EffectsMenuItem />
 					<DropdownMenuItem onSelect={() => setPanel("notes")}>
 						<Icon icon="lucide:sticky-note" />
 						{t("Notes")}

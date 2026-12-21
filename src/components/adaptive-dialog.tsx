@@ -26,16 +26,25 @@ export const MOBILE_CLASSES = cn(
  *
  * `compact`: a notice of a few lines that on a phone stays as a centred card (as wide as
  * the screen) instead of filling it.
+ *
+ * With a finger the focus stays on the dialog itself: Radix gives it to the first field, and the
+ * keyboard then covers what one came to see (sideways, all of it). A dialog that is only for typing
+ * asks for it with `autoFocus` on its field, which still works.
  */
 export function AdaptiveDialog({
 	className,
 	compact = false,
 	...props
 }: ComponentProps<typeof DialogContent> & { compact?: boolean }) {
-	const { size: sizeClass } = useFormFactor();
+	const { size: sizeClass, touch } = useFormFactor();
 	return (
 		<DialogContent
 			className={cn(className, sizeClass === "phone" && !compact && MOBILE_CLASSES)}
+			onOpenAutoFocus={(e) => {
+				if (!touch) return;
+				e.preventDefault();
+				(e.currentTarget as HTMLElement | null)?.focus();
+			}}
 			{...props}
 		/>
 	);

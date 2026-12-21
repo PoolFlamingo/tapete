@@ -30,6 +30,7 @@ pub mod fingerprint;
 pub mod format;
 pub mod ids;
 pub mod legacy;
+pub mod linked;
 pub mod list;
 pub mod log;
 pub mod matches;

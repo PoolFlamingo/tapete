@@ -316,6 +316,8 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
         next_id: 1,
         end: None,
         combat_deaths: Vec::new(),
+        linked: Vec::new(),
+        holds: Vec::new(),
     };
     let mut planes: Vec<CardId> = Vec::new();
     for (i, j) in config.players.iter().enumerate() {

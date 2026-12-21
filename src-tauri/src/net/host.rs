@@ -1113,6 +1113,8 @@ fn for_spectator(epoch: u32, game: &Game, done: &Done, restores: bool) -> FromHo
 /// The fields of `Action` (and of what it contains) that name cards, as
 /// they come out in JSON.
 const CARD_FIELDS: &[&str] = &[
+    // `LinkTargets`.
+    "add",
     "bottom",
     "card",
     "cards",
@@ -1122,10 +1124,14 @@ const CARD_FIELDS: &[&str] = &[
     // `ResolveCombat`: `(card, kind, n)` and the cards that would die.
     "counters",
     "dies",
+    "except",
     "exile",
     "graveyard",
     "pile",
+    "remove",
     "rest",
+    // What an effect or a hold comes from.
+    "source",
     "to",
     "toBottom",
     "top",

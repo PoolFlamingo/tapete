@@ -1,4 +1,6 @@
 import { useTable } from "@/stores/table-store";
+import { ChooseTypeDialog, LinkEffectDialog } from "../linked/effect-dialog";
+import { TableEffectsDialog } from "../linked/table-effects";
 import { PlaymatDialog } from "../playmat-dialog";
 import { ReminderDialog } from "../reminder-ui";
 import { useScreen } from "../screen";
@@ -34,7 +36,10 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 			<InspectDialog />
 			{d?.kind === "number" && <NumberDialog d={d} />}
 			{d?.kind === "text" && <TextDialog d={d} />}
-			{d?.kind === "counter" && <CounterDialog cards={d.cards} temporal={d.temporal} />}
+			{d?.kind === "counter" && <CounterDialog d={d} />}
+			{d?.kind === "linkEffect" && <LinkEffectDialog source={d.source} />}
+			{d?.kind === "linkType" && <ChooseTypeDialog card={d.card} offer={d.offer} />}
+			{d?.kind === "tableEffects" && <TableEffectsDialog card={d.card ?? null} />}
 			{d?.kind === "editCounters" && <EditCountersDialog card={d.card} />}
 			{d?.kind === "pt" && <PtDialog card={d.card} />}
 			{d?.kind === "label" && <LabelDialog card={d.card} />}

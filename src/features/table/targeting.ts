@@ -8,12 +8,16 @@ import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
 import { endpointOwner } from "./arrow-logic";
 import { alreadyTapped, creaturesOf, toTapOnAttack } from "./combat-logic";
+import { isOnBattlefield } from "./linked/logic";
 import * as op from "./operations";
 import { type TargetingMode, useScreen } from "./screen";
 import { shouldEnterCombat } from "./steps";
 import { attacksTeammate } from "./teams";
 
 type Translate = (text: string, vars?: Record<string, string | number>) => string;
+
+/** What the browser takes to send the `click` of a tap, at most. */
+const CLICK_MS = 80;
 
 /** Warns if an attack goes against a teammate and friendly fire is off. */
 function warnFriendlyFire(
@@ -110,6 +114,23 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 		} else {
 			toast.warning(t("Choose one of your creatures on the battlefield to block with."));
 		}
+		return true;
+	}
+	if (mode.kind === "pick") {
+		if (!isOnBattlefield(c) || c.id === mode.not) {
+			toast.warning(t("Choose another card of the battlefield."));
+			return true;
+		}
+		if (mode.one) {
+			screen.setMode(null);
+			// After the click of this same tap: what it opens would receive it.
+			window.setTimeout(() => mode.run([c.id]), CLICK_MS);
+			return true;
+		}
+		const picked = mode.picked.includes(c.id)
+			? mode.picked.filter((x) => x !== c.id)
+			: [...mode.picked, c.id];
+		screen.setMode({ ...mode, picked });
 		return true;
 	}
 	screen.setMode(null);

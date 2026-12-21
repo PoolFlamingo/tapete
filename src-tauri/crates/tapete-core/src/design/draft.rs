@@ -2,7 +2,7 @@
 //! the themed one in the rules, the effective text of each face and the
 //! automatic footer numbering. All pure.
 
-use super::model::{CardData, CardDesign, DesignLang, FaceData};
+use super::model::{CardData, CardDesign, DesignLang};
 
 /// The short form of a name: what comes before the comma ("Arcades" in
 /// "Arcades, the Strategist"). `None` if it has no comma or ends up too short.
@@ -35,41 +35,82 @@ fn replace_word(text: &str, wanted: &str, replacement: &str) -> String {
     out
 }
 
-/// Replaces the original names in `text` with the themed one: first the
+/// How many times `wanted` is in `text` as a whole word.
+fn count_word(text: &str, wanted: &str) -> usize {
+    word_positions(text, wanted).count()
+}
+
+/// Where `wanted` starts in `text`, only as a whole word.
+fn word_positions<'a>(text: &'a str, wanted: &'a str) -> impl Iterator<Item = usize> + 'a {
+    text.match_indices(wanted)
+        .filter(move |(i, _)| {
+            !wanted.is_empty()
+                && !text[..*i].chars().next_back().is_some_and(is_word_char)
+                && !text[i + wanted.len()..]
+                    .chars()
+                    .next()
+                    .is_some_and(is_word_char)
+        })
+        .map(|(i, _)| i)
+}
+
+/// An original name in the text and what takes its place.
+struct Rename<'a> {
+    original: &'a str,
+    /// The themed name of the face it names (never empty).
+    own: &'a str,
+    /// Which face it names.
+    face: usize,
+}
+
+/// Replaces each original name in `text` with the themed one of **its** face: first the
 /// full ones and then their short forms (with the short form of the themed one,
 /// if it has one). It is what Pablo does: "Si Veldanava, Dragón de la Creación
-/// fuera a ir a un cementerio…".
-pub fn substitute_name(text: &str, originals: &[&str], own: &str, spanish: bool) -> String {
-    let own = own.trim();
-    if own.is_empty() {
-        return text.to_string();
-    }
-    // The longest first, so as not to split "Arcades, the Strategist" when
-    // changing "Arcades".
-    let mut full_names: Vec<&str> = originals
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    full_names.sort_by_key(|s| std::cmp::Reverse(s.len()));
-    full_names.dedup();
+/// fuera a ir a un cementerio…". `known` are all the original names of the card with
+/// their face, also those of faces without a themed name; if two faces share a name, the
+/// first of `renames` wins.
+fn substitute_names(
+    text: &str,
+    renames: &[Rename],
+    known: &[(usize, &str)],
+    spanish: bool,
+) -> String {
     // Intermediate markers so that a name already placed is not touched again.
     const MARK: char = '\u{E000}';
+    let full_mark = |i: usize| format!("{MARK}{i}f{MARK}");
+    let short_mark = |i: usize| format!("{MARK}{i}s{MARK}");
+    // The longest first, so as not to split "Arcades, the Strategist" when
+    // changing "Arcades".
+    let mut order: Vec<usize> = (0..renames.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(renames[i].original.len()));
     let mut t = text.to_string();
-    for o in &full_names {
-        t = replace_word(&t, o, &format!("{MARK}0{MARK}"));
+    for &i in &order {
+        t = replace_word(&t, renames[i].original, &full_mark(i));
     }
     if spanish {
-        t = drop_articles(&t, &format!("{MARK}0{MARK}"));
-    }
-    let own_short = short_name(own).unwrap_or(own);
-    for o in &full_names {
-        if let Some(c) = short_name(o) {
-            t = replace_word(&t, c, &format!("{MARK}1{MARK}"));
+        for i in 0..renames.len() {
+            t = drop_articles(&t, &full_mark(i));
         }
     }
-    t.replace(&format!("{MARK}0{MARK}"), own)
-        .replace(&format!("{MARK}1{MARK}"), own_short)
+    for (i, r) in renames.iter().enumerate() {
+        let Some(short) = short_name(r.original) else {
+            continue;
+        };
+        // "Itlimoc" (from "Itlimoc, Cradle of the Sun") is also a piece of the name of the
+        // other face, "Growing Rites of Itlimoc": changing it would leave half a name.
+        let piece_of_another = known.iter().any(|(face, name)| {
+            *face != r.face && short_name(name) != Some(short) && count_word(name, short) > 0
+        });
+        if !piece_of_another {
+            t = replace_word(&t, short, &short_mark(i));
+        }
+    }
+    for (i, r) in renames.iter().enumerate() {
+        t = t
+            .replace(&full_mark(i), r.own)
+            .replace(&short_mark(i), short_name(r.own).unwrap_or(r.own));
+    }
+    t
 }
 
 /// In Spanish, the printed text puts an article before names that are not
@@ -121,38 +162,152 @@ fn drop_articles(text: &str, mark: &str) -> String {
     out
 }
 
-/// The original names of a face in a language: the face's, the whole
-/// card's ("Dusk // Dawn") and the one printed in that language.
-fn original_names<'a>(card: &'a CardData, face: &'a FaceData, lang: DesignLang) -> Vec<&'a str> {
-    let mut v = vec![face.name.as_str()];
-    for f in &card.faces {
-        v.push(f.name.as_str());
-        if let Some(n) = f.printed_name(lang) {
-            v.push(n);
+/// The words before `at` in its sentence, from the nearest to the farthest.
+fn words_before(line: &str, at: usize) -> Vec<&str> {
+    line[..at]
+        .split_whitespace()
+        .rev()
+        .take_while(|w| !w.ends_with(['.', ':', '!', '?', '•', '—']))
+        .collect()
+}
+
+/// The name a face has in the rules in `lang` when the printed one does not say it: Scryfall
+/// gives some printings the English name with the rules translated ("Growing Rites of Itlimoc"
+/// and "transforma los Ritos de crecimiento de Itlimoc"). It is deduced from the text only if
+/// there is no doubt: a proper word of the name appears as many times as the whole name in
+/// English, and comparing those times shows where the name starts and ends. Otherwise, `None`.
+fn deduced_name(card: &CardData, face: usize, lang: DesignLang) -> Option<String> {
+    let f = card.faces.get(face)?;
+    let name = f.name.as_str();
+    if lang == DesignLang::En || f.printed_name(lang).is_some_and(|n| n != name) {
+        return None;
+    }
+    let lines: Vec<&str> = card
+        .faces
+        .iter()
+        .flat_map(|f| f.rules.get(lang).lines())
+        .collect();
+    let times: usize = card
+        .faces
+        .iter()
+        .map(|f| count_word(&f.rules.en, name))
+        .sum();
+    if times < 2 || lines.iter().any(|l| count_word(l, name) > 0) {
+        return None;
+    }
+    let (anchor, places) = name
+        .split_whitespace()
+        .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()))
+        .filter(|w| w.chars().count() >= 4 && w.chars().next().is_some_and(char::is_uppercase))
+        .find_map(|w| {
+            let places: Vec<(&str, usize)> = lines
+                .iter()
+                .flat_map(|l| word_positions(l, w).map(move |i| (*l, i)))
+                .collect();
+            (places.len() == times).then_some((w, places))
+        })?;
+    // It ends at that word: something other than a space follows it, or different words.
+    let after: Vec<&str> = places.iter().map(|(l, i)| &l[i + anchor.len()..]).collect();
+    let next = |s: &str| s.split_whitespace().next().map(str::to_string);
+    let ends = after.iter().any(|a| !a.starts_with(' '))
+        || after.iter().any(|a| next(a) != next(after[0]));
+    // And it starts within what is the same every time.
+    let before: Vec<Vec<&str>> = places.iter().map(|(l, i)| words_before(l, *i)).collect();
+    let common = (0..)
+        .take_while(|&k| {
+            before[0].get(k).is_some() && before.iter().all(|b| b.get(k) == before[0].get(k))
+        })
+        .count();
+    if !ends || before.iter().all(|b| b.len() == common) {
+        return None;
+    }
+    let mut words: Vec<&str> = before[0][..common]
+        .iter()
+        .rev()
+        .copied()
+        .skip_while(|w| !w.chars().next().is_some_and(char::is_uppercase))
+        .collect();
+    if words.is_empty() {
+        return None;
+    }
+    words.push(anchor);
+    Some(words.join(" "))
+}
+
+/// The original names of the card in a language, each with its face: the English one, the one
+/// printed in that language and, if that one is wrong, the one deduced from the rules.
+/// Those of `face` go first.
+fn original_names(card: &CardData, face: usize, lang: DesignLang) -> Vec<(usize, String)> {
+    let mut v: Vec<(usize, String)> = Vec::new();
+    let others = (0..card.faces.len()).filter(|i| *i != face);
+    for i in std::iter::once(face).chain(others) {
+        let Some(f) = card.faces.get(i) else {
+            continue;
+        };
+        let names = [
+            Some(f.name.clone()),
+            f.printed_name(lang).map(str::to_string),
+            deduced_name(card, i, lang),
+        ];
+        for n in names.into_iter().flatten() {
+            let n = n.trim();
+            if !n.is_empty() && !v.iter().any(|(_, x)| x == n) {
+                v.push((i, n.to_string()));
+            }
         }
     }
     v
 }
 
+/// The rules of a face before changing the names: the handwritten ones or Scryfall's.
+fn base_rules(d: &CardDesign, face: usize, lang: DesignLang) -> &str {
+    d.faces
+        .get(face)
+        .and_then(|f| f.texts(lang).rules_override.as_deref())
+        .or_else(|| d.card.faces.get(face).map(|f| f.rules.get(lang).as_str()))
+        .unwrap_or("")
+}
+
+/// Whether the rules of some face name another one, or have a deduced name. Until 4.2.13
+/// those came out with the wrong name: only they are repainted (see `effective::fingerprint`).
+pub fn names_depend_on_face(d: &CardDesign, lang: DesignLang) -> bool {
+    (0..d.card.faces.len()).any(|face| {
+        let rules = base_rules(d, face, lang);
+        deduced_name(&d.card, face, lang).is_some()
+            || original_names(&d.card, face, lang)
+                .iter()
+                .filter(|(i, _)| *i != face)
+                .any(|(_, n)| {
+                    count_word(rules, n) > 0
+                        || short_name(n).is_some_and(|s| count_word(rules, s) > 0)
+                })
+    })
+}
+
 /// The rules text that gets painted: the handwritten one if there is one; if not,
-/// Scryfall's with the themed name substituted.
+/// Scryfall's with the themed names substituted, each face's with its own.
 pub fn effective_rules(d: &CardDesign, face: usize, lang: DesignLang) -> String {
-    let Some(data) = d.card.faces.get(face) else {
+    if d.card.faces.get(face).is_none() {
         return String::new();
-    };
-    let texts = d.faces.get(face).map(|f| f.texts(lang));
+    }
     // Manual rules take precedence, but the original name is still changed to
     // the custom one (the suggested translation leaves it with the original).
-    let base = texts
-        .and_then(|t| t.rules_override.as_ref())
-        .unwrap_or_else(|| data.rules.get(lang));
-    let own = texts.map(|t| t.name.as_str()).unwrap_or("");
-    substitute_name(
-        base,
-        &original_names(&d.card, data, lang),
-        own,
-        lang == DesignLang::Es,
-    )
+    let base = base_rules(d, face, lang);
+    let names = original_names(&d.card, face, lang);
+    let known: Vec<(usize, &str)> = names.iter().map(|(i, n)| (*i, n.as_str())).collect();
+    // A face without a themed name keeps the original one.
+    let renames: Vec<Rename> = known
+        .iter()
+        .filter_map(|&(i, original)| {
+            let own = d.faces.get(i)?.texts(lang).name.trim();
+            (!own.is_empty()).then_some(Rename {
+                original,
+                own,
+                face: i,
+            })
+        })
+        .collect();
+    substitute_names(base, &renames, &known, lang == DesignLang::Es)
 }
 
 /// The name that gets painted: the themed one, or the original if there is none yet.
@@ -349,7 +504,144 @@ pub fn fix_spanish_types(card: &mut CardData) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::design::model::{ByLang, FaceTexts};
+    use crate::design::model::{ByLang, FaceData, FaceTexts};
+
+    /// A single face with several original names.
+    fn substitute_name(text: &str, originals: &[&str], own: &str, spanish: bool) -> String {
+        let known: Vec<(usize, &str)> = originals.iter().map(|o| (0, *o)).collect();
+        let renames: Vec<Rename> = originals
+            .iter()
+            .filter(|_| !own.trim().is_empty())
+            .map(|original| Rename {
+                original,
+                own,
+                face: 0,
+            })
+            .collect();
+        substitute_names(text, &renames, &known, spanish)
+    }
+
+    /// A double-faced design with its rules in Spanish and English and its themed names.
+    fn two_faces(
+        names: [(&str, &str); 2],
+        es: [&str; 2],
+        en: [&str; 2],
+        own: [&str; 2],
+    ) -> CardDesign {
+        let mut d = crate::design::model::tests::test_design();
+        d.card.faces = (0..2)
+            .map(|i| FaceData {
+                name: names[i].0.into(),
+                printed_name_es: Some(names[i].1.into()),
+                rules: ByLang {
+                    es: es[i].into(),
+                    en: en[i].into(),
+                    others: Default::default(),
+                },
+                ..FaceData::default()
+            })
+            .collect();
+        for (f, own) in d.faces.iter_mut().zip(own) {
+            f.texts.es = FaceTexts {
+                name: own.into(),
+                ..FaceTexts::default()
+            };
+            f.texts.en = f.texts.es.clone();
+        }
+        d
+    }
+
+    const ITLIMOC_ES: [&str; 2] = [
+        "Cuando los Ritos de crecimiento de Itlimoc entren al campo de batalla, mira las cuatro primeras cartas de tu biblioteca.\nAl comienzo de tu paso final, si controlas cuatro o más criaturas, transforma los Ritos de crecimiento de Itlimoc.",
+        "(Se transforma de los Ritos de crecimiento de Itlimoc.)\n{T}: Agrega {G}.",
+    ];
+    const ITLIMOC_EN: [&str; 2] = [
+        "When Growing Rites of Itlimoc enters, look at the top four cards of your library.\nAt the beginning of your end step, if you control four or more creatures, transform Growing Rites of Itlimoc.",
+        "(Transforms from Growing Rites of Itlimoc.)\n{T}: Add {G}.",
+    ];
+
+    /// LCI 188 in Spanish: Scryfall gives the English names with the rules translated.
+    fn itlimoc(own: [&str; 2]) -> CardDesign {
+        two_faces(
+            [
+                ("Growing Rites of Itlimoc", "Growing Rites of Itlimoc"),
+                ("Itlimoc, Cradle of the Sun", "Itlimoc, Cradle of the Sun"),
+            ],
+            ITLIMOC_ES,
+            ITLIMOC_EN,
+            own,
+        )
+    }
+
+    #[test]
+    fn printed_name_left_in_english_is_deduced_from_the_rules() {
+        let d = itlimoc(["Rito de las Dríades", "Árbol Sagrado"]);
+        assert_eq!(
+            deduced_name(&d.card, 0, DesignLang::Es).as_deref(),
+            Some("Ritos de crecimiento de Itlimoc")
+        );
+        assert_eq!(deduced_name(&d.card, 1, DesignLang::Es), None);
+        assert_eq!(deduced_name(&d.card, 0, DesignLang::En), None);
+        assert_eq!(
+            effective_rules(&d, 0, DesignLang::Es),
+            "Cuando Rito de las Dríades entren al campo de batalla, mira las cuatro primeras cartas de tu biblioteca.\nAl comienzo de tu paso final, si controlas cuatro o más criaturas, transforma Rito de las Dríades."
+        );
+        assert!(names_depend_on_face(&d, DesignLang::Es));
+    }
+
+    #[test]
+    fn each_name_takes_the_themed_one_of_its_face() {
+        let d = itlimoc(["Rito de las Dríades", "Árbol Sagrado"]);
+        assert!(effective_rules(&d, 1, DesignLang::Es)
+            .starts_with("(Se transforma de Rito de las Dríades.)"));
+        assert!(effective_rules(&d, 1, DesignLang::En)
+            .starts_with("(Transforms from Rito de las Dríades.)"));
+        // The other face without a themed name keeps the original, not this one's.
+        let d = itlimoc(["", "Árbol Sagrado"]);
+        assert_eq!(effective_rules(&d, 1, DesignLang::Es), ITLIMOC_ES[1]);
+        assert_eq!(effective_rules(&d, 1, DesignLang::En), ITLIMOC_EN[1]);
+    }
+
+    #[test]
+    fn name_that_cannot_be_deduced_is_left_whole() {
+        // Named only once: there is nothing to compare, and half a name is never changed.
+        let mut d = itlimoc(["Rito de las Dríades", "Árbol Sagrado"]);
+        d.card.faces[0].rules.es = "Transforma los Ritos de crecimiento de Itlimoc.".into();
+        d.card.faces[0].rules.en = "Transform Growing Rites of Itlimoc.".into();
+        d.card.faces[1].rules = ByLang::default();
+        assert_eq!(deduced_name(&d.card, 0, DesignLang::Es), None);
+        assert_eq!(
+            effective_rules(&d, 0, DesignLang::Es),
+            "Transforma los Ritos de crecimiento de Itlimoc."
+        );
+        // The same sentence start every time: it is not known where the name starts.
+        d.card.faces[0].rules.es =
+            "Siempre que Ritos de Itlimoc ataquen, roba.\nSiempre que Ritos de Itlimoc mueran, roba.".into();
+        d.card.faces[0].rules.en =
+            "Whenever Growing Rites of Itlimoc attacks, draw.\nWhenever Growing Rites of Itlimoc dies, draw.".into();
+        assert_eq!(deduced_name(&d.card, 0, DesignLang::Es), None);
+    }
+
+    #[test]
+    fn faces_with_the_same_short_name_use_their_own() {
+        let d = two_faces(
+            [
+                ("Nicol Bolas, the Ravager", "Nicol Bolas, el devastador"),
+                ("Nicol Bolas, the Arisen", "Nicol Bolas, el resurgido"),
+            ],
+            [
+                "Exilia a Nicol Bolas, el devastador. Nicol Bolas vuela.",
+                "Nicol Bolas gana.",
+            ],
+            ["", ""],
+            ["Milim, la Destructora", "Rimuru, el Slime"],
+        );
+        assert_eq!(
+            effective_rules(&d, 0, DesignLang::Es),
+            "Exilia a Milim, la Destructora. Milim vuela."
+        );
+        assert_eq!(effective_rules(&d, 1, DesignLang::Es), "Rimuru gana.");
+    }
 
     #[test]
     fn types_without_network() {

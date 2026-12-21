@@ -399,6 +399,8 @@ pub fn run() {
             commands::table::table_subscribe,
             commands::table::table_view,
             commands::table::table_action,
+            commands::table::table_effect_reach,
+            commands::table::table_subtypes,
             commands::table::table_view_as,
             commands::table::table_match,
             commands::table::table_summary,

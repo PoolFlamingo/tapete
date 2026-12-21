@@ -375,6 +375,11 @@ pub fn fingerprint(e: &EffectiveDesign, lang: DesignLang, face: usize, resources
     ) {
         h.update("|tramos-del-pack");
     }
+    // Rules that name another face, or with a printed name Scryfall left in English, came
+    // out with the wrong name: only they are repainted.
+    if super::draft::names_depend_on_face(&e.design, lang) {
+        h.update("|names-by-face");
+    }
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 

@@ -1,4 +1,5 @@
 import type { CardView } from "@/bindings/CardView";
+import { linkedSum } from "./linked/logic";
 
 /** A printed power or toughness number ("2", "*", "1+*"). */
 function toNumber(s: string | null | undefined): number | null {
@@ -28,17 +29,25 @@ export function counterBonus(counters: Record<string, number>): [number, number]
 
 /**
  * The power and toughness the card shows on the battlefield: the printed one
- * with the power and toughness counters (+1/+1, −1/−1, +2/+2…), the "other" and
- * "until end of turn" rows; the fixed one overrides everything. `null` if the
+ * (or the base a linked effect sets) with the power and toughness counters (+1/+1,
+ * −1/−1, +2/+2…), what the linked effects add and the "other" and "until end of
+ * turn" rows; the fixed one overrides everything. `null` if the
  * card has no P/T nor anything that changes it. `cambiada`: whether it is not
  * the printed one (it is painted highlighted).
  */
 export function ptOf(c: CardView): { f: number; r: number; changed: boolean } | null {
-	const base = { f: toNumber(c.origin?.info.power), r: toNumber(c.origin?.info.toughness) };
+	const linked = linkedSum(c.linked);
+	const base = linked.base
+		? { f: linked.base[0], r: linked.base[1] }
+		: { f: toNumber(c.origin?.info.power), r: toNumber(c.origin?.info.toughness) };
 	if (c.pt.fixed) return { f: c.pt.fixed[0], r: c.pt.fixed[1], changed: true };
 	const [plusPower, plusToughness] = counterBonus(c.counters);
-	const df = plusPower + c.pt.others[0] + c.pt.untilEndOfTurn[0];
-	const dr = plusToughness + c.pt.others[1] + c.pt.untilEndOfTurn[1];
+	const df = plusPower + linked.power + c.pt.others[0] + c.pt.untilEndOfTurn[0];
+	const dr = plusToughness + linked.toughness + c.pt.others[1] + c.pt.untilEndOfTurn[1];
 	if (base.f === null && base.r === null && df === 0 && dr === 0) return null;
-	return { f: (base.f ?? 0) + df, r: (base.r ?? 0) + dr, changed: df !== 0 || dr !== 0 };
+	return {
+		f: (base.f ?? 0) + df,
+		r: (base.r ?? 0) + dr,
+		changed: df !== 0 || dr !== 0 || linked.base !== null,
+	};
 }
