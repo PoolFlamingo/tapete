@@ -1014,6 +1014,7 @@ pub enum Action {
         #[serde(alias = "valor")]
         value: Option<DayNight>,
     },
+    /// With the shared tax (`Game::shares_tax`), it changes the count of all their commanders.
     #[serde(alias = "lanzamientos")]
     CastCount {
         #[serde(alias = "comandante")]

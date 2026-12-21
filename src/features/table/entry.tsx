@@ -49,8 +49,11 @@ import { NetDialog } from "./net/net-dialog";
 import { RejoinNet } from "./net/rejoin-net";
 import { PhasesSwitch } from "./phases-switch";
 import { PlaymatDialog } from "./playmat-dialog";
+import { SharedTaxSwitch } from "./shared-tax-switch";
 import { INTENSITIES } from "./sparring/texts";
 import { useMobileTable } from "./table-format";
+import { playedCount } from "./unidentified";
+import { MissingCardsNote, UnidentifiedSwitch } from "./unidentified-switch";
 
 /** The factory options of a single game, with the last choice of «Draw at the start of the turn». */
 function entryOptions(f: Format): Options {
@@ -91,6 +94,8 @@ function Entry() {
 	const opponents = useUi((s) => s.table.ghostOpponents);
 	const phases = useUi((s) => s.table.phases);
 	const combat = useUi((s) => s.table.combat);
+	const sharedTax = useUi((s) => s.table.sharedTax);
+	const unidentified = useUi((s) => s.table.unidentified);
 	const [format, setFormat] = useState<Format>("commander");
 	const [options, setOptions] = useState<Options>(() => entryOptions("commander"));
 	const name = useName((s) => s.name);
@@ -148,7 +153,15 @@ function Entry() {
 			.finally(() => setListsFor(chosen));
 	}, [chosen]);
 	/** The deck exceeds the format's size: a list must be chosen (like `DeckRules::requires_list`). */
-	const requiresList = format === "commander" && (lists?.counted ?? 0) > 100;
+	const deckCount = playedCount(lists, unidentified);
+	const requiresList = format === "commander" && deckCount > 100;
+	/** Stops noting the cards that were not found when loading the deck's list. */
+	const forgetMissing = () => {
+		if (!chosen) return;
+		call("deck_missing_note", { deck: chosen, lines: [], replace: true })
+			.then(() => setLists((l) => (l ? { ...l, missing: [] } : l)))
+			.catch((e) => toast.error(errorMessage(e)));
+	};
 	const noList = requiresList && !listId;
 
 	const currentFormat = useRef(format);
@@ -198,7 +211,9 @@ function Entry() {
 				privateHandsInTeam: false,
 				steps: phases,
 				combat: combat,
+				sharedTax: format === "commander" && sharedTax,
 			},
+			unidentified: unidentified || undefined,
 			options: options,
 			intensity: sparring,
 			extraGhosts: opponents > 1 ? opponents - 1 : undefined,
@@ -264,6 +279,7 @@ function Entry() {
 		withoutList: noList,
 		asksForList: requiresList,
 		lists: lists,
+		count: deckCount,
 		ready: chosen === null || listsFor === chosen,
 		chooseDeck: setChosen,
 		chooseList: setListId,
@@ -324,6 +340,13 @@ function Entry() {
 				label={t("Add commander tax")}
 				value={options.assists.automaticTax}
 				onChange={(v) => help("automaticTax", v)}
+			/>
+			{format === "commander" && <SharedTaxSwitch value={sharedTax} onChange={() => {}} />}
+			<UnidentifiedSwitch value={unidentified} onChange={() => {}} />
+			<MissingCardsNote
+				names={lists?.missing ?? []}
+				played={unidentified}
+				onForget={forgetMissing}
 			/>
 			<SwitchRow
 				label={t("Counters on entering (loyalty, sagas)")}
@@ -569,6 +592,7 @@ function Entry() {
 							formats={formats}
 							onFormat={changeFormat}
 							lists={chosen ? lists : null}
+							count={deckCount}
 							listId={listId}
 							onList={setListId}
 							asksForList={requiresList}
@@ -686,7 +710,7 @@ function Entry() {
 																: [
 																		{
 																			value: WHOLE_DECK,
-																			label: t("Whole deck ({n})", { n: lists.counted }),
+																			label: t("Whole deck ({n})", { n: deckCount }),
 																		},
 																	]),
 															...lists.lists.map((l) => ({ value: l.id, label: l.name })),
@@ -722,7 +746,7 @@ function Entry() {
 													<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 													{t(
 														"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-														{ n: lists.counted },
+														{ n: deckCount },
 													)}
 												</p>
 											)}

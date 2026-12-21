@@ -30,6 +30,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
         include_str!("migrations/0016_price_basis_by_currency.sql"),
     ),
     (17, include_str!("migrations/0017_deck_combos.sql")),
+    (18, include_str!("migrations/0018_deck_missing_cards.sql")),
 ];
 
 /// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
@@ -371,6 +372,7 @@ mod tests {
             "scryfall_price_basis",
             "deck_combos",
             "deck_dismissed_combos",
+            "deck_missing_cards",
         ] {
             let rows = now.remove(table);
             assert!(rows.is_some_and(|rows| rows.is_empty()), "{table}");

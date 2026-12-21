@@ -433,6 +433,7 @@ pub fn run() {
             commands::table::table_dice_image,
             commands::table::table_lists,
             commands::table::table_list_cards,
+            commands::table::deck_missing_note,
             commands::table::table_list_check,
             commands::table::table_list_save,
             commands::table::table_list_delete,

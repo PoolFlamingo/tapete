@@ -649,7 +649,7 @@
 		"other": "Are {n} de cărți, iar formatul cere între {min} și {max}."
 	},
 	"The commander is missing.": "Lipsește commanderul.",
-	"At most two commanders.": "Cel mult doi commanderi.",
+	"The official rules allow at most two commanders: agree on it with your table.": "Regulile oficiale permit cel mult doi comandanți: stabiliți asta la masa voastră.",
 	"{card} can't be a commander.": "{card} nu poate fi commander.",
 	"Two commanders only with Partner or a Background.": "Doi commanderi doar cu partner sau background.",
 	"{card} is outside the commander's color identity.": "{card} iese din identitatea de culoare a commanderului.",
@@ -1637,5 +1637,14 @@
 		"few": "Annihilator: apărătorul sacrifică {n} permanenți.",
 		"other": "Annihilator: apărătorul sacrifică {n} de permanenți."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Atacă ca de obicei, lăsând creaturile peste un jucător sau cu o săgeată («Atac / țintă»); se întorc, dacă nu au vigilance. Apărătorul blochează cu o săgeată de la creatura lui la atacant («Atac / țintă» sau «Blochează…» din meniul ei), din panoul de luptă sau lăsând creatura pe rândul atacantului."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Atacă ca de obicei, lăsând creaturile peste un jucător sau cu o săgeată («Atac / țintă»); se întorc, dacă nu au vigilance. Apărătorul blochează cu o săgeată de la creatura lui la atacant («Atac / țintă» sau «Blochează…» din meniul ei), din panoul de luptă sau lăsând creatura pe rândul atacantului.",
+	"Share commander tax": "Taxă de commander comună",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Pentru pachetele cu doi sau mai mulți comandanți: de fiecare dată când unul dintre ei se întoarce în zona de comandă, lansarea oricăruia dintre ei costă cu 2 mai mult. Dezactivat, fiecare plătește doar pentru câte ori a fost lansat. Nu se poate schimba în timpul jocului.",
+	"Shared tax: {cost} · times lost: {n}": "Taxă comună: {cost} · pierderi: {n}",
+	"Play with unidentified cards": "Joacă cu cărți neidentificate",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Pentru cărți noi sau încă nelansate. Cele din listă care nu au fost găsite la încărcare se joacă și ele, doar cu numele. Imaginile tale nelegate pot fi comandanți și rămân pe câmpul de luptă când se rezolvă. Dezactivat, cele negăsite rămân pe dinafară. Nu se poate schimba în timpul jocului.",
+	"Not found, played with only their name: {names}": "Negăsite, se joacă doar cu numele: {names}",
+	"Not found, they stay out of the game: {names}": "Negăsite, rămân în afara jocului: {names}",
+	"Not found, only played if the host allows it: {names}": "Negăsite, se joacă doar dacă gazda permite: {names}",
+	"Forget them": "Uită-le"
 }

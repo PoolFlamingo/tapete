@@ -653,7 +653,7 @@
 		"other": "Elle compte {n} cartes et le format en demande de {min} à {max}."
 	},
 	"The commander is missing.": "Il manque le commandant.",
-	"At most two commanders.": "Deux commandants au maximum.",
+	"The official rules allow at most two commanders: agree on it with your table.": "Les règles officielles autorisent deux commandants au maximum : mettez-vous d'accord à votre table.",
 	"{card} can't be a commander.": "{card} ne peut pas être commandant.",
 	"Two commanders only with Partner or a Background.": "Deux commandants seulement avec partenaire ou historique.",
 	"{card} is outside the commander's color identity.": "{card} sort de l'identité couleur du commandant.",
@@ -1641,5 +1641,14 @@
 		"many": "Annihilateur : le défenseur sacrifie {n} permanents.",
 		"other": "Annihilateur : le défenseur sacrifie {n} permanents."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Attaquez comme toujours en déposant vos créatures sur un joueur ou avec une flèche (« Attaquer / cibler ») ; elles s'engagent, sauf avec la vigilance. Le défenseur bloque avec une flèche de sa créature vers l'attaquant (« Attaquer / cibler » ou « Bloquer… » dans son menu), depuis le panneau de combat ou en déposant la créature sur la ligne de l'attaquant."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Attaquez comme toujours en déposant vos créatures sur un joueur ou avec une flèche (« Attaquer / cibler ») ; elles s'engagent, sauf avec la vigilance. Le défenseur bloque avec une flèche de sa créature vers l'attaquant (« Attaquer / cibler » ou « Bloquer… » dans son menu), depuis le panneau de combat ou en déposant la créature sur la ligne de l'attaquant.",
+	"Share commander tax": "Partager la taxe de commandant",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Pour les decks à deux commandants ou plus : chaque fois que l'un d'eux retourne dans la zone de commandement, lancer n'importe lequel d'entre eux coûte 2 de plus. Désactivé, chacun ne paie que pour les fois où il a été lancé. Ne peut pas être modifié pendant la partie.",
+	"Shared tax: {cost} · times lost: {n}": "Taxe partagée : {cost} · pertes : {n}",
+	"Play with unidentified cards": "Jouer avec des cartes non identifiées",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Pour les cartes nouvelles ou pas encore sorties. Celles de la liste introuvables lors du chargement sont aussi jouées, avec leur nom seulement. Vos images non liées peuvent être des commandants et restent sur le champ de bataille quand elles se résolvent. Désactivé, les introuvables restent en dehors. Ne peut pas être modifié pendant la partie.",
+	"Not found, played with only their name: {names}": "Introuvables, jouées avec leur nom seulement : {names}",
+	"Not found, they stay out of the game: {names}": "Introuvables, elles restent hors de la partie : {names}",
+	"Not found, only played if the host allows it: {names}": "Introuvables, jouées seulement si l'hôte le permet : {names}",
+	"Forget them": "Les oublier"
 }

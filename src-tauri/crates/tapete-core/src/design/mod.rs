@@ -21,6 +21,7 @@ pub mod fonts;
 pub mod language_types;
 pub mod layout_engine;
 pub mod model;
+pub mod named_card;
 pub mod pack;
 mod pack_legacy;
 pub mod paint;

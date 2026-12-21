@@ -48,13 +48,15 @@ import {
 	teamsProblem,
 } from "./local-config";
 import { seatButtons } from "./seat-buttons";
+import { playedCount } from "./unidentified";
+import { MissingCardsNote } from "./unidentified-switch";
 
 /** The game list selector's value for the whole deck (Radix does not accept ""). */
 const WHOLE_DECK = "*";
 
 /** The deck exceeds the format's size: a list must be chosen (like `DeckRules::requires_list`). */
-const requiresList = (l: DeckGameLists | undefined, format: Format) =>
-	format === "commander" && (l?.counted ?? 0) > 100;
+const requiresList = (l: DeckGameLists | undefined, s: LocalSettings) =>
+	s.format === "commander" && playedCount(l, s.unidentified) > 100;
 
 /**
  * **Local game** (Phase G): 2 to 10 players on this same machine, each with a
@@ -82,6 +84,8 @@ export function LocalGameDialog({
 		steps: useUi.getState().table.phases,
 		drawAtStart: useUi.getState().table.drawAtStart,
 		combat: useUi.getState().table.combat,
+		sharedTax: useUi.getState().table.sharedTax,
+		unidentified: useUi.getState().table.unidentified,
 	}));
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
@@ -116,7 +120,7 @@ export function LocalGameDialog({
 			let handleChange = false;
 			const n = a.map((x) => {
 				const l = lists[x.deckId];
-				if (x.list === undefined && requiresList(l, settings.format) && l?.lists[0]) {
+				if (x.list === undefined && requiresList(l, settings) && l?.lists[0]) {
 					handleChange = true;
 					return { ...x, list: l.lists[0].id };
 				}
@@ -124,7 +128,7 @@ export function LocalGameDialog({
 			});
 			return handleChange ? n : a;
 		});
-	}, [lists, settings.format]);
+	}, [lists, settings]);
 
 	const change = (i: number, c: Partial<LocalSeat>) =>
 		setSeats((a) => a.map((x, k) => (k === i ? { ...x, ...c } : x)));
@@ -145,7 +149,7 @@ export function LocalGameDialog({
 		}
 	};
 	const problem = teamsProblem(seats, settings.mode);
-	const noList = (a: LocalSeat) => requiresList(lists[a.deckId], settings.format) && !a.list;
+	const noList = (a: LocalSeat) => requiresList(lists[a.deckId], settings) && !a.list;
 	const complete =
 		seats.length >= 2 && seats.every((a) => a.deckId && a.name.trim() && !noList(a)) && !problem;
 	const format = settings.format;
@@ -239,11 +243,12 @@ export function LocalGameDialog({
 												options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
 											/>
 											{(lists[a.deckId]?.lists.length ?? 0) > 0 ||
-											requiresList(lists[a.deckId], format) ? (
+											requiresList(lists[a.deckId], settings) ? (
 												<SeatGameList
 													list={lists[a.deckId]}
+													count={playedCount(lists[a.deckId], settings.unidentified)}
 													value={a.list}
-													required={requiresList(lists[a.deckId], format)}
+													required={requiresList(lists[a.deckId], settings)}
 													onChange={(list) => change(i, { list: list })}
 													onEdit={() =>
 														setEditing({
@@ -365,6 +370,12 @@ export function LocalGameDialog({
 								}}
 							/>
 						)}
+						<MissingCardsNote
+							names={[...new Set(seats.map((a) => a.deckId))].flatMap(
+								(id) => lists[id]?.missing ?? [],
+							)}
+							played={settings.unidentified}
+						/>
 						<TeamsWarning seats={seats} mode={settings.mode} />
 					</div>
 				</DialogBody>
@@ -415,12 +426,15 @@ export function LocalGameDialog({
  */
 function SeatGameList({
 	list,
+	count,
 	value,
 	required,
 	onChange,
 	onEdit,
 }: {
 	list: DeckGameLists | undefined;
+	/** The cards the whole deck plays. */
+	count: number;
 	value: string | undefined;
 	required: boolean;
 	onChange: (id: string | undefined) => void;
@@ -440,7 +454,7 @@ function SeatGameList({
 						: [
 								{
 									value: WHOLE_DECK,
-									label: t("Whole deck ({n})", { n: list?.counted ?? 0 }),
+									label: t("Whole deck ({n})", { n: count }),
 								},
 							]),
 					...(list?.lists ?? []).map((l) => ({ value: l.id, label: l.name })),

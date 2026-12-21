@@ -39,6 +39,10 @@ export type LocalSettings = {
 	steps: boolean;
 	/** The combat assistance (`Variants.combat`): chosen here and fixed for the whole game. */
 	combat: boolean;
+	/** A player's commanders share their tax (`Variants.sharedTax`); only in Commander. */
+	sharedTax: boolean;
+	/** Unidentified cards are played (`TableConfig.unidentified`). */
+	unidentified: boolean;
 	/** Each player draws by themselves at the start of their turn (`Assists.drawAtStart`); off, a «Draw» button. */
 	drawAtStart: boolean;
 	/** Games in the match: 1 (a single one), 3 or 5. */
@@ -70,6 +74,8 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	planechase: false,
 	steps: false,
 	combat: false,
+	sharedTax: false,
+	unidentified: false,
 	drawAtStart: true,
 	bestOf: 1,
 	deckChange: false,
@@ -120,6 +126,7 @@ export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants 
 		privateHandsInTeam: !a.teammateHand,
 		steps: a.steps,
 		combat: a.combat,
+		sharedTax: a.format === "commander" && a.sharedTax,
 	};
 }
 
@@ -189,6 +196,7 @@ export function buildConfig(
 		// A match needs an opponent and a format played in matches.
 		bestOf: a.bestOf > 1 && seats.length >= 2 && playsMatches(a.format) ? a.bestOf : undefined,
 		deckChange: a.deckChange || undefined,
+		unidentified: a.unidentified || undefined,
 	};
 }
 

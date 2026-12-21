@@ -22,4 +22,11 @@ steps?: boolean,
  * one counts their life by hand). Catalogue 12: `skip_serializing_if`, so earlier games
  * keep their fingerprint.
  */
-combat?: boolean, };
+combat?: boolean, 
+/**
+ * Commander: whoever plays several commanders shares their tax (a house rule). Losing one
+ * (it goes back to the command zone) raises it for all of them, instead of each one paying for
+ * its own casts (`Game::shares_tax`). Chosen when the game is created and fixed for the
+ * whole game; off by default. `skip_serializing_if`, so earlier games keep their fingerprint.
+ */
+sharedTax?: boolean, };

@@ -26,6 +26,11 @@ canBeCommander: boolean,
  */
 withPartner: boolean, 
 /**
+ * Only its name is known (`CardInfo::unidentified`): it may lead the deck, and of its
+ * colors nothing can be said.
+ */
+unidentified?: boolean, 
+/**
  * Basic land or "A deck can have any number of cards named…".
  */
 unlimited: boolean, 

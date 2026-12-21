@@ -118,6 +118,21 @@ impl Game {
             .map(|x| x.id)
             .collect()
     }
+
+    /// `j`'s commanders, wherever they are (several with partner, a background…).
+    pub fn commanders_of(&self, j: PlayerId) -> Vec<CardId> {
+        self.cards
+            .values()
+            .filter(|c| c.owner == j && c.is_a_commander())
+            .map(|c| c.id)
+            .collect()
+    }
+
+    /// Whether `j`'s commanders share the tax: chosen for the game and they play several. With a
+    /// single commander nothing changes: it pays for its own casts.
+    pub fn shares_tax(&self, j: PlayerId) -> bool {
+        self.variants.shared_tax && self.commanders_of(j).len() >= 2
+    }
 }
 
 /// A player's zone or one of the table's.
@@ -325,6 +340,11 @@ impl Card {
         }
     }
 
+    /// The commander itself: not a token copy of it nor one of its abilities on the stack.
+    pub fn is_a_commander(&self) -> bool {
+        self.origin.info.is_commander && !self.is_token && self.ability.is_none()
+    }
+
     /// What it loses when leaving the battlefield.
     pub fn clear_battlefield_state(&mut self) {
         self.tapped = false;
@@ -398,6 +418,12 @@ pub struct CardInfo {
     pub flat_bonus: Option<(i32, i32)>,
     #[serde(alias = "esComandante")]
     pub is_commander: bool,
+    /// Nothing is known of it but its name (a card not released yet, an unlinked image), in a
+    /// game that plays them (`table/unidentified.rs` in the app): on resolving it stays on the
+    /// battlefield, which is what most cards do. False is not written, so earlier games keep
+    /// their fingerprint.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unidentified: bool,
     /// The colours of mana it can produce (`W`, `U`, `B`, `R`, `G`, `C`), from Scryfall's
     /// `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
     /// empty is not written, so earlier games keep their fingerprint.
@@ -699,7 +725,8 @@ pub struct Player {
     pub counters: BTreeMap<String, i32>,
     #[serde(alias = "danoComandante")]
     pub commander_damage: BTreeMap<CardId, i32>,
-    /// Times each commander has been cast (the tax is 2 × that).
+    /// Times each commander has been cast (the tax is 2 × that). With `Game::shares_tax`, the
+    /// times any of them has been lost: the same number for all of them.
     #[serde(alias = "lanzamientos")]
     pub cast_count: BTreeMap<CardId, u32>,
     /// "No extra cost" commanders.

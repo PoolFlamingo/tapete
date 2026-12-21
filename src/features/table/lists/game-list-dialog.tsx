@@ -26,6 +26,7 @@ import { thumbnailUrl } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
 import { useCloseGuardState } from "@/lib/open-dialogs";
 import { cn } from "@/lib/utils";
+import { useUi } from "@/stores/ui-store";
 import { useMobileTable } from "../table-format";
 import {
 	blocksStart,
@@ -60,7 +61,7 @@ export function warningText(a: ListWarning, t: T): string {
 		case "noCommander":
 			return t("The commander is missing.");
 		case "tooManyCommanders":
-			return t("At most two commanders.");
+			return t("The official rules allow at most two commanders: agree on it with your table.");
 		case "cannotBeCommander":
 			return t("{card} can't be a commander.", { card: a.name });
 		case "noPartner":
@@ -116,6 +117,8 @@ export function GameListDialog({
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
 	const side = mobile && horizontal;
+	/** With the option of the game on, also the cards that were not found (`unidentified-switch.tsx`). */
+	const unidentified = useUi((x) => x.table.unidentified);
 	const [tab, setTab] = useState<"commander" | "cards">("cards");
 	const [showWarnings, setShowWarnings] = useState(false);
 	const [all, setAll] = useState<ListCard[] | null>(null);
@@ -138,7 +141,7 @@ export function GameListDialog({
 		if (!isOpen) return;
 		let alive = true;
 		setAll(null);
-		call("table_list_cards", { deck: deckId })
+		call("table_list_cards", { deck: deckId, unidentified })
 			.then((c) => {
 				if (!alive) return;
 				const initial = list
@@ -157,7 +160,7 @@ export function GameListDialog({
 		return () => {
 			alive = false;
 		};
-	}, [isOpen, deckId, list, errorMessage]);
+	}, [isOpen, deckId, list, errorMessage, unidentified]);
 
 	// Rust's check, a little after each change.
 	useEffect(() => {
@@ -167,12 +170,13 @@ export function GameListDialog({
 				deck: deckId,
 				format: format,
 				list: { id: list?.id ?? "", name: name, ...choice },
+				unidentified,
 			})
 				.then(setWarnings)
 				.catch(() => setWarnings([]));
 		}, 250);
 		return () => window.clearTimeout(id);
-	}, [isOpen, all, deckId, format, choice, list?.id, name]);
+	}, [isOpen, all, deckId, format, choice, list?.id, name, unidentified]);
 
 	const groups = useMemo(() => {
 		const f = filter.trim().toLowerCase();

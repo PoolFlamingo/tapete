@@ -18,8 +18,8 @@ use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
 use crate::model::{
     Arrow, ArrowKind, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef,
-    Marker, Note, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode, Visibility,
-    Zone, ZoneRef, MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
+    Marker, Note, Player, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode,
+    Visibility, Zone, ZoneRef, MAX_GHOSTS, MAX_POS, TEMP_PREFIX,
 };
 use crate::random::Rng;
 use crate::sparring::{Decision, LoggedReaction, ReactionKind};
@@ -400,6 +400,16 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
     }
     let (from_side, _) = take(q, id)?;
     let same = from_side == a;
+    // A commander going back to the command zone, wherever from, has been lost: with the shared
+    // tax that is what counts, for all of them (casting one while another lives costs nothing more).
+    if !same
+        && a.is(Zone::Command)
+        && c.is_a_commander()
+        && q.options.assists.automatic_tax
+        && q.shares_tax(c.owner)
+    {
+        add_shared_tax(q, c.owner, 1)?;
+    }
     let mut c = c;
     if from_side.is_battlefield() && !a.is_battlefield() {
         c.clear_battlefield_state();
@@ -465,6 +475,25 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
     };
     v.insert(i, id);
     q.cards.insert(id, c);
+    Ok(())
+}
+
+/// Adds to the times a commander counts for its tax; it never goes below 0.
+fn add_cast_count(j: &mut Player, commander: CardId, d: i32) {
+    let v = j.cast_count.entry(commander).or_insert(0);
+    *v = (i64::from(*v) + i64::from(d)).clamp(0, 1_000) as u32;
+    if *v == 0 {
+        j.cast_count.remove(&commander);
+    }
+}
+
+/// The shared tax: the same change for each of the player's commanders.
+fn add_shared_tax(q: &mut Game, owner: PlayerId, d: i32) -> Result<(), Rejection> {
+    let commanders = q.commanders_of(owner);
+    let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
+    for id in commanders {
+        add_cast_count(j, id, d);
+    }
     Ok(())
 }
 
@@ -911,7 +940,10 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 let from_command = matches!(q.location(id), Some((zz, _)) if zz.is(Zone::Command));
                 let owner = card(q, id)?.owner;
                 move_card(q, id, z, spot)?;
-                if *how == Some(MoveStyle::Cast) && from_command && q.options.assists.automatic_tax
+                if *how == Some(MoveStyle::Cast)
+                    && from_command
+                    && q.options.assists.automatic_tax
+                    && !q.shares_tax(owner)
                 {
                     let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
                     let n = j.cast_count.entry(id).or_insert(0);
@@ -1763,13 +1795,13 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::CastCount { commander, delta } => {
             let d = check_delta(*delta)?;
-            let owner = card(q, *commander)?.owner;
-            let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
-            let v = j.cast_count.entry(*commander).or_insert(0);
-            *v = (i64::from(*v) + i64::from(d)).clamp(0, 1_000) as u32;
-            if *v == 0 {
-                j.cast_count.remove(commander);
+            let c = card(q, *commander)?;
+            let owner = c.owner;
+            if c.is_a_commander() && q.shares_tax(owner) {
+                return add_shared_tax(q, owner, d);
             }
+            let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
+            add_cast_count(j, *commander, d);
             Ok(())
         }
         Action::NoExtraCost { commander, value } => {
@@ -2018,7 +2050,11 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 q.arrows.retain(|f| !touches_card(f, *id));
             } else {
                 let how = match how {
-                    ResolveMode::Auto if c.origin.info.is_permanent() => ResolveMode::Permanent,
+                    ResolveMode::Auto
+                        if c.origin.info.is_permanent() || c.origin.info.unidentified =>
+                    {
+                        ResolveMode::Permanent
+                    }
                     ResolveMode::Auto => ResolveMode::Spell,
                     other => *other,
                 };

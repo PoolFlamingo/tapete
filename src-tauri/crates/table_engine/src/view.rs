@@ -134,6 +134,10 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub combat_effects: Vec<String>,
+    /// Their commanders share the tax (`Game::shares_tax`): `cast_count` is then the times
+    /// any of them has been lost.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shares_tax: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -259,6 +263,7 @@ fn player_view(p: &Game, j: &Player, m: Viewer) -> PlayerView {
         },
         back: j.back.clone(),
         combat_effects: j.combat_effects.iter().cloned().collect(),
+        shares_tax: p.shares_tax(j.id),
     }
 }
 

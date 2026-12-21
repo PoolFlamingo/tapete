@@ -589,7 +589,7 @@
 	"It has {n} cards and the format requires {min}.": "{n}장인데 이 포맷은 {min}장이 필요해요.",
 	"It has {n} cards and the format requires {min} to {max}.": "{n}장인데 이 포맷은 {min}~{max}장이 필요해요.",
 	"The commander is missing.": "커맨더가 없어요.",
-	"At most two commanders.": "커맨더는 최대 두 개까지예요.",
+	"The official rules allow at most two commanders: agree on it with your table.": "공식 규칙에서는 커맨더를 최대 둘까지 허용합니다. 함께하는 사람들과 합의하세요.",
 	"{card} can't be a commander.": "{card}: 커맨더가 될 수 없어요.",
 	"Two commanders only with Partner or a Background.": "커맨더 두 개는 동료나 배경이 있을 때만 가능해요.",
 	"{card} is outside the commander's color identity.": "{card}: 커맨더의 색 정체성을 벗어나요.",
@@ -1549,5 +1549,14 @@
 	"Annihilator: the defender sacrifices {n} permanents.": {
 		"other": "섬멸: 방어자는 지속물 {n}개를 희생합니다."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "평소처럼 생물을 플레이어에게 놓거나 화살표(«공격 / 대상»)로 공격합니다(경계가 없으면 탭됩니다). 방어자는 자기 생물에서 공격 생물로 향하는 화살표(«공격 / 대상»이나 메뉴의 «방어하기…»), 전투 패널, 또는 공격 생물의 행에 생물을 놓아 방어합니다."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "평소처럼 생물을 플레이어에게 놓거나 화살표(«공격 / 대상»)로 공격합니다(경계가 없으면 탭됩니다). 방어자는 자기 생물에서 공격 생물로 향하는 화살표(«공격 / 대상»이나 메뉴의 «방어하기…»), 전투 패널, 또는 공격 생물의 행에 생물을 놓아 방어합니다.",
+	"Share commander tax": "커맨더 세금 공유",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "커맨더가 둘 이상인 덱용: 그중 하나가 사령부로 돌아갈 때마다 모든 커맨더의 발동 비용이 2 늘어납니다. 끄면 각자 자신이 발동된 횟수만큼만 지불합니다. 게임 중에는 바꿀 수 없습니다.",
+	"Shared tax: {cost} · times lost: {n}": "공유 세금: {cost} · 잃은 횟수: {n}",
+	"Play with unidentified cards": "식별되지 않은 카드로 플레이",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "새 카드나 아직 출시되지 않은 카드용입니다. 목록을 불러올 때 찾지 못한 카드도 이름만으로 게임에 들어갑니다. 연결하지 않은 내 이미지는 커맨더가 될 수 있고, 해결되면 전장에 남습니다. 끄면 찾지 못한 카드는 빠집니다. 게임 중에는 바꿀 수 없습니다.",
+	"Not found, played with only their name: {names}": "찾지 못함, 이름만으로 플레이: {names}",
+	"Not found, they stay out of the game: {names}": "찾지 못함, 게임에서 제외: {names}",
+	"Not found, only played if the host allows it: {names}": "찾지 못함, 호스트가 허용할 때만 플레이: {names}",
+	"Forget them": "잊기"
 }

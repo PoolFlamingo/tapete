@@ -397,11 +397,21 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
          SELECT ?2, combo_id FROM deck_dismissed_combos WHERE deck_id = ?1",
         (id, &d.id),
     )?;
+    // The cards that were not found keep their id: it is not one of the deck's cards.
+    c.execute(
+        "INSERT INTO deck_missing_cards (deck_id, id, name, section, position)
+         SELECT ?2, id, name, section, position FROM deck_missing_cards WHERE deck_id = ?1",
+        (id, &d.id),
+    )?;
     // The game lists, with the new ids of the copies (without the lock: `game_lists` asks for the
     // connection again).
     drop(c);
-    let remap =
-        |v: &[String]| -> Vec<String> { v.iter().filter_map(|i| ids.get(i).cloned()).collect() };
+    let new_id = |i: &String| {
+        ids.get(i)
+            .or_else(|| super::missing_cards::is_missing_id(i).then_some(i))
+            .cloned()
+    };
+    let remap = |v: &[String]| -> Vec<String> { v.iter().filter_map(new_id).collect() };
     for l in super::game_lists::of_deck(db, id)? {
         super::game_lists::save(
             db,

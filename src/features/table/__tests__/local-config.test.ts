@@ -21,6 +21,20 @@ const seat = (i: number, team: number | null = null): LocalSeat => ({
 const name = (n: number) => `Equipo ${n}`;
 
 describe("buildConfig", () => {
+	it("unidentified cards are only asked for when chosen", () => {
+		const seats = [seat(1), seat(2)];
+		expect(buildConfig(seats, DEFAULT_LOCAL_SETTINGS, name).unidentified).toBeUndefined();
+		const on = { ...DEFAULT_LOCAL_SETTINGS, unidentified: true };
+		expect(buildConfig(seats, on, name).unidentified).toBe(true);
+	});
+	it("the shared commander tax is off by default and only goes in Commander", () => {
+		const seats = [seat(1), seat(2)];
+		const shared = (a: Partial<LocalSettings>) =>
+			buildConfig(seats, { ...DEFAULT_LOCAL_SETTINGS, ...a }, name).variants.sharedTax;
+		expect(shared({})).toBe(false);
+		expect(shared({ sharedTax: true })).toBe(true);
+		expect(shared({ sharedTax: true, format: "constructed" })).toBe(false);
+	});
 	it("without teams sends none", () => {
 		const c = buildConfig([seat(1), seat(2, 0)], DEFAULT_LOCAL_SETTINGS, name);
 		expect(c.variants.teams).toEqual({ type: "none" });

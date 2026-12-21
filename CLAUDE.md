@@ -405,7 +405,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -489,6 +489,18 @@ lacks a string gets the English one.
   confirmed twice, and 🛑 it **never moves a creature**: what would die waits in `Game.combat_deaths` for its
   controller's «To the graveyard». Screen: `combat-panel.tsx` (a sheet on the phone), `combat-logic.ts`,
   `combat-names.ts`, `dialogs/combat-effects.tsx`, «Block…» in the card menu and the `block` targeting mode.
+  **Shared commander tax** (Pablo, 2026-12-21; `PROTOCOL` 15): a deck takes **as many commanders as wanted** (partner, a background, the four Ninja
+  Turtles; more than the two of the official rules is only warned, `ListWarning::TooManyCommanders`), each with its own tax. The switch «Share commander tax» (`Variants.shared_tax`, `shared-tax-switch.tsx`, only in Commander, off by
+  default, remembered in `table.sharedTax`) makes whoever plays several share it: 🛑 what counts is **losing** one (it goes back to
+  the command zone, `apply::move_card`), not casting it, and it raises every `cast_count` of theirs at once (also by hand, `CastCount`).
+  With a single commander nothing changes (`Game::shares_tax`, `PlayerView.shares_tax`).
+  **Unidentified cards** (Pablo, 2026-12-21, to try decks with cards not released yet): the switch «Play with unidentified
+  cards» (`TableConfig.unidentified`, `unidentified-switch.tsx`, 🛑 off by default and then everything as before; remembered in
+  `table.unidentified`). Loading a list notes what was not found apart from the deck (`store/missing_cards.rs`,
+  `deck_missing_cards`, migration 18, ids `missing:…`; it travels in the `.tapdeck`); on, those are played with a painted face
+  that only has their name, and those and the unlinked custom images (`table/unidentified.rs::is_unidentified`) can be
+  commanders and resolve to the battlefield (`CardInfo.unidentified`). 🛑 The table decides, not the deck: a guest always brings
+  them marked and `settle` (in `session::playable`) takes them out when each game is created.
   **Controlling another player's turn, piles and the hand** (Pablo, 2026-12-12; catalogue v11, `PROTOCOL` 13):
   `Action::ControlTurn { player, mode }` (Mindslaver, Emrakul): `Turn.next_controllers` → `Turn.controller` at
   `start_turn`; the controller sees what that player sees (`visibility::controlled_seat`) and acts in their name with

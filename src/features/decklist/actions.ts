@@ -107,6 +107,18 @@ export async function loadList(
 	} else {
 		deck.setCards((c) => insertCards(c, r.cards));
 	}
+	// What was not found is noted apart from the deck: a game may play it with only its name.
+	const lineOf = new Map(list.lines.map((l) => [l.lineNo, l]));
+	const missing = r.unresolved.flatMap((u) => {
+		const l = lineOf.get(u.lineNo);
+		return l ? [{ name: l.name, qty: l.qty, section: l.section }] : [];
+	});
+	if (deck.deck && (mode === "replace" || missing.length > 0))
+		await call("deck_missing_note", {
+			deck: deck.deck.id,
+			lines: missing,
+			replace: mode === "replace",
+		});
 	useUi
 		.getState()
 		.announce(

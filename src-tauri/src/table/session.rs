@@ -85,6 +85,12 @@ pub struct TableConfig {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub deck_change: bool,
+    /// Whether unidentified cards are played (`table/unidentified.rs`): the ones the decks' lists
+    /// name and were not found, with only their name, and the unlinked images as cards that may
+    /// be anything. Chosen when the game is created; off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub unidentified: bool,
 }
 
 /// What reaches the screen through the table channel.
@@ -190,11 +196,13 @@ pub struct Session {
 
 /// The deck as it goes into a game: without the sideboard (Pablo, 2026-12-09: what is played
 /// is the list). New decks no longer bring one (`table_engine::setup::table_sections`); the
-/// decks of a game saved by an earlier version may.
-pub fn playable(deck: &TableDeck) -> TableDeck {
+/// decks of a game saved by an earlier version may. And without its unidentified cards, unless
+/// the game plays them.
+pub fn playable(deck: &TableDeck, unidentified: bool) -> TableDeck {
     let mut d = deck.clone();
     d.cards
         .retain(|c| c.section != table_engine::setup::TableSection::Sideboard);
+    super::unidentified::settle(&mut d, unidentified);
     d
 }
 
@@ -224,7 +232,7 @@ pub(super) fn game(
                 name: j.name.clone(),
                 color: j.color.clone(),
                 team: j.team,
-                player_deck: playable(m),
+                player_deck: playable(m, config.unidentified),
             })
             .collect(),
         teams: config.teams.clone(),
@@ -305,6 +313,7 @@ impl Session {
             teams: game.teams.clone(),
             best_of: None,
             deck_change: false,
+            unidentified: false,
             first: None,
         };
         let mut s = Session::with_log(config, Vec::new(), Log::new_card(game, UndoMode::OwnLast));
@@ -662,6 +671,7 @@ pub(crate) mod tests {
             teams: Vec::new(),
             best_of: None,
             deck_change: false,
+            unidentified: false,
             first: None,
         }
     }

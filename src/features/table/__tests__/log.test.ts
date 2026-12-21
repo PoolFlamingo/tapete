@@ -49,6 +49,19 @@ describe("commander cast count lines", () => {
 			expect(line).not.toContain("{");
 		}
 	});
+	it("with the shared tax, the count belongs to all: only the tax changes", () => {
+		const shared = {
+			cards: { 7: { owner: 0, origin: { name: "Frodo" } } },
+			players: { 0: { name: "Ana", sharesTax: true } },
+		} as never;
+		const count = eventText(action(1, 0, { type: "castCount", commander: 7, delta: 1 }), shared, t);
+		const tax = eventText(
+			action(1, 0, { type: "noExtraCost", commander: 7, value: true }),
+			shared,
+			t,
+		);
+		expect(count).toBe(tax);
+	});
 });
 
 describe("turnDuration", () => {

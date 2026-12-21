@@ -589,7 +589,7 @@
 	"It has {n} cards and the format requires {min}.": "{n} 枚ですが、このフォーマットでは {min} 枚必要です。",
 	"It has {n} cards and the format requires {min} to {max}.": "{n} 枚ですが、このフォーマットでは {min}～{max} 枚必要です。",
 	"The commander is missing.": "統率者がいません。",
-	"At most two commanders.": "統率者は 2 体までです。",
+	"The official rules allow at most two commanders: agree on it with your table.": "公式ルールでは統率者は 2 体までです。卓で確認しておきましょう。",
 	"{card} can't be a commander.": "{card} は統率者にできません。",
 	"Two commanders only with Partner or a Background.": "統率者 2 体は、共闘か背景がある場合のみです。",
 	"{card} is outside the commander's color identity.": "{card} は統率者の固有色に含まれません。",
@@ -1549,5 +1549,14 @@
 	"Annihilator: the defender sacrifices {n} permanents.": {
 		"other": "滅殺：防御側はパーマネントを{n}つ生け贄に捧げる。"
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "いつも通り、クリーチャーをプレイヤーにドロップするか、矢印（「攻撃／対象」）で攻撃します（警戒がなければタップされます）。防御側は自分のクリーチャーから攻撃クリーチャーへの矢印（「攻撃／対象」かメニューの「ブロックする…」）、戦闘パネル、または攻撃クリーチャーの行へのドロップでブロックします。"
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "いつも通り、クリーチャーをプレイヤーにドロップするか、矢印（「攻撃／対象」）で攻撃します（警戒がなければタップされます）。防御側は自分のクリーチャーから攻撃クリーチャーへの矢印（「攻撃／対象」かメニューの「ブロックする…」）、戦闘パネル、または攻撃クリーチャーの行へのドロップでブロックします。",
+	"Share commander tax": "統率者税を共有",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "統率者が 2 体以上のデッキ用：いずれかが統率領域に戻るたびに、すべての統率者を唱えるコストが 2 増えます。オフの場合は、それぞれが自分の唱えられた回数の分だけ支払います。ゲーム中は変更できません。",
+	"Shared tax: {cost} · times lost: {n}": "共有の税: {cost} · 失った回数: {n}",
+	"Play with unidentified cards": "未確認のカードで遊ぶ",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "新しいカードや未発売のカード用です。リストの読み込み時に見つからなかったカードも、名前だけでゲームに入ります。リンクしていない自分の画像は統率者にでき、解決すると戦場に残ります。オフの場合、見つからなかったカードは入りません。ゲーム中は変更できません。",
+	"Not found, played with only their name: {names}": "見つからず、名前だけで使用: {names}",
+	"Not found, they stay out of the game: {names}": "見つからず、ゲームに入りません: {names}",
+	"Not found, only played if the host allows it: {names}": "見つからず、ホストが許可した場合のみ使用: {names}",
+	"Forget them": "忘れる"
 }

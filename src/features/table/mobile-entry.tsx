@@ -39,6 +39,7 @@ export function MobileStartPanel({
 	formats,
 	onFormat,
 	lists,
+	count,
 	listId,
 	onList,
 	asksForList: requiresList,
@@ -62,6 +63,8 @@ export function MobileStartPanel({
 	onFormat: (f: Format) => void;
 	/** The chosen deck's lists (`null`: no deck or they have not arrived yet). */
 	lists: DeckGameLists | null;
+	/** The cards the whole deck plays. */
+	count: number;
 	listId: string | null;
 	onList: (id: string | null) => void;
 	asksForList: boolean;
@@ -151,7 +154,7 @@ export function MobileStartPanel({
 									: [
 											{
 												value: WHOLE_DECK,
-												label: t("Whole deck ({n})", { n: lists.counted }),
+												label: t("Whole deck ({n})", { n: count }),
 											},
 										]),
 								...lists.lists.map((l) => ({ value: l.id, label: l.name })),
@@ -174,7 +177,7 @@ export function MobileStartPanel({
 					<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 					{t(
 						"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-						{ n: lists.counted },
+						{ n: count },
 					)}
 				</p>
 			)}

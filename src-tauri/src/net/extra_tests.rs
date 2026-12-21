@@ -155,6 +155,7 @@ async fn adjusted_game(
         teams: Vec::new(),
         best_of: None,
         deck_change: false,
+        unidentified: false,
         first: None,
     };
     adjust(&mut config);
@@ -1355,6 +1356,7 @@ async fn room_change_midway_starts_nothing() {
         teams: Vec::new(),
         best_of: None,
         deck_change: false,
+        unidentified: false,
         first: None,
     };
     // A seat was chosen for someone who is no longer there.
@@ -1818,4 +1820,36 @@ async fn a_guest_blocks_and_confirms_a_combat_and_everyone_sees_it() {
         assert!(g.arrows.is_empty(), "the combat closed");
         assert_eq!(g.combat_deaths.len(), 2, "two 3/3 trade");
     });
+}
+
+#[tokio::test]
+async fn the_host_decides_whether_a_guests_unidentified_cards_are_played() {
+    // A guest prepares its deck before knowing what the host chose: it brings what its list
+    // names and was not found, marked, and the game is created with it or without it.
+    let mut deck = test_deck();
+    let mut unknown = deck.cards[0].clone();
+    unknown.deck_card = "missing:1".into();
+    unknown.origin.name = "Marea Nueva".into();
+    unknown.origin.info = table_engine::model::CardInfo {
+        unidentified: true,
+        ..Default::default()
+    };
+    deck.cards.push(unknown);
+    for played in [false, true] {
+        let p = adjusted_game(vec![deck.clone()], deck.clone(), &[], |c| {
+            c.unidentified = played;
+        })
+        .await;
+        everyone_keeps(&p).await;
+        all_equal(&p).await;
+        p.guests[0].table.with_session(|s| {
+            let g = s.as_ref().unwrap().game();
+            let n = g
+                .cards
+                .values()
+                .filter(|c| c.origin.name == "Marea Nueva")
+                .count();
+            assert_eq!(n, if played { 2 } else { 0 });
+        });
+    }
 }

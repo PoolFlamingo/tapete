@@ -10,6 +10,7 @@ pub mod friends;
 pub mod game_lists;
 pub mod games;
 pub mod lineage;
+pub mod missing_cards;
 pub mod presets;
 pub mod settings;
 pub mod tags;

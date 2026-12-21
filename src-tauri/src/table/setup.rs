@@ -17,6 +17,7 @@ use table_engine::list::{commander_by_text, unlimited_by_text, GameList, ListCar
 use table_engine::model::{CardInfo, CardOrigin, ImageRef};
 use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck};
 use tapete_core::design::model::CardData;
+use tapete_core::design::named_card::write_large_name;
 use tapete_core::design::render::RenderTarget;
 use tapete_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
 use tapete_core::model::{
@@ -26,12 +27,14 @@ use tapete_core::model::{
 
 use super::combat_text::combat_text;
 use super::images::{self, TABLE_WIDTH};
+use super::unidentified::{self, is_unidentified, missing_of, section_at_table, Unidentified};
 use crate::design::paint::{collections_by_id, effective_of, fingerprint_of, paint};
 use crate::error::AppResult;
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{Identifier, ScryCard};
 use crate::state::AppState;
+use crate::store::missing_cards::is_missing_id;
 
 /// How many faces have really been painted (for tests: the second time,
 /// none).
@@ -189,6 +192,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         roles,
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
+        unidentified: false,
         mana: mana_of(&s.produced_mana, &front),
         combat_traits: combat.traits,
         grants: combat.grants,
@@ -226,18 +230,46 @@ fn mana_of(produced: &[String], front: &str) -> Vec<char> {
 }
 
 /// What is needed from each eligible copy of a deck to make a game
-/// list: from Scryfall (the cache or the network) or, if not, from its design.
+/// list: from Scryfall (the cache or the network) or, if not, from its design. With
+/// `unidentified`, also the ones that were not found, and those only known by their name are
+/// said to be so.
 pub async fn list_cards<A: CardApi>(
     state: &AppState,
     api: &A,
     deck: &Deck,
+    unidentified: bool,
 ) -> AppResult<Vec<ListCard>> {
-    let cards = list_candidates(deck);
+    let missing = if unidentified {
+        missing_of(state, deck)?
+    } else {
+        Vec::new()
+    };
+    let mut cards = list_candidates(deck);
+    cards.extend(missing.iter().map(|(c, _)| c));
     let data = data_for(state, api, &cards).await?;
     Ok(cards
         .iter()
-        .map(|c| list_card(c, card_scryfall_id(c).and_then(|id| data.get(id))))
+        .map(|c| {
+            if unidentified && is_unidentified(c) {
+                return unidentified_list_card(c);
+            }
+            list_card(c, card_scryfall_id(c).and_then(|id| data.get(id)))
+        })
         .collect())
+}
+
+/// Nothing is known of it: it may be a commander, alone or with others, and a basic land (of one
+/// that was not found, the copies the list asks for are played).
+fn unidentified_list_card(c: &DeckCard) -> ListCard {
+    ListCard {
+        can_be_commander: true,
+        with_partner: true,
+        unidentified: true,
+        unlimited: is_missing_id(&c.id),
+        kind: None,
+        color_identity: Vec::new(),
+        ..list_card(c, None)
+    }
 }
 
 fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
@@ -288,6 +320,7 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
         color_identity: identity.iter().filter_map(|x| x.chars().next()).collect(),
         can_be_commander: can,
         with_partner: partner,
+        unidentified: false,
         unlimited: basic || unlimited_by_text(&oracle),
         image: c.front.as_ref().map(|f| f.blob.clone()),
         mark: c.mark.map(|m| {
@@ -359,6 +392,7 @@ fn design_info(d: &CardData) -> CardInfo {
         roles,
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
+        unidentified: false,
         mana: mana_of(&[], &front),
         combat_traits: combat.traits,
         grants: combat.grants,
@@ -371,6 +405,8 @@ struct Context<'a> {
     state: &'a AppState,
     deck: &'a Deck,
     data: &'a HashMap<String, ScryCard>,
+    /// The game may play unidentified cards: they are marked.
+    unidentified: Unidentified,
     collections: HashMap<String, tapete_core::design::model::Collection>,
 }
 
@@ -416,11 +452,17 @@ impl Context<'_> {
         let Some(d) = &c.design else { return Ok(None) };
         let s = &self.deck.settings;
         let e = effective_of(d, &self.collections);
-        let key = format!("d-{}", fingerprint_of(self.state, &e, face, s.design_lang)?);
+        // One that was not found only has its name: it also goes large, to tell it from others.
+        let only_name = is_missing_id(&c.id);
+        let key = format!(
+            "{}-{}",
+            if only_name { "n" } else { "d" },
+            fingerprint_of(self.state, &e, face, s.design_lang)?
+        );
         if let Some(r) = images::from_index(self.state, &key) {
             return Ok(Some(r));
         }
-        let painted = paint(
+        let mut painted = paint(
             self.state,
             &e,
             face,
@@ -429,6 +471,11 @@ impl Context<'_> {
             TABLE_WIDTH,
             RenderTarget::Print,
         )?;
+        if only_name {
+            self.state
+                .design
+                .with_engine(|m| write_large_name(m, &mut painted.image, &c.meta.name))?;
+        }
         PAINTED.fetch_add(1, Ordering::Relaxed);
         let r = images::save_custom(self.state, &painted.image)?;
         images::add_to_index(self.state, &key, &r);
@@ -515,7 +562,11 @@ impl Context<'_> {
             faces,
             back,
             scryfall_id: card_scryfall_id(c).map(str::to_string),
-            info: info_of(c, s),
+            info: if self.unidentified.included() && is_unidentified(c) {
+                unidentified::info()
+            } else {
+                info_of(c, s)
+            },
         })
     }
 }
@@ -527,15 +578,27 @@ pub async fn table_deck<A: CardApi>(
     api: &A,
     deck: &Deck,
     list: Option<&GameList>,
+    unidentified: Unidentified,
     progress: &(dyn Fn(u32, u32) + Sync),
 ) -> AppResult<TableDeck> {
-    let sections = table_sections(deck, list);
+    let missing = if unidentified.included() {
+        missing_of(state, deck)?
+    } else {
+        Vec::new()
+    };
+    let mut sections = table_sections(deck, list);
+    sections.extend(
+        missing
+            .iter()
+            .filter_map(|(c, written)| Some((c, section_at_table(&c.id, *written, list)?))),
+    );
     let cards: Vec<&DeckCard> = sections.iter().map(|(c, _)| *c).collect();
     let data = data_for(state, api, &cards).await?;
     let ctx = Context {
         state,
         deck,
         data: &data,
+        unidentified,
         collections: collections_by_id(state)?,
     };
     // Without its own back, the app's (the same one that appears on the sheets), not
@@ -612,6 +675,9 @@ pub(crate) mod tests {
         }
     }
 
+    /// `PAINTED` is one for the whole process: the tests that paint go one at a time.
+    static PAINTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
     const ID: &str = "0000579f-7b35-4ed3-b44c-db2a538066fe";
 
     fn card(id: &str, front: FaceImage) -> DeckCard {
@@ -636,6 +702,7 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn three_cards_three_images_then_nothing() {
+        let _one = PAINTING.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let s = AppState::open(Paths {
             data: dir.path().join("data"),
@@ -707,7 +774,7 @@ pub(crate) mod tests {
             schema_version: DECK_SCHEMA_VERSION,
         };
         let before = PAINTED.load(Ordering::SeqCst);
-        let m = table_deck(&s, &Offline, &deck, None, &|_, _| {})
+        let m = table_deck(&s, &Offline, &deck, None, Unidentified::No, &|_, _| {})
             .await
             .unwrap();
         // The three faces and the app's back (the deck has none of its own).
@@ -729,7 +796,7 @@ pub(crate) mod tests {
         assert!(m.cards[0].origin.info.is_creature);
         // The second time, nothing to paint and the same references.
         let before = PAINTED.load(Ordering::SeqCst);
-        let m2 = table_deck(&s, &Offline, &deck, None, &|_, _| {})
+        let m2 = table_deck(&s, &Offline, &deck, None, Unidentified::No, &|_, _| {})
             .await
             .unwrap();
         assert_eq!(PAINTED.load(Ordering::SeqCst), before);
@@ -743,6 +810,155 @@ pub(crate) mod tests {
             tapete_core::imaging::decode::decode(&b).unwrap().width(),
             244
         );
+    }
+
+    /// A deck led by an unlinked image, with a card in play and, in its list, two that were not
+    /// found.
+    fn with_unidentified(s: &AppState) -> Deck {
+        use crate::store::missing_cards::{note, MissingLine};
+        use tapete_core::decklist::Section;
+        let d = crate::store::decks::create(&s.db, "Sirenas", None).unwrap();
+        let front = |n| {
+            s.blobs
+                .put_bytes(&s.db, &png(63, 88, n), ImageOrigin::Upload)
+                .unwrap()
+        };
+        let deck = Deck {
+            decklist_text: "Commander\n1 Reina\n\nDeck\n1 Conocida\n2 Marea Nueva".into(),
+            cards: vec![card("Reina", front(1)), {
+                let mut c = card("Conocida", front(2));
+                c.meta.type_line = Some("Instant".into());
+                c
+            }],
+            ..d
+        };
+        crate::store::decks::save(&s.db, &deck).unwrap();
+        let line = MissingLine {
+            name: "Marea Nueva".into(),
+            qty: 2,
+            section: Section::Main,
+        };
+        note(&s.db, &deck.id, &[line], true).unwrap();
+        deck
+    }
+
+    fn state(dir: &tempfile::TempDir) -> AppState {
+        AppState::open(Paths {
+            data: dir.path().join("data"),
+            cache: dir.path().join("cache"),
+        })
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn unidentified_cards_are_played_only_if_the_table_says_so() {
+        let _one = PAINTING.lock().await;
+        use table_engine::setup::TableSection;
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(&dir);
+        let deck = with_unidentified(&s);
+        let prepare = |u| table_deck(&s, &Offline, &deck, None, u, &|_, _| {});
+        let without = prepare(Unidentified::No).await.unwrap();
+        assert_eq!(without.cards.len(), 2);
+        assert!(without.cards.iter().all(|c| !c.origin.info.unidentified));
+
+        let with = prepare(Unidentified::Yes).await.unwrap();
+        let seen: Vec<_> = with
+            .cards
+            .iter()
+            .map(|c| {
+                (
+                    c.origin.name.as_str(),
+                    c.section,
+                    c.origin.info.unidentified,
+                )
+            })
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("Reina", TableSection::Commander, true),
+                ("Conocida", TableSection::Deck, false),
+                ("Marea Nueva", TableSection::Deck, true),
+                ("Marea Nueva", TableSection::Deck, true),
+            ]
+        );
+        // The ones that were not found have a painted face, which the others can ask for.
+        let ImageRef::Custom { sha256, .. } = &with.cards[2].origin.faces[0] else {
+            panic!("{:?}", with.cards[2].origin.faces)
+        };
+        assert!(images::custom_path(&s, sha256).exists());
+
+        // What a guest brings without knowing it: the host settles it.
+        let guest = prepare(Unidentified::IfAllowed).await.unwrap();
+        assert_eq!(guest, with);
+        assert_eq!(crate::table::session::playable(&guest, true), with);
+        assert_eq!(crate::table::session::playable(&guest, false), without);
+    }
+
+    #[tokio::test]
+    async fn a_list_can_choose_the_ones_not_found_and_an_unidentified_commander() {
+        let _one = PAINTING.lock().await;
+        use table_engine::format::Format;
+        use table_engine::list::{check, ListWarning};
+        use table_engine::setup::TableSection;
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(&dir);
+        let deck = with_unidentified(&s);
+        let known = list_cards(&s, &Offline, &deck, false).await.unwrap();
+        assert_eq!(known.len(), 2);
+        assert!(known.iter().all(|c| !c.can_be_commander));
+        let all = list_cards(&s, &Offline, &deck, true).await.unwrap();
+        assert_eq!(all.len(), 4);
+        assert!(all[0].can_be_commander && all[0].unidentified);
+        assert!(!all[1].can_be_commander && !all[1].unidentified);
+        let list = GameList {
+            id: "l".into(),
+            name: "L".into(),
+            commanders: vec![all[2].id.clone()],
+            cards: vec!["Reina".into(), "Conocida".into(), all[3].id.clone()],
+        };
+        // Only the size is wrong; without the option, those copies are not there.
+        let notices = check(&all, &list, Format::Commander);
+        assert!(
+            matches!(notices[..], [ListWarning::Size { has: 4, .. }]),
+            "{notices:?}"
+        );
+        assert!(
+            check(&known, &list, Format::Commander).contains(&ListWarning::NoLongerThere { n: 2 })
+        );
+        let d = table_deck(
+            &s,
+            &Offline,
+            &deck,
+            Some(&list),
+            Unidentified::Yes,
+            &|_, _| {},
+        )
+        .await
+        .unwrap();
+        let at = |id: &str| d.cards.iter().find(|c| c.deck_card == id).unwrap().section;
+        assert_eq!(d.cards.len(), 4);
+        assert_eq!(at(&all[2].id), TableSection::Commander);
+        assert_eq!(at("Reina"), TableSection::Deck);
+    }
+
+    /// `TAPETE_SHOW=<file.jpg> cargo test -p tapete shows_a_missing_card -- --ignored`: to look
+    /// at how a card that was not found is painted.
+    #[tokio::test]
+    #[ignore]
+    async fn shows_a_missing_card() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(&dir);
+        let deck = with_unidentified(&s);
+        let d = table_deck(&s, &Offline, &deck, None, Unidentified::Yes, &|_, _| {})
+            .await
+            .unwrap();
+        let ImageRef::Custom { sha256, .. } = &d.cards[2].origin.faces[0] else {
+            panic!()
+        };
+        let to = std::env::var("TAPETE_SHOW").unwrap();
+        std::fs::copy(images::custom_path(&s, sha256), to).unwrap();
     }
 
     #[test]

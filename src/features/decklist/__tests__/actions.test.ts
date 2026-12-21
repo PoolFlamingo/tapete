@@ -106,6 +106,8 @@ function rust(r: Responses) {
 			}, 0);
 			return 7;
 		}
+		// What was not found is noted apart from the deck; the test that cares looks at the calls.
+		if (cmd === "deck_missing_note") return null;
 		const f = r[cmd];
 		if (typeof f !== "function") throw new Error(`unexpected command: ${cmd}`);
 		return f(args);
@@ -221,6 +223,53 @@ describe("loadList", () => {
 		const names = ["A", "B", "C", "D", "E", "F", "G"];
 		rust({ parse_decklist: () => list(8), end: { result: result([], names), error: null } });
 		await expect(loadList("…", "add", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
+	});
+
+	it("notes what was not found, with its copies and section, apart from the deck", async () => {
+		const noted = () =>
+			vi
+				.mocked(call)
+				.mock.calls.filter((c) => c[0] === "deck_missing_note")
+				.map((c) => c[1]);
+		const line = (lineNo: number, name: string, qty: number, section: string) => ({
+			lineNo,
+			name,
+			qty,
+			section,
+		});
+		const read = {
+			...list(3),
+			lines: [
+				line(1, "A", 1, "commander"),
+				line(2, "Sol Ring", 1, "main"),
+				line(3, "B", 2, "main"),
+			],
+		} as never;
+		const unresolved = [
+			{ lineNo: 1, name: "A", reason: "notFound" },
+			{ lineNo: 3, name: "B", reason: "notFound" },
+		];
+		rust({
+			parse_decklist: () => read,
+			end: { result: { cards: [makeCard("a")], unresolved } as never, error: null },
+		});
+		await loadList("…", "add", t);
+		expect(noted()).toEqual([
+			{
+				deck: useDeck.getState().deck?.id,
+				lines: [
+					{ name: "A", qty: 1, section: "commander" },
+					{ name: "B", qty: 2, section: "main" },
+				],
+				replace: false,
+			},
+		]);
+		// Loading a list where everything is found forgets the earlier ones; adding does not.
+		rust({ parse_decklist: () => list(1), end: { result: result([makeCard("a")]), error: null } });
+		await loadList("Sol Ring", "add", t);
+		expect(noted()).toHaveLength(1);
+		await loadList("Sol Ring", "replace", t);
+		expect(noted().at(-1)).toMatchObject({ lines: [], replace: true });
 	});
 
 	it("with exactly five not found it does not add the “+”", async () => {

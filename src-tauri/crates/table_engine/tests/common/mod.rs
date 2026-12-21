@@ -162,6 +162,26 @@ pub fn started_with_combat(
     )
 }
 
+/// A game where everyone plays two commanders (Yusri and Sam), except the last player, who has
+/// one; `shared_tax`: the variant of the same name.
+pub fn started_with_two_commanders(players: usize, shared_tax: bool) -> (Log, Rng) {
+    let mut c = config(players);
+    c.variants.shared_tax = shared_tax;
+    for j in c.players.iter_mut().take(players - 1) {
+        j.player_deck.cards.push(card(
+            "Sam",
+            "Legendary Creature — Halfling Peasant",
+            2,
+            TableSection::Commander,
+        ));
+    }
+    started_with(
+        initialize("p".into(), c, 1234, 1_000).unwrap(),
+        players,
+        table_engine::UndoMode::Unlimited,
+    )
+}
+
 /// The same with lands that make mana (`CardInfo::mana`): the even ones green and the odd
 /// ones red, for piling them by colour. `protected`: the others' battlefields closed (online).
 pub fn started_with_mana(
@@ -188,7 +208,7 @@ pub fn started_with_mana(
     )
 }
 
-fn started_with(game: Game, players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
+pub fn started_with(game: Game, players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
     let mut r = Log::new_card(game, mode);
     let mut random = Rng::new(99);
     for j in 0..players {

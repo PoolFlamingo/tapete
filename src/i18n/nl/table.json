@@ -637,7 +637,7 @@
 		"other": "Er zitten {n} kaarten in en het formaat vraagt er {min} tot {max}."
 	},
 	"The commander is missing.": "De commander ontbreekt.",
-	"At most two commanders.": "Hoogstens twee commanders.",
+	"The official rules allow at most two commanders: agree on it with your table.": "De officiële regels staan hoogstens twee commanders toe: spreek het af met je tafel.",
 	"{card} can't be a commander.": "{card} kan geen commander zijn.",
 	"Two commanders only with Partner or a Background.": "Twee commanders alleen met partner of background.",
 	"{card} is outside the commander's color identity.": "{card} valt buiten de kleuridentiteit van de commander.",
@@ -1615,5 +1615,14 @@
 		"one": "Annihilator: de verdediger offert {n} blijvende kaart.",
 		"other": "Annihilator: de verdediger offert {n} blijvende kaarten."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Val aan zoals altijd door je wezens op een speler te slepen of met een pijl («Aanvallen / doelwit»); ze worden getapt, tenzij ze vigilance hebben. De verdediger blokkeert met een pijl van zijn wezen naar de aanvaller («Aanvallen / doelwit» of «Blokkeren…» in het menu), vanuit het gevechtspaneel of door het wezen op de rij van de aanvaller te slepen."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Val aan zoals altijd door je wezens op een speler te slepen of met een pijl («Aanvallen / doelwit»); ze worden getapt, tenzij ze vigilance hebben. De verdediger blokkeert met een pijl van zijn wezen naar de aanvaller («Aanvallen / doelwit» of «Blokkeren…» in het menu), vanuit het gevechtspaneel of door het wezen op de rij van de aanvaller te slepen.",
+	"Share commander tax": "Commander tax delen",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Voor decks met twee of meer commanders: telkens als een van hen teruggaat naar de command zone, kost het casten van elk van hen 2 meer. Uit: elk betaalt alleen voor de keren dat die zelf gecast is. Kan tijdens het spel niet worden gewijzigd.",
+	"Shared tax: {cost} · times lost: {n}": "Gedeelde tax: {cost} · verliezen: {n}",
+	"Play with unidentified cards": "Met onbekende kaarten spelen",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Voor kaarten die nieuw zijn of nog niet zijn uitgebracht. Kaarten uit de lijst die bij het laden niet zijn gevonden, spelen ook mee, alleen met hun naam. Je eigen afbeeldingen zonder koppeling kunnen commander zijn en blijven op het slagveld als ze resolven. Uit: de niet gevonden kaarten doen niet mee. Kan tijdens het spel niet worden gewijzigd.",
+	"Not found, played with only their name: {names}": "Niet gevonden, spelen mee met alleen hun naam: {names}",
+	"Not found, they stay out of the game: {names}": "Niet gevonden, doen niet mee: {names}",
+	"Not found, only played if the host allows it: {names}": "Niet gevonden, spelen alleen mee als de host het toestaat: {names}",
+	"Forget them": "Vergeten"
 }

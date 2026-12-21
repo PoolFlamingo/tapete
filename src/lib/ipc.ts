@@ -63,6 +63,7 @@ import type { ListFormat } from "@/bindings/ListFormat";
 import type { ListPrices } from "@/bindings/ListPrices";
 import type { ListWarning } from "@/bindings/ListWarning";
 import type { MatchView } from "@/bindings/MatchView";
+import type { MissingLine } from "@/bindings/MissingLine";
 import type { MissingPack } from "@/bindings/MissingPack";
 import type { MyStatus } from "@/bindings/MyStatus";
 import type { NearbyDevice } from "@/bindings/NearbyDevice";
@@ -453,9 +454,13 @@ export interface Commands {
 	};
 	table_signal: { args: { card: CardId | null; a: PlayerId | null }; result: null };
 	table_lists: { args: { deck: string }; result: DeckGameLists };
-	table_list_cards: { args: { deck: string }; result: ListCard[] };
+	table_list_cards: { args: { deck: string; unidentified: boolean }; result: ListCard[] };
+	deck_missing_note: {
+		args: { deck: string; lines: MissingLine[]; replace: boolean };
+		result: null;
+	};
 	table_list_check: {
-		args: { deck: string; format: Format; list: GameList };
+		args: { deck: string; format: Format; list: GameList; unidentified: boolean };
 		result: ListWarning[];
 	};
 	table_list_save: { args: { deck: string; list: GameList }; result: GameList };

@@ -61,6 +61,19 @@ describe("choosing a game list", () => {
 		expect(toggleCard(e, all[1], all, true).commanders).toEqual([]);
 	});
 
+	it("as many commanders as wanted, one variant of each", () => {
+		const turtles = ["Leonardo", "Donatello", "Raphael", "Michelangelo"].map((n) =>
+			card(n, n, { canBeCommander: true, withPartner: true }),
+		);
+		const deck = [...all, ...turtles];
+		let e = defaultChoice(deck);
+		for (const c of [...turtles, all[1], all[0]]) e = toggleCommander(e, c, deck);
+		expect(e.commanders).toEqual([...turtles.map((c) => c.id), "k1"]);
+		expect(e.cards.some((id) => e.commanders.includes(id))).toBe(false);
+		e = toggleCommander(e, turtles[1], deck);
+		expect(e.commanders).toEqual(["Leonardo", "Raphael", "Michelangelo", "k1"]);
+	});
+
 	it("basics are chosen by number", () => {
 		const forests = all.filter((c) => c.name === "Forest");
 		const e = withCopies({ commanders: [], cards: ["o1", "f2"] }, forests, 1);
@@ -71,6 +84,7 @@ describe("choosing a game list", () => {
 
 	it("which warnings prevent playing", () => {
 		expect(blocksStart({ type: "noCommander" })).toBe(true);
+		expect(blocksStart({ type: "tooManyCommanders" })).toBe(false);
 		expect(blocksStart({ type: "outsideColorIdentity", name: "Shock" })).toBe(false);
 	});
 });

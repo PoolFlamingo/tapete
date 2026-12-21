@@ -41,7 +41,10 @@ export function isLethal(j: Pick<PlayerView, "commanderDamage">, limit: number):
 	return maxDamage(j) >= limit;
 }
 
-/** The tax for casting a commander again: 2 per time, unless it does not carry it. */
+/**
+ * The tax for casting a commander again: 2 per time, unless it does not carry it. With the
+ * shared tax the engine keeps the same count (the times any was lost) for all the commanders.
+ */
 export function taxOf(
 	owner: Pick<PlayerView, "castCount" | "noExtraCost"> | undefined,
 	commander: CardId,

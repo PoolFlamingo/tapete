@@ -52,7 +52,8 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::package_layout;
 use crate::store::blobs::{is_fingerprint, BlobRecord, BlobStore};
 use crate::store::db::Db;
-use crate::store::{collections, combos, decks, game_lists, lineage, tags};
+use crate::store::missing_cards::MissingCard;
+use crate::store::{collections, combos, decks, game_lists, lineage, missing_cards, tags};
 use table_engine::list::GameList;
 
 pub const FORMAT: &str = "tapete-deck";
@@ -147,6 +148,10 @@ struct Library {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     #[serde(rename = "dismissedCombos")]
     dismissed_combos: BTreeSet<String>,
+    /// The cards of the list that were not found (since 4.3). An earlier app ignores them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(rename = "missingCards")]
+    missing_cards: Vec<MissingCard>,
     /// The game lists (game table), with the copy ids of the deck.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "gameLists", alias = "listas")]
@@ -433,6 +438,7 @@ fn write<W: Write + Seek>(
         language: decks::language_of(db, &deck.id)?,
         deck_kind: decks::kind_of(db, &deck.id)?,
         dismissed_combos: combos::dismissed(db, &deck.id)?,
+        missing_cards: missing_cards::noted(db, &deck.id)?,
         game_lists: game_lists::of_deck(db, &deck.id)?,
         lineage: Some(lineage_value.lineage),
         updated_at: Some(lineage_value.updated_at),
@@ -813,7 +819,14 @@ pub fn import_with<R: Read + Seek>(
     let rest = (|| -> AppResult<()> {
         let b = m.library.unwrap_or_default();
         let remap = |ids: &[String]| -> Vec<String> {
-            ids.iter().filter_map(|i| new_ids.get(i).cloned()).collect()
+            ids.iter()
+                .filter_map(|i| {
+                    new_ids
+                        .get(i)
+                        .or_else(|| missing_cards::is_missing_id(i).then_some(i))
+                        .cloned()
+                })
+                .collect()
         };
         // The lineage.
         let own = lineage::of(db, &deck.id)?;
@@ -827,6 +840,8 @@ pub fn import_with<R: Read + Seek>(
         };
         let timestamp = b.updated_at.unwrap_or(own.updated_at);
         lineage::set(db, &deck.id, &lineage_value, timestamp)?;
+        // The cards that were not found go with the list: those of the package.
+        missing_cards::set(db, &deck.id, &b.missing_cards)?;
         // The game lists: the ones here pointed to card ids that no longer exist, so the package
         // ones are taken.
         if !fresh {
@@ -903,6 +918,7 @@ pub fn import_with<R: Read + Seek>(
 struct LocalCopy {
     deck: Deck,
     game_lists: Vec<GameList>,
+    missing_cards: Vec<MissingCard>,
     cover: Option<String>,
     lineage: lineage::Lineage,
 }
@@ -912,6 +928,7 @@ impl LocalCopy {
         Ok(LocalCopy {
             deck: deck.clone(),
             game_lists: game_lists::of_deck(db, &deck.id)?,
+            missing_cards: missing_cards::noted(db, &deck.id)?,
             cover: decks::cover_of(db, &deck.id)?,
             lineage: lineage::of(db, &deck.id)?,
         })
@@ -926,6 +943,7 @@ impl LocalCopy {
         for l in &self.game_lists {
             game_lists::save(db, id, l)?;
         }
+        missing_cards::set(db, id, &self.missing_cards)?;
         tags::set_cover(db, id, self.cover.as_deref())?;
         lineage::set(db, id, &self.lineage.lineage, self.lineage.updated_at)?;
         Ok(())
@@ -1385,6 +1403,27 @@ mod tests {
         combos::set_dismissed(&db, &d.id, "4896-5168", true).unwrap();
         combos::set_dismissed(&db, &d.id, "1-2", true).unwrap();
         combos::set_dismissed(&db, &d.id, "1-2", false).unwrap();
+        // A card that was not found, chosen in a game list.
+        let line = missing_cards::MissingLine {
+            name: "Marea Nueva".into(),
+            qty: 1,
+            section: tapete_core::decklist::Section::Main,
+        };
+        missing_cards::note(&db, &d.id, &[line], true).unwrap();
+        let missing = missing_cards::noted(&db, &d.id).unwrap();
+        let l = GameList {
+            id: String::new(),
+            name: "Viernes".into(),
+            commanders: vec![missing[0].id.clone()],
+            cards: vec![],
+        };
+        game_lists::save(&db, &d.id, &l).unwrap();
+        let copy = decks::duplicate(&db, &d.id, "Copia").unwrap();
+        assert_eq!(missing_cards::noted(&db, &copy.id).unwrap(), missing);
+        assert_eq!(
+            game_lists::of_deck(&db, &copy.id).unwrap()[0].commanders,
+            l.commanders
+        );
         tags::set_notes(&db, &d.id, "Mazo del viernes").unwrap();
         tags::set_language(&db, std::slice::from_ref(&d.id), Some("es")).unwrap();
         tags::set_kind(
@@ -1413,6 +1452,11 @@ mod tests {
         assert_eq!(
             combos::dismissed(&db2, &fresh.id).unwrap(),
             BTreeSet::from(["4896-5168".to_string()])
+        );
+        assert_eq!(missing_cards::noted(&db2, &fresh.id).unwrap(), missing);
+        assert_eq!(
+            game_lists::of_deck(&db2, &fresh.id).unwrap()[0].commanders,
+            l.commanders
         );
     }
 

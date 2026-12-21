@@ -72,6 +72,8 @@ export type Preparation = {
 	asksForList: boolean;
 	/** The chosen deck's game lists (`null` while being read). */
 	lists: DeckGameLists | null;
+	/** The cards the whole deck plays. */
+	count: number;
 	/** The chosen deck's lists have been read (or there is no deck). */
 	ready: boolean;
 	/** Changes the deck and list from the waiting room (they are those of the "Play" entry). */
@@ -293,6 +295,8 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 		steps: useUi.getState().table.phases,
 		drawAtStart: prepare.options.assists.drawAtStart,
 		combat: useUi.getState().table.combat,
+		sharedTax: useUi.getState().table.sharedTax,
+		unidentified: useUi.getState().table.unidentified,
 	});
 	// Over the network the others' battlefield is closed by default (see `Options`).
 	const [protectedBattlefield, setProtectedBattlefield] = useState(true);
@@ -418,6 +422,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 					<RoomChoice
 						prepare={prepare}
 						plays={netRole !== "spectator"}
+						playsMissing={isHost ? settings.unidentified : null}
 						toName={changeNickname}
 						apply={applyDeck}
 					/>

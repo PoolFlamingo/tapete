@@ -669,7 +669,7 @@
 		"other": "Ma {n} karty, a format wymaga od {min} do {max}."
 	},
 	"The commander is missing.": "Brak commandera.",
-	"At most two commanders.": "Najwyżej dwóch commanderów.",
+	"The official rules allow at most two commanders: agree on it with your table.": "Oficjalne zasady pozwalają na najwyżej dwóch commanderów: ustalcie to przy stole.",
 	"{card} can't be a commander.": "{card} nie może być commanderem.",
 	"Two commanders only with Partner or a Background.": "Dwóch commanderów tylko z partnerem lub backgroundem.",
 	"{card} is outside the commander's color identity.": "{card} wykracza poza tożsamość kolorów commandera.",
@@ -1667,5 +1667,14 @@
 		"many": "Annihilator: broniący poświęca {n} permanentów.",
 		"other": "Annihilator: broniący poświęca {n} permanentu."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Atakuj jak zawsze, upuszczając stworzenia na gracza albo strzałką («Atak / cel»); przekręcają się, chyba że mają vigilance. Broniący blokuje strzałką od swojego stworzenia do atakującego («Atak / cel» lub «Blokuj…» w jego menu), z panelu walki albo upuszczając stworzenie na wiersz atakującego."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Atakuj jak zawsze, upuszczając stworzenia na gracza albo strzałką («Atak / cel»); przekręcają się, chyba że mają vigilance. Broniący blokuje strzałką od swojego stworzenia do atakującego («Atak / cel» lub «Blokuj…» w jego menu), z panelu walki albo upuszczając stworzenie na wiersz atakującego.",
+	"Share commander tax": "Wspólny commander tax",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Dla talii z dwoma lub więcej commanderami: za każdym razem, gdy jeden z nich wraca do strefy dowodzenia, zagranie dowolnego z nich kosztuje o 2 więcej. Po wyłączeniu każdy płaci tylko za własne zagrania. Nie można tego zmienić w trakcie gry.",
+	"Shared tax: {cost} · times lost: {n}": "Wspólny podatek: {cost} · straty: {n}",
+	"Play with unidentified cards": "Graj nierozpoznanymi kartami",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Dla kart nowych lub jeszcze niewydanych. Karty z listy, których nie znaleziono przy wczytywaniu, też biorą udział w grze, tylko z nazwą. Twoje niepowiązane obrazy mogą być commanderami i po rozpatrzeniu zostają na polu bitwy. Po wyłączeniu nieznalezione zostają poza grą. Nie można tego zmienić w trakcie gry.",
+	"Not found, played with only their name: {names}": "Nieznalezione, grają tylko z nazwą: {names}",
+	"Not found, they stay out of the game: {names}": "Nieznalezione, zostają poza grą: {names}",
+	"Not found, only played if the host allows it: {names}": "Nieznalezione, grają tylko za zgodą gospodarza: {names}",
+	"Forget them": "Zapomnij je"
 }

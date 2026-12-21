@@ -21,6 +21,7 @@ use crate::scryfall::client::CardApi;
 use crate::state::AppState;
 use crate::store::game_lists;
 use crate::store::games::{self, DeckHistory, GeneralHistory};
+use crate::store::missing_cards::{self, MissingLine};
 use crate::table::dice::{self, DiceLook, DiceLookView};
 use crate::table::images;
 use crate::table::matches::MatchView;
@@ -29,6 +30,7 @@ use crate::table::replay::ReplayView;
 use crate::table::saved_game::{self, SavedGameSummary};
 use crate::table::session::{NetSession, Session, TableConfig, TableMessage};
 use crate::table::setup::{list_cards, table_deck};
+use crate::table::unidentified::Unidentified;
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -120,6 +122,19 @@ pub(crate) fn save_if_due(state: &AppState, force: bool) {
     }
 }
 
+/// How many cards of a deck are played without a list.
+fn counted_cards(deck: &Deck) -> u32 {
+    table_sections(deck, None)
+        .iter()
+        .filter(|(_, s)| {
+            matches!(
+                s,
+                TableSection::Deck | TableSection::Commander | TableSection::Companion
+            )
+        })
+        .count() as u32
+}
+
 /// A player's game list, checked. Without a list, the whole deck,
 /// unless it has more cards than fit in the format: then one has to be
 /// chosen (`reason: missing_list`). A list that is not valid for the format
@@ -129,25 +144,30 @@ async fn playable_list(
     deck: &Deck,
     id: Option<&str>,
     format: Format,
+    unidentified: Unidentified,
 ) -> AppResult<Option<GameList>> {
     let bad = |reason: &str| AppError::new(ErrorCode::InvalidInput).with("reason", reason);
     let Some(id) = id else {
-        let counted = table_sections(deck, None)
-            .iter()
-            .filter(|(_, s)| {
-                matches!(
-                    s,
-                    TableSection::Deck | TableSection::Commander | TableSection::Companion
-                )
-            })
-            .count() as u32;
+        // A guest does not know whether the ones not found will be played: they do not count.
+        let missing = if unidentified == Unidentified::Yes {
+            missing_cards::of_deck(&state.db, deck)?.len()
+        } else {
+            0
+        };
+        let counted = counted_cards(deck) + missing as u32;
         if DeckRules::from(format).is_some_and(|c| c.requires_list(counted)) {
             return Err(bad("missing_list"));
         }
         return Ok(None);
     };
     let list = game_lists::one(&state.db, &deck.id, id)?.ok_or_else(|| bad("list"))?;
-    let cards = list_cards(state, state.scryfall.as_ref(), deck).await?;
+    let cards = list_cards(
+        state,
+        state.scryfall.as_ref(),
+        deck,
+        unidentified.included(),
+    )
+    .await?;
     if check(&cards, &list, format)
         .iter()
         .any(ListWarning::prevents)
@@ -174,6 +194,7 @@ pub async fn prepare_deck(
     deck_id: &str,
     list: Option<&str>,
     format: Format,
+    unidentified: Unidentified,
 ) -> AppResult<table_engine::setup::TableDeck> {
     let deck = crate::store::decks::open(&state.db, deck_id)?;
     let app2 = app.clone();
@@ -189,12 +210,13 @@ pub async fn prepare_deck(
             },
         );
     };
-    let list = playable_list(state, &deck, list, format).await?;
+    let list = playable_list(state, &deck, list, format, unidentified).await?;
     let mut m = table_deck(
         state,
         state.scryfall.as_ref(),
         &deck,
         list.as_ref(),
+        unidentified,
         &progress,
     )
     .await?;
@@ -228,6 +250,7 @@ async fn open(
                 &j.deck_id,
                 j.list.as_deref(),
                 config.format,
+                Unidentified::of(config.unidentified),
             )
             .await?,
         );
@@ -337,6 +360,7 @@ async fn resume(app: &AppHandle, state: &AppState, job_id: u32) -> AppResult<()>
                 state.scryfall.as_ref(),
                 &deck,
                 list.as_ref(),
+                Unidentified::of(g.config.unidentified),
                 &progress,
             )
             .await?;
@@ -528,9 +552,14 @@ pub fn table_change_deck(
     deck_id: String,
     list: Option<String>,
 ) -> AppResult<u32> {
-    let format = with_session(&state, |s| {
+    let (format, unidentified) = with_session(&state, |s| {
         s.can_change_deck(player)?;
-        Ok(s.config.format)
+        // Only the host knows whether they are played.
+        let unidentified = match s.net {
+            Some(NetSession::Guest(_)) => Unidentified::IfAllowed,
+            _ => Unidentified::of(s.config.unidentified),
+        };
+        Ok((s.config.format, unidentified))
     })?;
     let (job_id, _) = state.jobs.register();
     spawn_job(app.clone(), job_id, async move {
@@ -542,8 +571,16 @@ pub fn table_change_deck(
                 deck: 0,
                 decks: 1,
             };
-            let deck =
-                prepare_deck(&app, &current_state, p, &deck_id, list.as_deref(), format).await?;
+            let deck = prepare_deck(
+                &app,
+                &current_state,
+                p,
+                &deck_id,
+                list.as_deref(),
+                format,
+                unidentified,
+            )
+            .await?;
             let is_guest = with_session(&current_state, |s| {
                 Ok(matches!(s.net, Some(NetSession::Guest(_))))
             })?;
@@ -1093,35 +1130,46 @@ pub fn table_dice_image(
 pub struct DeckGameLists {
     pub lists: Vec<GameList>,
     pub counted: u32,
+    /// The names of the ones its list has and were not found, one per copy: only in a game with
+    /// `TableConfig::unidentified`, and not in `counted`.
+    pub missing: Vec<String>,
 }
 
 #[tauri::command]
 pub fn table_lists(state: State<'_, AppState>, deck: String) -> AppResult<DeckGameLists> {
     let d = crate::store::decks::open(&state.db, &deck)?;
-    let counted = table_sections(&d, None)
-        .iter()
-        .filter(|(_, s)| {
-            matches!(
-                s,
-                TableSection::Deck | TableSection::Commander | TableSection::Companion
-            )
-        })
-        .count() as u32;
     Ok(DeckGameLists {
         lists: game_lists::of_deck(&state.db, &deck)?,
-        counted,
+        counted: counted_cards(&d),
+        missing: missing_cards::of_deck(&state.db, &d)?
+            .into_iter()
+            .map(|m| m.name)
+            .collect(),
     })
 }
 
+/// Notes what loading a list into the deck did not find: instead of what there was (`replace`) or
+/// after it. With no lines and `replace`, they are forgotten.
+#[tauri::command]
+pub fn deck_missing_note(
+    state: State<'_, AppState>,
+    deck: String,
+    lines: Vec<MissingLine>,
+    replace: bool,
+) -> AppResult<()> {
+    missing_cards::note(&state.db, &deck, &lines, replace)
+}
+
 /// The eligible copies of a deck with their data (from Scryfall or the design),
-/// for the list editor.
+/// for the list editor. `unidentified`: also the ones that were not found.
 #[tauri::command]
 pub async fn table_list_cards(
     state: State<'_, AppState>,
     deck: String,
+    unidentified: bool,
 ) -> AppResult<Vec<ListCard>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
-    list_cards(&state, state.scryfall.as_ref(), &d).await
+    list_cards(&state, state.scryfall.as_ref(), &d, unidentified).await
 }
 
 /// What is wrong (or only warns) in a list for a format.
@@ -1131,9 +1179,10 @@ pub async fn table_list_check(
     deck: String,
     format: Format,
     list: GameList,
+    unidentified: bool,
 ) -> AppResult<Vec<ListWarning>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
-    let cards = list_cards(&state, state.scryfall.as_ref(), &d).await?;
+    let cards = list_cards(&state, state.scryfall.as_ref(), &d, unidentified).await?;
     Ok(check(&cards, &list, format))
 }
 

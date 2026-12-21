@@ -18,6 +18,8 @@ import {
 	teamsProblem,
 } from "./local-config";
 import { PhasesSwitch } from "./phases-switch";
+import { SharedTaxSwitch } from "./shared-tax-switch";
+import { UnidentifiedSwitch } from "./unidentified-switch";
 
 /**
  * **The settings of a multiplayer game** shared by the local game and the online
@@ -125,6 +127,16 @@ export function GameSettings({
 			/>
 			<PhasesSwitch value={settings.steps} onChange={(steps) => onChange({ steps })} />
 			<CombatSwitch value={settings.combat} onChange={(combat) => onChange({ combat })} />
+			{format === "commander" && (
+				<SharedTaxSwitch
+					value={settings.sharedTax}
+					onChange={(sharedTax) => onChange({ sharedTax })}
+				/>
+			)}
+			<UnidentifiedSwitch
+				value={settings.unidentified}
+				onChange={(unidentified) => onChange({ unidentified })}
+			/>
 			<SwitchRow
 				label={t("Draw at the start of the turn")}
 				help={t(

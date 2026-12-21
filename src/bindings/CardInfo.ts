@@ -17,6 +17,13 @@ roles: Array<string>,
  */
 flatBonus: [number, number] | null, isCommander: boolean, 
 /**
+ * Nothing is known of it but its name (a card not released yet, an unlinked image), in a
+ * game that plays them (`table/unidentified.rs` in the app): on resolving it stays on the
+ * battlefield, which is what most cards do. False is not written, so earlier games keep
+ * their fingerprint.
+ */
+unidentified?: boolean, 
+/**
  * The colours of mana it can produce (`W`, `U`, `B`, `R`, `G`, `C`), from Scryfall's
  * `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
  * empty is not written, so earlier games keep their fingerprint.

@@ -45,7 +45,10 @@ use ts_rs::TS;
 /// `TurnControlled` rejection).
 /// 14: catalogue v12 (the combat assistance: blocks, `ResolveCombat`, `CombatEffect`, and the
 /// combat traits of `CardInfo`).
-pub const PROTOCOL: u32 = 14;
+/// 15: the shared commander tax (`Variants::shared_tax`), which an earlier copy would count
+/// otherwise, and the unidentified cards (`CardInfo::unidentified`), which it would resolve
+/// otherwise.
+pub const PROTOCOL: u32 = 15;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

@@ -102,6 +102,10 @@ export type TablePreferences = {
 	phases: boolean;
 	/** The last choice of «Combat assistance» when creating a game (`Variants.combat`); off by default. */
 	combat: boolean;
+	/** The last choice of «Share commander tax» when creating a game (`Variants.sharedTax`); off by default. */
+	sharedTax: boolean;
+	/** The last choice of «Play with unidentified cards» when creating a game; off by default. */
+	unidentified: boolean;
 	/** The last choice of «Draw at the start of the turn» when creating a game (`Assists.drawAtStart`). */
 	drawAtStart: boolean;
 	/** The player counters shown next to the life total. */
@@ -153,6 +157,8 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	waitButton: true,
 	phases: false,
 	combat: false,
+	sharedTax: false,
+	unidentified: false,
 	drawAtStart: true,
 	trackers: [],
 	boardLayouts: {},

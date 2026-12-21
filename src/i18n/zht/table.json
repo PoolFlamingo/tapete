@@ -589,7 +589,7 @@
 	"It has {n} cards and the format requires {min}.": "共 {n} 張牌，此賽制需要 {min} 張。",
 	"It has {n} cards and the format requires {min} to {max}.": "共 {n} 張牌，此賽制需要 {min} 到 {max} 張。",
 	"The commander is missing.": "缺少指揮官。",
-	"At most two commanders.": "最多兩個指揮官。",
+	"The official rules allow at most two commanders: agree on it with your table.": "官方規則最多允許兩個指揮官：請與同桌玩家商量好。",
 	"{card} can't be a commander.": "{card}不能作為指揮官。",
 	"Two commanders only with Partner or a Background.": "只有具備攜伴或背景時才能有兩個指揮官。",
 	"{card} is outside the commander's color identity.": "{card}超出了指揮官的標識色。",
@@ -1549,5 +1549,14 @@
 	"Annihilator: the defender sacrifices {n} permanents.": {
 		"other": "殲滅：防禦者犧牲{n}個永久物。"
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "像往常一樣，把生物拖到玩家身上或用箭頭（「攻擊 / 目標」）進攻；除非有警戒，否則會橫置。防禦者用從自己生物指向進攻者的箭頭（「攻擊 / 目標」或其選單中的「阻擋…」）、戰鬥面板，或把生物拖到進攻者那一行來阻擋。"
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "像往常一樣，把生物拖到玩家身上或用箭頭（「攻擊 / 目標」）進攻；除非有警戒，否則會橫置。防禦者用從自己生物指向進攻者的箭頭（「攻擊 / 目標」或其選單中的「阻擋…」）、戰鬥面板，或把生物拖到進攻者那一行來阻擋。",
+	"Share commander tax": "共用指揮官稅",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "適用於有兩個或更多指揮官的套牌：每當其中一個返回統帥區，施放其中任意一個的費用都增加 2。關閉時，各自只按自己的施放次數支付。對局中無法更改。",
+	"Shared tax: {cost} · times lost: {n}": "共用稅：{cost} · 失去次數：{n}",
+	"Play with unidentified cards": "使用未識別的牌進行遊戲",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "適用於新牌或尚未發售的牌。載入列表時未找到的牌也會參與對局，只顯示名稱。你自己未關聯的圖片可以作為指揮官，結算後留在戰場上。關閉時，未找到的牌不參與。對局中無法更改。",
+	"Not found, played with only their name: {names}": "未找到，僅以名稱參與：{names}",
+	"Not found, they stay out of the game: {names}": "未找到，不參與對局：{names}",
+	"Not found, only played if the host allows it: {names}": "未找到，僅在主機允許時參與：{names}",
+	"Forget them": "忽略它們"
 }

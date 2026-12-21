@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useLibrary } from "@/features/library/store";
 import { useDeckName } from "@/lib/use-deck-name";
 import { MAX_NAME_LENGTH, useName } from "../name";
+import { MissingCardsNote } from "../unidentified-switch";
 import type { Preparation } from "./net-dialog";
 
 /** The game list selector's value for the whole deck (Radix does not accept ""). */
@@ -32,12 +33,15 @@ export type AppliedChoice = { deckId: string; list: string | null; format: Forma
 export function RoomChoice({
 	prepare,
 	plays,
+	playsMissing,
 	toName: onName,
 	apply,
 }: {
 	prepare: Preparation;
 	/** Only watching: does not choose a deck. */
 	plays: boolean;
+	/** Whether the cards that were not found are played (`null`: a guest does not know). */
+	playsMissing: boolean | null;
 	/** Changes the name this app is seen with in the room (`null`: not possible here). */
 	toName: ((name: string) => void) | null;
 	apply: (e: AppliedChoice) => void;
@@ -124,7 +128,7 @@ export function RoomChoice({
 											: [
 													{
 														value: WHOLE_DECK,
-														label: t("Whole deck ({n})", { n: l.counted }),
+														label: t("Whole deck ({n})", { n: prepare.count }),
 													},
 												]),
 										...l.lists.map((x) => ({ value: x.id, label: x.name })),
@@ -134,12 +138,13 @@ export function RoomChoice({
 							)}
 						</Row>
 					)}
+					<MissingCardsNote names={l?.missing ?? []} played={playsMissing} />
 					{prepare.withoutList && l && (
 						<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 							<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 							{t(
 								"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-								{ n: l.counted },
+								{ n: prepare.count },
 							)}
 						</p>
 					)}

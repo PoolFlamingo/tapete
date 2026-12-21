@@ -5,4 +5,9 @@ import type { GameList } from "./GameList";
  * A deck's game lists and how many of its cards count (to
  * know whether one has to be chosen: more than fit in the format).
  */
-export type DeckGameLists = { lists: Array<GameList>, counted: number, };
+export type DeckGameLists = { lists: Array<GameList>, counted: number, 
+/**
+ * The names of the ones its list has and were not found, one per copy: only in a game with
+ * `TableConfig::unidentified`, and not in `counted`.
+ */
+missing: Array<string>, };

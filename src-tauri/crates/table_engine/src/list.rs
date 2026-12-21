@@ -23,7 +23,7 @@ pub struct GameList {
     pub id: String,
     #[serde(alias = "nombre")]
     pub name: String,
-    /// One, or two with partner or background. Empty outside Commander.
+    /// One, or several (partner, background…): as many as the table wants. Empty outside Commander.
     #[serde(alias = "comandantes")]
     pub commanders: Vec<String>,
     /// The other cards that are played (without the commanders).
@@ -53,6 +53,10 @@ pub struct ListCard {
     /// companion": can be a commander together with another.
     #[serde(alias = "conPareja")]
     pub with_partner: bool,
+    /// Only its name is known (`CardInfo::unidentified`): it may lead the deck, and of its
+    /// colors nothing can be said.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unidentified: bool,
     /// Basic land or "A deck can have any number of cards named…".
     #[serde(alias = "sinLimite")]
     pub unlimited: bool,
@@ -82,13 +86,15 @@ pub enum ListWarning {
     #[serde(alias = "sinComandante")]
     NoCommander,
     #[serde(alias = "demasiadosComandantes")]
+    /// More than the two the official rules allow. Only a warning: some groups play more (the
+    /// four Ninja Turtles).
     TooManyCommanders,
     #[serde(alias = "noPuedeSerComandante")]
     CannotBeCommander {
         #[serde(alias = "nombre")]
         name: String,
     },
-    /// Two commanders and one of them without partner or background.
+    /// Several commanders and one of them without partner or background.
     #[serde(alias = "sinPareja")]
     NoPartner,
     /// More copies than the format allows.
@@ -112,16 +118,13 @@ pub enum ListWarning {
 crate::legacy_tags!(ListWarning, [("tipo", "type")]);
 
 impl ListWarning {
-    /// Whether it prevents starting the game. Color identity and the commander pair only
+    /// Whether it prevents starting the game. Color identity and how many commanders only
     /// warn: data may be missing (an unlinked custom card) and at home you play however
     /// you like.
     pub fn prevents(&self) -> bool {
         matches!(
             self,
-            ListWarning::Size { .. }
-                | ListWarning::NoCommander
-                | ListWarning::TooManyCommanders
-                | ListWarning::Duplicate { .. }
+            ListWarning::Size { .. } | ListWarning::NoCommander | ListWarning::Duplicate { .. }
         )
     }
 }
@@ -218,7 +221,7 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
                 });
             }
         }
-        if commanders.len() == 2 && commanders.iter().any(|c| !c.with_partner) {
+        if commanders.len() >= 2 && commanders.iter().any(|c| !c.with_partner) {
             notices.push(ListWarning::NoPartner);
         }
     }
@@ -241,8 +244,8 @@ pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWar
         }
     }
 
-    // The color identity.
-    if rules.commander && !commanders.is_empty() {
+    // The color identity (that of an unidentified commander could be any).
+    if rules.commander && !commanders.is_empty() && !commanders.iter().any(|c| c.unidentified) {
         let color_identity: BTreeSet<char> = commanders
             .iter()
             .flat_map(|c| c.color_identity.iter().copied())
@@ -300,6 +303,7 @@ mod tests {
             color_identity: color_identity.chars().collect(),
             can_be_commander: false,
             with_partner: false,
+            unidentified: false,
             unlimited: false,
             image: None,
             mark: None,
@@ -368,6 +372,35 @@ mod tests {
     }
 
     #[test]
+    fn as_many_commanders_as_wanted_only_warns() {
+        let mut d = deck();
+        for (id, color) in [("leo", ""), ("don", ""), ("raph", "R"), ("mikey", "G")] {
+            let mut c = card(id, id, color);
+            c.can_be_commander = true;
+            c.with_partner = true;
+            d.push(c);
+        }
+        d.push(card("roja", "Shock", "R"));
+        let mut cards: Vec<String> = (0..95).map(|i| format!("c{i}")).collect();
+        cards.push("roja".into());
+        let four = list(&["leo", "don", "raph", "mikey"], cards);
+        // Their identities count together, and the commanders are part of the 100.
+        let notices = check(&d, &four, Format::Commander);
+        assert_eq!(notices, vec![ListWarning::TooManyCommanders]);
+        assert!(!notices[0].prevents());
+        // Two of them are within the rules; one without partner is told, however many there are.
+        let mut two = four.clone();
+        two.cards.extend(two.commanders.drain(..2));
+        assert_eq!(check(&d, &two, Format::Commander), vec![]);
+        for c in d.iter_mut().filter(|c| c.id == "mikey") {
+            c.with_partner = false;
+        }
+        let notices = check(&d, &four, Format::Commander);
+        assert!(notices.contains(&ListWarning::NoPartner));
+        assert!(!notices.iter().any(ListWarning::prevents));
+    }
+
+    #[test]
     fn identity_only_warns() {
         let mut d = deck();
         d.push(card("roja", "Shock", "R"));
@@ -381,6 +414,21 @@ mod tests {
             }]
         );
         assert!(!notices[0].prevents());
+    }
+
+    #[test]
+    fn an_unidentified_commander_says_nothing_of_the_colors() {
+        let mut d = deck();
+        let mut c = card("nuevo", "Frodo of Tomorrow", "");
+        c.can_be_commander = true;
+        c.with_partner = true;
+        c.unidentified = true;
+        d.push(c);
+        d.push(card("roja", "Shock", "R"));
+        let mut cards: Vec<String> = (0..98).map(|i| format!("c{i}")).collect();
+        cards.push("roja".into());
+        let l = list(&["nuevo"], cards);
+        assert_eq!(check(&d, &l, Format::Commander), vec![]);
     }
 
     #[test]

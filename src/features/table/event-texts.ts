@@ -316,6 +316,9 @@ export function eventText(
 	// The cast count and its tax name the commander, not `card`.
 	if (a.type === "castCount" || a.type === "noExtraCost")
 		vars.card = cardName(m, a.commander, t, markup);
+	// With the shared tax the count is of all the commanders: only the tax is said to change.
+	if (a.type === "castCount" && m.players[m.cards[a.commander]?.owner ?? -1]?.sharesTax)
+		return t(PHRASES.noExtraCost, vars);
 	if ("n" in a && typeof a.n === "number") vars.n = a.n;
 	if (
 		(a.type === "addNote" || a.type === "editNote" || a.type === "noteOnCard") &&

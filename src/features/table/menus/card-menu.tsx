@@ -717,21 +717,27 @@ function CommandZoneItems({ c }: { c: CardView }) {
 	const castCount = useTable((s) => s.players[c.owner]?.castCount[c.id] ?? 0);
 	const noCost = useTable((s) => s.players[c.owner]?.noExtraCost.includes(c.id) ?? false);
 	const tax = noCost ? 0 : castCount * 2;
+	// With the shared tax, losing any commander is what counts, not casting this one.
+	const shared = useTable(
+		(s) => s.players[c.owner]?.sharesTax === true && c.origin?.info.isCommander === true,
+	);
 	return (
 		<>
 			<ContextMenuItem onSelect={() => moveCards([c.id], sharedDestination("stack"), "cast")}>
 				<Icon icon="game-icons:crown" />
-				{t("Cast (counts for tax)")}
+				{shared ? t("Cast (to the stack)") : t("Cast (counts for tax)")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				onSelect={() => moveCards([c.id], destination("battlefield", positions.top, me), "put")}
 			>
 				<Icon icon="game-icons:crown" />
-				{t("Put it onto the battlefield (doesn't count)")}
+				{shared ? t("To battlefield") : t("Put it onto the battlefield (doesn't count)")}
 			</ContextMenuItem>
 			<ContextMenuSeparator />
 			<div className="px-2 py-1 text-[11px] text-muted-foreground">
-				{t("Times cast: {n} · tax {cost}", { n: castCount, cost: tax })}
+				{shared
+					? t("Shared tax: {cost} · times lost: {n}", { n: castCount, cost: tax })
+					: t("Times cast: {n} · tax {cost}", { n: castCount, cost: tax })}
 			</div>
 			<ContextMenuItem onSelect={() => perform({ type: "castCount", commander: c.id, delta: 1 })}>
 				<Icon icon="lucide:plus" />

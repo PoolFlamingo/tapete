@@ -637,7 +637,7 @@
 		"other": "Sie hat {n} Karten, und das Format verlangt {min} bis {max}."
 	},
 	"The commander is missing.": "Der Commander fehlt.",
-	"At most two commanders.": "Höchstens zwei Commander.",
+	"The official rules allow at most two commanders: agree on it with your table.": "Die offiziellen Regeln erlauben höchstens zwei Commander: Sprecht euch am Tisch ab.",
 	"{card} can't be a commander.": "{card} kann kein Commander sein.",
 	"Two commanders only with Partner or a Background.": "Zwei Commander nur mit Partner oder Hintergrund.",
 	"{card} is outside the commander's color identity.": "{card} liegt außerhalb der Farbidentität des Commanders.",
@@ -1615,5 +1615,14 @@
 		"one": "Vernichter: Der Verteidiger opfert {n} bleibende Karte.",
 		"other": "Vernichter: Der Verteidiger opfert {n} bleibende Karten."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Greife wie immer an, indem du deine Kreaturen auf einen Spieler ziehst oder mit einem Pfeil („Angreifen / Ziel“); sie werden getappt, außer mit Wachsamkeit. Der Verteidiger blockt mit einem Pfeil von seiner Kreatur zum Angreifer („Angreifen / Ziel“ oder „Blocken…“ in ihrem Menü), im Kampfbereich oder indem er die Kreatur auf die Zeile des Angreifers zieht."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Greife wie immer an, indem du deine Kreaturen auf einen Spieler ziehst oder mit einem Pfeil („Angreifen / Ziel“); sie werden getappt, außer mit Wachsamkeit. Der Verteidiger blockt mit einem Pfeil von seiner Kreatur zum Angreifer („Angreifen / Ziel“ oder „Blocken…“ in ihrem Menü), im Kampfbereich oder indem er die Kreatur auf die Zeile des Angreifers zieht.",
+	"Share commander tax": "Commandersteuer teilen",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Für Decks mit zwei oder mehr Commandern: Jedes Mal, wenn einer von ihnen in die Kommandozone zurückkehrt, kostet das Wirken jedes von ihnen 2 mehr. Ausgeschaltet zahlt jeder nur dafür, wie oft er selbst gewirkt wurde. Lässt sich während der Partie nicht ändern.",
+	"Shared tax: {cost} · times lost: {n}": "Geteilte Steuer: {cost} · Verluste: {n}",
+	"Play with unidentified cards": "Mit unbekannten Karten spielen",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Für neue oder noch nicht erschienene Karten. Karten der Liste, die beim Laden nicht gefunden wurden, werden auch gespielt, nur mit ihrem Namen. Eigene Bilder ohne Verknüpfung können Commander sein und bleiben beim Verrechnen auf dem Spielfeld. Ausgeschaltet bleiben die nicht gefundenen draußen. Lässt sich während der Partie nicht ändern.",
+	"Not found, played with only their name: {names}": "Nicht gefunden, nur mit ihrem Namen im Spiel: {names}",
+	"Not found, they stay out of the game: {names}": "Nicht gefunden, bleiben aus der Partie: {names}",
+	"Not found, only played if the host allows it: {names}": "Nicht gefunden, nur im Spiel, wenn der Gastgeber es erlaubt: {names}",
+	"Forget them": "Vergessen"
 }

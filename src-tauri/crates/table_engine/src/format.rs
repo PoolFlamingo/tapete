@@ -43,6 +43,12 @@ pub struct Variants {
     /// keep their fingerprint.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub combat: bool,
+    /// Commander: whoever plays several commanders shares their tax (a house rule). Losing one
+    /// (it goes back to the command zone) raises it for all of them, instead of each one paying for
+    /// its own casts (`Game::shares_tax`). Chosen when the game is created and fixed for the
+    /// whole game; off by default. `skip_serializing_if`, so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shared_tax: bool,
 }
 
 impl Variants {

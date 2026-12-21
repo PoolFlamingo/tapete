@@ -40,15 +40,14 @@ export function toggleCard(
 }
 
 /**
- * Chooses or removes a commander (up to two: partners or background). When
- * chosen it leaves the other cards, with its other variants; with two already
- * chosen, the new one replaces the second.
+ * Chooses or removes a commander: as many as wanted (partners, a background, the four Ninja
+ * Turtles…). When chosen it leaves the other cards, with its other variants.
  */
 export function toggleCommander(e: ListChoice, c: ListCard, all: ListCard[]): ListChoice {
 	if (e.commanders.includes(c.id))
 		return { ...e, commanders: e.commanders.filter((x) => x !== c.id) };
 	const sameName = new Set(all.filter((x) => x.name === c.name).map((x) => x.id));
-	const others = e.commanders.filter((x) => !sameName.has(x)).slice(0, 1);
+	const others = e.commanders.filter((x) => !sameName.has(x));
 	return {
 		commanders: [...others, c.id],
 		cards: e.cards.filter((x) => !sameName.has(x)),
@@ -67,10 +66,5 @@ export function withCopies(e: ListChoice, group: ListCard[], k: number): ListCho
 
 /** Whether any warning prevents playing (the same as `ListWarning::prevents` in Rust). */
 export function blocksStart(a: ListWarning): boolean {
-	return (
-		a.type === "size" ||
-		a.type === "noCommander" ||
-		a.type === "tooManyCommanders" ||
-		a.type === "duplicate"
-	);
+	return a.type === "size" || a.type === "noCommander" || a.type === "duplicate";
 }

@@ -24,6 +24,7 @@ use crate::net::table::AppTable;
 use crate::net::Room;
 use crate::state::AppState;
 use crate::table::session::TableConfig;
+use crate::table::unidentified::Unidentified;
 
 /// The identity used to play over the network (public key, nickname, avatar).
 #[tauri::command]
@@ -274,8 +275,16 @@ pub fn net_deck(
                 deck: 0,
                 decks: 1,
             };
-            let deck =
-                prepare_deck(&app, &current_state, p, &deck_id, list.as_deref(), format).await?;
+            let deck = prepare_deck(
+                &app,
+                &current_state,
+                p,
+                &deck_id,
+                list.as_deref(),
+                format,
+                Unidentified::IfAllowed,
+            )
+            .await?;
             crate::net::remember_my_deck(Some(crate::net::MyDeck {
                 deck_id: deck_id.clone(),
                 list: list.clone(),
@@ -365,8 +374,16 @@ pub fn net_join(
                         deck: 0,
                         decks: 1,
                     };
-                    let d =
-                        prepare_deck(&app, &current_state, p, id, list.as_deref(), format).await?;
+                    let d = prepare_deck(
+                        &app,
+                        &current_state,
+                        p,
+                        id,
+                        list.as_deref(),
+                        format,
+                        Unidentified::IfAllowed,
+                    )
+                    .await?;
                     crate::net::remember_my_deck(Some(crate::net::MyDeck {
                         deck_id: id.clone(),
                         list: list.clone(),
@@ -516,6 +533,7 @@ pub fn net_start(
                 &j.deck_id,
                 j.list.as_deref(),
                 config.format,
+                Unidentified::of(config.unidentified),
             )
             .await?;
             let ep = current_state.net.node().await?;

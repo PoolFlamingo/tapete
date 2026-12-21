@@ -637,7 +637,7 @@
 		"other": "It has {n} cards and the format requires {min} to {max}."
 	},
 	"The commander is missing.": "The commander is missing.",
-	"At most two commanders.": "At most two commanders.",
+	"The official rules allow at most two commanders: agree on it with your table.": "The official rules allow at most two commanders: agree on it with your table.",
 	"{card} can't be a commander.": "{card} can't be a commander.",
 	"Two commanders only with Partner or a Background.": "Two commanders only with Partner or a Background.",
 	"{card} is outside the commander's color identity.": "{card} is outside the commander's color identity.",
@@ -1615,5 +1615,14 @@
 		"one": "Annihilator: the defender sacrifices {n} permanent.",
 		"other": "Annihilator: the defender sacrifices {n} permanents."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.",
+	"Share commander tax": "Share commander tax",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.",
+	"Shared tax: {cost} · times lost: {n}": "Shared tax: {cost} · times lost: {n}",
+	"Play with unidentified cards": "Play with unidentified cards",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.",
+	"Not found, played with only their name: {names}": "Not found, played with only their name: {names}",
+	"Not found, they stay out of the game: {names}": "Not found, they stay out of the game: {names}",
+	"Not found, only played if the host allows it: {names}": "Not found, only played if the host allows it: {names}",
+	"Forget them": "Forget them"
 }

@@ -169,6 +169,7 @@ async fn run_as_host(dir: &Path) {
         teams: Vec::new(),
         best_of: None,
         deck_change: false,
+        unidentified: false,
         first: None,
     };
     start_game(&host_state, &table, ep.id(), config, test_deck(), &[]).unwrap();

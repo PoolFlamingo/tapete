@@ -649,7 +649,7 @@
 		"other": "Ha {n} carte e il formato ne richiede da {min} a {max}."
 	},
 	"The commander is missing.": "Manca il comandante.",
-	"At most two commanders.": "Al massimo due comandanti.",
+	"The official rules allow at most two commanders: agree on it with your table.": "Le regole ufficiali consentono al massimo due comandanti: accordatevi al vostro tavolo.",
 	"{card} can't be a commander.": "{card} non può essere un comandante.",
 	"Two commanders only with Partner or a Background.": "Due comandanti solo con partner o background.",
 	"{card} is outside the commander's color identity.": "{card} è fuori dall'identità di colore del comandante.",
@@ -1637,5 +1637,14 @@
 		"many": "Annientatore: il difensore sacrifica {n} permanenti.",
 		"other": "Annientatore: il difensore sacrifica {n} permanenti."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Attacca come sempre trascinando le tue creature su un giocatore o con una freccia («Attacca / bersaglio»); si TAPpano, a meno che abbiano cautela. Il difensore blocca con una freccia dalla sua creatura all'attaccante («Attacca / bersaglio» o «Blocca…» nel suo menu), dal pannello di combattimento o trascinando la creatura sulla riga dell'attaccante."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Attacca come sempre trascinando le tue creature su un giocatore o con una freccia («Attacca / bersaglio»); si TAPpano, a meno che abbiano cautela. Il difensore blocca con una freccia dalla sua creatura all'attaccante («Attacca / bersaglio» o «Blocca…» nel suo menu), dal pannello di combattimento o trascinando la creatura sulla riga dell'attaccante.",
+	"Share commander tax": "Condividi la tassa del comandante",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Per i mazzi con due o più comandanti: ogni volta che uno di loro torna nella zona di comando, lanciare uno qualsiasi di loro costa 2 in più. Disattivato, ognuno paga solo per le volte che è stato lanciato. Non si può cambiare durante la partita.",
+	"Shared tax: {cost} · times lost: {n}": "Tassa condivisa: {cost} · perdite: {n}",
+	"Play with unidentified cards": "Gioca con carte non identificate",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Per carte nuove o non ancora uscite. Quelle della lista non trovate al caricamento si giocano comunque, solo con il loro nome. Le tue immagini non collegate possono essere comandanti e restano sul campo di battaglia quando si risolvono. Disattivato, quelle non trovate restano fuori. Non si può cambiare durante la partita.",
+	"Not found, played with only their name: {names}": "Non trovate, si giocano solo con il nome: {names}",
+	"Not found, they stay out of the game: {names}": "Non trovate, restano fuori dalla partita: {names}",
+	"Not found, only played if the host allows it: {names}": "Non trovate, si giocano solo se l'host lo permette: {names}",
+	"Forget them": "Dimenticale"
 }

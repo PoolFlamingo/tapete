@@ -653,7 +653,7 @@
 		"other": "Lleva {n} cartas y el formato pide de {min} a {max}."
 	},
 	"The commander is missing.": "Falta el comandante.",
-	"At most two commanders.": "Como mucho, dos comandantes.",
+	"The official rules allow at most two commanders: agree on it with your table.": "Las reglas oficiales permiten como mucho dos comandantes: acordadlo en vuestra mesa.",
 	"{card} can't be a commander.": "{card} no puede ser comandante.",
 	"Two commanders only with Partner or a Background.": "Dos comandantes solo con compañero o trasfondo.",
 	"{card} is outside the commander's color identity.": "{card} se sale de la identidad de color del comandante.",
@@ -1641,5 +1641,14 @@
 		"many": "Aniquilador: el defensor sacrifica {n} permanentes.",
 		"other": "Aniquilador: el defensor sacrifica {n} permanentes."
 	},
-	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Ataca como siempre, soltando tus criaturas sobre un jugador o con una flecha («Atacar / objetivo»); se giran, salvo que tengan vigilancia. El defensor bloquea con una flecha desde su criatura a la atacante («Atacar / objetivo» o «Bloquear…» en su menú), desde el panel de combate o soltando la criatura sobre la fila de la atacante."
+	"Attack as always, by dropping your creatures on a player or with an arrow («Attack / target»); they tap, unless they have vigilance. The defender blocks with an arrow from their creature to the attacker («Attack / target» or «Block…» in its menu), from the combat panel or by dropping the creature on the attacker's row.": "Ataca como siempre, soltando tus criaturas sobre un jugador o con una flecha («Atacar / objetivo»); se giran, salvo que tengan vigilancia. El defensor bloquea con una flecha desde su criatura a la atacante («Atacar / objetivo» o «Bloquear…» en su menú), desde el panel de combate o soltando la criatura sobre la fila de la atacante.",
+	"Share commander tax": "Compartir impuesto de comandante",
+	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Para mazos con dos o más comandantes: cada vez que uno de ellos vuelve a la zona de mando, lanzar cualquiera de ellos cuesta 2 más. Desactivado, cada uno paga solo por las veces que se ha lanzado. No se puede cambiar durante la partida.",
+	"Shared tax: {cost} · times lost: {n}": "Impuesto compartido: {cost} · veces perdidos: {n}",
+	"Play with unidentified cards": "Jugar con cartas sin identificar",
+	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Para cartas nuevas o que aún no han salido. Las de la lista que no se encontraron al cargarla también se juegan, solo con su nombre. Tus imágenes sin vincular pueden ser comandantes y se quedan en el campo al resolverse. Desactivado, las que no se encontraron se quedan fuera. No se puede cambiar durante la partida.",
+	"Not found, played with only their name: {names}": "Sin encontrar, se juegan solo con su nombre: {names}",
+	"Not found, they stay out of the game: {names}": "Sin encontrar, se quedan fuera de la partida: {names}",
+	"Not found, only played if the host allows it: {names}": "Sin encontrar, solo se juegan si el anfitrión lo permite: {names}",
+	"Forget them": "Olvidarlas"
 }

@@ -6,7 +6,7 @@
  */
 export type GameList = { id: string, name: string, 
 /**
- * One, or two with partner or background. Empty outside Commander.
+ * One, or several (partner, background…): as many as the table wants. Empty outside Commander.
  */
 commanders: Array<string>, 
 /**

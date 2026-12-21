@@ -12,6 +12,8 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { useLibrary } from "@/features/library/store";
 import { call } from "@/lib/ipc";
 import { useDeckName } from "@/lib/use-deck-name";
+import { useUi } from "@/stores/ui-store";
+import { playedCount } from "../unidentified";
 import { GameListDialog } from "./game-list-dialog";
 import { ListPricesDialog, useListTotal } from "./list-prices-dialog";
 import { formatOf, useGameLists } from "./store";
@@ -31,6 +33,7 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 	// The list whose price breakdown is open.
 	const [breakdown, setBreakdown] = useState<string | null>(null);
 	const { prices, error, refresh } = useListPrices(deckId, lists?.lists ?? null);
+	const unidentified = useUi((s) => s.table.unidentified);
 	const shown = lists?.lists.find((l) => l.id === breakdown) ?? null;
 	useEffect(() => {
 		let alive = true;
@@ -58,7 +61,8 @@ export function GameListRows({ deckId, refreshKey }: { deckId: string; refreshKe
 		}
 	};
 	// Like the table's entry (`DeckRules::requires_list`): Commander with more than 100 that count.
-	const needsOne = format === "commander" && (lists?.counted ?? 0) > 100 && !lists?.lists.length;
+	const needsOne =
+		format === "commander" && playedCount(lists, unidentified) > 100 && !lists?.lists.length;
 	return (
 		<div className="flex flex-col gap-1.5">
 			{lists && lists.lists.length > 0 ? (

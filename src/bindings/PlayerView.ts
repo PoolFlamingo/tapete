@@ -21,4 +21,9 @@ tokens: Array<CardOrigin>, back: ImageRef,
 /**
  * The effects on combat marked on them (`Player.combat_effects`).
  */
-combatEffects?: Array<string>, };
+combatEffects?: Array<string>, 
+/**
+ * Their commanders share the tax (`Game::shares_tax`): `cast_count` is then the times
+ * any of them has been lost.
+ */
+sharesTax?: boolean, };

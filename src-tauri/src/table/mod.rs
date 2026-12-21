@@ -12,5 +12,6 @@ pub mod replay;
 pub mod saved_game;
 pub mod session;
 pub mod setup;
+pub mod unidentified;
 
 mod sample;
