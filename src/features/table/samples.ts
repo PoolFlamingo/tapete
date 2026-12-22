@@ -25,6 +25,7 @@ export const SAMPLES = {
 	tap: ["card-shove-1", "card-shove-4"],
 	play: ["card-place-1", "card-place-2", "card-place-4"],
 	move: SLIDES,
+	flip: ["card-slide-2", "card-slide-5", "card-slide-7"],
 	dieHit: ["die-throw-1", "die-throw-3", "die-throw-4", "dice-throw-2"],
 	diceShake: ["dice-shake-1", "dice-shake-2", "dice-shake-3"],
 } as const;
@@ -66,7 +67,7 @@ export function preload(ctx: AudioContext, names: readonly string[]) {
 export function preloadSamples() {
 	const cards = tableAudio((m) => m.cardSounds);
 	if (cards) {
-		for (const g of ["shuffle", "draw", "tap", "play", "move"] as const) {
+		for (const g of ["shuffle", "draw", "tap", "play", "move", "flip"] as const) {
 			preload(cards.ctx, SAMPLES[g]);
 		}
 	}

@@ -82,6 +82,15 @@ export const PERFORMANCE_MODE = {
 	statusPanel: false,
 } as const;
 
+/** The same outside a component, at this moment. */
+export function noAnimations(): boolean {
+	return (
+		useUi.getState().table.reduceMotion ||
+		(typeof window !== "undefined" &&
+			(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false))
+	);
+}
+
 /** Whether to skip animations: the setting or the system asks for it. */
 export function useNoAnimations(): boolean {
 	const setting = useUi((s) => s.table.reduceMotion);

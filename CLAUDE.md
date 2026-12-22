@@ -110,6 +110,14 @@ materials. Radius 14 px, density 10 px (`p-2.5`/`gap-2.5`), base text
 Text is not selectable (`src/index.css`, Pablo, 2026-10-20): only the
 fields and the copy boxes, which carry `select-text`.
 
+**The highlight of the chosen tab slides** (Pablo, 2026-12-22; `components/sliding-tabs.tsx`, geometry in `lib/tab-slide.ts`):
+mounted once, it works by itself in every `ToggleGroup` and `TabsList`; another bar that is a single piece asks for it with
+`data-sliding-tabs` on its group. While it moves, a copy of the group with everything lit lies on top and what moves is its
+`clip-path`, so no label is ever unreadable; at rest there is nothing. 🛑 Only where it looks right: the tabs that are separate
+buttons, each with its own frame (life screen, hand of the phone), change at once.
+🛑 **A group of tabs is never split in two rows** (Pablo, 2026-12-22): no `flex-wrap` in a `ToggleGroup` or `TabsList`. Options with long texts use
+`StackingToggleGroup` (`components/stacking-toggle-group.tsx`): one row if they fit, otherwise all of them in a column (it measures itself).
+
 **Icons: Iconify** (Pablo, 2026-10-29), as on the web: `<Icon
 icon="prefix:name">` (`components/icon.tsx`), never `lucide-react` outside
 `components/ui/` (read-only). The ids written literally are bundled
@@ -452,7 +460,7 @@ lacks a string gets the English one.
   also records it in `decks` for “Another game”. It is launched by `table_playmat_in_game(deck)` from the `PlaymatDialog` with
   `inGame`; veil and blur do not travel. “Table settings” in the bar (`dialogs/settings.tsx`) opens the same
   settings as Settings > Game table (`TableSettings` with `inGame`, without the network identity) and the playmat.
-  **3D effect** (Pablo, 2026-11-24; `table.effect3d`, off from the factory and in performance mode): screen only
+  **3D effect** (Pablo, 2026-11-24; `table.effect3d`, on from the factory since 2026-12-22 and off in performance mode): screen only
   (`table/depth.ts`). 🛑 **The tilt is just enough to read as 3D** (Pablo, 2026-12-06: the first version, up to 32°
   with a close perspective, was exaggerated and looked bad): a far perspective (1050–1800 px) and at most 3–10°,
   watched by `depth.test.ts`; most of the depth is light. The dragged card tilts a little with speed (`tiltFor`), rises
@@ -464,6 +472,18 @@ lacks a string gets the English one.
   `table-card.tsx`, with the `handVars` variables); nothing with “Reduce animations”. How much it shows:
   `table.intensity3d`, four levels in `PRESETS_3D` (soft, medium —the factory one—, strong, extreme) that move
   everything at once. With the effect, the dragged card is opaque.
+  **Card effects** (Pablo, 2026-12-22; screen only, no new setting: «Reduce animations» turns them all off). `card-changes.ts`
+  (pure, tested) says what an `action` did to each card by comparing what this viewer saw before and now (turned over, landed,
+  created, died, exiled, counters, left a pile's top); `effects.ts::announceCards` puts it on the bus (also in a short replay step),
+  `card-fx.ts` keeps it for a moment with its times, and whoever paints a card plays it with `card-plane.tsx::useCardPlane`.
+  🛑 **A card turns over as a single plane** (edge, change of image, edge), never two faces with `preserve-3d`: WebKitGTK without
+  acceleration flattens them. 🛑 The outgoing side is only what that viewer was already seeing (of an unknown card, its back), and what
+  is compared is the side, never the image. 🛑 Each layer has its own `transform`: place (`useFlip`), tapping, plane, lean of the
+  hand. What happens often is over with the slide; only transforming and a commander take longer (and the gleam
+  of 420 ms, which is only light: when transforming and when **entering the battlefield from another zone**, 🛑 never when it is moved,
+  tapped or anything else is done to it there; Pablo, 2026-12-22); an event with many cards is
+  one wave (`MAX_CARDS`). `departures.tsx` flies a copy of the cards that go under a pile; small miniatures only get an outline
+  (`MiniCue`). `keyframes.test.ts`: an `animate-[name_…]` without its `@keyframes` fails in silence (the turn notice did).
   **Optional phases, reminders and proliferate** (Pablo, 2026-12-06; plan `plans/20261206 - mesa-viva/`; catalogue v10,
   `PROTOCOL` 11): `Variants.steps` is chosen **when the game is created and fixed for all of it** (a «Phases» switch in the
   settings of solo, local and online room games, `phases-switch.tsx`; the last choice is remembered in `table.phases`); there
@@ -747,6 +767,10 @@ lacks a string gets the English one.
   🛑 On Linux it only hides if somebody shows the icons (`tray::available`, asked on every close): GNOME without its extension
   would leave an app nobody can reach. 🛑 Hiding a window on X11 gives a false move that window-state would save: `tray::hide`
   keeps the good state and `tray::on_exit` puts it back.
+- **Support Tapete** (Pablo, 2026-12-22; `features/settings/about.tsx`, `support_open`): Settings > «About» opens
+  `/support` of the server in the browser, 🛑 never a donation platform's address, with nothing about the person, and the
+  app never brings it up by itself. 🛑 Donating unlocks nothing. Whether there are donations is said by the server (its
+  `/admin/support`, off by default).
 - **Leaving with things half done asks.** Exiting (or closing the window without a tray)
   (`features/shell/confirm-close.tsx`, `onCloseRequested`) saves the deck and,
   if there is a long job, an update downloading, the card being designed

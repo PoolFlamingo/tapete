@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
 import type { MulliganMode } from "@/bindings/MulliganMode";
 import { Icon } from "@/components/icon";
 import { markForTranslation, useLang } from "@/components/language-provider";
@@ -8,8 +9,11 @@ import { useFormFactor } from "@/lib/form-factor";
 import { cn } from "@/lib/utils";
 import { cardsIn, useTable } from "@/stores/table-store";
 import { perform, zoneOf } from "./actions";
+import { FLIP_MS } from "./card-fx";
 import { CardImage, visibleFace } from "./card-image";
+import { PastSide, turnOver, whenImageReady } from "./card-plane";
 import { enlargeHandlers } from "./enlarge";
+import { useNoAnimations } from "./fps";
 import { useMatch } from "./matches";
 import { cardInRow } from "./mobile/hand-logic";
 import { useMobileTable } from "./table-format";
@@ -38,6 +42,55 @@ const RULES: Record<MulliganMode, string> = {
 	friendly: markForTranslation("Friendly: draw seven again and don't put any on the bottom."),
 	free: markForTranslation("Free: put as many as you want on the bottom."),
 };
+
+/** Between two cards of the opening hand. */
+const DEAL_STEP_MS = 70;
+/** Coming up onto the table, before turning over. */
+const DEAL_MS = 180;
+
+/**
+ * A card of the opening hand, dealt: it comes in face down, one after another, and turns over. The
+ * buttons are there from the first moment: whoever is in a hurry does not wait.
+ */
+function DealtCard({ c, order }: { c: CardView; order: number }) {
+	const calm = useNoAnimations();
+	const plane = useRef<HTMLDivElement>(null);
+	const past = useRef<HTMLDivElement>(null);
+	const shade = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const el = plane.current;
+		if (calm || !el) return;
+		const delay = order * DEAL_STEP_MS;
+		const on: Animation[] = [
+			el.animate(
+				[
+					{ opacity: 0, translate: "0 28px" },
+					{ opacity: 1, translate: "0 0" },
+				],
+				{ duration: DEAL_MS, delay, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
+			),
+		];
+		const giveUp = whenImageReady(el, () => {
+			on.push(
+				...turnOver(
+					el,
+					{ past: past.current, shade: shade.current },
+					{ duration: FLIP_MS, delay: delay + DEAL_MS },
+				),
+			);
+		});
+		return () => {
+			giveUp();
+			for (const a of on) a.cancel();
+		};
+	}, [calm, order]);
+	return (
+		<div ref={plane} className="relative size-full rounded-card shadow-xl">
+			<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
+			{!calm && <PastSide image={c.back} width={244} past={past} shade={shade} />}
+		</div>
+	);
+}
 
 /**
  * **The opening hand** (`capturas/pablo/02.jpg`): the hand in large, "Keep" or
@@ -138,18 +191,19 @@ export function Mulligan() {
 					inRow ? "min-h-0 w-full flex-1 flex-nowrap items-center gap-1.5" : "flex-wrap gap-2.5",
 				)}
 			>
-				{hand.map((id) => {
+				{hand.map((id, i) => {
 					const c = cards[id];
 					if (!c) return null;
 					const chosen = bottom.includes(id);
 					return (
 						<button
-							key={id}
+							// Each mulligan deals again, also a card that happens to come back.
+							key={`${mulligans}:${id}`}
 							type="button"
 							onClick={() => isDue !== 0 && toggle(id)}
 							{...enlargeHandlers(id)}
 							className={cn(
-								"relative overflow-hidden rounded-card shadow-xl transition",
+								"relative rounded-card transition",
 								// On a phone sideways (411 dp high) the whole hand has to fit with its buttons.
 								// Outside that, only the width (in rem, which scales with the interface size) and
 								// the height by the card's ratio: a height in rem with a width in px distorted
@@ -160,7 +214,7 @@ export function Mulligan() {
 							)}
 							style={inRow ? { width: card.w, height: card.h } : undefined}
 						>
-							<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
+							<DealtCard c={c} order={i} />
 							{chosen && (
 								<span className="absolute inset-x-0 bottom-2 text-center text-xs font-semibold text-amber-300">
 									{t("To the bottom")}

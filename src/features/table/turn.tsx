@@ -125,7 +125,7 @@ export function TurnNotice() {
 		<div className="pointer-events-none absolute inset-x-2 top-[18%] z-[7100] flex justify-center">
 			<div
 				key={notice}
-				className="max-w-full animate-[aviso-turno_1.8s_ease-out_forwards] truncate rounded-full border-2 bg-black/80 px-5 py-2 text-base font-semibold sm:text-lg text-white shadow-2xl"
+				className="max-w-full animate-[turn-notice_1.8s_ease-out_forwards] truncate rounded-full border-2 bg-black/80 px-5 py-2 text-base font-semibold sm:text-lg text-white shadow-2xl"
 				style={{ borderColor: q.mine ? "var(--primary)" : q.color }}
 			>
 				{text(q)}

@@ -4,9 +4,10 @@ import type { PackageMode } from "@/bindings/PackageMode";
 import type { TransferResult } from "@/bindings/TransferResult";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { StackingToggleGroup } from "@/components/stacking-toggle-group";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { ImageDownloadProgress } from "./images";
 import { errorText, formatBytes, packageSize } from "./logic";
@@ -30,28 +31,27 @@ export function ModePicker({
 	const sizeLabel = (m: PackageMode) => formatBytes(packageSize(info, m), lang);
 	return (
 		<>
-			<ToggleGroup
+			<StackingToggleGroup
 				type="single"
 				variant="outline"
 				size="sm"
 				value={mode}
 				onValueChange={(v) => v && onUpdate(v as PackageMode)}
-				className="w-full flex-wrap"
 			>
-				<ToggleGroupItem value="optimized" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
+				<ToggleGroupItem value="optimized" className="px-2 py-1 text-xs">
 					{info ? t("Optimized ({size})", { size: `≈ ${sizeLabel("optimized")}` }) : t("Optimized")}
 				</ToggleGroupItem>
-				<ToggleGroupItem value="original" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
+				<ToggleGroupItem value="original" className="px-2 py-1 text-xs">
 					{info
 						? t("Original quality ({size})", { size: sizeLabel("original") })
 						: t("Original quality")}
 				</ToggleGroupItem>
-				<ToggleGroupItem value="withoutProxies" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
+				<ToggleGroupItem value="withoutProxies" className="px-2 py-1 text-xs">
 					{info
 						? t("Without proxies ({size})", { size: sizeLabel("withoutProxies") })
 						: t("Without proxies")}
 				</ToggleGroupItem>
-			</ToggleGroup>
+			</StackingToggleGroup>
 			<p className="text-[11px] leading-snug text-muted-foreground">
 				{mode === "optimized"
 					? t(

@@ -1,0 +1,36 @@
+import { toast } from "sonner";
+import { Icon } from "@/components/icon";
+import { useLang } from "@/components/language-provider";
+import { Button } from "@/components/ui/button";
+import { call } from "@/lib/ipc";
+
+/**
+ * **About**: the way to “Support Tapete”. It only opens the server's page, which says how to help (and
+ * whether there are donations): the app asks nothing and never brings it up by itself.
+ */
+export function AboutSettings() {
+	const { t, message } = useLang();
+	return (
+		<div className="flex flex-col gap-2 rounded-lg border p-2.5">
+			<span className="flex items-center gap-2 text-xs font-medium">
+				<Icon icon="lucide:info" className="size-3.5" />
+				{t("About")}
+			</span>
+			<div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+				<span className="min-w-0 flex-1 basis-60 text-muted-foreground">
+					{t(
+						"Tapete is free and has no ads. If you want to help it keep going, there are several ways.",
+					)}
+				</span>
+				<Button
+					size="xs"
+					variant="outline"
+					onClick={() => void call("support_open", {}).catch((e) => toast.error(message(e)))}
+				>
+					<Icon icon="lucide:heart-handshake" />
+					{t("Support Tapete")}
+				</Button>
+			</div>
+		</div>
+	);
+}

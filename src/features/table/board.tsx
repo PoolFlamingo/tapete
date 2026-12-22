@@ -31,7 +31,9 @@ import {
 	type ScreenZone,
 } from "./board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "./card-image";
+import { useCardPlane } from "./card-plane";
 import { COLORS } from "./colors";
+import { Departures } from "./departures";
 import { CARD_EDGE, GLINT_STYLE, handVars, LIFTED_STYLE, PRESETS_3D, useLift } from "./depth";
 import { dropDestination, exceedsThreshold } from "./drag";
 import { hasHover, useEnlarge } from "./enlarge";
@@ -598,6 +600,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 					<Clipped crop={clipId} z={8500}>
 						<LiveGhosts disp={layout} />
 					</Clipped>
+					<Departures board={stage} />
 					<DraggedCards disp={layout} />
 					{!isFullView(view) && !liveGesture && (
 						<button
@@ -1003,6 +1006,7 @@ function HandLayer({
 				className="pointer-events-none absolute text-center text-[11px] text-white/80"
 				style={{ left: layout.hand.x, width: layout.hand.w, top: layout.hand.y - 14 }}
 				data-tutorial="table-hand"
+				data-zone-slot={`${me}:hand`}
 			>
 				{n === 1 ? t("One card in hand") : t("{n} cards in hand", { n })}
 			</div>
@@ -1183,7 +1187,11 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 						<span className={labelClass}>{label}</span>
 					</WithTooltip>
 				)}
-				<div className={ZONE_SLOT} data-library={key === "library" ? me : undefined}>
+				<div
+					className={ZONE_SLOT}
+					data-library={key === "library" ? me : undefined}
+					data-zone-slot={`${me}:${key}`}
+				>
 					{n === 0 && (
 						// Empty: the zone's icon, embossed and faint, like a mark printed on the cloth.
 						<Icon
@@ -1295,8 +1303,14 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 /** A card simply painted (the revealed top card of the library). */
 function LooseCard({ id }: { id: CardId }) {
 	const c = useTable((s) => s.cards[id]);
+	const { plane, over } = useCardPlane(id, 244);
 	if (!c) return null;
-	return <CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />;
+	return (
+		<div ref={plane} className="relative size-full">
+			<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
+			{over}
+		</div>
+	);
 }
 
 /** Graveyard, exile and command: the top one, which can be dragged. */

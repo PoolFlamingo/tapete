@@ -236,6 +236,7 @@ pub fn run() {
             commands::system::app_platform,
             commands::system::app_exit,
             commands::system::app_close_seen,
+            commands::system::support_open,
             commands::system::app_fullscreen,
             commands::system::app_share_text,
             commands::updater::update_status,

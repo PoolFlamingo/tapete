@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef } from "react";
 
 /**
- * **The table's 3D effect** (Settings > Table > "3D effect", off by default):
+ * **The table's 3D effect** (Settings > Table > "3D effect", on by default):
  * the card being dragged lifts off the playmat, and the hand rests on it with
  * some thickness. It is screen-only: Rust and the engine know nothing about it.
  *
@@ -143,6 +143,13 @@ export function tiltFor(
 export function glintFor(ry: number, p: Preset3d = PRESETS_3D.medium): number {
 	return Math.max(-1, Math.min(1, -ry / p.tilt)) + 0;
 }
+
+/**
+ * How far the eye is from a card that turns over (`card-plane.tsx`), in px. The turn goes through
+ * its edge, so the rule of the few degrees does not apply to it, but the one of the far
+ * perspective does: closer than this, the near side swells and the card looks like rubber.
+ */
+export const FLIP_PERSPECTIVE = 1000;
 
 /** A spring step: it gets a fraction closer to its target on each frame. */
 export function approach(current: number, target: number, fraction = 0.22): number {

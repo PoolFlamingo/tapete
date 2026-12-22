@@ -57,7 +57,7 @@ export function MobileBottomBar({
 						aria-current={active ? "page" : undefined}
 						onClick={() => onSelect(p.view)}
 						className={cn(
-							"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium",
+							"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors duration-200",
 							side ? "min-h-0" : "min-h-14",
 							active ? "text-primary" : "text-muted-foreground",
 						)}
@@ -74,7 +74,7 @@ export function MobileBottomBar({
 				onClick={onMore}
 				data-tutorial="settings"
 				className={cn(
-					"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium",
+					"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors duration-200",
 					side ? "min-h-0" : "min-h-14",
 					moreOpen ? "text-primary" : "text-muted-foreground",
 				)}
@@ -154,6 +154,7 @@ export function DeckTabs({
 	return (
 		<div
 			role="tablist"
+			data-sliding-tabs=""
 			aria-label={t("Deck")}
 			className={cn(
 				"flex shrink-0 bg-background",

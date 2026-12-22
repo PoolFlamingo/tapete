@@ -128,6 +128,7 @@ export interface Commands {
 	app_platform: { args: Record<string, never>; result: Platform };
 	app_exit: { args: Record<string, never>; result: null };
 	app_close_seen: { args: Record<string, never>; result: null };
+	support_open: { args: Record<string, never>; result: null };
 	app_icon: { args: { colors: IconColorsHex }; result: null };
 	tray_set: { args: { texts: TrayTexts | null }; result: null };
 	tray_hide: { args: Record<string, never>; result: boolean };

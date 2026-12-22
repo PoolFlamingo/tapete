@@ -132,7 +132,7 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	statusPanel: true,
 	reduceMotion: false,
 	shadows: true,
-	effect3d: false,
+	effect3d: true,
 	intensity3d: "medium",
 	factoryMat: DEFAULT_FACTORY_MAT,
 	fps: false,

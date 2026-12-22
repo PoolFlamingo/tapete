@@ -98,5 +98,8 @@
 	"tweakcn community gallery": "tweakcn コミュニティのギャラリー",
 	"System tray": "システムトレイ",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "ウィンドウを閉じても、Tapete はシステムトレイで開いたままになります。完全に終了するには、アイコンのメニューから「Tapete を終了」を選んでください。",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "このデスクトップ環境はトレイアイコンを表示しないため、ウィンドウを閉じると Tapete も終了します。"
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "このデスクトップ環境はトレイアイコンを表示しないため、ウィンドウを閉じると Tapete も終了します。",
+	"About": "このアプリについて",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapeteは無料で、広告もありません。開発の継続を応援する方法はいくつかあります。",
+	"Support Tapete": "Tapeteを応援"
 }

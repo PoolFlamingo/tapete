@@ -103,5 +103,8 @@
 	"tweakcn community gallery": "Галерея спільноти tweakcn",
 	"System tray": "Системний трей",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Після закриття вікна Tapete залишається відкритим у системному треї. Щоб закрити його повністю, виберіть «Вийти з Tapete» в меню піктограми.",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Ця стільниця не показує піктограми в треї, тому після закриття вікна Tapete закривається."
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Ця стільниця не показує піктограми в треї, тому після закриття вікна Tapete закривається.",
+	"About": "Про програму",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete безкоштовний і не має реклами. Якщо ви хочете допомогти проєкту, є кілька способів.",
+	"Support Tapete": "Підтримати Tapete"
 }

@@ -102,5 +102,8 @@
 	"tweakcn community gallery": "Galería de la comunidad de tweakcn",
 	"System tray": "Bandeja del sistema",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Al cerrar la ventana, Tapete sigue abierto en la bandeja del sistema. Para cerrarlo del todo, usa «Salir de Tapete» en el menú del icono.",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Este escritorio no muestra iconos en la bandeja, así que al cerrar la ventana se cierra Tapete."
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Este escritorio no muestra iconos en la bandeja, así que al cerrar la ventana se cierra Tapete.",
+	"About": "Acerca de",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete es gratis y no tiene anuncios. Si quieres ayudar a que siga adelante, hay varias formas.",
+	"Support Tapete": "Apoyar Tapete"
 }

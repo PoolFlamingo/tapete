@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { LanguageProvider, readLanguage } from "@/components/language-provider";
 import { NativeTooltips } from "@/components/native-tooltips";
+import { SlidingTabs } from "@/components/sliding-tabs";
 import { SmoothScrollClient } from "@/components/smooth-scroll-client";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TouchLabels } from "@/components/touch-labels";
@@ -91,6 +92,8 @@ function mount(root: HTMLElement) {
 							<NativeTooltips />
 							{/* On touch, long-pressing an icon button shows its name. */}
 							<TouchLabels />
+							{/* The highlight of the chosen tab slides from the previous one, in all of them. */}
+							<SlidingTabs />
 						</TooltipProvider>
 					</ThemeProvider>
 				</LanguageProvider>

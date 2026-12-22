@@ -4,7 +4,7 @@ import { type Audio, envelope, hasFreeSlot, random, audio as tableAudio } from "
 import { playSample, SAMPLES } from "./samples";
 
 /**
- * **The table sounds** (H6): shuffle, draw, tap, play to the battlefield, move
+ * **The table sounds** (H6): shuffle, draw, tap, play to the battlefield, move, turn over
  * (samples from `samples/`, with the synthesized sound as backup) and passing
  * the turn, "your turn", messages and the sparring ghost (synthesized with Web
  * Audio, without files). Which sound goes with each event is decided by
@@ -17,6 +17,8 @@ export type TableSound =
 	| "tap"
 	| "play"
 	| "move"
+	| "flip"
+	| "commander"
 	| "turn"
 	| "yourTurn"
 	| "chat"
@@ -29,6 +31,8 @@ export const SOUND_GROUP: Record<TableSound, "cards" | "turn" | "chat"> = {
 	tap: "cards",
 	play: "cards",
 	move: "cards",
+	flip: "cards",
+	commander: "cards",
 	turn: "turn",
 	yourTurn: "turn",
 	chat: "chat",
@@ -64,6 +68,10 @@ export function eventSound(
 			return "tap";
 		case "move":
 			return a.to.zone.type === "owned" && a.to.zone.zone === "battlefield" ? "play" : "move";
+		case "faceDown":
+		case "switchFace":
+		case "revealTop":
+			return "flip";
 		case "createToken":
 		case "tokenCopy":
 		case "playFaceDown":
@@ -148,6 +156,10 @@ function playWithoutNet(s: TableSound) {
 	if (s === "tap" && playSample(a, SAMPLES.tap, { t, volume: 0.6 })) return;
 	if (s === "play" && playSample(a, SAMPLES.play, { t, volume: 0.9 })) return;
 	if (s === "move" && playSample(a, SAMPLES.move, { t, volume: 0.45 })) return;
+	// Quick and higher than a slide: a card that turns in the fingers.
+	if (s === "flip" && playSample(a, SAMPLES.flip, { t, volume: 0.6, tone: random(1.3, 1.45) })) {
+		return;
+	}
 	switch (s) {
 		case "shuffle":
 			// A fan of accelerating clicks, like cards coming together.
@@ -169,6 +181,16 @@ function playWithoutNet(s: TableSound) {
 			break;
 		case "move":
 			paperSound(a, t, 2800, 1.2, 0.16, 0.035);
+			break;
+		case "flip":
+			paperSound(a, t, 3400, 1.3, 0.2, 0.05);
+			paperSound(a, t + 0.13, 2400, 1.1, 0.24, 0.05);
+			break;
+		case "commander":
+			// Under the sound of playing a card: a low chord that opens and fades.
+			hit(a, t + 0.16, 110, 0.4);
+			tone(a, t + 0.16, 146.83, 0.16, 0.7, "sine");
+			tone(a, t + 0.18, 220, 0.1, 0.7, "triangle");
 			break;
 		case "turn":
 			tone(a, t, 523.25, 0.16, 0.35, "sine");

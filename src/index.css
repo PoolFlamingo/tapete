@@ -290,6 +290,46 @@
      `relative` is for the active one's mark (below). */
   color: var(--muted-foreground);
   position: relative;
+  /* Text and background change together where the highlight does not slide: with only the text in
+     transition, it went dark on dark for a moment. */
+  transition-property: color, background-color, box-shadow;
+}
+
+/* Options with long texts (`components/stacking-toggle-group.tsx`): in a row if they fit and
+   otherwise in a column, never split in two rows. With `:where`, so that a skin keeps ruling over
+   its corners and its frame. */
+:where([data-slot="toggle-group"][data-stacking]) > [data-slot="toggle-group-item"] {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 1.75rem;
+}
+:where(html[data-touch] [data-slot="toggle-group"][data-stacking]) > [data-slot="toggle-group-item"] {
+  min-height: 2.5rem;
+}
+[data-slot="toggle-group"][data-stacked] {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* Hera's groups are a full pill: in a column it would cut the first and the last option. */
+[data-skin="hera"] [data-slot="toggle-group"][data-stacked] {
+  border-radius: 1.125rem;
+}
+:where([data-slot="toggle-group"][data-stacked]) > [data-slot="toggle-group-item"] {
+  flex: none;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  border-width: 0 1px 1px;
+  border-radius: 0;
+}
+:where([data-slot="toggle-group"][data-stacked]) > :where(:first-child)[data-slot="toggle-group-item"] {
+  border-top-width: 1px;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+:where([data-slot="toggle-group"][data-stacked]) > :where(:last-child)[data-slot="toggle-group-item"] {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 /* ── THE ACTIVE TAB IS VISIBLE, IN EVERY SEGMENTED CONTROL OF THE APP ────────
@@ -583,6 +623,19 @@
   100% {
     opacity: 0;
     translate: 0 -10px;
+  }
+}
+/* A number on a card that has just changed (`features/table/badges.tsx`). */
+@keyframes badge-bump {
+  40% {
+    scale: 1.4;
+  }
+}
+/* On a small miniature, whoever turned a card over or played their commander (`MiniCue`). */
+@keyframes mini-cue {
+  0%,
+  45% {
+    opacity: 1;
   }
 }
 .entra {

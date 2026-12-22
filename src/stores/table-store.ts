@@ -12,7 +12,7 @@ import type { Variants } from "@/bindings/Variants";
 import type { ViewPatch } from "@/bindings/ViewPatch";
 import type { ZoneRef } from "@/bindings/ZoneRef";
 import type { ZoneView } from "@/bindings/ZoneView";
-import { announce, arrivedInHand, untappedIn } from "@/features/table/effects";
+import { announce, announceCards, arrivedInHand, untappedIn } from "@/features/table/effects";
 import { resetLifeHistory } from "@/features/table/life-history";
 import { useReplay } from "@/stores/replay-store";
 import { useOriginals, withOriginals } from "./originals-store";
@@ -197,6 +197,13 @@ export const useTable = create<TableStore>((set, get) => ({
 				drawn: who === null ? [] : arrivedInHand(who, before.cards, p.cards),
 				untapped: untappedIn(before.cards, p.cards),
 			});
+			announceCards(
+				before,
+				get(),
+				p.cards.map((c) => c.id),
+				p.removed,
+				ev,
+			);
 		}
 		return true;
 	},

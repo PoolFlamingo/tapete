@@ -5,6 +5,7 @@ import type { Event } from "@/bindings/Event";
 import type { GeneralView } from "@/bindings/GeneralView";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { PlayerView } from "@/bindings/PlayerView";
+import { type CardChanges, type CardSource, cardChanges } from "./card-changes";
 
 /**
  * **The effects bus** (screen only). The engine knows nothing about animations: the
@@ -34,7 +35,9 @@ export type TableEffect =
 	| { kind: "shuffle"; player: PlayerId }
 	/** Someone casts something or puts an ability on the stack. */
 	| { kind: "stack"; player: PlayerId }
-	| { kind: "untapAll"; player: PlayerId; cards: CardId[] };
+	| { kind: "untapAll"; player: PlayerId; cards: CardId[] }
+	/** What happened to each card: turned over, landed, created, died… (`card-changes.ts`). */
+	| { kind: "cards"; player: PlayerId | null; changes: CardChanges };
 
 type Listener = (e: TableEffect) => void;
 
@@ -159,6 +162,21 @@ export function announce(
 	if (e.kind === "draw") emitEffect({ ...e, cards: info.drawn ?? [] });
 	else if (e.kind === "untapAll") emitEffect({ ...e, cards: info.untapped ?? [] });
 	else emitEffect(e);
+}
+
+/**
+ * Announces what an event did to the cards. After `announce`: the ones being drawn already have
+ * their turn to leave the library, and their flip goes with it.
+ */
+export function announceCards(
+	before: CardSource,
+	after: CardSource,
+	patched: readonly CardId[],
+	removed: readonly CardId[],
+	ev: Pick<Event, "change" | "actor">,
+): void {
+	const changes = cardChanges(before, after, patched, removed, ev);
+	if (changes) emitEffect({ kind: "cards", player: changes.player, changes });
 }
 
 /** The cards of a patch that were tapped and now are not. */

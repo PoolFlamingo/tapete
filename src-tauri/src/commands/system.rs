@@ -54,6 +54,20 @@ pub fn app_exit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/// “Support Tapete” (Settings > About): the server's page, in the browser. Never a platform's address: from
+/// there it can change without a new version, and nothing about the person or this copy goes out.
+#[tauri::command]
+pub fn support_open(app: tauri::AppHandle) -> AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(support_url(), None::<&str>)
+        .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
+}
+
+fn support_url() -> String {
+    format!("{}/support", crate::friends::client::base())
+}
+
 /// The screen received the window's close request: it is alive, the watchdog does not close
 /// without it (`lifecycle.rs`).
 #[tauri::command]
@@ -140,6 +154,14 @@ mod tests {
         assert!(without_bars_is_ok(Ok(())).is_ok());
         let failure = without_bars_is_ok(Err(AppError::new(ErrorCode::Internal)));
         assert_eq!(failure.map_err(|e| e.code), Err(ErrorCode::Internal));
+    }
+
+    /// Every installed version opens this address: the server can never take it away.
+    #[test]
+    fn support_opens_our_own_page() {
+        if std::env::var_os("TAPETE_SERVER").is_none() {
+            assert_eq!(support_url(), "https://tapete.zodhub.app/support");
+        }
     }
 }
 

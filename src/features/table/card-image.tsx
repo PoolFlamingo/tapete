@@ -1,18 +1,13 @@
 import { useState } from "react";
-import type { CardView } from "@/bindings/CardView";
 import type { ImageRef } from "@/bindings/ImageRef";
 import { Icon } from "@/components/icon";
 import { type TableWidth, tableUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 
+export { visibleFace } from "./faces";
+
 /** How long to wait before requesting again an image that did not arrive, in ms. */
 const RETRY_MS = 4000;
-
-/** The visible face of a card: its own, or the back if it is face down or unknown. */
-export function visibleFace(c: CardView, showFaceDown = false): ImageRef {
-	if (!c.origin || (c.faceDown && !showFaceDown)) return c.back;
-	return c.origin.faces[c.face] ?? c.origin.faces[0] ?? c.back;
-}
 
 /** The app's card back, painted (it is not an image). */
 export function GenericCardBack({ className }: { className?: string }) {

@@ -24,6 +24,11 @@ describe("sound of each event", () => {
 		expect(eventSound(action(handleMove("battlefield")), 0, 0)).toBe("play");
 		expect(eventSound(action(handleMove("hand")), 0, 0)).toBe("move");
 	});
+	it("turning a card over sounds, whichever way it is done", () => {
+		expect(eventSound(action({ type: "faceDown", cards: [1], value: true }), 0, 0)).toBe("flip");
+		expect(eventSound(action({ type: "switchFace", card: 1 }), 0, 0)).toBe("flip");
+		expect(eventSound(action({ type: "revealTop", n: 1 }), 0, 0)).toBe("flip");
+	});
 	it("passing the turn sounds different if it comes to me", () => {
 		expect(eventSound(action({ type: "passTurn" }), 0, 0)).toBe("yourTurn");
 		expect(eventSound(action({ type: "passTurn" }), 0, 1)).toBe("turn");

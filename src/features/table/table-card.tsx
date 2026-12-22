@@ -11,6 +11,7 @@ import { useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { Badges } from "./badges";
 import { CardImage, visibleFace } from "./card-image";
+import { useCardPlane } from "./card-plane";
 import { COLORS } from "./colors";
 import { CARD_EDGE, handVars, PRESETS_3D } from "./depth";
 import { hasHover, useEnlarge } from "./enlarge";
@@ -128,14 +129,17 @@ export const TableCardView = memo(function TableCardView({
 		`${c?.zone.type}${JSON.stringify(c?.zone)}${x}|${y}|${jumps}`,
 		isReplay ? { duration: replayAnimationMs, noExpiry: true } : undefined,
 	);
-	if (!c) return null;
 	const width = cardImageWidth(w, quality);
+	// Turning over, landing, appearing… (`card-fx.ts`), in its own layer.
+	const { plane, under, over, above } = useCardPlane(id, width, lands);
+	if (!c) return null;
 	const known = c.origin !== null && !c.faceDown;
 	return (
 		<CardMenu c={c}>
 			<div
 				ref={ref}
 				data-card={id}
+				data-tapped={c.tapped ? "" : undefined}
 				onPointerDown={(e) => {
 					pointerKind.current = e.pointerType;
 					onPress(e, c);
@@ -182,64 +186,70 @@ export const TableCardView = memo(function TableCardView({
 						transitionDelay: wave !== undefined && !reduceMotion ? `${wave}ms` : undefined,
 					}}
 				>
-					<div
-						className={cn(
-							"relative size-full rounded-card",
-							depth
-								? cn(
-										"transition-[transform,box-shadow] duration-200 ease-out",
-										HAND_3D,
-										lift && HAND_3D_HOVER,
-									)
-								: cn(
-										"transition-transform",
-										lift && "group-hover:-translate-y-[35%] group-hover:scale-110",
-										shadows && "shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
-									),
-							c.phasedOut && "opacity-40",
-							chosen && "ring-2 ring-primary ring-offset-1 ring-offset-black/40",
-						)}
-						style={
-							c.highlighted !== null
-								? {
-										boxShadow: `0 0 0 3px ${COLORS[c.highlighted] ?? "#fff"}, 0 0 14px ${COLORS[c.highlighted] ?? "#fff"}`,
-									}
-								: undefined
-						}
-					>
-						<CardImage
-							image={visibleFace(c)}
-							width={width}
-							name={known ? c.origin?.name : undefined}
-						/>
-						{c.zone.type === "owned" && c.zone.zone === "battlefield" && <LinkedMark id={id} />}
-						{badges &&
-							(c.tapped ? (
-								// Tapped, the badges go upright over the visible landscape box, so that they can
-								// be read.
-								<div
-									className="pointer-events-none absolute top-1/2 left-1/2"
-									style={{
-										width: h,
-										height: w,
-										transform: "translate(-50%, -50%) rotate(-90deg)",
-									}}
-								>
+					<div ref={plane} className="relative size-full">
+						{under}
+						<div
+							className={cn(
+								"relative size-full rounded-card",
+								depth
+									? cn(
+											"transition-[transform,box-shadow,opacity] duration-200 ease-out",
+											HAND_3D,
+											lift && HAND_3D_HOVER,
+										)
+									: cn(
+											// Phasing out and back fades, instead of blinking.
+											"transition-[transform,opacity] duration-150",
+											lift && "group-hover:-translate-y-[35%] group-hover:scale-110",
+											shadows && "shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
+										),
+								c.phasedOut && "opacity-40",
+								chosen && "ring-2 ring-primary ring-offset-1 ring-offset-black/40",
+							)}
+							style={
+								c.highlighted !== null
+									? {
+											boxShadow: `0 0 0 3px ${COLORS[c.highlighted] ?? "#fff"}, 0 0 14px ${COLORS[c.highlighted] ?? "#fff"}`,
+										}
+									: undefined
+							}
+						>
+							<CardImage
+								image={visibleFace(c)}
+								width={width}
+								name={known ? c.origin?.name : undefined}
+							/>
+							{over}
+							{c.zone.type === "owned" && c.zone.zone === "battlefield" && <LinkedMark id={id} />}
+							{badges &&
+								(c.tapped ? (
+									// Tapped, the badges go upright over the visible landscape box, so that they can
+									// be read.
+									<div
+										className="pointer-events-none absolute top-1/2 left-1/2"
+										style={{
+											width: h,
+											height: w,
+											transform: "translate(-50%, -50%) rotate(-90deg)",
+										}}
+									>
+										<Badges c={c} me={me} />
+									</div>
+								) : (
 									<Badges c={c} me={me} />
-								</div>
-							) : (
-								<Badges c={c} me={me} />
-							))}
-						{c.revealed && c.zone.type === "owned" && c.zone.zone === "hand" && (
-							<span className="pointer-events-none absolute top-1 right-1 rounded-full bg-amber-400 p-0.5 text-black shadow">
-								<Icon icon="lucide:eye" className="size-3" />
-							</span>
-						)}
-						{c.faceDown && c.origin && (
-							<span className="pointer-events-none absolute right-1 bottom-1 rounded bg-black/70 p-0.5 text-white">
-								<Icon icon="lucide:eye" className="size-2.5" />
-							</span>
-						)}
+								))}
+							{c.revealed && c.zone.type === "owned" && c.zone.zone === "hand" && (
+								<span className="pointer-events-none absolute top-1 right-1 rounded-full bg-amber-400 p-0.5 text-black shadow">
+									<Icon icon="lucide:eye" className="size-3" />
+								</span>
+							)}
+							{c.faceDown && c.origin && (
+								<span className="pointer-events-none absolute right-1 bottom-1 rounded bg-black/70 p-0.5 text-white">
+									<Icon icon="lucide:eye" className="size-2.5" />
+								</span>
+							)}
+						</div>
+						{above}
 					</div>
 				</div>
 				{isOnlySelected && <CardMenuButton card={ref} low={inPile(c)} />}

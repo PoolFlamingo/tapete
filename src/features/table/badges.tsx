@@ -6,12 +6,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
+import { useBumps } from "./card-fx";
 import { LABEL_COLORS } from "./colors";
 import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
 import { LinkedCounters } from "./linked/badges";
 import { linkedSum } from "./linked/logic";
 import { pileSize } from "./piles";
 import { ptOf } from "./pt";
+
+/** The jump of a number that has just changed (`card-fx.ts` says which ones). */
+const BUMP = "[animation:badge-bump_240ms_ease-out]";
 
 /** Abbreviation of a counter for the badge (the power and toughness ones, whole). */
 function shortLabel(kind: string): string {
@@ -39,6 +43,9 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	const notes = useTable(
 		useShallow((s) => (s.general?.notes ?? NONE).filter((n) => n.card === c.id)),
 	);
+	// What has just changed gives a small jump. A new `key` starts it, also if it was jumping.
+	const bump = useBumps((s) => s[c.id]);
+	const jumpKey = (kind: string) => (bump?.counters.includes(kind) ? `${kind}@${bump.at}` : kind);
 	// Identical tokens (`amount`) or real cards piled under it.
 	const pile = useTable((s) => pileSize(s, c));
 	return (
@@ -62,9 +69,10 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 						const mana = manaOf(kind);
 						return (
 							<span
-								key={kind}
+								key={jumpKey(kind)}
 								className={cn(
 									"flex items-center gap-0.5 rounded-full bg-black/80 px-1.5 text-[10px] leading-4 font-bold text-white ring-1",
+									bump?.counters.includes(kind) && BUMP,
 									isTemporary(kind) ? "ring-amber-300/80" : "ring-white/30",
 								)}
 							>
@@ -205,8 +213,10 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 			)}
 			{pt && (
 				<span
+					key={bump?.pt ? bump.at : "pt"}
 					className={cn(
 						"pointer-events-none absolute right-0.5 bottom-0.5 rounded px-1 text-[11px] font-bold tabular-nums",
+						bump?.pt && BUMP,
 						pt.changed ? "bg-amber-400 text-black" : "bg-black/75 text-white",
 					)}
 				>

@@ -103,5 +103,8 @@
 	"tweakcn community gallery": "Galeria społeczności tweakcn",
 	"System tray": "Zasobnik systemowy",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Po zamknięciu okna Tapete pozostaje otwarte w zasobniku systemowym. Aby zamknąć je całkowicie, użyj „Zakończ Tapete” w menu ikony.",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Ten pulpit nie pokazuje ikon w zasobniku, więc zamknięcie okna zamyka Tapete."
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Ten pulpit nie pokazuje ikon w zasobniku, więc zamknięcie okna zamyka Tapete.",
+	"About": "O programie",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete jest darmowe i nie ma reklam. Jest kilka sposobów, aby pomóc w jego dalszym rozwoju.",
+	"Support Tapete": "Wesprzyj Tapete"
 }

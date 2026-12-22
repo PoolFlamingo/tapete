@@ -102,5 +102,8 @@
 	"tweakcn community gallery": "Galleria della community di tweakcn",
 	"System tray": "Area di notifica",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "Quando chiudi la finestra, Tapete resta aperto nell'area di notifica. Per chiuderlo del tutto, usa «Esci da Tapete» nel menu dell'icona.",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Questo desktop non mostra icone nell'area di notifica, quindi chiudendo la finestra si chiude Tapete."
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Questo desktop non mostra icone nell'area di notifica, quindi chiudendo la finestra si chiude Tapete.",
+	"About": "Informazioni",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete è gratis e senza pubblicità. Se vuoi aiutarlo ad andare avanti, ci sono vari modi.",
+	"Support Tapete": "Sostieni Tapete"
 }

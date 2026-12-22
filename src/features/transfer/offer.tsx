@@ -3,8 +3,8 @@ import type { TransferChoice } from "@/bindings/TransferChoice";
 import type { TransferResolution } from "@/bindings/TransferResolution";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useFormFactor } from "@/lib/form-factor";
+import { StackingToggleGroup } from "@/components/stacking-toggle-group";
+import { ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { type Choice, formatBytes, optionsFor } from "./logic";
 
@@ -48,7 +48,6 @@ function DeckTile({
 	onChange: (e: Choice) => void;
 }) {
 	const { t, lang } = useLang();
-	const mobile = useFormFactor().size === "phone";
 	const d = deck.deck;
 	const accepts = chosen.choice !== "no";
 	const optionName = (o: TransferChoice) =>
@@ -83,25 +82,21 @@ function DeckTile({
 					</div>
 				</div>
 			</div>
-			<ToggleGroup
+			<StackingToggleGroup
 				type="single"
 				variant="outline"
 				size="sm"
 				value={chosen.choice}
 				onValueChange={(v) => v && onUpdate({ ...chosen, choice: v as TransferChoice })}
-				className={cn("mt-2 w-full", mobile ? "flex-col" : "flex-wrap")}
+				className="mt-2"
 				aria-label={t("What to do with this deck")}
 			>
 				{optionsFor(deck).map((o) => (
-					<ToggleGroupItem
-						key={o}
-						value={o}
-						className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
-					>
+					<ToggleGroupItem key={o} value={o} className="px-2 py-1 text-xs">
 						{optionName(o)}
 					</ToggleGroupItem>
 				))}
-			</ToggleGroup>
+			</StackingToggleGroup>
 			{deck.conflict && accepts && (
 				<ConflictChoice
 					deck={deck}
@@ -128,7 +123,6 @@ function ConflictChoice({
 	onCancel: () => void;
 }) {
 	const { t, lang } = useLang();
-	const mobile = useFormFactor().size === "phone";
 	const c = deck.conflict;
 	if (!c) return null;
 	const formatDate = (ms: number) =>
@@ -154,7 +148,7 @@ function ConflictChoice({
 					</div>
 				</div>
 			</div>
-			<ToggleGroup
+			<StackingToggleGroup
 				type="single"
 				variant="outline"
 				size="sm"
@@ -163,28 +157,18 @@ function ConflictChoice({
 					if (v === "cancel") onCancel();
 					else if (v) onUpdate(v as TransferResolution);
 				}}
-				className={cn("w-full", mobile ? "flex-col" : "flex-wrap")}
 				aria-label={t("What to do with the one here")}
 			>
-				<ToggleGroupItem
-					value="replace"
-					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
-				>
+				<ToggleGroupItem value="replace" className="px-2 py-1 text-xs">
 					{t("Replace the one here")}
 				</ToggleGroupItem>
-				<ToggleGroupItem
-					value="keepBoth"
-					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
-				>
+				<ToggleGroupItem value="keepBoth" className="px-2 py-1 text-xs">
 					{t("Keep both")}
 				</ToggleGroupItem>
-				<ToggleGroupItem
-					value="cancel"
-					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
-				>
+				<ToggleGroupItem value="cancel" className="px-2 py-1 text-xs">
 					{t("Cancel")}
 				</ToggleGroupItem>
-			</ToggleGroup>
+			</StackingToggleGroup>
 			{resolution === "replace" && (
 				<p className="text-[11px] leading-snug text-muted-foreground">
 					{t(

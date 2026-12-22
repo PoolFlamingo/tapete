@@ -103,5 +103,8 @@
 	"tweakcn community gallery": "Галерея сообщества tweakcn",
 	"System tray": "Системный трей",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "При закрытии окна Tapete остаётся открытым в системном трее. Чтобы закрыть его полностью, выберите «Выйти из Tapete» в меню значка.",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Этот рабочий стол не показывает значки в трее, поэтому при закрытии окна Tapete закрывается."
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Этот рабочий стол не показывает значки в трее, поэтому при закрытии окна Tapete закрывается.",
+	"About": "О программе",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete бесплатен и не содержит рекламы. Если вы хотите помочь проекту, есть несколько способов.",
+	"Support Tapete": "Поддержать Tapete"
 }

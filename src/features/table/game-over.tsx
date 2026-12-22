@@ -106,8 +106,8 @@ export function GameOver() {
 	const winners = end.winners.map(name);
 	const how = WIN_METHODS.find((c) => c.value === end.how)?.name ?? "";
 	return (
-		<div className="absolute inset-0 z-[8800] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-			<div className="flex max-h-[96%] w-[34rem] max-w-[94%] flex-col items-center gap-2.5 rounded-xl border bg-card p-2.5 py-4 text-center shadow-2xl">
+		<div className="enter-fade absolute inset-0 z-[8800] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+			<div className="entra flex max-h-[96%] w-[34rem] max-w-[94%] flex-col items-center gap-2.5 rounded-xl border bg-card p-2.5 py-4 text-center shadow-2xl">
 				<Icon icon="game-icons:checkered-flag" className="size-6 text-primary" />
 				<h2 className="text-base font-semibold">
 					{winners.length === 0

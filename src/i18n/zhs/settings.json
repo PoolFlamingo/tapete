@@ -98,5 +98,8 @@
 	"tweakcn community gallery": "tweakcn 社区图库",
 	"System tray": "系统托盘",
 	"Closing the window leaves Tapete open in the system tray. To close it completely, use “Exit Tapete” in the icon's menu.": "关闭窗口后，Tapete 会继续在系统托盘中运行。要完全关闭，请使用图标菜单中的“退出 Tapete”。",
-	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "此桌面环境不显示托盘图标，因此关闭窗口会退出 Tapete。"
+	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "此桌面环境不显示托盘图标，因此关闭窗口会退出 Tapete。",
+	"About": "关于",
+	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete 免费且没有广告。如果你想帮助它继续发展，有多种方式。",
+	"Support Tapete": "支持 Tapete"
 }

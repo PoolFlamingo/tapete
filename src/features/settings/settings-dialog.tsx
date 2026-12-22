@@ -15,6 +15,7 @@ import {
 import { useFormFactor } from "@/lib/form-factor";
 import { backOnEscape } from "@/lib/mobile-section";
 import { useIsMobile } from "@/lib/platform";
+import { AboutSettings } from "./about";
 import { Appearance } from "./appearance";
 import { FramePackSettings } from "./frame-packs";
 import { LanguageNames } from "./language-names";
@@ -101,6 +102,12 @@ export function SettingsDialog({
 			title: t("Storage"),
 			icon: "lucide:hard-drive",
 			body: <StorageSettings />,
+		},
+		{
+			id: "about",
+			title: t("About"),
+			icon: "lucide:info",
+			body: <AboutSettings />,
 		},
 	];
 	const isOpen = mobile ? sections.find((s) => s.id === section) : undefined;

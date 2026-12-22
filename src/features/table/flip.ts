@@ -13,7 +13,7 @@ import { useNoAnimations } from "./fps";
  * their own scale, and a place from one is no use in another.
  */
 const lastPositions = new Map<string, { x: number; y: number; t: number }>();
-const DURATION = 180;
+export const DURATION = 180;
 /**
  * The cards that have just been dragged (here or by someone else): they were
  * already seen going to their place, so when the move arrives they are not
@@ -32,10 +32,26 @@ const EXPIRES_MS = 5000;
 
 const key = (scope: string, id: CardId) => `${scope}:${id}`;
 
-/** The cards that have just been drawn: they come turning, edge-on, from the library. */
+/**
+ * The cards that have just been drawn and how long each one waits to leave the library. While
+ * they fly they turn over, from their back to their face: that is `card-plane.tsx`, with this
+ * same delay and duration.
+ */
 const drawn = new Map<CardId, number>();
-const DRAW_DURATION = 340;
+export const DRAW_DURATION = 340;
 const DRAW_STAGGER = 70;
+/** Drawing many does not take longer: from here on they leave closer together. */
+const DRAW_SPREAD_MS = 560;
+
+/** How long the `i`-th of `n` cards waits before leaving the library. */
+export function drawDelay(i: number, n: number): number {
+	return Math.round(i * Math.min(DRAW_STAGGER, DRAW_SPREAD_MS / Math.max(1, n)));
+}
+
+/** The wait of a card that is about to fly from the library (`null`: it was not drawn). */
+export function pendingDraw(id: CardId): number | null {
+	return drawn.get(id) ?? null;
+}
 
 /**
  * Where the drawn cards come from: the library. A card that was hidden has no place noted
@@ -46,8 +62,28 @@ export function seedDraw(ids: CardId[], from: { x: number; y: number }) {
 	const t = performance.now();
 	ids.forEach((id, i) => {
 		lastPositions.set(key("", id), { ...from, t });
-		drawn.set(id, i);
+		drawn.set(id, drawDelay(i, ids.length));
 	});
+}
+
+/**
+ * A card that comes out of a pile whose cards are not painted (the library, a hand that is not
+ * seen): its place is that of the pile.
+ */
+export function seedPlace(id: CardId, from: { x: number; y: number }) {
+	lastPositions.set(key("", id), { ...from, t: performance.now() });
+}
+
+/** The scales a card can be painted at: the big board and the two kinds of miniature. */
+const SCOPES = ["", "enlarge", "mini"];
+
+/** `id` comes out of `parent` (a token of its pile, a copy of its original), at every scale. */
+export function seedFrom(id: CardId, parent: CardId) {
+	const t = performance.now();
+	for (const scope of SCOPES) {
+		const p = lastPositions.get(key(scope, parent));
+		if (p) lastPositions.set(key(scope, id), { ...p, t });
+	}
 }
 
 /**
@@ -110,21 +146,15 @@ export function useFlip(
 		const dx = before.x - now.x;
 		const dy = before.y - now.y;
 		if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-		const order = drawn.get(id);
-		if (order !== undefined && scope === "") {
+		const wait = drawn.get(id);
+		if (wait !== undefined && scope === "") {
 			drawn.delete(id);
-			el.animate(
-				[
-					{ translate: `${dx}px ${dy}px`, rotate: "y 90deg" },
-					{ translate: "0 0", rotate: "y 0deg" },
-				],
-				{
-					duration: DRAW_DURATION,
-					delay: order * DRAW_STAGGER,
-					easing: "cubic-bezier(.2,.8,.2,1)",
-					fill: "backwards",
-				},
-			);
+			el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
+				duration: DRAW_DURATION,
+				delay: wait,
+				easing: "cubic-bezier(.2,.8,.2,1)",
+				fill: "backwards",
+			});
 			return;
 		}
 		el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {

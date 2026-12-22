@@ -26,6 +26,7 @@ import { attackersOf } from "./arrow-logic";
 import { Badges } from "./badges";
 import { fan, layoutBoard, posToPx, type ScreenZone } from "./board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "./card-image";
+import { MiniCue, useCardPlane } from "./card-plane";
 import { ChatBubble, PingBadge } from "./chat";
 import { enlargeHandlers } from "./enlarge";
 import { fallenClasses } from "./fallen";
@@ -368,6 +369,7 @@ export const MiniBoard = memo(function MiniBoard({
 									{...enlargeHandlers(c.id, false)}
 								>
 									<CardImage image={visibleFace(c)} width={146} />
+									<MiniCue id={c.id} />
 								</Sliding>
 							);
 						})}
@@ -584,6 +586,31 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 	);
 }
 
+/** A battlefield card of the big other table, with its effects as on your own board. */
+function PlanedCard({ c }: { c: CardView }) {
+	const reduceMotion = useNoAnimations();
+	const { plane, under, over, above } = useCardPlane(c.id, 244);
+	return (
+		<span ref={plane} className="absolute inset-0 block">
+			<span
+				className={cn(
+					"absolute inset-0 block",
+					!reduceMotion && "transition-[transform] duration-150 ease-out",
+				)}
+				style={{ transform: c.tapped ? "rotate(90deg)" : undefined }}
+			>
+				{under}
+				<span className="relative block size-full rounded-card shadow-[0_3px_10px_rgba(0,0,0,0.55)]">
+					<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
+					{over}
+				</span>
+				{above}
+			</span>
+			<Badges c={c} me={null} />
+		</span>
+	);
+}
+
 /** Does the click come from a finger? */
 function isTap(e: React.MouseEvent): boolean {
 	return (e.nativeEvent as PointerEvent).pointerType === "touch";
@@ -602,7 +629,6 @@ const ZONES_ROW = 400;
  */
 function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 	const { t } = useLang();
-	const reduceMotion = useNoAnimations();
 	const sizePercent = useUi((s) => s.table.cardSize);
 	const ms = useSlide();
 	const height = Math.max(0, h - HEADER);
@@ -665,16 +691,7 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 						}}
 						{...enlargeHandlers(c.id)}
 					>
-						<span
-							className={cn(
-								"absolute inset-0 block overflow-hidden rounded-card shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
-								!reduceMotion && "transition-[transform] duration-150 ease-out",
-							)}
-							style={{ transform: c.tapped ? "rotate(90deg)" : undefined }}
-						>
-							<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
-						</span>
-						<Badges c={c} me={null} />
+						<PlanedCard c={c} />
 					</Sliding>
 				);
 			})}

@@ -118,9 +118,9 @@ function apply(m: TableMessage) {
 	const s = useTable.getState();
 	switch (m.type) {
 		case "view": {
-			const before = s.log;
 			s.receiveView(m.view, m.log);
-			reactInReplay(before);
+			// `s` is still the table as it was.
+			reactInReplay(s);
 			if (m.isNew && !useReplay.getState().isActive) void startingPickFromNewGame(m.view);
 			break;
 		}
