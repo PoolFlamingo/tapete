@@ -52,8 +52,8 @@ import { PlaymatDialog } from "./playmat-dialog";
 import { SharedTaxSwitch } from "./shared-tax-switch";
 import { INTENSITIES } from "./sparring/texts";
 import { useMobileTable } from "./table-format";
-import { playedCount } from "./unidentified";
-import { MissingCardsNote, UnidentifiedSwitch } from "./unidentified-switch";
+import { hasExperimental, playedCount } from "./unidentified";
+import { AllowExperimental, MissingCardsNote, UnidentifiedSwitch } from "./unidentified-switch";
 
 /** The factory options of a single game, with the last choice of «Draw at the start of the turn». */
 function entryOptions(f: Format): Options {
@@ -163,6 +163,8 @@ function Entry() {
 			.catch((e) => toast.error(errorMessage(e)));
 	};
 	const noList = requiresList && !listId;
+	/** What is chosen has experimental cards and the option is off (its own notice, by the buttons). */
+	const notAllowed = !unidentified && hasExperimental(lists, listId);
 
 	const currentFormat = useRef(format);
 	currentFormat.current = format;
@@ -344,7 +346,7 @@ function Entry() {
 			{format === "commander" && <SharedTaxSwitch value={sharedTax} onChange={() => {}} />}
 			<UnidentifiedSwitch value={unidentified} onChange={() => {}} />
 			<MissingCardsNote
-				experimental={lists?.experimental}
+				experimental={notAllowed ? undefined : lists?.experimental}
 				names={lists?.missing ?? []}
 				played={unidentified}
 				onForget={forgetMissing}
@@ -402,6 +404,7 @@ function Entry() {
 					<Progress value={job.total ? (job.doneCount / job.total) * 100 : 0} />
 				</div>
 			)}
+			{chosen && notAllowed && <AllowExperimental list={listId !== null} className="col-span-4" />}
 			<WithTooltip
 				content={
 					!chosen

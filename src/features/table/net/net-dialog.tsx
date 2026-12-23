@@ -425,6 +425,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 						prepare={prepare}
 						plays={netRole !== "spectator"}
 						playsMissing={isHost ? settings.unidentified : null}
+						onAllow={() => setSettings((a) => ({ ...a, unidentified: true }))}
 						toName={changeNickname}
 						apply={applyDeck}
 					/>

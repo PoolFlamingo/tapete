@@ -65,6 +65,28 @@ pub fn is_unidentified(c: &DeckCard) -> bool {
         || c.own().is_some_and(is_blank)
 }
 
+/// Whether only a table that allows it plays the card: an experimental one or one not found.
+pub fn only_if_allowed(c: &DeckCard) -> bool {
+    is_missing_id(&c.id) || c.own().is_some()
+}
+
+/// Whether the editor of a deck's game lists offers those cards: always in an experimental deck or
+/// with experimental cards (🛑 making the list is not playing: the game's option is off by default,
+/// and without them the list could not even be finished); in the others, what the option says.
+pub fn in_the_editor(state: &AppState, deck: &Deck, option: bool) -> AppResult<bool> {
+    Ok(option
+        || deck.cards.iter().any(|c| c.own().is_some())
+        || crate::store::decks::experimental_of(&state.db, &deck.id)?)
+}
+
+/// Whether a game list has any of those cards.
+pub fn asks_for_them(deck: &Deck, list: &GameList) -> bool {
+    list.commanders
+        .iter()
+        .chain(&list.cards)
+        .any(|id| is_missing_id(id) || deck.cards.iter().any(|c| c.id == *id && c.own().is_some()))
+}
+
 /// What the engine knows of an unidentified card.
 pub fn info() -> CardInfo {
     CardInfo {

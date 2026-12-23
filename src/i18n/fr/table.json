@@ -1779,5 +1779,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Pour les cartes pas encore sorties. Les expérimentales se jouent avec les données que vous leur avez données, et celles de la liste introuvables, avec leur seul nom. Vos images non liées peuvent être commandants et restent sur le champ de bataille en se résolvant. Désactivé, les expérimentales et les introuvables restent dehors. Impossible à changer pendant la partie.",
 	"Experimental, only played if the host allows it: {names}": "Expérimentales, jouées seulement si l'hôte l'autorise : {names}",
 	"Experimental, played with the data you gave them: {names}": "Expérimentales, jouées avec les données que vous leur avez données : {names}",
-	"Experimental, they stay out of the game: {names}": "Expérimentales, elles restent hors de la partie : {names}"
+	"Experimental, they stay out of the game: {names}": "Expérimentales, elles restent hors de la partie : {names}",
+	"This list has experimental cards: to play it, allow them.": "Cette liste contient des cartes expérimentales : pour la jouer, autorisez-les.",
+	"This deck has experimental cards: they stay out unless you allow them.": "Ce deck contient des cartes expérimentales : elles restent dehors si vous ne les autorisez pas.",
+	"Allow them": "Les autoriser",
+	"To play it, turn on “Allow experimental cards” in the game.": "Pour la jouer, activez « Autoriser les cartes expérimentales » dans la partie.",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Cette liste contient des cartes expérimentales et cette partie ne les autorise pas : activez « Autoriser les cartes expérimentales »."
 }

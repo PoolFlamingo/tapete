@@ -32,7 +32,7 @@ use crate::table::replay::ReplayView;
 use crate::table::saved_game::{self, SavedGameSummary};
 use crate::table::session::{NetSession, Session, TableConfig, TableMessage};
 use crate::table::setup::{list_cards, table_deck};
-use crate::table::unidentified::Unidentified;
+use crate::table::unidentified::{asks_for_them, in_the_editor, Unidentified};
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -153,7 +153,8 @@ fn experimental_names(deck: &Deck) -> Vec<String> {
 /// A player's game list, checked. Without a list, the whole deck,
 /// unless it has more cards than fit in the format: then one has to be
 /// chosen (`reason: missing_list`). A list that is not valid for the format
-/// does not allow starting (`reason: list`).
+/// does not allow starting (`reason: list`; `experimental_list` if what it lacks are the cards this
+/// game does not allow).
 async fn playable_list(
     state: &AppState,
     deck: &Deck,
@@ -188,7 +189,12 @@ async fn playable_list(
         .iter()
         .any(ListWarning::prevents)
     {
-        return Err(bad("list"));
+        let left_out = !unidentified.included() && asks_for_them(deck, &list);
+        return Err(bad(if left_out {
+            "experimental_list"
+        } else {
+            "list"
+        }));
     }
     Ok(Some(list))
 }
@@ -1179,19 +1185,26 @@ pub struct DeckGameLists {
     pub experimental: Vec<String>,
     /// Those of the ones its list has and were not found, likewise.
     pub missing: Vec<String>,
+    /// The ids of all those cards: a list that names any of them is only played in such a game.
+    pub experimental_ids: Vec<String>,
 }
 
 #[tauri::command]
 pub fn table_lists(state: State<'_, AppState>, deck: String) -> AppResult<DeckGameLists> {
     let d = crate::store::decks::open(&state.db, &deck)?;
+    let missing = missing_cards::of_deck(&state.db, &d)?;
     Ok(DeckGameLists {
         lists: game_lists::of_deck(&state.db, &deck)?,
         counted: counted_cards(&d),
         experimental: experimental_names(&d),
-        missing: missing_cards::of_deck(&state.db, &d)?
-            .into_iter()
-            .map(|m| m.name)
+        experimental_ids: d
+            .cards
+            .iter()
+            .filter(|c| c.own().is_some())
+            .map(|c| c.id.clone())
+            .chain(missing.iter().map(|m| m.id.clone()))
             .collect(),
+        missing: missing.into_iter().map(|m| m.name).collect(),
     })
 }
 
@@ -1218,7 +1231,8 @@ pub fn deck_missing_note(
 }
 
 /// The eligible copies of a deck with their data (from Scryfall or the design),
-/// for the list editor. `unidentified`: also the ones that were not found.
+/// for the list editor. `unidentified`: the option of the game; an experimental deck shows its
+/// experimental cards without it (`in_the_editor`).
 #[tauri::command]
 pub async fn table_list_cards(
     state: State<'_, AppState>,
@@ -1226,7 +1240,8 @@ pub async fn table_list_cards(
     unidentified: bool,
 ) -> AppResult<Vec<ListCard>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
-    list_cards(&state, state.scryfall.as_ref(), &d, unidentified).await
+    let all = in_the_editor(&state, &d, unidentified)?;
+    list_cards(&state, state.scryfall.as_ref(), &d, all).await
 }
 
 /// What is wrong (or only warns) in a list for a format.
@@ -1239,7 +1254,8 @@ pub async fn table_list_check(
     unidentified: bool,
 ) -> AppResult<Vec<ListWarning>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
-    let cards = list_cards(&state, state.scryfall.as_ref(), &d, unidentified).await?;
+    let all = in_the_editor(&state, &d, unidentified)?;
+    let cards = list_cards(&state, state.scryfall.as_ref(), &d, all).await?;
     Ok(check(&cards, &list, format))
 }
 

@@ -1805,5 +1805,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Для ещё не вышедших карт. Экспериментальные играются с вашими данными, а ненайденные из списка — только с названием. Ваши непривязанные изображения могут быть командирами и остаются на поле битвы после разрешения. Если выключено, экспериментальные и ненайденные карты не участвуют. Во время партии изменить нельзя.",
 	"Experimental, only played if the host allows it: {names}": "Экспериментальные, играются, только если разрешит хост: {names}",
 	"Experimental, played with the data you gave them: {names}": "Экспериментальные, играются с вашими данными: {names}",
-	"Experimental, they stay out of the game: {names}": "Экспериментальные, не участвуют в партии: {names}"
+	"Experimental, they stay out of the game: {names}": "Экспериментальные, не участвуют в партии: {names}",
+	"This list has experimental cards: to play it, allow them.": "В этом списке есть экспериментальные карты: чтобы играть им, разрешите их.",
+	"This deck has experimental cards: they stay out unless you allow them.": "В этой колоде есть экспериментальные карты: без разрешения они не участвуют.",
+	"Allow them": "Разрешить",
+	"To play it, turn on “Allow experimental cards” in the game.": "Чтобы играть им, включите в партии «Разрешить экспериментальные карты».",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "В этом списке есть экспериментальные карты, а эта партия их не разрешает: включите «Разрешить экспериментальные карты»."
 }

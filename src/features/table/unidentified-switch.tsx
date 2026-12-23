@@ -2,6 +2,7 @@ import { SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui-store";
 import { groupedNames } from "./unidentified";
 
@@ -42,6 +43,7 @@ export function MissingCardsNote({
 	experimental = [],
 	names,
 	played,
+	onAllow,
 	onForget,
 }: {
 	/** One per copy (`DeckGameLists.experimental`). */
@@ -50,18 +52,63 @@ export function MissingCardsNote({
 	names: string[];
 	/** `null`: a guest does not know, the host decides. */
 	played: boolean | null;
+	/** Turns the option on for this game, from the notice itself. */
+	onAllow?: () => void;
 	/** Stops noting them (the person no longer wants them in the deck). */
 	onForget?: () => void;
 }) {
 	return (
 		<>
-			{experimental.length > 0 && <ExperimentalNote names={experimental} played={played} />}
+			{experimental.length > 0 && (
+				<ExperimentalNote names={experimental} played={played} onAllow={onAllow} />
+			)}
 			{names.length > 0 && <NotFoundNote names={names} played={played} onForget={onForget} />}
 		</>
 	);
 }
 
-function ExperimentalNote({ names, played }: { names: string[]; played: boolean | null }) {
+/** Remembers and says that the game allows them. */
+function allow(onAllow: () => void) {
+	useUi.getState().setTableSettings({ unidentified: true });
+	onAllow();
+}
+
+/**
+ * What is chosen in «Play» has experimental cards and the game does not allow them: it is said next
+ * to the start buttons, with the way out. Without it, a list with them could not start and the
+ * switch was among the options (on the phone, inside their sheet).
+ */
+export function AllowExperimental({ list, className }: { list: boolean; className?: string }) {
+	const { t } = useLang();
+	return (
+		<div
+			className={cn(
+				"flex items-center gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300",
+				className,
+			)}
+		>
+			<Icon icon="game-icons:erlenmeyer" className="size-3.5 shrink-0" />
+			<span className="min-w-0 flex-1">
+				{list
+					? t("This list has experimental cards: to play it, allow them.")
+					: t("This deck has experimental cards: they stay out unless you allow them.")}
+			</span>
+			<Button size="xs" variant="outline" onClick={() => allow(() => {})}>
+				{t("Allow them")}
+			</Button>
+		</div>
+	);
+}
+
+function ExperimentalNote({
+	names,
+	played,
+	onAllow,
+}: {
+	names: string[];
+	played: boolean | null;
+	onAllow?: () => void;
+}) {
 	const { t } = useLang();
 	const vars = { names: groupedNames(names) };
 	return (
@@ -74,6 +121,11 @@ function ExperimentalNote({ names, played }: { names: string[]; played: boolean 
 						? t("Experimental, played with the data you gave them: {names}", vars)
 						: t("Experimental, they stay out of the game: {names}", vars)}
 			</span>
+			{played === false && onAllow && (
+				<Button size="xs" variant="outline" onClick={() => allow(onAllow)}>
+					{t("Allow them")}
+				</Button>
+			)}
 		</div>
 	);
 }

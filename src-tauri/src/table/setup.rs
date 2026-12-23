@@ -29,7 +29,9 @@ use tapete_core::model::{
 use super::combat_text::combat_text;
 use super::images::{self, TABLE_WIDTH};
 use super::linked_text::linked_text;
-use super::unidentified::{self, is_unidentified, missing_of, section_at_table, Unidentified};
+use super::unidentified::{
+    self, is_unidentified, missing_of, only_if_allowed, section_at_table, Unidentified,
+};
 use crate::design::paint::{collections_by_id, effective_of, fingerprint_of, paint};
 use crate::error::AppResult;
 use crate::scryfall::cache;
@@ -333,6 +335,7 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
         can_be_commander: can,
         with_partner: partner,
         unidentified: false,
+        experimental: only_if_allowed(c),
         unlimited: basic || unlimited_by_text(&oracle),
         image: c.front.as_ref().map(|f| f.blob.clone()),
         mark: c.mark.map(|m| {
@@ -666,6 +669,7 @@ pub async fn table_deck<A: CardApi>(
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use super::super::unidentified::{asks_for_them, in_the_editor};
     use super::*;
     use crate::scryfall::models::Collection;
     use crate::state::Paths;
@@ -975,8 +979,34 @@ pub(crate) mod tests {
         assert!(all[0].can_be_commander && !all[0].unidentified);
         assert_eq!(all[0].color_identity, ['W', 'U', 'G']);
         assert!(all[1].unidentified);
+        let experimental: Vec<bool> = all.iter().map(|c| c.experimental).collect();
+        assert_eq!(experimental, [true, true, false]);
         let known = list_cards(&s, &Offline, &deck, false).await.unwrap();
         assert_eq!(known.len(), 1);
+
+        // The editor always shows them, whatever the game's option says (off by default).
+        crate::store::decks::save(&s.db, &deck).unwrap();
+        assert!(in_the_editor(&s, &deck, false).unwrap());
+        let list = |cards: &[&str]| GameList {
+            id: "l".into(),
+            name: "L".into(),
+            commanders: Vec::new(),
+            cards: cards.iter().map(|x| x.to_string()).collect(),
+        };
+        assert!(asks_for_them(&deck, &list(&["Foto", &deck.cards[1].id])));
+        assert!(!asks_for_them(&deck, &list(&["Foto"])));
+    }
+
+    #[test]
+    fn the_editor_of_an_ordinary_deck_follows_the_option() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(&dir);
+        let deck = with_unidentified(&s);
+        assert!(!in_the_editor(&s, &deck, false).unwrap());
+        assert!(in_the_editor(&s, &deck, true).unwrap());
+        // Marked as experimental, everything can be chosen, also what was not found.
+        crate::store::tags::set_experimental(&s.db, std::slice::from_ref(&deck.id), true).unwrap();
+        assert!(in_the_editor(&s, &deck, false).unwrap());
     }
 
     #[tokio::test]

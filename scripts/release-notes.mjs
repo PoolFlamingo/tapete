@@ -106,18 +106,47 @@ export const ANDROID_TARGET = "android-aarch64";
  * expected version or if the signature is empty.
  */
 export function withAndroid(json, version, repo, signatureText) {
+	return withPackages(json, version, repo, [
+		{ targets: [ANDROID_TARGET], file: apkName(version), signatureText },
+	]);
+}
+
+/** The Mac architectures, as Tauri names them in the `latest.json` keys. */
+export const MAC_ARCHS = ["aarch64", "x86_64"];
+
+/** The macOS package the updater downloads, with the name `tauri-action` gives it. */
+export function macPackage(arch) {
+	return `Tapete_${arch === "x86_64" ? "x64" : arch}.app.tar.gz`;
+}
+
+/**
+ * Adds the macOS builds to the updater's `latest.json` with the two keys `tauri-action` writes for
+ * each (`darwin-<arch>` and `darwin-<arch>-app`). `signatures`: the content of the `.sig` by
+ * architecture; one that is not there yet is not touched.
+ */
+export function withMac(json, version, repo, signatures) {
+	const packages = MAC_ARCHS.filter((arch) => arch in signatures).map((arch) => ({
+		targets: [`darwin-${arch}`, `darwin-${arch}-app`],
+		file: macPackage(arch),
+		signatureText: signatures[arch],
+	}));
+	return withPackages(json, version, repo, packages);
+}
+
+/** `latest.json` with more packages; the rest (other systems, notes, date) is left alone. */
+function withPackages(json, version, repo, packages) {
 	const data = JSON.parse(json);
 	if (data.version !== version || typeof data.platforms !== "object" || !data.platforms) {
 		throw new Error(`latest.json is not the one for ${version}.`);
 	}
-	const signature = String(signatureText ?? "").trim();
-	if (!/^[A-Za-z0-9+/=]{16,}$/.test(signature)) {
-		throw new Error(`The APK signature (${apkName(version)}.sig) is empty or is not base64.`);
+	for (const { targets, file, signatureText } of packages) {
+		const signature = String(signatureText ?? "").trim();
+		if (!/^[A-Za-z0-9+/=]{16,}$/.test(signature)) {
+			throw new Error(`The signature ${file}.sig is empty or is not base64.`);
+		}
+		const url = `https://github.com/${repo}/releases/download/v${version}/${file}`;
+		for (const target of targets) data.platforms[target] = { signature, url };
 	}
-	data.platforms[ANDROID_TARGET] = {
-		signature,
-		url: `https://github.com/${repo}/releases/download/v${version}/${apkName(version)}`,
-	};
 	return `${JSON.stringify(data, null, 2)}\n`;
 }
 

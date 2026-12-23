@@ -1687,5 +1687,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "아직 나오지 않은 카드용이에요. 실험용 카드는 입력한 데이터로, 목록에서 찾지 못한 카드는 이름만으로 사용돼요. 연결하지 않은 내 이미지는 커맨더가 될 수 있고 해결되면 전장에 남아요. 끄면 실험용 카드와 찾지 못한 카드는 빠져요. 게임 중에는 바꿀 수 없어요.",
 	"Experimental, only played if the host allows it: {names}": "실험용, 호스트가 허용할 때만 사용: {names}",
 	"Experimental, played with the data you gave them: {names}": "실험용, 입력한 데이터로 사용: {names}",
-	"Experimental, they stay out of the game: {names}": "실험용, 게임에서 빠져요: {names}"
+	"Experimental, they stay out of the game: {names}": "실험용, 게임에서 빠져요: {names}",
+	"This list has experimental cards: to play it, allow them.": "이 목록에는 실험용 카드가 있어요. 플레이하려면 허용하세요.",
+	"This deck has experimental cards: they stay out unless you allow them.": "이 덱에는 실험용 카드가 있어요. 허용하지 않으면 빠져요.",
+	"Allow them": "허용",
+	"To play it, turn on “Allow experimental cards” in the game.": "플레이하려면 게임에서 “실험용 카드 허용”을 켜세요.",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "그 목록에는 실험용 카드가 있는데 이 게임에서는 허용되지 않아요. “실험용 카드 허용”을 켜세요."
 }

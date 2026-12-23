@@ -199,7 +199,16 @@ pub async fn search(
         builder = builder.target(android_target(std::env::consts::ARCH));
     }
     let updater = with_local_endpoint(builder)?.build().map_err(error)?;
-    let Some(update) = updater.check().await.map_err(error)? else {
+    let found = match updater.check().await {
+        // The macOS package can arrive some time after publishing the version
+        // (`release-macos.yml`): until then, for this system there is nothing new.
+        Err(e) if not_for_this_system(&e) => {
+            tracing::info!(error = %e, "the new version has no package for this system yet");
+            None
+        }
+        other => other.map_err(error)?,
+    };
+    let Some(update) = found else {
         app_state.save(None);
         // Up to date: if there was an APK downloaded before (already installed), it is no longer
         // needed.
@@ -361,6 +370,12 @@ fn save_window(app: &AppHandle) {
 #[cfg(mobile)]
 fn save_window(_app: &AppHandle) {}
 
+/// There is a newer version, but its `latest.json` has no entry for this system.
+fn not_for_this_system(e: &tauri_plugin_updater::Error) -> bool {
+    use tauri_plugin_updater::Error as E;
+    matches!(e, E::TargetNotFound(_) | E::TargetsNotFound(_))
+}
+
 fn error(e: tauri_plugin_updater::Error) -> AppError {
     use tauri_plugin_updater::Error as E;
     tracing::warn!(error = %e, "update");
@@ -381,13 +396,27 @@ mod tests {
 
     use base64::Engine;
 
-    use super::{android_target, apk_folder, apk_path};
+    use super::{android_target, apk_folder, apk_path, not_for_this_system};
 
     /// The targets of the Android `latest.json` that `scripts/release.mjs` writes.
     #[test]
     fn android_target_includes_architecture() {
         assert_eq!(android_target("aarch64"), "android-aarch64");
         assert_eq!(android_target("x86_64"), "android-x86_64");
+    }
+
+    /// A version published before its macOS package is ready is not an error on a Mac; a missing
+    /// `latest.json` still is.
+    #[test]
+    fn a_version_without_this_system_is_not_an_error() {
+        use tauri_plugin_updater::Error as E;
+        assert!(not_for_this_system(&E::TargetNotFound(
+            "darwin-aarch64".into()
+        )));
+        assert!(not_for_this_system(&E::TargetsNotFound(vec![
+            "darwin-aarch64-app".into()
+        ])));
+        assert!(!not_for_this_system(&E::ReleaseNotFound));
     }
 
     #[test]
@@ -412,6 +441,7 @@ mod tests {
         for file in [
             include_str!("../../.github/workflows/ci.yml"),
             include_str!("../../.github/workflows/release.yml"),
+            include_str!("../../.github/workflows/release-macos.yml"),
             include_str!("../../package.json"),
         ] {
             assert!(!file.contains("actualizar-local"));

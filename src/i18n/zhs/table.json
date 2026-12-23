@@ -1687,5 +1687,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "用于尚未发售的牌。实验牌按你填写的数据使用，列表中未找到的牌只用名称。你未关联的图片可以作为指挥官，结算后留在战场上。关闭时，实验牌和未找到的牌不参与。对局中无法更改。",
 	"Experimental, only played if the host allows it: {names}": "实验牌，仅在房主允许时使用：{names}",
 	"Experimental, played with the data you gave them: {names}": "实验牌，按你填写的数据使用：{names}",
-	"Experimental, they stay out of the game: {names}": "实验牌，不参与对局：{names}"
+	"Experimental, they stay out of the game: {names}": "实验牌，不参与对局：{names}",
+	"This list has experimental cards: to play it, allow them.": "此列表含有实验牌：要使用它，请先允许。",
+	"This deck has experimental cards: they stay out unless you allow them.": "此套牌含有实验牌：不允许则不参与对局。",
+	"Allow them": "允许",
+	"To play it, turn on “Allow experimental cards” in the game.": "要使用它，请在对局中开启“允许实验牌”。",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "该列表含有实验牌，而本对局不允许：请开启“允许实验牌”。"
 }

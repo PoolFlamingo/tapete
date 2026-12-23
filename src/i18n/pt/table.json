@@ -1775,5 +1775,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Para cards que ainda não saíram. Os experimentais são jogados com os dados que você deu, e os da lista que não foram encontrados, só com o nome. Suas imagens sem vínculo podem ser comandantes e ficam no campo de batalha ao resolver. Desativado, os experimentais e os não encontrados ficam de fora. Não pode ser alterado durante a partida.",
 	"Experimental, only played if the host allows it: {names}": "Experimentais, só jogados se o anfitrião permitir: {names}",
 	"Experimental, played with the data you gave them: {names}": "Experimentais, jogados com os dados que você deu: {names}",
-	"Experimental, they stay out of the game: {names}": "Experimentais, ficam fora da partida: {names}"
+	"Experimental, they stay out of the game: {names}": "Experimentais, ficam fora da partida: {names}",
+	"This list has experimental cards: to play it, allow them.": "Esta lista tem cards experimentais: para jogá-la, permita-os.",
+	"This deck has experimental cards: they stay out unless you allow them.": "Este deck tem cards experimentais: ficam de fora se você não os permitir.",
+	"Allow them": "Permitir",
+	"To play it, turn on “Allow experimental cards” in the game.": "Para jogá-la, ative “Permitir cards experimentais” na partida.",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Essa lista tem cards experimentais e esta partida não os permite: ative “Permitir cards experimentais”."
 }

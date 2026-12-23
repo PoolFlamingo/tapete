@@ -1775,5 +1775,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Per le carte non ancora uscite. Quelle sperimentali si giocano con i dati che hai dato loro, e quelle della lista non trovate, solo con il nome. Le tue immagini non collegate possono essere comandanti e restano sul campo di battaglia quando si risolvono. Disattivato, le sperimentali e quelle non trovate restano fuori. Non si può cambiare durante la partita.",
 	"Experimental, only played if the host allows it: {names}": "Sperimentali, si giocano solo se l'host lo consente: {names}",
 	"Experimental, played with the data you gave them: {names}": "Sperimentali, si giocano con i dati che hai dato loro: {names}",
-	"Experimental, they stay out of the game: {names}": "Sperimentali, restano fuori dalla partita: {names}"
+	"Experimental, they stay out of the game: {names}": "Sperimentali, restano fuori dalla partita: {names}",
+	"This list has experimental cards: to play it, allow them.": "Questa lista ha carte sperimentali: per giocarla, consentile.",
+	"This deck has experimental cards: they stay out unless you allow them.": "Questo mazzo ha carte sperimentali: restano fuori se non le consenti.",
+	"Allow them": "Consentile",
+	"To play it, turn on “Allow experimental cards” in the game.": "Per giocarla, attiva “Consenti carte sperimentali” nella partita.",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Quella lista ha carte sperimentali e questa partita non le consente: attiva “Consenti carte sperimentali”."
 }

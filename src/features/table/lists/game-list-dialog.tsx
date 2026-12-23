@@ -117,7 +117,8 @@ export function GameListDialog({
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
 	const side = mobile && horizontal;
-	/** With the option of the game on, also the cards that were not found (`unidentified-switch.tsx`). */
+	/** With the option of the game on, also the cards that were not found (`unidentified-switch.tsx`).
+	 *  An experimental deck shows its experimental ones without it: Rust decides (`in_the_editor`). */
 	const unidentified = useUi((x) => x.table.unidentified);
 	const [tab, setTab] = useState<"commander" | "cards">("cards");
 	const [showWarnings, setShowWarnings] = useState(false);
@@ -212,6 +213,12 @@ export function GameListDialog({
 	const [showPrices, setShowPrices] = useState(false);
 	const requiredCount = commander ? 100 : null;
 	const blocked = warnings.some(blocksStart);
+	/** It has cards that the game leaves out unless it allows them: said here, not when starting. */
+	const asksToAllow = useMemo(() => {
+		if (unidentified) return false;
+		const picked = new Set([...choice.commanders, ...choice.cards]);
+		return (all ?? []).some((c) => c.experimental && picked.has(c.id));
+	}, [all, choice, unidentified]);
 	const unsaved = all !== null && JSON.stringify([name, choice]) !== atOpen.current;
 	useCloseGuardState({ inProgress: saving, unsaved: unsaved });
 
@@ -274,6 +281,11 @@ export function GameListDialog({
 					) : (
 						<Icon icon="lucide:check" className="size-2.5" />
 					)}
+				</span>
+			)}
+			{c.experimental && (
+				<span className="absolute top-0.5 left-0.5 rounded-full bg-black/70 p-0.5 text-white">
+					<Icon icon="game-icons:erlenmeyer" className="size-2.5" />
 				</span>
 			)}
 			{c.mark && MARKS[c.mark] && (
@@ -726,6 +738,12 @@ export function GameListDialog({
 				<DialogFooter className="items-center">
 					{blocked && (
 						<span className="mr-auto text-[11px] text-muted-foreground">{blockingText}</span>
+					)}
+					{!blocked && asksToAllow && (
+						<span className="mr-auto flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+							<Icon icon="game-icons:erlenmeyer" className="size-3.5 shrink-0" />
+							{t("To play it, turn on “Allow experimental cards” in the game.")}
+						</span>
 					)}
 					{list && (
 						<Button variant="outline" onClick={() => void toDelete()} disabled={saving}>

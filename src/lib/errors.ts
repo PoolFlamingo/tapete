@@ -38,6 +38,9 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 			"This deck has more cards than are played: choose a game list.",
 		),
 		list: markForTranslation("The game list isn't valid for this format: review it."),
+		experimental_list: markForTranslation(
+			"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.",
+		),
 		unnamed_list: markForTranslation("Give the list a name."),
 		code: markForTranslation("That code isn't valid: copy all of it, it starts with TP1-."),
 		// The one for a deck transfer code (`TPD1-…`) pasted where a game's goes.

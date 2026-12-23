@@ -1810,5 +1810,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Для карт, що ще не вийшли. Експериментальні граються з вашими даними, а незнайдені зі списку — лише з назвою. Ваші непривʼязані зображення можуть бути командирами й залишаються на полі бою після розвʼязання. Якщо вимкнено, експериментальні та незнайдені карти не беруть участі. Під час партії змінити не можна.",
 	"Experimental, only played if the host allows it: {names}": "Експериментальні, граються, лише якщо дозволить хост: {names}",
 	"Experimental, played with the data you gave them: {names}": "Експериментальні, граються з вашими даними: {names}",
-	"Experimental, they stay out of the game: {names}": "Експериментальні, не беруть участі в партії: {names}"
+	"Experimental, they stay out of the game: {names}": "Експериментальні, не беруть участі в партії: {names}",
+	"This list has experimental cards: to play it, allow them.": "У цьому списку є експериментальні карти: щоб грати ним, дозвольте їх.",
+	"This deck has experimental cards: they stay out unless you allow them.": "У цій колоді є експериментальні карти: без дозволу вони не беруть участі.",
+	"Allow them": "Дозволити",
+	"To play it, turn on “Allow experimental cards” in the game.": "Щоб грати ним, увімкніть у партії «Дозволити експериментальні карти».",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "У цьому списку є експериментальні карти, а ця партія їх не дозволяє: увімкніть «Дозволити експериментальні карти»."
 }

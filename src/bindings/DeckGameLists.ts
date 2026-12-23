@@ -14,4 +14,8 @@ experimental: Array<string>,
 /**
  * Those of the ones its list has and were not found, likewise.
  */
-missing: Array<string>, };
+missing: Array<string>, 
+/**
+ * The ids of all those cards: a list that names any of them is only played in such a game.
+ */
+experimentalIds: Array<string>, };

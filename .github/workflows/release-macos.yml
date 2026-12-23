@@ -1,0 +1,76 @@
+# The macOS bundles of a release, apart from `release.yml` so that they never hold it
+# back: `scripts/release.mjs` starts both at once and publishes as soon as Linux,
+# Windows and Android are ready. If macOS arrives later, it joins the version that is
+# already published, with nobody's computer turned on.
+#
+# GitHub is short of arm64 Macs on weekday afternoons (Spanish time) and cancels a job
+# after 15 minutes without a machine («The job was not acquired by Runner of type
+# hosted»). So both builds go on Intel Macs, which are other machines and are not short
+# (the Apple Silicon one is cross-compiled): 🛑 never on `macos-latest`, which is arm64.
+# If even so there is no machine, `release-macos-retry.yml` starts it again.
+name: release-macos
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri -> target
+          # One per architecture: with a shared one, only the first to finish keeps its own.
+          key: ${{ matrix.target }}
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          # It finds the release by its tag, whether it is still a draft or already published.
+          tagName: v__VERSION__
+          releaseName: "Tapete v__VERSION__"
+          releaseBody: "Tapete installers (https://tapete.zodhub.app). No code signing: see the README."
+          releaseDraft: true
+          prerelease: false
+          # 🛑 It would put the fixed text over the notes of a published version, and it would
+          # write at the same time as `release.yml`: the `updater` job does it.
+          includeUpdaterJson: false
+          args: --target ${{ matrix.target }}
+
+  updater:
+    # Also if only one of the two went well: that one is already good for its Macs.
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # With the release still a draft it does nothing: `release.mjs` adds it on publishing.
+      - name: Add macOS to latest.json if the version is already published
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-macos.mjs

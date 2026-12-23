@@ -1,4 +1,5 @@
-# Linux, Windows and macOS installers (Phase 9). Started by hand (Actions tab →
+# Linux and Windows installers and the Android APK. macOS goes apart, in
+# `release-macos.yml`, so that it never holds these back. Started by hand (Actions tab →
 # release → Run workflow) and leaves the files in a draft release with the tag
 # `v<version in tauri.conf.json>`.
 #
@@ -9,7 +10,7 @@
 # In-app updates (`src-tauri/src/updater.rs`): with `createUpdaterArtifacts` each
 # installer comes out signed (`.sig`, minisign) and tauri-action gathers into
 # `latest.json` one entry per installer (`linux-x86_64-deb`,
-# `windows-x86_64-nsis`, `darwin-aarch64-app`…). The app reads it from
+# `windows-x86_64-nsis`…; the macOS ones are added later). The app reads it from
 # `releases/latest/download/latest.json`: it only counts once the draft is
 # published. 🛑 Without the `TAURI_SIGNING_PRIVATE_KEY` secret (the private key in
 # `~/.tauri/proxy-builder.key`, without a password) `tauri build` fails.
@@ -19,20 +20,13 @@
 # `ANDROID_KEY_BASE64`: the `.jks` in base64) and, separately, with the updater
 # key (`tauri signer sign`, the same secret as the desktop) for its `.sig`. It is
 # uploaded to the same draft. It does not `needs: build`: it builds at the same
-# time and only waits for the draft (which `build` creates) before uploading, so
-# a Mac that takes long to arrive does not hold it back. 🛑 It does NOT touch `latest.json`: the desktop jobs rewrite it in
+# time and only waits for the draft (which `build` creates) before uploading.
+# 🛑 It does NOT touch `latest.json`: the desktop jobs rewrite it in
 # parallel and they would overwrite each other. The `android-aarch64` entry is
 # added by `scripts/release.mjs` (on Pablo's machine) reading the `.sig`.
 # 🛑 The Android key is never lost or changed: Android does not install an APK
 # signed with another key on top of another one, and uninstalling deletes the
 # library.
-#
-# The Macs: GitHub is short of the arm64 ones on weekday afternoons (Spanish time)
-# and cancels a job after 15 minutes without a machine («The job was not acquired
-# by Runner of type hosted»). So both Mac builds go on Intel Macs, which are other
-# machines and are not short (the Apple Silicon one is cross-compiled), 🛑 never on
-# `macos-latest`, which is arm64; and `scripts/release.mjs` re-runs by itself the
-# jobs that never got a machine.
 name: release
 
 on:
@@ -53,15 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: ubuntu-22.04
-            args: ""
-          - platform: windows-latest
-            args: ""
-          - platform: macos-26-intel
-            args: "--target aarch64-apple-darwin"
-          - platform: macos-26-intel
-            args: "--target x86_64-apple-darwin"
+        platform: [ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -82,7 +68,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-          targets: ${{ startsWith(matrix.platform, 'macos-') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -101,7 +86,6 @@ jobs:
           releaseBody: "Tapete installers (https://tapete.zodhub.app). No code signing: see the README."
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
 
   android:
     # Without `needs: build` on purpose: see «Wait for the draft» below.

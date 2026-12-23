@@ -19,14 +19,16 @@
 // Steps: checks that `main` is clean and up to date with origin → asks for the notes → bumps the
 // version in the four places (package.json, tauri.conf.json, Cargo.toml, Cargo.lock)
 // → «Version X» commit and push → waits for the CI of that commit → starts the
-// `release` workflow (Linux, Windows and macOS installers and the Android
-// APK in a draft) and waits (a job GitHub had no machine for is started again
+// `release` workflow (Linux and Windows installers and the Android APK in a
+// draft) and, apart, `release-macos` → waits only for the first (a job GitHub had no machine for is started again
 // by itself, see `rerunWithoutRunner`) → puts the notes into the draft and into its
 // `latest.json` (what the app shows when announcing the new version) and adds
 // the `android-aarch64` entry (URL of the APK and content of its `.sig`; the
 // Android job does not touch `latest.json`: the desktop ones rewrite it in
 // parallel) → asks whether to publish it. Publishing it creates
 // the `vX` tag and, from that moment on, the installed apps see it.
+// macOS never holds a version back: if it is ready it goes out with the rest; otherwise GitHub
+// adds it to the published version when it finishes (`release-macos.mjs`), without this computer.
 //
 // Needs `git` and `gh` (logged in: `gh auth login`).
 
@@ -34,12 +36,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { addMacBuilds } from "./release-macos.mjs";
 import {
 	apkName,
 	cleanNotes,
 	compose,
 	failedJobs,
 	hadNoRunner,
+	MAC_ARCHS,
 	readArgs,
 	releaseFailures,
 	template,
@@ -212,8 +216,8 @@ function getNotes(version) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// GitHub cancels a job after 15 minutes without a free machine (the arm64 Macs, almost every
-// weekday afternoon). Nothing is lost by asking again: it does not keep a place in a queue.
+// GitHub cancels a job after 15 minutes without a free machine. Nothing is lost by asking again: it
+// does not keep a place in a queue. (The Macs, where it does happen, have `release-macos-retry.yml`.)
 const MAX_RERUNS = 12;
 
 // A `gh` that only reads, for the long waits: a network cut of a few minutes is not a failure.
@@ -398,9 +402,10 @@ async function main() {
 	step("Waiting for the CI");
 	await waitForRun("ci.yml", sha, new Date(Date.now() - 60_000));
 
-	step("Building the installers (about 10 minutes)");
+	step("Building the installers (about 12 minutes; macOS, apart)");
 	const since = new Date(Date.now() - 5_000);
 	gh("workflow", "run", "release.yml", "--ref", BRANCH);
+	gh("workflow", "run", "release-macos.yml", "--ref", BRANCH);
 	const { android } = await waitForRun(
 		"release.yml",
 		sha,
@@ -472,6 +477,9 @@ async function main() {
 			: "  notes put into latest.json (what the app reads); ⚠ without the Android entry",
 	);
 
+	const addMac = () => addMacBuilds({ gh, version: next, repo: repo() });
+	await addMac();
+
 	if (!android) {
 		console.warn(
 			"\n  ⚠ This version ships without an Android APK: fix the «android» job and upload it separately.",
@@ -481,12 +489,20 @@ async function main() {
 		publishNow || ["s", "si", "sí", "y", "yes"].includes(await ask("\nPublish now? [y/N] "));
 	if (!publish) {
 		console.log(
-			`\nIt stays as a draft. To publish it: gh release edit ${tag} --draft=false --latest`,
+			`\nIt stays as a draft. To publish it: gh release edit ${tag} --draft=false --latest && node scripts/release-macos.mjs`,
 		);
 		return;
 	}
 	gh("release", "edit", tag, "--draft=false", "--latest");
 	console.log(`\n✔ Published: https://github.com/${repo()}/releases/tag/${tag}`);
+	// Again: it may have finished between the first time and publishing.
+	const mac = await addMac();
+	console.log(
+		mac.length === MAC_ARCHS.length
+			? "  with macOS"
+			: `  macOS is still building${mac.length ? ` (only ${mac.join(", ")} is ready)` : ""}: GitHub adds it to this version when it finishes; this computer can be turned off.\n` +
+					`  https://github.com/${repo()}/actions/workflows/release-macos.yml`,
+	);
 }
 
 main().catch((e) => {

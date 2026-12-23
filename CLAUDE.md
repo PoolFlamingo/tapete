@@ -907,7 +907,8 @@ lacks a string gets the English one.
   `commands/own_cards.rs`, screen in `features/own-card/`. 🛑 `DeckCard::own()` only gives it for a card linked to nothing: a link always wins.
   🛑 The mark only allows creating; taking it off loses nothing. On loading a list, what is not found goes in as a proxy with its name, and
   🛑 one that was already written keeps its data (`proxiesForList`). They have no price or legality, and none is invented
-  (`DeckStats.unreleased`). At the table, only with «Allow experimental cards», off by default. «Are they out yet?» asks Scryfall by exact name.
+  (`DeckStats.unreleased`). At the table, only with «Allow experimental cards», off by default,
+  🛑 but the game list editor always shows them (`unidentified::in_the_editor`; Pablo, 2026-12-23): making a list is not playing it. «Are they out yet?» asks Scryfall by exact name.
 - **Library** (`features/library/`): the user's tags (`store/tags.rs`,
   tables `tags` and `deck_tags`), favourites, notes and chosen cover
   (`decks.pinned/notes/cover_card_id`, migration 0003; they do not touch `updated_at`).
@@ -948,9 +949,11 @@ lacks a string gets the English one.
 - Releases: done by Pablo (or Claude Code in his VS Code), not this session.
   The release text: `--notes "…"`, `--notes-file <path>` or
   `--no-notes`; without any, it opens `$EDITOR` (`scripts/release-notes.mjs`).
-  **GitHub is short of arm64 Macs** on weekday afternoons (Pablo, 2026-12-23) and cancels a job after 15 min without
-  one: both Mac builds go on `macos-26-intel` (never `macos-latest`, which is arm64), `android` does not `needs: build`, and `release.mjs` re-runs by itself
-  the jobs whose annotation says there was no machine (never one cancelled by hand or a real failure).
+  🛑 **macOS never holds a release back** (Pablo, 2026-12-23): GitHub is short of arm64 Macs on weekday afternoons and
+  cancels a job after 15 min without one. It is built apart (`release-macos.yml`, on `macos-26-intel`, never
+  `macos-latest`, which is arm64) and `release.mjs` publishes as soon as Linux, Windows and Android are ready; whoever
+  finishes last puts macOS into `latest.json` (`scripts/release-macos.mjs`), and `release-macos-retry.yml` starts again
+  only what had no machine (never something cancelled by hand or a real failure).
 - **Name: Tapete** (4.0.0; plan `plans/20261109 - tapete/`; the technical names, since 4.3, see the
   tables at the top). The logo is the
   website's (`src-tauri/icons/logo.svg`, `game-icons:card-play`, CC BY 3.0, requires attribution): it is

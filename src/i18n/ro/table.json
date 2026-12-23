@@ -1775,5 +1775,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Pentru cărți care nu au apărut încă. Cele experimentale se joacă cu datele date de tine, iar cele din listă negăsite, doar cu numele. Imaginile tale neasociate pot fi comandanți și rămân pe câmpul de luptă când se rezolvă. Dezactivat, cele experimentale și cele negăsite rămân pe dinafară. Nu se poate schimba în timpul partidei.",
 	"Experimental, only played if the host allows it: {names}": "Experimentale, se joacă doar dacă gazda permite: {names}",
 	"Experimental, played with the data you gave them: {names}": "Experimentale, se joacă cu datele date de tine: {names}",
-	"Experimental, they stay out of the game: {names}": "Experimentale, rămân în afara partidei: {names}"
+	"Experimental, they stay out of the game: {names}": "Experimentale, rămân în afara partidei: {names}",
+	"This list has experimental cards: to play it, allow them.": "Această listă are cărți experimentale: ca să o joci, permite-le.",
+	"This deck has experimental cards: they stay out unless you allow them.": "Acest pachet are cărți experimentale: rămân pe dinafară dacă nu le permiți.",
+	"Allow them": "Permite-le",
+	"To play it, turn on “Allow experimental cards” in the game.": "Ca să o joci, activează „Permite cărți experimentale” în partidă.",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Lista are cărți experimentale, iar această partidă nu le permite: activează „Permite cărți experimentale”."
 }

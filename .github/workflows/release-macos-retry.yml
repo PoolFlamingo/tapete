@@ -1,0 +1,26 @@
+# Starts `release-macos` again when GitHub had no Mac for it (see there). It is another
+# workflow because a run can only be started again once it has finished.
+# Never one cancelled by hand nor a real failure: `scripts/retry-macos.mjs` tells them
+# apart by the message GitHub leaves.
+name: release-macos-retry
+
+on:
+  workflow_run:
+    workflows: [release-macos]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  retry:
+    # At most 20 attempts (about five hours without a machine).
+    if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 20 }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: node scripts/retry-macos.mjs "${{ github.event.workflow_run.id }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

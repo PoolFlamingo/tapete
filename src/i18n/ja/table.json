@@ -1687,5 +1687,10 @@
 	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "未発売のカード用です。実験用カードは入力したデータで、リストで見つからなかったカードは名前だけで使えます。リンクしていない自分の画像は統率者にでき、解決すると戦場に残ります。オフの場合、実験用カードと見つからなかったカードは使いません。ゲーム中は変更できません。",
 	"Experimental, only played if the host allows it: {names}": "実験用（ホストが許可した場合のみ使用）：{names}",
 	"Experimental, played with the data you gave them: {names}": "実験用（入力したデータで使用）：{names}",
-	"Experimental, they stay out of the game: {names}": "実験用（このゲームでは使いません）：{names}"
+	"Experimental, they stay out of the game: {names}": "実験用（このゲームでは使いません）：{names}",
+	"This list has experimental cards: to play it, allow them.": "このリストには実験用カードがあります。使うには許可してください。",
+	"This deck has experimental cards: they stay out unless you allow them.": "このデッキには実験用カードがあります。許可しない限り使われません。",
+	"Allow them": "許可する",
+	"To play it, turn on “Allow experimental cards” in the game.": "使うには、ゲームの「実験用カードを許可」をオンにしてください。",
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "そのリストには実験用カードがあり、このゲームでは許可されていません。「実験用カードを許可」をオンにしてください。"
 }

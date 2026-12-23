@@ -31,6 +31,11 @@ withPartner: boolean,
  */
 unidentified?: boolean, 
 /**
+ * Experimental (written by hand) or not found when loading the list: it is chosen like any
+ * other, but only a game with `TableConfig::unidentified` plays it.
+ */
+experimental?: boolean, 
+/**
  * Basic land or "A deck can have any number of cards named…".
  */
 unlimited: boolean, 

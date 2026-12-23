@@ -387,6 +387,7 @@ export function LocalGameDialog({
 								(id) => lists[id]?.missing ?? [],
 							)}
 							played={settings.unidentified}
+							onAllow={() => changeSettings({ unidentified: true })}
 						/>
 						<TeamsWarning seats={seats} mode={settings.mode} />
 					</div>

@@ -57,6 +57,10 @@ pub struct ListCard {
     /// colors nothing can be said.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unidentified: bool,
+    /// Experimental (written by hand) or not found when loading the list: it is chosen like any
+    /// other, but only a game with `TableConfig::unidentified` plays it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub experimental: bool,
     /// Basic land or "A deck can have any number of cards named…".
     #[serde(alias = "sinLimite")]
     pub unlimited: bool,
@@ -304,6 +308,7 @@ mod tests {
             can_be_commander: false,
             with_partner: false,
             unidentified: false,
+            experimental: false,
             unlimited: false,
             image: None,
             mark: None,

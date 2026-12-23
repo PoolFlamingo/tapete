@@ -34,6 +34,7 @@ export function RoomChoice({
 	prepare,
 	plays,
 	playsMissing,
+	onAllow,
 	toName: onName,
 	apply,
 }: {
@@ -42,6 +43,8 @@ export function RoomChoice({
 	plays: boolean;
 	/** Whether the cards that were not found are played (`null`: a guest does not know). */
 	playsMissing: boolean | null;
+	/** The host allows the experimental ones, from their notice. */
+	onAllow: () => void;
 	/** Changes the name this app is seen with in the room (`null`: not possible here). */
 	toName: ((name: string) => void) | null;
 	apply: (e: AppliedChoice) => void;
@@ -142,6 +145,7 @@ export function RoomChoice({
 						experimental={l?.experimental}
 						names={l?.missing ?? []}
 						played={playsMissing}
+						onAllow={onAllow}
 					/>
 					{prepare.withoutList && l && (
 						<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
