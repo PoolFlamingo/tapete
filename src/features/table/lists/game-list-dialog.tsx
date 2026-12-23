@@ -249,9 +249,9 @@ export function GameListDialog({
 			type="button"
 			onClick={onPress}
 			className={cn(
-				"relative shrink-0 overflow-hidden rounded-card bg-muted transition",
+				"group/copy relative shrink-0 overflow-hidden rounded-card bg-muted transition-shadow",
 				mobile ? "h-[129px] w-[92px]" : "h-[105px] w-[75px]",
-				chosen ? "ring-2 ring-primary" : "opacity-45 hover:opacity-80",
+				chosen && "ring-2 ring-primary",
 			)}
 			aria-pressed={chosen}
 			aria-label={c.name}
@@ -281,6 +281,16 @@ export function GameListDialog({
 					{t(MARKS[c.mark])}
 				</span>
 			)}
+			{/* 🛑 What is not chosen is dimmed with a veil of the dialog's colour, never with `opacity`: while
+			    an opacity is animated WebKitGTK moves the card to a layer of its own and rounds again the ones
+			    below (the cells measure fractions of a pixel), and the whole column jumped on pointing at one. */}
+			<span
+				aria-hidden="true"
+				className={cn(
+					"pointer-events-none absolute inset-0 transition-colors",
+					chosen ? "bg-card/0" : "bg-card/55 group-hover/copy:bg-card/20",
+				)}
+			/>
 		</button>
 	);
 

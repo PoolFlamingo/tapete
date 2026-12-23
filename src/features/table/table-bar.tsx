@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { DropdownMenuToggleItem } from "@/components/menu-toggle";
 import { TapHelp } from "@/components/tap-help";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
-	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -294,9 +294,10 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 						</DropdownMenuItem>
 					)}
 					{several && (
-						<DropdownMenuCheckboxItem checked={follow} onCheckedChange={(on) => setFollow(on)}>
+						<DropdownMenuToggleItem checked={follow} onCheckedChange={(on) => setFollow(on)}>
+							<Icon icon="lucide:eye" />
 							{t("Follow the player whose turn it is")}
-						</DropdownMenuCheckboxItem>
+						</DropdownMenuToggleItem>
 					)}
 					<DropdownMenuSeparator />
 					<DropdownMenuItem onSelect={() => open({ kind: "settings" })}>

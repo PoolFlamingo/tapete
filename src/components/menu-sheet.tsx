@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext, useState } from "react";
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
@@ -289,8 +289,11 @@ export function SubSheetContent({ children }: { className?: string; children: Re
 export function SheetCheckbox({
 	checked,
 	onSelect,
+	among = false,
 	children,
 }: {
+	/** Among rows with an icon: the check on the right and the row lit when on. */
+	among?: boolean;
 	checked?: boolean | "indeterminate";
 	onSelect?: (e: Event) => void;
 	children: ReactNode;
@@ -306,13 +309,30 @@ export function SheetCheckbox({
 				onSelect?.(e);
 				if (!e.defaultPrevented) close();
 			}}
-			className={ROW_CLASSES}
+			className={cn(
+				ROW_CLASSES,
+				among &&
+					(checked === true
+						? "bg-primary/15 text-primary active:bg-primary/25"
+						: "[&_svg]:text-muted-foreground"),
+			)}
 		>
-			<span className="flex size-5 shrink-0 items-center justify-center text-primary">
+			{among && children}
+			<span
+				className={cn(
+					"flex size-5 shrink-0 items-center justify-center text-primary",
+					among && "ml-auto",
+				)}
+			>
 				{checked === true && <Icon icon="lucide:check" />}
 				{checked === "indeterminate" && <Icon icon="lucide:minus" />}
 			</span>
-			{children}
+			{!among && children}
 		</button>
 	);
+}
+
+/** The one that goes among rows with an icon, in line with them (see `menu-toggle.tsx`). */
+export function SheetToggle(props: ComponentProps<typeof SheetCheckbox>) {
+	return <SheetCheckbox {...props} among />;
 }

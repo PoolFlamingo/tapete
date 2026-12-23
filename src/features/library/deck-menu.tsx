@@ -10,10 +10,12 @@ import {
 	SheetCheckbox,
 	SheetItem,
 	SheetSeparator,
+	SheetToggle,
 	SubSheet,
 	SubSheetContent,
 	SubSheetRow,
 } from "@/components/menu-sheet";
+import { ContextMenuToggleItem, DropdownMenuToggleItem } from "@/components/menu-toggle";
 import {
 	ContextMenu,
 	ContextMenuCheckboxItem,
@@ -88,6 +90,8 @@ type MenuPrimitives = {
 		onSelect?: (e: Event) => void;
 		children: ReactNode;
 	}>;
+	/** On or off, among rows with an icon (`menu-toggle.tsx`). */
+	ToggleItem: MenuPrimitives["CheckboxItem"];
 };
 
 const DROPDOWN: MenuPrimitives = {
@@ -97,6 +101,7 @@ const DROPDOWN: MenuPrimitives = {
 	SubTrigger: DropdownMenuSubTrigger,
 	SubContent: DropdownMenuSubContent,
 	CheckboxItem: DropdownMenuCheckboxItem,
+	ToggleItem: DropdownMenuToggleItem,
 };
 
 const CONTEXTUAL: MenuPrimitives = {
@@ -106,6 +111,7 @@ const CONTEXTUAL: MenuPrimitives = {
 	SubTrigger: ContextMenuSubTrigger,
 	SubContent: ContextMenuSubContent,
 	CheckboxItem: ContextMenuCheckboxItem,
+	ToggleItem: ContextMenuToggleItem,
 };
 
 /** On mobile the menu is a bottom sheet (`MenuSheet`), like all of them. */
@@ -116,6 +122,7 @@ const SHEET: MenuPrimitives = {
 	SubTrigger: SubSheetRow,
 	SubContent: SubSheetContent,
 	CheckboxItem: SheetCheckbox,
+	ToggleItem: SheetToggle,
 };
 
 /** What is in a deck's menu (or the selection's, if it is part of it). */
@@ -236,7 +243,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 					))}
 				</M.SubContent>
 			</M.Sub>
-			<M.CheckboxItem
+			<M.ToggleItem
 				checked={
 					chosen.length > 0 && chosen.every((d) => d.experimental)
 						? true
@@ -250,7 +257,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 			>
 				<Icon icon="game-icons:erlenmeyer" />
 				{t("Experimental deck")}
-			</M.CheckboxItem>
+			</M.ToggleItem>
 			{!several && (
 				<>
 					<M.Item onSelect={() => a.properties(deck.id)}>

@@ -118,6 +118,12 @@ buttons, each with its own frame (life screen, hand of the phone), change at onc
 🛑 **A group of tabs is never split in two rows** (Pablo, 2026-12-22): no `flex-wrap` in a `ToggleGroup` or `TabsList`. Options with long texts use
 `StackingToggleGroup` (`components/stacking-toggle-group.tsx`): one row if they fit, otherwise all of them in a column (it measures itself).
 
+🛑 **Something that is turned on and off among menu rows with an icon** (Pablo, 2026-12-23) is a `ContextMenuToggleItem`/`DropdownMenuToggleItem`
+(`components/menu-toggle.tsx`; `SheetToggle` on the phone): icon in line with the others, check on the right and the row lit with the primary
+colour. shadcn's `CheckboxItem`, with its gap on the left, only where every row is one.
+🛑 **In a grid of cards nothing animates `opacity`** (Pablo, 2026-12-23): WebKitGTK gives it a layer of its own, rounds again the cells below
+(they measure fractions of a pixel) and the whole column jumps on pointing at a card. It is dimmed with a veil (`bg-card/55`, `transition-colors`).
+
 **Icons: Iconify** (Pablo, 2026-10-29), as on the web: `<Icon
 icon="prefix:name">` (`components/icon.tsx`), never `lucide-react` outside
 `components/ui/` (read-only). The ids written literally are bundled
