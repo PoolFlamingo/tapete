@@ -10,9 +10,9 @@ describe("unidentified cards", () => {
 		expect(groupedNames([])).toBe("");
 	});
 	it("they only count if the game plays them", () => {
-		const l = { counted: 98, missing: ["a", "b", "c"] };
+		const l = { counted: 98, experimental: ["x"], missing: ["a", "b", "c"] };
 		expect(playedCount(l, false)).toBe(98);
-		expect(playedCount(l, true)).toBe(101);
+		expect(playedCount(l, true)).toBe(102);
 		expect(playedCount(null, true)).toBe(0);
 	});
 });

@@ -39,8 +39,8 @@ extraGhosts?: number,
  */
 deckChange?: boolean, 
 /**
- * Whether unidentified cards are played (`table/unidentified.rs`): the ones the decks' lists
- * name and were not found, with only their name, and the unlinked images as cards that may
- * be anything. Chosen when the game is created; off by default.
+ * Whether experimental and unidentified cards are played (`table/unidentified.rs`): the ones
+ * written by hand, the ones the decks' lists name and were not found, with only their name,
+ * and the unlinked images as cards that may be anything. Chosen when the game is created; off by default.
  */
 unidentified?: boolean, };

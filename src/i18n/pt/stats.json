@@ -291,5 +291,6 @@
 		"many": "Bracket {b} tirando {n} cards",
 		"other": "Bracket {b} tirando {n} cards"
 	},
-	"has these two-card combos, not intended: {c}": "tem estes combos de dois cards, não intencionais: {c}"
+	"has these two-card combos, not intended: {c}": "tem estes combos de dois cards, não intencionais: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Os cards experimentais contam com os dados que você deu, sem preço nem legalidade: {names}"
 }

@@ -299,5 +299,6 @@
 		"few": "Bracket {b} fără {n} cărți",
 		"other": "Bracket {b} fără {n} de cărți"
 	},
-	"has these two-card combos, not intended: {c}": "are aceste combouri din două cărți, neintenționate: {c}"
+	"has these two-card combos, not intended: {c}": "are aceste combouri din două cărți, neintenționate: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Cărțile experimentale contează cu datele date de tine, fără preț sau legalitate: {names}"
 }

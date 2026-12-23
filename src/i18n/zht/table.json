@@ -1550,8 +1550,6 @@
 	"Share commander tax": "共用指揮官稅",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "適用於有兩個或更多指揮官的套牌：每當其中一個返回統帥區，施放其中任意一個的費用都增加 2。關閉時，各自只按自己的施放次數支付。對局中無法更改。",
 	"Shared tax: {cost} · times lost: {n}": "共用稅：{cost} · 失去次數：{n}",
-	"Play with unidentified cards": "使用未識別的牌進行遊戲",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "適用於新牌或尚未發售的牌。載入列表時未找到的牌也會參與對局，只顯示名稱。你自己未關聯的圖片可以作為指揮官，結算後留在戰場上。關閉時，未找到的牌不參與。對局中無法更改。",
 	"Not found, played with only their name: {names}": "未找到，僅以名稱參與：{names}",
 	"Not found, they stay out of the game: {names}": "未找到，不參與對局：{names}",
 	"Not found, only played if the host allows it: {names}": "未找到，僅在主機允許時參與：{names}",
@@ -1684,5 +1682,10 @@
 	"Can come back from exile: {names}": "可從放逐區返回：{names}",
 	"Choose another card of the battlefield.": "請選擇戰場上的另一張牌。",
 	"My others##cards": "我的其他",
-	"All the others##cards": "所有其他"
+	"All the others##cards": "所有其他",
+	"Allow experimental cards": "允許實驗牌",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "用於尚未發售的牌。實驗牌按你填寫的資料使用，列表中找不到的牌只用名稱。你未連結的圖片可以作為指揮官，結算後留在戰場上。關閉時，實驗牌和找不到的牌不參與。對局中無法更改。",
+	"Experimental, only played if the host allows it: {names}": "實驗牌，僅在房主允許時使用：{names}",
+	"Experimental, played with the data you gave them: {names}": "實驗牌，按你填寫的資料使用：{names}",
+	"Experimental, they stay out of the game: {names}": "實驗牌，不參與對局：{names}"
 }

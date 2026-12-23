@@ -58,5 +58,71 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Cherche la carte qui remplace celle-ci. Double-clique pour ne changer que cet exemplaire.",
 	"Change": "Changer",
 	"Change all copies": "Changer tous les exemplaires",
-	"Changed to {card}": "Remplacée par {card}"
+	"Changed to {card}": "Remplacée par {card}",
+	"{n} proxies created": {
+		"one": "{n} proxy créé",
+		"many": "{n} proxies créés",
+		"other": "{n} proxies créés"
+	},
+	"Create {n} proxies": {
+		"one": "Créer {n} proxy",
+		"many": "Créer {n} proxies",
+		"other": "Créer {n} proxies"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "{n} carte n'a que son nom : complétez ses données depuis son menu.",
+		"many": "{n} cartes n'ont que leur nom : complétez leurs données depuis leur menu.",
+		"other": "{n} cartes n'ont que leur nom : complétez leurs données depuis leur menu."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "Dans la liste mais pas dans le deck, car introuvables : {names}",
+	"New card": "Nouvelle carte",
+	"Are they out yet?": "Déjà sorties ?",
+	"There's nothing in that text that looks like a card.": "Rien dans ce texte ne ressemble à une carte.",
+	"Check what was read: the cost has to be written by hand.": "Vérifiez ce qui a été lu : le coût doit être saisi à la main.",
+	"Nothing could be read in the image.": "Rien n'a pu être lu dans l'image.",
+	"Card data saved: {card}": "Données de la carte enregistrées : {card}",
+	"{n} copies of {card} added": {
+		"one": "{n} exemplaire de {card} ajouté",
+		"many": "{n} exemplaires de {card} ajoutés",
+		"other": "{n} exemplaires de {card} ajoutés"
+	},
+	"Card data": "Données de la carte",
+	"Card data…": "Données de la carte…",
+	"New experimental card": "Nouvelle carte expérimentale",
+	"Create an experimental card…": "Créer une carte expérimentale…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Indiquez de quelle carte il s'agit. Les statistiques, l'éditeur de proxies et la table utilisent ces données.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "Une carte de zéro : saisissez ses données et son proxy est dessiné tout seul. Vous pourrez ensuite la concevoir ou lui donner une image.",
+	"Paste its text": "Coller son texte",
+	"Read it from the image": "Lire depuis l'image",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "Le texte d'un spoiler : nom, coût, type, règles et force. Il est réparti dans les champs et vous pouvez le corriger.",
+	"Fill in": "Remplir",
+	"It applies to its {n} copies.": {
+		"one": "S'applique à son {n} exemplaire.",
+		"many": "S'applique à ses {n} exemplaires.",
+		"other": "S'applique à ses {n} exemplaires."
+	},
+	"Save and design": "Enregistrer et concevoir",
+	"Basic##type": "De base",
+	"Snow##type": "Neigeux",
+	"Kindred": "Tribal (Kindred)",
+	"That cost isn't understood: write it like 1GWU or {example}.": "Ce coût n'est pas compris : écrivez-le comme 1GWU ou {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Sous-types, en anglais : Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "De préférence en anglais : c'est ainsi que les statistiques et la table reconnaissent ce qu'elle fait. Les symboles vont entre accolades : {symbols}.",
+	"Colour identity": "Identité couleur",
+	"Without a type, the statistics and the table can't tell what it is.": "Sans type, les statistiques et la table ne savent pas ce que c'est.",
+	"{n} cards linked": {
+		"one": "{n} carte liée",
+		"many": "{n} cartes liées",
+		"other": "{n} cartes liées"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "Les cartes expérimentales de ce deck que Scryfall a déjà. Elles ont dès lors un prix, une légalité et tout le reste.",
+	"Asking Scryfall…": "Interrogation de Scryfall…",
+	"None of them is out yet.": "Aucune n'est encore sortie.",
+	"Not out yet: {names}": "Pas encore sorties : {names}",
+	"Link and keep my image or design": "Lier et garder mon image ou design",
+	"Change it for the official card": "La remplacer par la carte officielle",
+	"EXPERIMENTAL": "EXPÉRIMENTALE",
+	"Experimental card: its data was written by hand": "Carte expérimentale : ses données ont été saisies à la main",
+	"NO DATA": "SANS DONNÉES",
+	"Experimental card with only its name: fill in its data from its menu": "Carte expérimentale avec son seul nom : complétez ses données depuis son menu"
 }

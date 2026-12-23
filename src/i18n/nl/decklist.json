@@ -109,5 +109,7 @@
 	"Add {n} tokens": {
 		"one": "{n} token toevoegen",
 		"other": "{n} tokens toevoegen"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Niet gevonden, toegevoegd als in te vullen proxy's: {names}",
+	"Experimental cards": "Experimentele kaarten"
 }

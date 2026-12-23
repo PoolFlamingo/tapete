@@ -138,7 +138,11 @@ export function RoomChoice({
 							)}
 						</Row>
 					)}
-					<MissingCardsNote names={l?.missing ?? []} played={playsMissing} />
+					<MissingCardsNote
+						experimental={l?.experimental}
+						names={l?.missing ?? []}
+						played={playsMissing}
+					/>
 					{prepare.withoutList && l && (
 						<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 							<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />

@@ -4,8 +4,12 @@
 //! known (they and the custom images without a link): any of them can be a commander and, when it
 //! resolves, it stays on the battlefield.
 //!
+//! The same option decides on the **experimental cards** (`DeckCard::own_data`, written by hand):
+//! what they are is known, so they play like any other card, but only at a table that allows them.
+//!
 //! The table decides, not each deck: over the network a guest prepares its deck without knowing
-//! what the host chose, so it always brings them, marked (`CardInfo::unidentified`), and
+//! what the host chose, so it always brings them, marked (`CardInfo::unidentified`,
+//! `CardInfo::experimental`), and
 //! `settle` takes them out (or not) when the game is created, whoever's deck it is.
 
 use table_engine::list::GameList;
@@ -13,6 +17,7 @@ use table_engine::model::CardInfo;
 use table_engine::setup::{TableDeck, TableSection};
 use tapete_core::decklist::Section;
 use tapete_core::design::model::{ByLang, CardData, FaceData};
+use tapete_core::design::own_card::is_blank;
 use tapete_core::model::{BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard};
 
 use crate::design::draft::assemble_draft;
@@ -57,6 +62,7 @@ pub fn is_unidentified(c: &DeckCard) -> bool {
             }
         ) && c.design.is_none()
             && c.meta.type_line.is_none())
+        || c.own().is_some_and(is_blank)
 }
 
 /// What the engine knows of an unidentified card.
@@ -86,6 +92,7 @@ fn as_card(m: &MissingCard) -> DeckCard {
         },
         design: None,
         mark: None,
+        own_data: None,
     };
     let data = CardData {
         layout: "normal".into(),
@@ -135,13 +142,14 @@ pub fn section_at_table(
     }
 }
 
-/// The deck as the table plays it: without the option, the cards that were not found go out and
-/// the unlinked images are ordinary cards.
+/// The deck as the table plays it: without the option, the cards that were not found and the
+/// experimental ones go out, and the unlinked images are ordinary cards.
 pub fn settle(deck: &mut TableDeck, played: bool) {
     if played {
         return;
     }
-    deck.cards.retain(|c| !is_missing_id(&c.deck_card));
+    deck.cards
+        .retain(|c| !is_missing_id(&c.deck_card) && !c.origin.info.experimental);
     for c in &mut deck.cards {
         c.origin.info.unidentified = false;
     }

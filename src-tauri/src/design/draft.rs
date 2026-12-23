@@ -701,6 +701,7 @@ mod tests {
             meta: Default::default(),
             design: None,
             mark: None,
+            own_data: None,
         };
         let b = assemble_draft(&card, d, None, &["0001".into(), "T001".into()]);
         assert_eq!(b.warnings, vec![DesignWarning::NoOfficialText]);

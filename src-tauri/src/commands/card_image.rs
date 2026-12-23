@@ -224,6 +224,7 @@ mod tests {
             meta: CardMeta::default(),
             design: None,
             mark: None,
+            own_data: None,
         };
         let print_settings = PrintSettings {
             quality: tapete_core::model::Quality::Dpi300,

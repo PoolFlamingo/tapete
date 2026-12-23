@@ -22,7 +22,9 @@
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+#[cfg(not(desktop))]
+use tauri::Manager;
+use tauri::{AppHandle, Emitter};
 use ts_rs::TS;
 
 use crate::state::AppState;
@@ -143,10 +145,11 @@ pub fn receive<S: AsRef<str>>(app: &AppHandle, links: impl IntoIterator<Item = S
     };
     *pending() = Some(e.clone());
     let _ = app.emit("link://incoming", &e);
+    #[cfg(desktop)]
+    crate::tray::show(app);
+    #[cfg(not(desktop))]
     if let Some(v) = app.get_webview_window("main") {
         let _ = v.show();
-        #[cfg(desktop)]
-        let _ = v.unminimize();
         let _ = v.set_focus();
     }
 }

@@ -345,7 +345,13 @@ pub fn apply(
     };
     let mut fresh = card.clone();
     // A token from another source stays linked to it (without a Scryfall id).
+    let own = d.card.is_own();
     fresh.source = match &d.card.external {
+        // One written by hand goes on being linked to nothing.
+        _ if own => CardSource::Custom {
+            scryfall_id: None,
+            external: None,
+        },
         Some(r) if d.card.scryfall_id.is_empty() => CardSource::Custom {
             scryfall_id: None,
             external: Some(r.clone()),
@@ -359,6 +365,8 @@ pub fn apply(
     fresh.back = back;
     fresh.edits = CardEdits::default();
     fresh.meta.is_dfc = two_faced;
+    // What it is said to be goes apart from the design: it stays if the design is removed.
+    fresh.own_data = own.then(|| d.card.clone());
     let mut d = d.clone();
     d.thumb_key = Some(key);
     fresh.design = Some(d);
@@ -490,6 +498,7 @@ mod tests {
             meta: CardMeta::default(),
             design: None,
             mark: None,
+            own_data: None,
         };
         let data = CardData {
             scryfall_id: "x".into(),

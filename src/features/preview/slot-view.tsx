@@ -7,6 +7,7 @@ import type { Slot } from "@/bindings/Slot";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { WithTooltip } from "@/components/ui/with-tooltip";
+import { ownDataOf } from "@/features/design/groups";
 import { cardBadges } from "@/lib/cards";
 import { encodeParams, type ThumbnailWidth, thumbnailUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
@@ -183,7 +184,13 @@ export const SlotView = memo(function SlotView({
 					)}
 				/>
 				{badges.length > 0 && (
-					<div className="absolute top-1 left-1 flex flex-wrap gap-0.5">
+					// On an experimental card, under the title: its name is what tells which one it is.
+					<div
+						className={cn(
+							"absolute top-1 left-1 flex flex-wrap gap-0.5",
+							card && ownDataOf(card) && "top-[11.5%]",
+						)}
+					>
 						{badges.map((m) => (
 							<WithTooltip key={m.text} content={t(m.help)}>
 								<span

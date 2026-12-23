@@ -29,6 +29,7 @@ function makeDeck(id: string, c: Partial<DeckSummary> = {}): DeckSummary {
 		coverName: null,
 		coverCardId: null,
 		pinned: false,
+		experimental: false,
 		notes: "",
 		langOverride: null,
 		kindOverride: null,

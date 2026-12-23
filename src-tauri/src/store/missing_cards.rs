@@ -220,6 +220,7 @@ mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         };
         d.cards.push(card(CardSource::Blank, "New Forest"));
         assert_eq!(

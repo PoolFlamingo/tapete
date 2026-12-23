@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { DeckCard } from "@/bindings/DeckCard";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -180,6 +181,19 @@ export function PropertiesDialog({
 											className="min-h-20 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
 										/>
 									</label>
+									<SwitchRow
+										label={t("Experimental deck")}
+										help={t(
+											"For cards that aren't out yet: a leak, a preview or one you made up. In this deck you can say which card each unlinked image is (cost, type, text, power…), create cards from scratch, and the ones in the list that aren't found go in as proxies. The statistics count them. At the table they're only played if the game allows experimental cards.",
+										)}
+										value={deck.experimental}
+										onChange={(v) =>
+											void useLibrary
+												.getState()
+												.setExperimental([deck.id], v)
+												.catch((e) => toast.error(message(e)))
+										}
+									/>
 									<div className="flex flex-col gap-1 text-xs">
 										<span className="text-muted-foreground">{t("Cover")}</span>
 										<ScrollArea

@@ -76,5 +76,7 @@
 	"No tokens are missing.": "빠진 토큰이 없어요.",
 	"{token}: created by {card}": "{token}: {card}이(가) 만들어요",
 	"{n} tokens added": "토큰 {n}개 추가함",
-	"Add {n} tokens": "토큰 {n}개 추가"
+	"Add {n} tokens": "토큰 {n}개 추가",
+	"Not found, added as proxies to fill in: {names}": "찾지 못해 채워 넣을 프록시로 추가함: {names}",
+	"Experimental cards": "실험용 카드"
 }

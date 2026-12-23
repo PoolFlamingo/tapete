@@ -19,6 +19,7 @@ import type { SortOrder } from "./organize";
 import {
 	ColorIdentityPips,
 	DECK_KINDS,
+	ExperimentalMark,
 	LanguageNames,
 	TagChips,
 	useDateFormat,
@@ -210,6 +211,7 @@ function GameRow({
 							>
 								{deckName(d.name)}
 							</button>
+							{d.experimental && <ExperimentalMark />}
 							{d.notes && (
 								<WithTooltip content={<span className="whitespace-pre-line">{d.notes}</span>}>
 									<Icon

@@ -76,5 +76,7 @@
 	"No tokens are missing.": "没有缺少的衍生物。",
 	"{token}: created by {card}": "{token}：由{card}派出",
 	"{n} tokens added": "已添加 {n} 个衍生物",
-	"Add {n} tokens": "添加 {n} 个衍生物"
+	"Add {n} tokens": "添加 {n} 个衍生物",
+	"Not found, added as proxies to fill in: {names}": "未找到，已添加为待填写的代理牌：{names}",
+	"Experimental cards": "实验牌"
 }

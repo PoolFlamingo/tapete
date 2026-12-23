@@ -21,7 +21,7 @@ import { runJob } from "@/lib/jobs";
 import { useCloseGuardState } from "@/lib/open-dialogs";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
-import { scryfallIdOf, usedNumbers } from "./groups";
+import { ownDataOf, scryfallIdOf, usedNumbers } from "./groups";
 import { rememberCollection, rememberedCollection } from "./use-draft";
 
 /**
@@ -38,7 +38,8 @@ export function BatchDialog() {
 	);
 }
 
-const withoutDesign = (c: DeckCard) => !c.design && scryfallIdOf(c) !== null;
+const withoutDesign = (c: DeckCard) =>
+	!c.design && (scryfallIdOf(c) !== null || ownDataOf(c) !== null);
 
 function Content() {
 	const { t, message } = useLang();

@@ -256,6 +256,11 @@ And also:
   come from the Cockatrice token catalogue, in the list, in «Add card» and when linking. Cards written by their name in another language that
   Scryfall doesn't have printed that way are found too; in *Settings* you can
   download an index of names in every language to do it without asking online.
+- **Experimental decks**, for cards that aren't out yet: say which card an image
+  is (cost, type, text, power and toughness), paste a spoiler's text or let the
+  app read the photo, or make a card from scratch. It counts in the statistics,
+  gets its own proxy and, if the game allows it, is played. When it comes out,
+  link it to the real one.
 - **Honest warnings**: card not found, low-resolution image, card Scryfall
   doesn't have scanned yet… Each slot marks it.
 

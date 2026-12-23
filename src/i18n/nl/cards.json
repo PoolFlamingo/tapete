@@ -56,5 +56,65 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Zoek de kaart die deze vervangt. Dubbelklik om alleen deze kopie te wijzigen.",
 	"Change": "Wijzigen",
 	"Change all copies": "Alle kopieën wijzigen",
-	"Changed to {card}": "Vervangen door {card}"
+	"Changed to {card}": "Vervangen door {card}",
+	"{n} proxies created": {
+		"one": "{n} proxy gemaakt",
+		"other": "{n} proxy's gemaakt"
+	},
+	"Create {n} proxies": {
+		"one": "{n} proxy maken",
+		"other": "{n} proxy's maken"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "{n} kaart heeft alleen een naam: vul de gegevens in via het menu.",
+		"other": "{n} kaarten hebben alleen een naam: vul de gegevens in via hun menu."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "Wel in de lijst maar niet in het deck, omdat ze niet gevonden zijn: {names}",
+	"New card": "Nieuwe kaart",
+	"Are they out yet?": "Al uitgekomen?",
+	"There's nothing in that text that looks like a card.": "Niets in die tekst lijkt op een kaart.",
+	"Check what was read: the cost has to be written by hand.": "Controleer wat er gelezen is: de kosten moet je zelf invullen.",
+	"Nothing could be read in the image.": "Er kon niets in de afbeelding gelezen worden.",
+	"Card data saved: {card}": "Kaartgegevens opgeslagen: {card}",
+	"{n} copies of {card} added": {
+		"one": "{n} exemplaar van {card} toegevoegd",
+		"other": "{n} exemplaren van {card} toegevoegd"
+	},
+	"Card data": "Kaartgegevens",
+	"Card data…": "Kaartgegevens…",
+	"New experimental card": "Nieuwe experimentele kaart",
+	"Create an experimental card…": "Experimentele kaart maken…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Geef aan welke kaart dit is. De statistieken, de proxy-editor en de tafel gebruiken deze gegevens.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "Een kaart vanaf nul: vul de gegevens in en de proxy wordt vanzelf getekend. Later kun je haar ontwerpen of een afbeelding geven.",
+	"Paste its text": "Tekst plakken",
+	"Read it from the image": "Uit de afbeelding lezen",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "De tekst van een spoiler: naam, kosten, type, regels en kracht. Die wordt over de velden verdeeld en je kunt hem verbeteren.",
+	"Fill in": "Invullen",
+	"It applies to its {n} copies.": {
+		"one": "Geldt voor {n} exemplaar.",
+		"other": "Geldt voor alle {n} exemplaren."
+	},
+	"Save and design": "Opslaan en ontwerpen",
+	"Basic##type": "Basis",
+	"Snow##type": "Sneeuw",
+	"Kindred": "Kindred",
+	"That cost isn't understood: write it like 1GWU or {example}.": "Die kosten zijn niet duidelijk: schrijf ze als 1GWU of {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Subtypes, in het Engels: Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "Liefst in het Engels: zo herkennen de statistieken en de tafel wat ze doet. Symbolen tussen accolades: {symbols}.",
+	"Colour identity": "Kleuridentiteit",
+	"Without a type, the statistics and the table can't tell what it is.": "Zonder type weten de statistieken en de tafel niet wat het is.",
+	"{n} cards linked": {
+		"one": "{n} kaart gekoppeld",
+		"other": "{n} kaarten gekoppeld"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "De experimentele kaarten van dit deck die Scryfall al heeft. Vanaf dan hebben ze een prijs, legaliteit en al het andere.",
+	"Asking Scryfall…": "Scryfall wordt geraadpleegd…",
+	"None of them is out yet.": "Er is er nog geen uit.",
+	"Not out yet: {names}": "Nog niet uit: {names}",
+	"Link and keep my image or design": "Koppelen en mijn afbeelding of ontwerp houden",
+	"Change it for the official card": "Vervangen door de officiële kaart",
+	"EXPERIMENTAL": "EXPERIMENTEEL",
+	"Experimental card: its data was written by hand": "Experimentele kaart: de gegevens zijn met de hand ingevuld",
+	"NO DATA": "GEEN GEGEVENS",
+	"Experimental card with only its name: fill in its data from its menu": "Experimentele kaart met alleen een naam: vul de gegevens in via het menu"
 }

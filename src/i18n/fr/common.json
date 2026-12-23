@@ -64,5 +64,7 @@
 	"First agree to use friends.": "Acceptez d'abord d'utiliser les amis.",
 	"You've blocked that person: unblock them first.": "Vous avez bloqué cette personne : débloquez-la d'abord.",
 	"You're no longer friends: you can't message them.": "Vous n'êtes plus amis : impossible de lui écrire.",
-	"You're already friends.": "Vous êtes déjà amis."
+	"You're already friends.": "Vous êtes déjà amis.",
+	"Give the card a name.": "Donnez un nom à la carte.",
+	"That card is linked to a real one: its data comes from there.": "Cette carte est liée à une vraie : ses données viennent de là."
 }

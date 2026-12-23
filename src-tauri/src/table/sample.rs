@@ -42,6 +42,7 @@ mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         };
         let data = CardData {
             scryfall_id: String::new(),

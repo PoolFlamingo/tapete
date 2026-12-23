@@ -268,6 +268,7 @@ mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         }
     }
 

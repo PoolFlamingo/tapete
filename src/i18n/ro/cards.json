@@ -62,5 +62,71 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Caută cartea care o înlocuiește pe aceasta. Dublu clic pentru a schimba doar această copie.",
 	"Change": "Schimbă",
 	"Change all copies": "Schimbă toate copiile",
-	"Changed to {card}": "Înlocuită cu {card}"
+	"Changed to {card}": "Înlocuită cu {card}",
+	"{n} proxies created": {
+		"one": "{n} proxy creat",
+		"few": "{n} proxy create",
+		"other": "{n} de proxy create"
+	},
+	"Create {n} proxies": {
+		"one": "Creează {n} proxy",
+		"few": "Creează {n} proxy",
+		"other": "Creează {n} de proxy"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "{n} carte are doar numele: completează-i datele din meniul ei.",
+		"few": "{n} cărți au doar numele: completează-le datele din meniul lor.",
+		"other": "{n} de cărți au doar numele: completează-le datele din meniul lor."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "În listă, dar nu în pachet, pentru că nu au fost găsite: {names}",
+	"New card": "Carte nouă",
+	"Are they out yet?": "Au apărut deja?",
+	"There's nothing in that text that looks like a card.": "În textul acela nu e nimic care să semene cu o carte.",
+	"Check what was read: the cost has to be written by hand.": "Verifică ce s-a citit: costul trebuie scris de mână.",
+	"Nothing could be read in the image.": "Nu s-a putut citi nimic din imagine.",
+	"Card data saved: {card}": "Datele cărții au fost salvate: {card}",
+	"{n} copies of {card} added": {
+		"one": "{n} copie de {card} adăugată",
+		"few": "{n} copii de {card} adăugate",
+		"other": "{n} de copii de {card} adăugate"
+	},
+	"Card data": "Datele cărții",
+	"Card data…": "Datele cărții…",
+	"New experimental card": "Carte experimentală nouă",
+	"Create an experimental card…": "Creează o carte experimentală…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Spune ce carte este. Statisticile, editorul de proxy și masa folosesc aceste date.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "O carte de la zero: scrie-i datele, iar proxy-ul se desenează singur. Apoi o poți proiecta sau îi poți pune o imagine.",
+	"Paste its text": "Lipește textul",
+	"Read it from the image": "Citește din imagine",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "Textul unui spoiler: nume, cost, tip, reguli și putere. Se împarte pe câmpuri și îl poți corecta.",
+	"Fill in": "Completează",
+	"It applies to its {n} copies.": {
+		"one": "Se aplică la {n} copie.",
+		"few": "Se aplică celor {n} copii.",
+		"other": "Se aplică celor {n} de copii."
+	},
+	"Save and design": "Salvează și proiectează",
+	"Basic##type": "De bază",
+	"Snow##type": "De zăpadă",
+	"Kindred": "Kindred",
+	"That cost isn't understood: write it like 1GWU or {example}.": "Costul nu se înțelege: scrie-l ca 1GWU sau {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Subtipuri, în engleză: Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "Mai bine în engleză: așa statisticile și masa recunosc ce face. Simbolurile se pun între acolade: {symbols}.",
+	"Colour identity": "Identitate de culoare",
+	"Without a type, the statistics and the table can't tell what it is.": "Fără un tip, statisticile și masa nu știu ce este.",
+	"{n} cards linked": {
+		"one": "{n} carte asociată",
+		"few": "{n} cărți asociate",
+		"other": "{n} de cărți asociate"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "Cărțile experimentale din acest pachet pe care Scryfall le are deja. De atunci au preț, legalitate și tot restul.",
+	"Asking Scryfall…": "Se întreabă Scryfall…",
+	"None of them is out yet.": "Niciuna nu a apărut încă.",
+	"Not out yet: {names}": "Încă neapărute: {names}",
+	"Link and keep my image or design": "Asociază și păstrează imaginea sau designul meu",
+	"Change it for the official card": "Înlocuiește cu cartea oficială",
+	"EXPERIMENTAL": "EXPERIMENTAL",
+	"Experimental card: its data was written by hand": "Carte experimentală: datele au fost scrise de mână",
+	"NO DATA": "FĂRĂ DATE",
+	"Experimental card with only its name: fill in its data from its menu": "Carte experimentală doar cu numele: completează-i datele din meniul ei"
 }

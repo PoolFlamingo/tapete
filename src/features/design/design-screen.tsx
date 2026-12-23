@@ -29,7 +29,7 @@ import { CardList, nameOf } from "./card-list";
 import { DesignPreview } from "./design-preview";
 import { useDownloadablePacks } from "./downloadable-packs";
 import { Form } from "./form";
-import { groupCards, neighbor, withVariant } from "./groups";
+import { designIsItsImage, groupCards, neighbor, ownDataOf, withVariant } from "./groups";
 import { cardColumnWidth, cardHeight } from "./height";
 import { MissingPacksNotice } from "./missing-packs-notice";
 import { useOriginalFrames } from "./original-frames";
@@ -234,7 +234,14 @@ export function DesignScreen() {
 	};
 
 	const copies = group?.cards.length ?? 0;
-	const hasDesign = !!group?.cards[copy]?.design;
+	const current = group?.cards[copy];
+	const hasDesign = !!current?.design;
+	const own = !!current && ownDataOf(current) !== null;
+	// Its data goes into the design that is saved: what is being done is saved first.
+	const editData = async () => {
+		if (!current || (b.changed && !(await b.save(!onlyThis)))) return;
+		useUi.getState().open({ kind: "ownCard", id: current.id });
+	};
 	const currentName = group ? nameOf(group, lang, t("Unnamed card")) : t("Deck cards");
 
 	// The pieces that on desktop go in the form footer and on mobile in the “This card” sheet.
@@ -303,7 +310,7 @@ export function DesignScreen() {
 			</label>
 		</>
 	);
-	const removeButton = hasDesign && (
+	const removeButton = hasDesign && !(current && designIsItsImage(current)) && (
 		<WithHelp
 			helpClassName={LARGE_HELP}
 			content={t("Removes the design and leaves the card as it was.")}
@@ -554,6 +561,8 @@ export function DesignScreen() {
 						packs={packs}
 						onCollection={(c) => setCollections((cs) => cs.map((x) => (x.id === c.id ? c : x)))}
 						summary={summary}
+						own={own}
+						onEditData={editData}
 					/>
 				) : (
 					noCard
@@ -726,6 +735,8 @@ export function DesignScreen() {
 										setCollections((cs) => cs.map((x) => (x.id === c.id ? c : x)))
 									}
 									summary={summary}
+									own={own}
+									onEditData={editData}
 								/>
 							</div>
 							<div

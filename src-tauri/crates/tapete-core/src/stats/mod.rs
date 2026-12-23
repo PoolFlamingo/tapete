@@ -72,6 +72,9 @@ pub struct StatInput {
     pub land_denial: bool,
     pub extra_turn: bool,
     pub is_token: bool,
+    /// Written by hand (`design::own_card`): not out yet. It has neither price nor legality, and
+    /// that does not make the deck illegal.
+    pub unreleased: bool,
 }
 
 /// Which printing a price is from and why that one: the person compares totals, and a price that
@@ -381,6 +384,9 @@ pub struct DeckStats {
     /// Ramp and draw of cost 2 or less (what the formula discounts).
     pub cheap_ramp_draw: u32,
     pub legality: Vec<Legality>,
+    /// The cards written by hand, once each: nobody knows yet where they will be legal, nor what
+    /// they will cost.
+    pub unreleased: Vec<String>,
     pub problems: Vec<Problem>,
     pub bracket: Option<Bracket>,
 }
@@ -679,6 +685,8 @@ pub fn stats_with_combos(
     let mut legality: BTreeMap<&str, Vec<String>> =
         FORMATS.iter().map(|f| (*f, Vec::new())).collect();
 
+    let mut unreleased: Vec<String> = Vec::new();
+
     for c in input {
         if c.is_token {
             tokens.add_up(c);
@@ -686,6 +694,9 @@ pub fn stats_with_combos(
         }
         size += 1;
         all.add_up(c);
+        if c.unreleased && !unreleased.contains(&c.name) {
+            unreleased.push(c.name.clone());
+        }
         if c.type_line.is_none() && c.cmc.is_none() {
             unknown.add_up(c);
             continue;
@@ -887,7 +898,7 @@ pub fn stats_with_combos(
         e.0 += eur.unwrap_or(0.0);
         e.1 += usd.unwrap_or(0.0);
 
-        for (format, bad_ones) in legality.iter_mut() {
+        for (format, bad_ones) in legality.iter_mut().filter(|_| !c.unreleased) {
             let state = c.legalities.get(*format).map(String::as_str);
             if !matches!(state, Some("legal" | "restricted")) && !bad_ones.contains(&c.name) {
                 bad_ones.push(c.name.clone());
@@ -1147,6 +1158,7 @@ pub fn stats_with_combos(
                 }
             })
             .collect(),
+        unreleased,
         problems,
         bracket,
     }

@@ -2,7 +2,13 @@ import type { CardSource } from "@/bindings/CardSource";
 import type { CardSourceKind } from "@/bindings/CardSourceKind";
 import type { DeckCard } from "@/bindings/DeckCard";
 import type { ImagePrinting } from "@/bindings/ImagePrinting";
-import { externalRefOf, removeDesign, scryfallIdOf } from "@/features/design/groups";
+import {
+	designIsItsImage,
+	externalRefOf,
+	ownDataOf,
+	removeDesign,
+	scryfallIdOf,
+} from "@/features/design/groups";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
 
@@ -46,14 +52,30 @@ export async function link(
 	const source: CardSource = d.source
 		? { kind: "custom", external: { source: d.source, id: d.id } }
 		: { kind: "custom", scryfallId: d.id };
-	const blob = useDeck.getState().deck?.cards.find((c) => c.id === id)?.front?.blob;
+	const deck = useDeck.getState().deck;
+	const blob = deck?.cards.find((c) => c.id === id)?.front?.blob;
+	// One written by hand is the same card, now with its official data: its design stays.
+	const own = (deck?.cards ?? []).filter(
+		(c) => ownDataOf(c) && (c.id === id || (blob && c.front?.blob === blob)),
+	);
+	const released = new Map(
+		own.length > 0 && !d.source && deck
+			? (
+					await call("own_card_release", {
+						cards: own,
+						scryfallId: d.id,
+						lang: deck.settings.designLang,
+					})
+				).map((c) => [c.id, c])
+			: [],
+	);
 	useDeck.getState().setCards((cs) =>
 		cs.map((c) =>
 			isCustom(c) && (c.id === id || (blob && c.front?.blob === blob))
 				? {
-						...(c.design && changesCard(c, destination)
-							? removeDesign([c], new Set([c.id]))[0]
-							: c),
+						...(released.get(c.id) ??
+							(c.design && changesCard(c, destination) ? withoutDesign(c) : c)),
+						ownData: undefined,
 						source,
 						// The image is custom: its status and language are not Scryfall's.
 						meta: {
@@ -69,6 +91,12 @@ export async function link(
 		),
 	);
 	return meta.name;
+}
+
+/** The card as it was before its design; if it had no other image, with the painted one. */
+function withoutDesign(c: DeckCard): DeckCard {
+	if (designIsItsImage(c)) return { ...c, design: undefined };
+	return removeDesign([c], new Set([c.id]))[0];
 }
 
 /**

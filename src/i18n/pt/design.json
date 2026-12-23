@@ -395,5 +395,8 @@
 	"Choose the card you want to design.": "Escolha o card que quer desenhar.",
 	"Deck cards": "Cards do deck",
 	"Choose where to save the ZIP and export": "Escolher onde salvar o ZIP e exportar",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "Faltam as molduras {packs}: estas cartas são desenhadas com as molduras padrão."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "Faltam as molduras {packs}: estas cartas são desenhadas com as molduras padrão.",
+	"Say which card it is to design it.": "Diga qual card é para poder criá-lo.",
+	"Data of your experimental card": "Dados do seu card experimental",
+	"Edit data": "Editar dados"
 }

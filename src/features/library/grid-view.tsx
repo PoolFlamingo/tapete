@@ -13,7 +13,7 @@ import { useDeckName } from "@/lib/use-deck-name";
 import { cn } from "@/lib/utils";
 import { DeckContextMenu, DeckMenuButton } from "./deck-menu";
 import { gridClasses } from "./layout";
-import { ColorIdentityPips, DECK_KINDS, TagChips, useTimeAgo } from "./parts";
+import { ColorIdentityPips, DECK_KINDS, ExperimentalMark, TagChips, useTimeAgo } from "./parts";
 import { usePrefsSel } from "./preferences";
 import { useLibrary } from "./store";
 
@@ -183,6 +183,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 							>
 								{deckName(d.name)}
 							</button>
+							{d.experimental && <ExperimentalMark />}
 							{d.notes && (
 								<WithTooltip content={<span className="whitespace-pre-line">{d.notes}</span>}>
 									<Icon

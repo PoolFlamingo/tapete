@@ -1550,8 +1550,6 @@
 	"Share commander tax": "統率者税を共有",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "統率者が 2 体以上のデッキ用：いずれかが統率領域に戻るたびに、すべての統率者を唱えるコストが 2 増えます。オフの場合は、それぞれが自分の唱えられた回数の分だけ支払います。ゲーム中は変更できません。",
 	"Shared tax: {cost} · times lost: {n}": "共有の税: {cost} · 失った回数: {n}",
-	"Play with unidentified cards": "未確認のカードで遊ぶ",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "新しいカードや未発売のカード用です。リストの読み込み時に見つからなかったカードも、名前だけでゲームに入ります。リンクしていない自分の画像は統率者にでき、解決すると戦場に残ります。オフの場合、見つからなかったカードは入りません。ゲーム中は変更できません。",
 	"Not found, played with only their name: {names}": "見つからず、名前だけで使用: {names}",
 	"Not found, they stay out of the game: {names}": "見つからず、ゲームに入りません: {names}",
 	"Not found, only played if the host allows it: {names}": "見つからず、ホストが許可した場合のみ使用: {names}",
@@ -1684,5 +1682,10 @@
 	"Can come back from exile: {names}": "追放領域から戻せます：{names}",
 	"Choose another card of the battlefield.": "戦場の別のカードを選んでください。",
 	"My others##cards": "自分の他のもの",
-	"All the others##cards": "他のすべて"
+	"All the others##cards": "他のすべて",
+	"Allow experimental cards": "実験用カードを許可",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "未発売のカード用です。実験用カードは入力したデータで、リストで見つからなかったカードは名前だけで使えます。リンクしていない自分の画像は統率者にでき、解決すると戦場に残ります。オフの場合、実験用カードと見つからなかったカードは使いません。ゲーム中は変更できません。",
+	"Experimental, only played if the host allows it: {names}": "実験用（ホストが許可した場合のみ使用）：{names}",
+	"Experimental, played with the data you gave them: {names}": "実験用（入力したデータで使用）：{names}",
+	"Experimental, they stay out of the game: {names}": "実験用（このゲームでは使いません）：{names}"
 }

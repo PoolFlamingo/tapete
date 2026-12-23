@@ -405,5 +405,8 @@
 	"Choose the card you want to design.": "Выберите карту, которую хотите оформить.",
 	"Deck cards": "Карты колоды",
 	"Choose where to save the ZIP and export": "Выбрать, где сохранить ZIP, и экспортировать",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "Не хватает рамок {packs}: эти карты рисуются со стандартными рамками."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "Не хватает рамок {packs}: эти карты рисуются со стандартными рамками.",
+	"Say which card it is to design it.": "Укажите, что это за карта, чтобы сделать дизайн.",
+	"Data of your experimental card": "Данные вашей экспериментальной карты",
+	"Edit data": "Изменить данные"
 }

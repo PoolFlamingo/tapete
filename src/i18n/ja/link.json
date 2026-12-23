@@ -13,7 +13,7 @@
 	"Link to a card…": "カードとリンク…",
 	"Decrease": "縮小",
 	"Increase": "拡大",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Scryfall のデータと価格です。カスタムカードは Scryfall のカードとリンクしていれば数えます。",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Scryfall のデータと価格です。カスタムカードは、Scryfall のカードとリンクしているか、データを入力してあれば数えます。",
 	"Linked to {card}": "{card} とリンク済み",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "このカスタム画像がどの実在カードかを指定します。画像は変わりませんが、統計とカード情報に反映されます。同じ画像のすべてのコピーに適用されます。",
 	"Detect with OCR": "OCR で検出",

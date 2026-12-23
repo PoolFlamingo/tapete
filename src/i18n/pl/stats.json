@@ -314,5 +314,6 @@
 		"many": "Bracket {b} bez {n} kart",
 		"other": "Bracket {b} bez {n} karty"
 	},
-	"has these two-card combos, not intended: {c}": "ma te combo z dwóch kart, niezamierzone: {c}"
+	"has these two-card combos, not intended: {c}": "ma te combo z dwóch kart, niezamierzone: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Karty eksperymentalne liczą się z podanymi danymi, bez ceny i legalności: {names}"
 }

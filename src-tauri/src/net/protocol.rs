@@ -49,7 +49,9 @@ use ts_rs::TS;
 /// otherwise, and the unidentified cards (`CardInfo::unidentified`), which it would resolve
 /// otherwise.
 /// 16: catalogue v13 (the linked effects and what a card holds, `CardInfo::offers`).
-pub const PROTOCOL: u32 = 16;
+/// 17: the experimental cards (`CardInfo::experimental`): an earlier host would not take a guest's
+/// out of a game that does not allow them.
+pub const PROTOCOL: u32 = 17;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

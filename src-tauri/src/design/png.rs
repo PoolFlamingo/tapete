@@ -196,6 +196,7 @@ mod tests {
             meta: CardMeta::default(),
             design: None,
             mark: None,
+            own_data: None,
         };
         let data = CardData {
             scryfall_id: "x".into(),

@@ -65,5 +65,77 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Знайдіть карту, яка замінить цю. Подвійний клік змінює лише цю копію.",
 	"Change": "Змінити",
 	"Change all copies": "Змінити всі копії",
-	"Changed to {card}": "Замінено на {card}"
+	"Changed to {card}": "Замінено на {card}",
+	"{n} proxies created": {
+		"one": "Створено {n} проксі",
+		"few": "Створено {n} проксі",
+		"many": "Створено {n} проксі",
+		"other": "Створено {n} проксі"
+	},
+	"Create {n} proxies": {
+		"one": "Створити {n} проксі",
+		"few": "Створити {n} проксі",
+		"many": "Створити {n} проксі",
+		"other": "Створити {n} проксі"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "{n} карта має лише назву: заповніть її дані через її меню.",
+		"few": "{n} карти мають лише назву: заповніть їхні дані через їхнє меню.",
+		"many": "{n} карт мають лише назву: заповніть їхні дані через їхнє меню.",
+		"other": "{n} карти мають лише назву: заповніть їхні дані через їхнє меню."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "Є у списку, але не в колоді, бо їх не знайдено: {names}",
+	"New card": "Нова карта",
+	"Are they out yet?": "Уже вийшли?",
+	"There's nothing in that text that looks like a card.": "У цьому тексті немає нічого схожого на карту.",
+	"Check what was read: the cost has to be written by hand.": "Перевірте прочитане: вартість треба ввести вручну.",
+	"Nothing could be read in the image.": "На зображенні нічого не вдалося прочитати.",
+	"Card data saved: {card}": "Дані карти збережено: {card}",
+	"{n} copies of {card} added": {
+		"one": "Додано {n} копію: {card}",
+		"few": "Додано {n} копії: {card}",
+		"many": "Додано {n} копій: {card}",
+		"other": "Додано {n} копії: {card}"
+	},
+	"Card data": "Дані карти",
+	"Card data…": "Дані карти…",
+	"New experimental card": "Нова експериментальна карта",
+	"Create an experimental card…": "Створити експериментальну карту…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Вкажіть, що це за карта. Ці дані використовують статистика, редактор проксі та стіл.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "Карта з нуля: введіть дані, і проксі намалюється сама. Потім можна зробити дизайн або додати зображення.",
+	"Paste its text": "Вставити текст",
+	"Read it from the image": "Прочитати із зображення",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "Текст спойлера: назва, вартість, тип, правила й сила. Він розподілиться по полях, і його можна виправити.",
+	"Fill in": "Заповнити",
+	"It applies to its {n} copies.": {
+		"one": "Застосовується до {n} копії.",
+		"few": "Застосовується до {n} копій.",
+		"many": "Застосовується до {n} копій.",
+		"other": "Застосовується до {n} копії."
+	},
+	"Save and design": "Зберегти й зробити дизайн",
+	"Basic##type": "Базова",
+	"Snow##type": "Снігова",
+	"Kindred": "Kindred",
+	"That cost isn't understood: write it like 1GWU or {example}.": "Вартість незрозуміла: напишіть її як 1GWU або {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Підтипи, англійською: Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "Краще англійською: так статистика й стіл розуміють, що вона робить. Символи — у фігурних дужках: {symbols}.",
+	"Colour identity": "Колірна належність",
+	"Without a type, the statistics and the table can't tell what it is.": "Без типу статистика й стіл не знають, що це.",
+	"{n} cards linked": {
+		"one": "Привʼязано {n} карту",
+		"few": "Привʼязано {n} карти",
+		"many": "Привʼязано {n} карт",
+		"other": "Привʼязано {n} карти"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "Експериментальні карти цієї колоди, які вже є на Scryfall. Відтоді вони мають ціну, легальність і все інше.",
+	"Asking Scryfall…": "Запит до Scryfall…",
+	"None of them is out yet.": "Жодна ще не вийшла.",
+	"Not out yet: {names}": "Ще не вийшли: {names}",
+	"Link and keep my image or design": "Привʼязати, зберігши моє зображення або дизайн",
+	"Change it for the official card": "Замінити офіційною картою",
+	"EXPERIMENTAL": "ЕКСПЕРИМЕНТ",
+	"Experimental card: its data was written by hand": "Експериментальна карта: дані введено вручну",
+	"NO DATA": "БЕЗ ДАНИХ",
+	"Experimental card with only its name: fill in its data from its menu": "Експериментальна карта лише з назвою: заповніть дані через її меню"
 }

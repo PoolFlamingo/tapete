@@ -1668,8 +1668,6 @@
 	"Share commander tax": "Общий налог командиров",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Для колод с двумя и более командирами: каждый раз, когда один из них возвращается в командную зону, разыграть любого из них стоит на 2 больше. Если выключено, каждый платит только за то, сколько раз разыграли его самого. Во время партии изменить нельзя.",
 	"Shared tax: {cost} · times lost: {n}": "Общий налог: {cost} · потерь: {n}",
-	"Play with unidentified cards": "Играть с неопознанными картами",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Для новых или ещё не вышедших карт. Карты из списка, не найденные при загрузке, тоже участвуют в игре — только с названием. Ваши несвязанные изображения могут быть командирами и после разрешения остаются на поле битвы. Если выключено, ненайденные карты не участвуют. Во время партии изменить нельзя.",
 	"Not found, played with only their name: {names}": "Не найдены, участвуют только с названием: {names}",
 	"Not found, they stay out of the game: {names}": "Не найдены, в игре не участвуют: {names}",
 	"Not found, only played if the host allows it: {names}": "Не найдены, участвуют, только если разрешит хост: {names}",
@@ -1802,5 +1800,10 @@
 	"Can come back from exile: {names}": "Может вернуться из изгнания: {names}",
 	"Choose another card of the battlefield.": "Выберите другую карту на поле битвы.",
 	"My others##cards": "Мои другие",
-	"All the others##cards": "Все остальные"
+	"All the others##cards": "Все остальные",
+	"Allow experimental cards": "Разрешить экспериментальные карты",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Для ещё не вышедших карт. Экспериментальные играются с вашими данными, а ненайденные из списка — только с названием. Ваши непривязанные изображения могут быть командирами и остаются на поле битвы после разрешения. Если выключено, экспериментальные и ненайденные карты не участвуют. Во время партии изменить нельзя.",
+	"Experimental, only played if the host allows it: {names}": "Экспериментальные, играются, только если разрешит хост: {names}",
+	"Experimental, played with the data you gave them: {names}": "Экспериментальные, играются с вашими данными: {names}",
+	"Experimental, they stay out of the game: {names}": "Экспериментальные, не участвуют в партии: {names}"
 }

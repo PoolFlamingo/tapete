@@ -34,6 +34,15 @@ export function Overview({
 
 	return (
 		<div className="flex flex-col gap-2.5">
+			{s.unreleased.length > 0 && (
+				<p className="flex items-start gap-1.5 rounded-md bg-muted/40 p-2 text-[11px] text-muted-foreground">
+					<Icon icon="game-icons:erlenmeyer" className="mt-0.5 size-3.5 shrink-0" />
+					{t(
+						"Experimental cards count with the data you gave them, without a price or legality: {names}",
+						{ names: s.unreleased.slice(0, 12).join(", ") },
+					)}
+				</p>
+			)}
 			<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
 				<StatFigure
 					title={t("Cards")}

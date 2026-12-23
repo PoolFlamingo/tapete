@@ -278,5 +278,6 @@
 		"one": "Bracket {b} ohne {n} Karte",
 		"other": "Bracket {b} ohne {n} Karten"
 	},
-	"has these two-card combos, not intended: {c}": "enthält diese Zwei-Karten-Combos, nicht beabsichtigt: {c}"
+	"has these two-card combos, not intended: {c}": "enthält diese Zwei-Karten-Combos, nicht beabsichtigt: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Experimentelle Karten zählen mit deinen Daten, ohne Preis und Legalität: {names}"
 }

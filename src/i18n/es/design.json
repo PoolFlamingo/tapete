@@ -395,5 +395,8 @@
 	"Choose the card you want to design.": "Elige la carta que quieres diseñar.",
 	"Deck cards": "Cartas del deck",
 	"Choose where to save the ZIP and export": "Elegir dónde guardar el ZIP y exportar",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "Faltan los marcos {packs}: estas cartas se pintan con los de la casa."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "Faltan los marcos {packs}: estas cartas se pintan con los de la casa.",
+	"Say which card it is to design it.": "Di qué carta es para poder diseñarla.",
+	"Data of your experimental card": "Datos de tu carta experimental",
+	"Edit data": "Editar datos"
 }

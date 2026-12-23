@@ -380,6 +380,9 @@ export function LocalGameDialog({
 							/>
 						)}
 						<MissingCardsNote
+							experimental={[...new Set(seats.map((a) => a.deckId))].flatMap(
+								(id) => lists[id]?.experimental ?? [],
+							)}
 							names={[...new Set(seats.map((a) => a.deckId))].flatMap(
 								(id) => lists[id]?.missing ?? [],
 							)}

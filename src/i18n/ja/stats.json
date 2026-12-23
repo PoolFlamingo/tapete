@@ -243,5 +243,6 @@
 	"The combos haven't been checked, or there are cards without data.": "コンボが未確認か、データのないカードがあります。",
 	"{n} cards couldn't be worked out.": "{n} 枚のカードは計算できませんでした。",
 	"Bracket {b} without {n} cards": "{n} 枚抜くとブラケット {b}",
-	"has these two-card combos, not intended: {c}": "意図していない 2 枚コンボあり：{c}"
+	"has these two-card combos, not intended: {c}": "意図していない 2 枚コンボあり：{c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "実験用カードは入力したデータで数えます（価格・適正なし）：{names}"
 }

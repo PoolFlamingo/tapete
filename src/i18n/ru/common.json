@@ -64,5 +64,7 @@
 	"First agree to use friends.": "Сначала согласитесь пользоваться друзьями.",
 	"You've blocked that person: unblock them first.": "Вы заблокировали этого человека: сначала разблокируйте его.",
 	"You're no longer friends: you can't message them.": "Вы больше не друзья: написать нельзя.",
-	"You're already friends.": "Вы уже друзья."
+	"You're already friends.": "Вы уже друзья.",
+	"Give the card a name.": "Дайте карте название.",
+	"That card is linked to a real one: its data comes from there.": "Эта карта привязана к настоящей: её данные берутся оттуда."
 }

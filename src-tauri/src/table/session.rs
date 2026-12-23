@@ -85,9 +85,9 @@ pub struct TableConfig {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub deck_change: bool,
-    /// Whether unidentified cards are played (`table/unidentified.rs`): the ones the decks' lists
-    /// name and were not found, with only their name, and the unlinked images as cards that may
-    /// be anything. Chosen when the game is created; off by default.
+    /// Whether experimental and unidentified cards are played (`table/unidentified.rs`): the ones
+    /// written by hand, the ones the decks' lists name and were not found, with only their name,
+    /// and the unlinked images as cards that may be anything. Chosen when the game is created; off by default.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub unidentified: bool,

@@ -38,6 +38,8 @@ pub struct DeckSummary {
     pub lang_override: Option<String>,
     /// The format chosen by hand; it takes precedence over the one deduced from the cards.
     pub kind_override: Option<DeckKind>,
+    /// Its unlinked cards can be written by hand (`design::own_card`).
+    pub experimental: bool,
     /// The deck tags (ids of `tags`).
     pub tags: Vec<String>,
 }
@@ -233,7 +235,8 @@ pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
     let mut st = c.prepare(
         "SELECT d.id, d.name, d.created_at, d.updated_at, d.opened_at, d.pinned, d.notes, d.cover_card_id,
                 (SELECT COUNT(*) FROM deck_cards WHERE deck_id = d.id),
-                p.front_blob, json_extract(p.card_json, '$.meta.name'), d.lang_override, d.kind_override
+                p.front_blob, json_extract(p.card_json, '$.meta.name'), d.lang_override, d.kind_override,
+                d.experimental
          FROM decks d
          LEFT JOIN deck_cards p ON p.deck_id = d.id AND p.id = COALESCE(
              (SELECT x.id FROM deck_cards x WHERE x.deck_id = d.id AND x.id = d.cover_card_id AND x.front_blob IS NOT NULL),
@@ -255,6 +258,7 @@ pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
             cover_name: r.get(10)?,
             lang_override: r.get(11)?,
             kind_override: kind_from_text(r.get::<_, Option<String>>(12)?.as_deref()),
+            experimental: r.get(13)?,
             tags: Vec::new(),
         })
     })?;
@@ -318,6 +322,17 @@ pub fn kind_of(db: &Db, id: &str) -> AppResult<Option<DeckKind>> {
     Ok(kind_from_text(s.as_deref()))
 }
 
+/// Whether the deck is marked as experimental.
+pub fn experimental_of(db: &Db, id: &str) -> AppResult<bool> {
+    Ok(db
+        .conn()?
+        .query_row("SELECT experimental FROM decks WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .unwrap_or_default())
+}
+
 /// The card chosen as cover (`None`: the first one with an image).
 pub fn cover_of(db: &Db, id: &str) -> AppResult<Option<String>> {
     Ok(db
@@ -368,24 +383,26 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
     }
     save(db, &d)?;
     let c = db.conn()?;
-    let (notes, cover, language, kind_value): (
+    let (notes, cover, language, kind_value, experimental): (
         String,
         Option<String>,
         Option<String>,
         Option<String>,
+        bool,
     ) = c.query_row(
-        "SELECT notes, cover_card_id, lang_override, kind_override FROM decks WHERE id = ?1",
+        "SELECT notes, cover_card_id, lang_override, kind_override, experimental FROM decks WHERE id = ?1",
         [id],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
     )?;
     c.execute(
-        "UPDATE decks SET notes = ?2, cover_card_id = ?3, lang_override = ?4, kind_override = ?5 WHERE id = ?1",
+        "UPDATE decks SET notes = ?2, cover_card_id = ?3, lang_override = ?4, kind_override = ?5, experimental = ?6 WHERE id = ?1",
         (
             &d.id,
             notes,
             cover.and_then(|p| ids.get(&p).cloned()),
             language,
             kind_value,
+            experimental,
         ),
     )?;
     c.execute(
@@ -549,6 +566,7 @@ mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         }
     }
 

@@ -697,6 +697,134 @@ pub fn subtype_in(en: &str, lang: DesignLang) -> Option<&'static str> {
     printed_types(lang)?.subtypes.get(en).map(String::as_str)
 }
 
+/// The English type line of one written in English or in any design language ("Criatura legendaria
+/// — Tritón"), tidied: capitals, the long dash and single spaces. A subtype that is not known stays
+/// as written. `None` if what comes before the dash is not a known combination of types, so it also
+/// tells a type line from any other text.
+pub fn english_type_line(line: &str) -> Option<String> {
+    let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (types, subs) = split_type_line(&line);
+    if types.is_empty() {
+        return None;
+    }
+    let (head, lang) = match english_types(types) {
+        Some(h) => (h, None),
+        None => {
+            let (h, l) = foreign_types().get(&types.to_lowercase())?;
+            (h.clone(), Some(*l))
+        }
+    };
+    let subs: Vec<String> = subs
+        .split([' ', '·', '・', '/'])
+        .filter(|s| !s.is_empty())
+        .map(|s| english_subtype(s, lang))
+        .collect();
+    Some(if subs.is_empty() {
+        head
+    } else {
+        format!("{head} — {}", subs.join(" "))
+    })
+}
+
+/// What goes before and after the dash (long, short or a hyphen between spaces) or the wave of the
+/// Chinese cards.
+fn split_type_line(line: &str) -> (&str, &str) {
+    for dash in ["—", "–", "―", "～", " - ", " : "] {
+        if let Some((a, b)) = line.split_once(dash) {
+            return (a.trim(), b.trim());
+        }
+    }
+    (line.trim(), "")
+}
+
+/// Supertypes and card types, as they are written before the dash.
+const TYPE_WORDS: [(&str, bool); 21] = [
+    ("Basic", false),
+    ("Legendary", false),
+    ("Snow", false),
+    ("World", false),
+    ("Ongoing", false),
+    ("Token", false),
+    ("Kindred", true),
+    ("Tribal", true),
+    ("Artifact", true),
+    ("Battle", true),
+    ("Conspiracy", true),
+    ("Creature", true),
+    ("Dungeon", true),
+    ("Emblem", true),
+    ("Enchantment", true),
+    ("Instant", true),
+    ("Land", true),
+    ("Planeswalker", true),
+    ("Plane", true),
+    ("Scheme", true),
+    ("Sorcery", true),
+];
+
+/// The types part in English with its capitals; `None` if a word is not one or no card type is
+/// among them.
+fn english_types(types: &str) -> Option<String> {
+    let mut any = false;
+    let mut words = Vec::new();
+    for w in types.split_whitespace() {
+        let (word, card_type) = TYPE_WORDS.iter().find(|(t, _)| t.eq_ignore_ascii_case(w))?;
+        any |= card_type;
+        words.push(*word);
+    }
+    any.then(|| words.join(" "))
+}
+
+/// The types part in every other language (lower case) → in English and which language it was.
+fn foreign_types() -> &'static BTreeMap<String, (String, DesignLang)> {
+    static ALL: OnceLock<BTreeMap<String, (String, DesignLang)>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut m = BTreeMap::new();
+        for l in DesignLang::ALL {
+            let printed = printed_types(l)
+                .into_iter()
+                .flat_map(|t| t.types.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+            let by_hand = table(l).into_iter().flat_map(|t| t.types.iter().copied());
+            for (en, own) in printed.chain(by_hand) {
+                // Only what `english_types` also takes.
+                if let Some(en) = english_types(en) {
+                    m.entry(own.to_lowercase()).or_insert((en, l));
+                }
+            }
+        }
+        m
+    })
+}
+
+/// A subtype in English: with its capitals if it is known, translated if the line was in `lang`
+/// and otherwise as it was written.
+fn english_subtype(s: &str, lang: Option<DesignLang>) -> String {
+    let lower = s.to_lowercase();
+    if let Some(l) = lang {
+        let printed = printed_types(l).and_then(|t| {
+            t.subtypes
+                .iter()
+                .find(|(_, v)| v.to_lowercase() == lower)
+                .map(|(k, _)| k.clone())
+        });
+        let by_hand = || {
+            table(l)?
+                .subtypes
+                .iter()
+                .find(|(_, v)| v.to_lowercase() == lower)
+                .map(|(k, _)| k.to_string())
+        };
+        if let Some(en) = printed.or_else(by_hand) {
+            return en;
+        }
+    }
+    subtypes()
+        .iter()
+        .find(|k| k.to_lowercase() == lower)
+        .cloned()
+        .unwrap_or_else(|| s.to_string())
+}
+
 /// Spanish has no hand-written table (the grammar is in
 /// `draft::spanish_type_line`): only how subtypes are joined.
 const ES: TypeTable = TypeTable {

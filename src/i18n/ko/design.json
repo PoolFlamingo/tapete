@@ -355,5 +355,8 @@
 	"Choose the card you want to design.": "디자인할 카드를 고르세요.",
 	"Deck cards": "덱의 카드",
 	"Choose where to save the ZIP and export": "ZIP 저장 위치를 고르고 내보내기",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "{packs} 프레임이 없습니다: 이 카드들은 기본 프레임으로 그려집니다."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "{packs} 프레임이 없습니다: 이 카드들은 기본 프레임으로 그려집니다.",
+	"Say which card it is to design it.": "어떤 카드인지 입력하면 디자인할 수 있어요.",
+	"Data of your experimental card": "실험용 카드의 데이터",
+	"Edit data": "데이터 편집"
 }

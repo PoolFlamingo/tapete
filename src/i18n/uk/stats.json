@@ -304,5 +304,6 @@
 		"many": "Бракет {b} без {n} карт",
 		"other": "Бракет {b} без {n} карти"
 	},
-	"has these two-card combos, not intended: {c}": "є ці комбо з двох карт, ненавмисні: {c}"
+	"has these two-card combos, not intended: {c}": "є ці комбо з двох карт, ненавмисні: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Експериментальні карти враховуються з вашими даними, без ціни й легальності: {names}"
 }

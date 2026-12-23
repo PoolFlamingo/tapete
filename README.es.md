@@ -261,6 +261,11 @@ Y además:
   su nombre en otro idioma que Scryfall no tiene impresas así; en *Ajustes* se
   puede descargar un índice de nombres en todos los idiomas para hacerlo sin
   preguntar en línea.
+- **Decks experimentales**, para cartas que aún no han salido: di qué carta es
+  una imagen (coste, tipo, texto, fuerza y resistencia), pega el texto de un
+  spoiler o deja que la app lea la foto, o crea una carta desde cero. Cuenta en
+  las estadísticas, tiene su propia proxy y, si la partida lo permite, se juega.
+  Cuando salga, la vinculas con la de verdad.
 - **Avisos honestos**: carta no encontrada, imagen de baja resolución, carta que
   Scryfall aún no tiene escaneada… Cada casilla lo marca.
 

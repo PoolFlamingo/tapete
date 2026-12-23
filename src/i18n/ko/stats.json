@@ -243,5 +243,6 @@
 	"The combos haven't been checked, or there are cards without data.": "콤보를 확인하지 않았거나 데이터가 없는 카드가 있습니다.",
 	"{n} cards couldn't be worked out.": "카드 {n}장은 계산할 수 없었습니다.",
 	"Bracket {b} without {n} cards": "카드 {n}장을 빼면 브래킷 {b}",
-	"has these two-card combos, not intended: {c}": "의도하지 않은 카드 2장 콤보 있음: {c}"
+	"has these two-card combos, not intended: {c}": "의도하지 않은 카드 2장 콤보 있음: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "실험용 카드는 입력한 데이터로 계산돼요(가격·사용 가능 여부 없음): {names}"
 }

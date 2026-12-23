@@ -13,7 +13,7 @@
 	"Link to a card…": "Привязать к карте…",
 	"Decrease": "Уменьшить",
 	"Increase": "Увеличить",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Данные и цены из Scryfall. Свои карты учитываются, если они привязаны к карте Scryfall.",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Данные и цены из Scryfall. Свои карты учитываются, если они привязаны к карте Scryfall или если вы ввели их данные.",
 	"Linked to {card}": "Привязана к {card}",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "Укажите, какой настоящей карте соответствует это изображение: оно не изменится, но карта будет учитываться в статистике и сведениях. Применяется ко всем копиям с тем же изображением.",
 	"Detect with OCR": "Распознать (OCR)",

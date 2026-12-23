@@ -1,14 +1,18 @@
 import type { DeckCard } from "@/bindings/DeckCard";
 import type { ParsedDecklist } from "@/bindings/ParsedDecklist";
+import type { ParsedLine } from "@/bindings/ParsedLine";
 import type { ResolvePhase } from "@/bindings/ResolvePhase";
 import type { ResolveResult } from "@/bindings/ResolveResult";
+import type { Section } from "@/bindings/Section";
 import { markForTranslation } from "@/components/language-provider";
+import { hasOwnCard, proxiesForList } from "@/features/own-card/actions";
 import { applyReapplied, customCard, listToReapply, nameFromFile } from "@/lib/cards";
 import { insertCards } from "@/lib/deck-ops";
 import { openForImport, remember } from "@/lib/dialogs";
 import { call } from "@/lib/ipc";
 import { runJob } from "@/lib/jobs";
 import { useDeck } from "@/stores/deck-store";
+import { isExperimental } from "@/stores/experimental-store";
 import { useJob } from "@/stores/job-store";
 import { useUi } from "@/stores/ui-store";
 
@@ -71,14 +75,35 @@ export function cancelJob() {
 	void call(a.kind === "export" ? "export_cancel" : "job_cancel", { jobId: a.jobId });
 }
 
+/** The sections of a list that are played. */
+const PLAYED: ReadonlySet<Section> = new Set<Section>(["main", "commander", "companion"]);
+
+/** The cards found and the proxies of the ones that were not, in the order of the list (what does not
+ *  come from a line, the tokens, at the end). */
+function inListOrder(
+	lines: ParsedLine[],
+	r: ResolveResult,
+	made: DeckCard[],
+	unresolved: ReadonlySet<number>,
+): DeckCard[] {
+	if (made.length === 0) return r.cards;
+	const found = [...r.cards];
+	const proxies = [...made];
+	const out: DeckCard[] = [];
+	for (const l of lines) {
+		if (l.kind !== "card" || !l.included) continue;
+		if (!unresolved.has(l.lineNo)) out.push(...found.splice(0, l.qty));
+		else if (PLAYED.has(l.section)) out.push(...proxies.splice(0, l.qty));
+	}
+	return [...out, ...proxies, ...found];
+}
+
+const shortNames = (names: string[]) =>
+	names.slice(0, 5).join(", ") + (names.length > 5 ? ` (+${names.length - 5})` : "");
+
 function warnUnresolved(r: ResolveResult, t: T): string | null {
 	if (r.unresolved.length === 0) return null;
-	const names = r.unresolved
-		.slice(0, 5)
-		.map((u) => u.name)
-		.join(", ");
-	const more = r.unresolved.length > 5 ? ` (+${r.unresolved.length - 5})` : "";
-	return t("Not found: {names}", { names: names + more });
+	return t("Not found: {names}", { names: shortNames(r.unresolved.map((u) => u.name)) });
 }
 
 /**
@@ -100,32 +125,62 @@ export async function loadList(
 		useUi.getState().announce(t("Cancelled: nothing was changed"));
 		return null;
 	}
-	const deck = useDeck.getState();
-	if (mode === "replace") {
-		deck.apply(() => ({ cards: r.cards }));
-		useUi.getState().select([], null);
-	} else {
-		deck.setCards((c) => insertCards(c, r.cards));
-	}
-	// What was not found is noted apart from the deck: a game may play it with only its name.
 	const lineOf = new Map(list.lines.map((l) => [l.lineNo, l]));
 	const missing = r.unresolved.flatMap((u) => {
 		const l = lineOf.get(u.lineNo);
 		return l ? [{ name: l.name, qty: l.qty, section: l.section }] : [];
 	});
-	if (deck.deck && (mode === "replace" || missing.length > 0))
+	// In an experimental deck, what does not exist yet goes in as a proxy with its name, to be filled
+	// in; the rest (a sideboard, a maybeboard) is noted like in any other deck. One the deck already
+	// had stays, whatever the deck is.
+	const proxies = missing.filter(
+		(m) => PLAYED.has(m.section) && (isExperimental() || hasOwnCard(m.name)),
+	);
+	const noted = missing.filter((m) => !proxies.includes(m));
+	const { cards: made, blank } = await proxiesForList(
+		proxies.map((m) => ({ name: m.name, copies: m.qty })),
+		mode === "replace",
+	);
+	const loaded = inListOrder(
+		list.lines,
+		r,
+		made,
+		new Set(proxies.length > 0 ? r.unresolved.map((u) => u.lineNo) : []),
+	);
+	const deck = useDeck.getState();
+	if (mode === "replace") {
+		deck.apply(() => ({ cards: loaded }));
+		useUi.getState().select([], null);
+	} else {
+		deck.setCards((c) => insertCards(c, loaded));
+	}
+	// What was not found is noted apart from the deck: a game may play it with only its name.
+	if (deck.deck && (mode === "replace" || noted.length > 0))
 		await call("deck_missing_note", {
 			deck: deck.deck.id,
-			lines: missing,
+			lines: noted,
 			replace: mode === "replace",
 		});
 	useUi
 		.getState()
 		.announce(
 			mode === "replace"
-				? t("{n} cards loaded", { n: r.cards.length })
-				: t("{n} cards added", { n: r.cards.length }),
+				? t("{n} cards loaded", { n: loaded.length })
+				: t("{n} cards added", { n: loaded.length }),
 		);
+	if (made.length > 0) {
+		const rest = r.unresolved.filter((u) => {
+			const l = lineOf.get(u.lineNo);
+			return !l || !PLAYED.has(l.section);
+		});
+		const notices = [
+			blank.length > 0
+				? t("Not found, added as proxies to fill in: {names}", { names: shortNames(blank) })
+				: null,
+			warnUnresolved({ ...r, unresolved: rest }, t),
+		].filter((x) => x !== null);
+		return notices.length > 0 ? notices.join(". ") : null;
+	}
 	return warnUnresolved(r, t);
 }
 

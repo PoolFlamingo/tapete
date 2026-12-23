@@ -718,6 +718,7 @@ mod tests {
                     meta: CardMeta::default(),
                     design: None,
                     mark: None,
+                    own_data: None,
                 })
                 .collect(),
             settings: print_settings,

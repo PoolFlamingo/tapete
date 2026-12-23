@@ -148,6 +148,10 @@ struct Library {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     #[serde(rename = "dismissedCombos")]
     dismissed_combos: BTreeSet<String>,
+    /// Marked as experimental (since 4.4). An earlier app ignores it, and the cards written by hand
+    /// are for it unlinked images.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    experimental: bool,
     /// The cards of the list that were not found (since 4.3). An earlier app ignores them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(rename = "missingCards")]
@@ -437,6 +441,7 @@ fn write<W: Write + Seek>(
         notes: decks::notes_of(db, &deck.id)?,
         language: decks::language_of(db, &deck.id)?,
         deck_kind: decks::kind_of(db, &deck.id)?,
+        experimental: decks::experimental_of(db, &deck.id)?,
         dismissed_combos: combos::dismissed(db, &deck.id)?,
         missing_cards: missing_cards::noted(db, &deck.id)?,
         game_lists: game_lists::of_deck(db, &deck.id)?,
@@ -892,6 +897,9 @@ pub fn import_with<R: Read + Seek>(
         if let Some(l) = b.language.as_deref() {
             let _ = tags::set_language(db, std::slice::from_ref(&deck.id), Some(l));
         }
+        if b.experimental {
+            tags::set_experimental(db, std::slice::from_ref(&deck.id), true)?;
+        }
         if let Some(k) = b.deck_kind {
             tags::set_kind(db, std::slice::from_ref(&deck.id), Some(k))?;
         }
@@ -1072,6 +1080,7 @@ mod tests {
             meta: CardMeta::default(),
             design: None,
             mark: None,
+            own_data: None,
         });
         decks::save(db, &d).unwrap();
         d
@@ -1316,6 +1325,7 @@ mod tests {
                 meta: CardMeta::default(),
                 design: None,
                 mark: None,
+                own_data: None,
             });
         }
         decks::save(&db, &d).unwrap();
@@ -1418,7 +1428,9 @@ mod tests {
             cards: vec![],
         };
         game_lists::save(&db, &d.id, &l).unwrap();
+        tags::set_experimental(&db, std::slice::from_ref(&d.id), true).unwrap();
         let copy = decks::duplicate(&db, &d.id, "Copia").unwrap();
+        assert!(decks::experimental_of(&db, &copy.id).unwrap());
         assert_eq!(missing_cards::noted(&db, &copy.id).unwrap(), missing);
         assert_eq!(
             game_lists::of_deck(&db, &copy.id).unwrap()[0].commanders,
@@ -1448,6 +1460,7 @@ mod tests {
             r.kind_override,
             Some(tapete_core::stats::DeckKind::Commander)
         );
+        assert!(r.experimental);
         assert_eq!(tags::list(&db2).unwrap().len(), 1);
         assert_eq!(
             combos::dismissed(&db2, &fresh.id).unwrap(),

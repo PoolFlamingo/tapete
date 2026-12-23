@@ -433,6 +433,12 @@ pub struct CardInfo {
     /// their fingerprint.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unidentified: bool,
+    /// Written by hand by whoever plays it (not released yet, leaked, invented): it plays like any
+    /// other card, but only in a game that allows it (`table/unidentified.rs` in the app takes it
+    /// out otherwise). False is not written, so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub experimental: bool,
     /// The colours of mana it can produce (`W`, `U`, `B`, `R`, `G`, `C`), from Scryfall's
     /// `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
     /// empty is not written, so earlier games keep their fingerprint.

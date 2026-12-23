@@ -14,6 +14,7 @@ pub mod identify;
 pub mod layout;
 pub mod library;
 pub mod net;
+pub mod own_cards;
 pub mod recognize;
 pub mod search;
 pub mod sources;

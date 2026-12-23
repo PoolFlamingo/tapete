@@ -243,5 +243,7 @@
 	"Thinking dragon": "Дракон-мыслитель",
 	"Every card drawn is a bolt: spells for everyone, and a dragon that turns them into damage.": "Каждая взятая карта — молния: заклинания для всех и дракон, превращающий их в урон.",
 	"Pact of the tiefling": "Договор тифлинга",
-	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "Каждый ход он изгоняет карту из твоей библиотеки, которую можно сыграть, и платит тебе сокровищами."
+	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "Каждый ход он изгоняет карту из твоей библиотеки, которую можно сыграть, и платит тебе сокровищами.",
+	"Experimental deck": "Экспериментальная колода",
+	"For cards that aren't out yet: a leak, a preview or one you made up. In this deck you can say which card each unlinked image is (cost, type, text, power…), create cards from scratch, and the ones in the list that aren't found go in as proxies. The statistics count them. At the table they're only played if the game allows experimental cards.": "Для ещё не вышедших карт: утечка, анонс или придуманная вами. В этой колоде можно указать, что за карта на каждом непривязанном изображении (стоимость, тип, текст, сила…), создавать карты с нуля, а ненайденные карты из списка добавляются как прокси. Статистика их учитывает. За столом они играются, только если партия допускает экспериментальные карты."
 }

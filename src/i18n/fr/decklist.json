@@ -120,5 +120,7 @@
 		"one": "Ajouter {n} jeton",
 		"many": "Ajouter {n} jetons",
 		"other": "Ajouter {n} jetons"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Introuvables, ajoutées comme proxies à compléter : {names}",
+	"Experimental cards": "Cartes expérimentales"
 }

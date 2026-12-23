@@ -12,10 +12,11 @@ export function groupedNames(names: string[]): string {
 	return all.slice(0, MAX_NAMES).join(", ") + (more > 0 ? ` (+${more})` : "");
 }
 
-/** How many cards the whole deck plays, with the ones that were not found if the game plays them. */
+/** How many cards the whole deck plays, with the experimental ones and the ones that were not found
+ *  if the game plays them. */
 export function playedCount(
-	l: Pick<DeckGameLists, "counted" | "missing"> | null | undefined,
+	l: Pick<DeckGameLists, "counted" | "experimental" | "missing"> | null | undefined,
 	unidentified: boolean,
 ): number {
-	return l ? l.counted + (unidentified ? l.missing.length : 0) : 0;
+	return l ? l.counted + (unidentified ? l.experimental.length + l.missing.length : 0) : 0;
 }

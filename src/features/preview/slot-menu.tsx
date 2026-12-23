@@ -16,16 +16,24 @@ import {
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { designable as isDesignable, removeDesign } from "@/features/design/groups";
+import {
+	designIsItsImage,
+	designable as isDesignable,
+	isUnlinked,
+	ownDataOf,
+	removeDesign,
+} from "@/features/design/groups";
 import { LANGUAGES } from "@/features/library/parts";
 import { isLinked } from "@/features/variants/link";
 import { MARKS } from "@/lib/cards";
 import { useDeck } from "@/stores/deck-store";
+import { useExperimental } from "@/stores/experimental-store";
 import { useUi } from "@/stores/ui-store";
 import {
 	addAtBlank,
 	cardById,
 	changeBack,
+	createAtBlank,
 	duplicateCards,
 	exportImage,
 	hasBack,
@@ -58,7 +66,15 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 	const several = useUi((s) => s.selection.length > 1 && s.selection.includes(id));
 	const isScryfall = card?.source.kind === "scryfall" || card?.source.kind === "token";
 	const pinned = card?.locked ?? false;
-	const designable = !!card && isDesignable(card);
+	const experimental = useExperimental();
+	// An unlinked card can be written by hand in an experimental deck, or if it already was.
+	const writable =
+		!!card && isUnlinked(card) && !!card.front && (experimental || ownDataOf(card) !== null);
+	const designable = !!card && (isDesignable(card) || writable);
+	const design = () =>
+		card && isDesignable(card)
+			? useUi.getState().design(id)
+			: useUi.getState().open({ kind: "ownCard", id, design: true });
 	const removeDesigns = () => {
 		const remove = new Set(ids());
 		useDeck.getState().setCards((cs) => removeDesign(cs, remove));
@@ -74,6 +90,12 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 							<Icon icon="lucide:search" />
 							{t("Add card from Scryfall…")}
 						</ContextMenuItem>
+						{experimental && (
+							<ContextMenuItem onSelect={() => createAtBlank(id)}>
+								<Icon icon="game-icons:erlenmeyer" />
+								{t("Create an experimental card…")}
+							</ContextMenuItem>
+						)}
 						<ContextMenuSeparator />
 					</>
 				)}
@@ -103,14 +125,17 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 					<Icon icon="lucide:repeat-2" />
 					{t("Change card…")}
 				</ContextMenuItem>
-				<ContextMenuItem
-					disabled={several || !designable}
-					onSelect={() => useUi.getState().design(id)}
-				>
+				{writable && !several && (
+					<ContextMenuItem onSelect={() => useUi.getState().open({ kind: "ownCard", id })}>
+						<Icon icon="game-icons:erlenmeyer" />
+						{t("Card data…")}
+					</ContextMenuItem>
+				)}
+				<ContextMenuItem disabled={several || !designable} onSelect={design}>
 					<Icon icon="lucide:brush" />
 					{card?.design ? t("Edit design") : t("Design proxy")}
 				</ContextMenuItem>
-				{card?.design && (
+				{card?.design && (several || !designIsItsImage(card)) && (
 					<ContextMenuItem onSelect={removeDesigns}>
 						<Icon icon="lucide:eraser" />
 						{several ? t("Remove the design from the selected cards") : t("Remove design")}

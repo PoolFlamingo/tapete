@@ -11,6 +11,7 @@ use tapete_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
+use super::own_cards::{self, OwnDraft};
 use super::{art, draft, preview};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
@@ -90,6 +91,32 @@ pub async fn make_drafts(
         }
         let id = draft::linked_scryfall_id(&card).map(String::from);
         let outcome: AppResult<Option<DeckCard>> = match (&card.design, id) {
+            // Written by hand: its data is already here.
+            (None, None) if card.own().is_some() => {
+                let own = OwnDraft {
+                    collection: collection_data.clone(),
+                    used: used.clone(),
+                    lang,
+                };
+                let app2 = app.clone();
+                let key = card.own().map(|d| d.key()).unwrap_or_default();
+                let copy_of = finished.get(&key).cloned();
+                let r = tauri::async_runtime::spawn_blocking(move || {
+                    let st = app2.state::<AppState>();
+                    match copy_of {
+                        Some(d) => preview::apply(&st, &card, &d, lang),
+                        None => own_cards::painted(&st, &card, &own),
+                    }
+                })
+                .await
+                .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
+                if let Some(d) = r.as_ref().ok().and_then(|c| c.design.as_ref()) {
+                    if finished.insert(key, d.clone()).is_none() {
+                        used.push(d.footer.number.clone());
+                    }
+                }
+                r.map(Some)
+            }
             (None, Some(id)) => {
                 let d = match finished.get(&id) {
                     Some(d) => Ok(d.clone()),

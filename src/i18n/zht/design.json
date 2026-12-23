@@ -355,5 +355,8 @@
 	"Choose the card you want to design.": "選擇要設計的牌。",
 	"Deck cards": "牌組中的牌",
 	"Choose where to save the ZIP and export": "選擇 ZIP 的儲存位置並匯出",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "缺少 {packs} 框：這些卡牌會用預設的框繪製。"
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "缺少 {packs} 框：這些卡牌會用預設的框繪製。",
+	"Say which card it is to design it.": "填寫這是哪張牌後即可設計。",
+	"Data of your experimental card": "你的實驗牌資料",
+	"Edit data": "編輯資料"
 }

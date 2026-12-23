@@ -13,7 +13,7 @@
 	"Link to a card…": "카드와 연결…",
 	"Decrease": "축소",
 	"Increase": "확대",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Scryfall의 데이터와 가격이에요. 사용자 카드는 Scryfall 카드와 연결되어 있으면 포함돼요.",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Scryfall의 데이터와 가격이에요. 사용자 카드는 Scryfall 카드와 연결되어 있거나 데이터를 입력했으면 포함돼요.",
 	"Linked to {card}": "{card}와(과) 연결됨",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "이 사용자 이미지가 어떤 실제 카드인지 알려 주세요. 이미지는 그대로지만, 카드가 통계와 카드 정보에 반영돼요. 같은 이미지를 쓰는 모든 사본에 적용돼요.",
 	"Detect with OCR": "OCR로 인식",

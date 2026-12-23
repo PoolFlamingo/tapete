@@ -1638,8 +1638,6 @@
 	"Share commander tax": "Partilhar o imposto de comandante",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Para decks com dois ou mais comandantes: cada vez que um deles volta à zona de comando, conjurar qualquer um deles custa mais 2. Desativado, cada um paga só pelas vezes que foi conjurado. Não pode ser alterado durante o jogo.",
 	"Shared tax: {cost} · times lost: {n}": "Imposto partilhado: {cost} · perdas: {n}",
-	"Play with unidentified cards": "Jogar com cartas por identificar",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Para cartas novas ou que ainda não saíram. As da lista que não foram encontradas ao carregá-la também se jogam, só com o nome. As tuas imagens sem ligação podem ser comandantes e ficam no campo de batalha ao resolver. Desativado, as que não foram encontradas ficam de fora. Não pode ser alterado durante o jogo.",
 	"Not found, played with only their name: {names}": "Não encontradas, jogam-se só com o nome: {names}",
 	"Not found, they stay out of the game: {names}": "Não encontradas, ficam fora do jogo: {names}",
 	"Not found, only played if the host allows it: {names}": "Não encontradas, só se jogam se o anfitrião permitir: {names}",
@@ -1772,5 +1770,10 @@
 	"Can come back from exile: {names}": "Pode voltar do exílio: {names}",
 	"Choose another card of the battlefield.": "Escolha outro card do campo de batalha.",
 	"My others##cards": "Meus outros",
-	"All the others##cards": "Todos os outros"
+	"All the others##cards": "Todos os outros",
+	"Allow experimental cards": "Permitir cards experimentais",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Para cards que ainda não saíram. Os experimentais são jogados com os dados que você deu, e os da lista que não foram encontrados, só com o nome. Suas imagens sem vínculo podem ser comandantes e ficam no campo de batalha ao resolver. Desativado, os experimentais e os não encontrados ficam de fora. Não pode ser alterado durante a partida.",
+	"Experimental, only played if the host allows it: {names}": "Experimentais, só jogados se o anfitrião permitir: {names}",
+	"Experimental, played with the data you gave them: {names}": "Experimentais, jogados com os dados que você deu: {names}",
+	"Experimental, they stay out of the game: {names}": "Experimentais, ficam fora da partida: {names}"
 }

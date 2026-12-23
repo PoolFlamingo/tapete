@@ -13,7 +13,7 @@
 	"Link to a card…": "Link to a card…",
 	"Decrease": "Decrease",
 	"Increase": "Increase",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.",
 	"Linked to {card}": "Linked to {card}",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.",
 	"Detect with OCR": "Detect with OCR",

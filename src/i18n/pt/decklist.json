@@ -120,5 +120,7 @@
 		"one": "Adicionar {n} ficha",
 		"many": "Adicionar {n} fichas",
 		"other": "Adicionar {n} fichas"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Não encontrados, adicionados como proxies a preencher: {names}",
+	"Experimental cards": "Cards experimentais"
 }

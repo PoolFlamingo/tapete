@@ -243,5 +243,7 @@
 	"Thinking dragon": "Myślący smok",
 	"Every card drawn is a bolt: spells for everyone, and a dragon that turns them into damage.": "Każda dobrana karta to piorun: czary dla wszystkich i smok, który zamienia je w obrażenia.",
 	"Pact of the tiefling": "Pakt tieflinga",
-	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "Co turę wygnuje kartę z twojej biblioteki, którą możesz zagrać, i płaci ci skarbami."
+	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "Co turę wygnuje kartę z twojej biblioteki, którą możesz zagrać, i płaci ci skarbami.",
+	"Experimental deck": "Talia eksperymentalna",
+	"For cards that aren't out yet: a leak, a preview or one you made up. In this deck you can say which card each unlinked image is (cost, type, text, power…), create cards from scratch, and the ones in the list that aren't found go in as proxies. The statistics count them. At the table they're only played if the game allows experimental cards.": "Dla kart, które jeszcze nie wyszły: przeciek, zapowiedź lub własny pomysł. W tej talii można określić, jaką kartą jest każdy niepołączony obraz (koszt, typ, tekst, siła…), tworzyć karty od zera, a nieznalezione karty z listy wchodzą jako proxy. Statystyki je liczą. Przy stole gra się nimi tylko wtedy, gdy gra dopuszcza karty eksperymentalne."
 }

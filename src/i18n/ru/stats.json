@@ -309,5 +309,6 @@
 		"many": "Брекет {b} без {n} карт",
 		"other": "Брекет {b} без {n} карты"
 	},
-	"has these two-card combos, not intended: {c}": "есть эти комбо из двух карт, ненамеренные: {c}"
+	"has these two-card combos, not intended: {c}": "есть эти комбо из двух карт, ненамеренные: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Экспериментальные карты учитываются с вашими данными, без цены и легальности: {names}"
 }

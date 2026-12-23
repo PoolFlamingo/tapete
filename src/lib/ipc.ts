@@ -71,6 +71,10 @@ import type { NetState } from "@/bindings/NetState";
 import type { NewEffect } from "@/bindings/NewEffect";
 import type { NoticeTexts } from "@/bindings/NoticeTexts";
 import type { OriginalInfo } from "@/bindings/OriginalInfo";
+import type { OwnName } from "@/bindings/OwnName";
+import type { OwnPaint } from "@/bindings/OwnPaint";
+import type { OwnSheet } from "@/bindings/OwnSheet";
+import type { OwnSummary } from "@/bindings/OwnSummary";
 import type { PackageInfo } from "@/bindings/PackageInfo";
 import type { PackageMode } from "@/bindings/PackageMode";
 import type { PackInfo } from "@/bindings/PackInfo";
@@ -90,6 +94,7 @@ import type { ReadPackage } from "@/bindings/ReadPackage";
 import type { ReceiverState } from "@/bindings/ReceiverState";
 import type { RecognizedCard } from "@/bindings/RecognizedCard";
 import type { RejoinInfo } from "@/bindings/RejoinInfo";
+import type { ReleasedCard } from "@/bindings/ReleasedCard";
 import type { ReplayView } from "@/bindings/ReplayView";
 import type { ResolveOptions } from "@/bindings/ResolveOptions";
 import type { SaveResult } from "@/bindings/SaveResult";
@@ -166,6 +171,27 @@ export interface Commands {
 	deck_cover_set: { args: { id: string; card: string | null }; result: null };
 	deck_lang_set: { args: { decks: string[]; lang: string | null }; result: null };
 	deck_kind_set: { args: { decks: string[]; kind: DeckKind | null }; result: null };
+	deck_experimental_set: { args: { decks: string[]; experimental: boolean }; result: null };
+	deck_experimental_get: { args: { id: string }; result: boolean };
+	deck_missing_names: { args: { deck: string }; result: string[] };
+	own_card_parse: { args: { text: string }; result: OwnSheet };
+	own_card_read_image: { args: { blob: string }; result: OwnSheet };
+	own_card_sheet: { args: { card: DeckCard }; result: OwnSheet };
+	own_card_summary: { args: { sheet: OwnSheet }; result: OwnSummary };
+	own_card_create: {
+		args: { sheet: OwnSheet; copies: number; paint: OwnPaint };
+		result: DeckCard[];
+	};
+	own_cards_from_list: { args: { names: OwnName[]; paint: OwnPaint }; result: DeckCard[] };
+	own_card_write: {
+		args: { cards: DeckCard[]; sheet: OwnSheet; paint: OwnPaint };
+		result: DeckCard[];
+	};
+	own_cards_released: { args: { names: string[] }; result: ReleasedCard[] };
+	own_card_release: {
+		args: { cards: DeckCard[]; scryfallId: string; lang: DesignLang };
+		result: DeckCard[];
+	};
 	deck_kind_get: { args: { id: string }; result: DeckKind | null };
 	blob_import_files: { args: { paths: string[] }; result: FaceImage[] };
 	blob_generic_back: { args: Record<string, never>; result: FaceImage };

@@ -65,5 +65,77 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Найдите карту, которая заменит эту. Двойной щелчок меняет только эту копию.",
 	"Change": "Сменить",
 	"Change all copies": "Сменить все копии",
-	"Changed to {card}": "Заменено на {card}"
+	"Changed to {card}": "Заменено на {card}",
+	"{n} proxies created": {
+		"one": "Создана {n} прокси",
+		"few": "Создано {n} прокси",
+		"many": "Создано {n} прокси",
+		"other": "Создано {n} прокси"
+	},
+	"Create {n} proxies": {
+		"one": "Создать {n} прокси",
+		"few": "Создать {n} прокси",
+		"many": "Создать {n} прокси",
+		"other": "Создать {n} прокси"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "У {n} карты есть только название: заполните данные через её меню.",
+		"few": "У {n} карт есть только название: заполните данные через их меню.",
+		"many": "У {n} карт есть только название: заполните данные через их меню.",
+		"other": "У {n} карты есть только название: заполните данные через их меню."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "Есть в списке, но не в колоде, потому что не найдены: {names}",
+	"New card": "Новая карта",
+	"Are they out yet?": "Уже вышли?",
+	"There's nothing in that text that looks like a card.": "В этом тексте нет ничего похожего на карту.",
+	"Check what was read: the cost has to be written by hand.": "Проверьте прочитанное: стоимость нужно ввести вручную.",
+	"Nothing could be read in the image.": "На изображении ничего не удалось прочитать.",
+	"Card data saved: {card}": "Данные карты сохранены: {card}",
+	"{n} copies of {card} added": {
+		"one": "Добавлена {n} копия: {card}",
+		"few": "Добавлено {n} копии: {card}",
+		"many": "Добавлено {n} копий: {card}",
+		"other": "Добавлено {n} копии: {card}"
+	},
+	"Card data": "Данные карты",
+	"Card data…": "Данные карты…",
+	"New experimental card": "Новая экспериментальная карта",
+	"Create an experimental card…": "Создать экспериментальную карту…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Укажите, что это за карта. Эти данные используют статистика, редактор прокси и стол.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "Карта с нуля: введите данные, и прокси нарисуется сама. Потом можно сделать дизайн или добавить изображение.",
+	"Paste its text": "Вставить текст",
+	"Read it from the image": "Прочитать с изображения",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "Текст спойлера: название, стоимость, тип, правила и сила. Он распределится по полям, и его можно исправить.",
+	"Fill in": "Заполнить",
+	"It applies to its {n} copies.": {
+		"one": "Применяется к {n} копии.",
+		"few": "Применяется к {n} копиям.",
+		"many": "Применяется к {n} копиям.",
+		"other": "Применяется к {n} копии."
+	},
+	"Save and design": "Сохранить и сделать дизайн",
+	"Basic##type": "Базовая",
+	"Snow##type": "Снежная",
+	"Kindred": "Kindred",
+	"That cost isn't understood: write it like 1GWU or {example}.": "Стоимость непонятна: напишите её как 1GWU или {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Подтипы, по-английски: Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "Лучше по-английски: так статистика и стол понимают, что она делает. Символы — в фигурных скобках: {symbols}.",
+	"Colour identity": "Цветовая принадлежность",
+	"Without a type, the statistics and the table can't tell what it is.": "Без типа статистика и стол не знают, что это.",
+	"{n} cards linked": {
+		"one": "Привязана {n} карта",
+		"few": "Привязано {n} карты",
+		"many": "Привязано {n} карт",
+		"other": "Привязано {n} карты"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "Экспериментальные карты этой колоды, которые уже есть на Scryfall. С этого момента у них есть цена, легальность и всё остальное.",
+	"Asking Scryfall…": "Запрос к Scryfall…",
+	"None of them is out yet.": "Ни одна ещё не вышла.",
+	"Not out yet: {names}": "Ещё не вышли: {names}",
+	"Link and keep my image or design": "Привязать, сохранив моё изображение или дизайн",
+	"Change it for the official card": "Заменить официальной картой",
+	"EXPERIMENTAL": "ЭКСПЕРИМЕНТ",
+	"Experimental card: its data was written by hand": "Экспериментальная карта: данные введены вручную",
+	"NO DATA": "БЕЗ ДАННЫХ",
+	"Experimental card with only its name: fill in its data from its menu": "Экспериментальная карта только с названием: заполните данные через её меню"
 }

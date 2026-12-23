@@ -1673,8 +1673,6 @@
 	"Share commander tax": "Спільний податок командирів",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Для колод із двома й більше командирами: щоразу, коли один із них повертається до командної зони, розіграти будь-якого з них коштує на 2 більше. Якщо вимкнено, кожен платить лише за те, скільки разів розіграли його самого. Під час партії змінити не можна.",
 	"Shared tax: {cost} · times lost: {n}": "Спільний податок: {cost} · втрат: {n}",
-	"Play with unidentified cards": "Грати з нерозпізнаними картами",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Для нових карт або тих, що ще не вийшли. Карти зі списку, яких не знайдено під час завантаження, теж беруть участь у грі — лише з назвою. Ваші незв'язані зображення можуть бути командирами й після вирішення лишаються на полі битви. Якщо вимкнено, незнайдені карти не беруть участі. Під час партії змінити не можна.",
 	"Not found, played with only their name: {names}": "Не знайдено, беруть участь лише з назвою: {names}",
 	"Not found, they stay out of the game: {names}": "Не знайдено, у грі не беруть участі: {names}",
 	"Not found, only played if the host allows it: {names}": "Не знайдено, беруть участь, лише якщо дозволить хост: {names}",
@@ -1807,5 +1805,10 @@
 	"Can come back from exile: {names}": "Може повернутися з вигнання: {names}",
 	"Choose another card of the battlefield.": "Виберіть іншу карту на полі бою.",
 	"My others##cards": "Мої інші",
-	"All the others##cards": "Усі інші"
+	"All the others##cards": "Усі інші",
+	"Allow experimental cards": "Дозволити експериментальні карти",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Для карт, що ще не вийшли. Експериментальні граються з вашими даними, а незнайдені зі списку — лише з назвою. Ваші непривʼязані зображення можуть бути командирами й залишаються на полі бою після розвʼязання. Якщо вимкнено, експериментальні та незнайдені карти не беруть участі. Під час партії змінити не можна.",
+	"Experimental, only played if the host allows it: {names}": "Експериментальні, граються, лише якщо дозволить хост: {names}",
+	"Experimental, played with the data you gave them: {names}": "Експериментальні, граються з вашими даними: {names}",
+	"Experimental, they stay out of the game: {names}": "Експериментальні, не беруть участі в партії: {names}"
 }

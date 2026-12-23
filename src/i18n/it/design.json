@@ -395,5 +395,8 @@
 	"Choose the card you want to design.": "Scegli la carta che vuoi disegnare.",
 	"Deck cards": "Carte del mazzo",
 	"Choose where to save the ZIP and export": "Scegli dove salvare lo ZIP ed esporta",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "Mancano le cornici {packs}: queste carte vengono disegnate con quelle predefinite."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "Mancano le cornici {packs}: queste carte vengono disegnate con quelle predefinite.",
+	"Say which card it is to design it.": "Indica che carta è per progettarla.",
+	"Data of your experimental card": "Dati della tua carta sperimentale",
+	"Edit data": "Modifica dati"
 }

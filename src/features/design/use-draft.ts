@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { DesignLang } from "@/bindings/DesignLang";
@@ -63,6 +63,9 @@ export function useDraft(
 	const main = group?.cards[copy] ?? group?.cards[0] ?? null;
 	const mainId = main?.id ?? null;
 	const key = group?.key ?? null;
+	// Written by hand and not designed yet: writing it again asks for another draft.
+	const ownData = main && !main.design ? main.ownData : undefined;
+	const ownVersion = useMemo(() => JSON.stringify(ownData), [ownData]);
 	// So as not to overwrite a draft with the answer for a previous card.
 	const generation = useRef(0);
 
@@ -100,7 +103,7 @@ export function useDraft(
 			})
 			.catch((e) => toast.error(message(e)))
 			.finally(() => generation.current === ticket && setLoading(false));
-	}, [key, mainId, reloadCount]);
+	}, [key, mainId, reloadCount, ownVersion]);
 
 	// If the card's design changes from outside (batch drafts, undo, renumber) and there is nothing
 	// unsaved here, the new one is taken.

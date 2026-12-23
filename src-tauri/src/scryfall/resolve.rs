@@ -478,6 +478,7 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
             meta: meta_of(c, fallback),
             design: None,
             mark: None,
+            own_data: None,
         }
     };
     let mut cards = Vec::new();
@@ -709,6 +710,7 @@ pub(crate) mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         }
     }
     impl ResolveStore for WithExternals {

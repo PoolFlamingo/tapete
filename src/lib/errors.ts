@@ -45,6 +45,9 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 			"That is the code from “Receive a deck” (it starts with TPD1-), not a game code.",
 		),
 		deck: markForTranslation("Choose a deck to play."),
+		// Cards written by hand (`design/own_cards.rs`).
+		empty_name: markForTranslation("Give the card a name."),
+		linked: markForTranslation("That card is linked to a real one: its data comes from there."),
 		identity: markForTranslation("That file is not a Tapete identity."),
 		// Friends and messages (`commands/friends.rs`).
 		friends_off: markForTranslation("First agree to use friends."),

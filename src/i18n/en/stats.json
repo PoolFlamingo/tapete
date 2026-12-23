@@ -278,5 +278,6 @@
 		"one": "Bracket {b} without {n} card",
 		"other": "Bracket {b} without {n} cards"
 	},
-	"has these two-card combos, not intended: {c}": "has these two-card combos, not intended: {c}"
+	"has these two-card combos, not intended: {c}": "has these two-card combos, not intended: {c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "Experimental cards count with the data you gave them, without a price or legality: {names}"
 }

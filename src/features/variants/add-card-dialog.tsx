@@ -23,6 +23,7 @@ import { insertCards, newId, removeEntries } from "@/lib/deck-ops";
 import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
+import { useExperimental } from "@/stores/experimental-store";
 import { useUi } from "@/stores/ui-store";
 import { CardGrid } from "./card-grid";
 import { fetchCard } from "./fetch-card";
@@ -58,6 +59,7 @@ function Content({
 	change?: string;
 }) {
 	const { t, message } = useLang();
+	const experimental = useExperimental();
 	const { touch: isTouch } = useFormFactor();
 	const previous = change ? cardById(change) : undefined;
 	const previousScryfallId = previous ? scryfallIdOf(previous) : null;
@@ -254,6 +256,16 @@ function Content({
 				</ScrollRootContext.Provider>
 			</DialogBody>
 			<DialogFooter className="items-center">
+				{experimental && !previous && !chosen && (
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={() => useUi.getState().open({ kind: "ownCard", at: en, slot: blankSlot })}
+					>
+						<Icon icon="game-icons:erlenmeyer" />
+						{t("Create an experimental card…")}
+					</Button>
+				)}
 				<span className="mr-auto truncate text-xs text-muted-foreground">
 					{chosen
 						? `${chosen.printedName ?? chosen.name} · ${chosen.set.toUpperCase()} ${chosen.collectorNumber}`

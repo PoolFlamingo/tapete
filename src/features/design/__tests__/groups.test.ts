@@ -7,6 +7,8 @@ import { emptySlots } from "@/lib/deck-ops";
 import {
 	applyToDeck,
 	beforeDesignOf,
+	designable,
+	designIsItsImage,
 	groupCards,
 	neighbor,
 	removeDesign,
@@ -344,5 +346,42 @@ describe("neighbor", () => {
 		expect(neighbor(gs, null, 1, true)).toBe("a1");
 		expect(neighbor(gs, null, -1, true)).toBe("c1");
 		expect(neighbor([], "a1", 1, true)).toBeNull();
+	});
+});
+
+describe("cards written by hand", () => {
+	const ownData = (name: string) =>
+		({ faces: [{ name }] }) as unknown as NonNullable<DeckCard["ownData"]>;
+	const own = (id: string, name: string, extra: Partial<DeckCard> = {}) =>
+		makeCard(id, null, { ownData: ownData(name), ...extra });
+
+	it("can be designed, and their copies go together by name", () => {
+		const groups = groupCards([own("a", "Hanno"), makeCard("b", null), own("c", "HANNO")]);
+		expect(groups.map((g) => [g.cards.map((c) => c.id), g.linked])).toEqual([
+			[["a", "c"], true],
+			[["b"], false],
+		]);
+	});
+
+	it("linked, what counts is the link", () => {
+		const c = own("a", "Hanno", { source: { kind: "custom", scryfallId: "s1" } });
+		expect(designable(c)).toBe(true);
+		expect(groupCards([c])[0]?.key).toBe("s:s1");
+	});
+
+	it("one made from nothing keeps its design: it has no other image", () => {
+		const previous = (front?: FaceImage): BeforeDesign => ({
+			source: { kind: "custom" },
+			front,
+			back: emptySlots(1)[0]!.back,
+			edits: emptySlots(1)[0]!.edits,
+		});
+		const scratch = own("a", "Hanno", { design: makeDesign("1", "draft", previous()) });
+		const photo = own("b", "Bala", { design: makeDesign("2", "draft", previous(img("b"))) });
+		expect([scratch, photo].map(designIsItsImage)).toEqual([true, false]);
+		const [a, b] = removeDesign([scratch, photo], new Set(["a", "b"]));
+		expect(a?.design).toBeDefined();
+		expect(b?.design).toBeUndefined();
+		expect(b?.ownData).toEqual(ownData("Bala"));
 	});
 });

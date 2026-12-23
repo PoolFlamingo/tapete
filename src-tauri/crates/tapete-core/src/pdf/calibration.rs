@@ -61,6 +61,7 @@ pub fn calibration(
                 meta: CardMeta::default(),
                 design: None,
                 mark: None,
+                own_data: None,
             })
             .collect(),
         ..base
@@ -262,6 +263,7 @@ mod tests {
                     meta: CardMeta::default(),
                     design: None,
                     mark: None,
+                    own_data: None,
                 }],
                 settings: s,
                 default_back: None,

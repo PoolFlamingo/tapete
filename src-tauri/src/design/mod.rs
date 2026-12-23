@@ -13,6 +13,7 @@ pub mod draft;
 pub mod free_fonts;
 pub mod language;
 pub mod original;
+pub mod own_cards;
 pub mod paint;
 pub mod png;
 pub mod preview;

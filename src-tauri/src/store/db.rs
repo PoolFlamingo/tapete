@@ -31,6 +31,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     ),
     (17, include_str!("migrations/0017_deck_combos.sql")),
     (18, include_str!("migrations/0018_deck_missing_cards.sql")),
+    (19, include_str!("migrations/0019_experimental_decks.sql")),
 ];
 
 /// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
@@ -367,6 +368,10 @@ mod tests {
         let applied = now.remove("schema_migrations").unwrap();
         assert_eq!(applied.len(), MIGRATIONS.len());
         expected.remove("schema_migrations");
+        // The column added after 4.1: no deck is experimental.
+        for row in expected.get_mut("decks").unwrap() {
+            row.push("Integer(0)".into());
+        }
         // The tables created after 4.1, empty.
         for table in [
             "scryfall_price_basis",

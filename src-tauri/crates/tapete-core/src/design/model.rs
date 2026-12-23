@@ -585,8 +585,36 @@ impl CardData {
     pub fn key(&self) -> String {
         match &self.external {
             Some(r) if self.scryfall_id.is_empty() => format!("{}:{}", r.source.code(), r.id),
+            None if self.is_own() => format!("own:{}", self.name().to_lowercase()),
             _ => self.scryfall_id.clone(),
         }
+    }
+
+    /// Written by the person (`own_card`): a card nobody has yet.
+    pub fn is_own(&self) -> bool {
+        self.scryfall_id.is_empty() && self.external.is_none()
+    }
+
+    /// Its English name, with those of all its faces ("Dusk // Dawn").
+    pub fn name(&self) -> String {
+        self.join_faces(|f| &f.name, " // ")
+    }
+
+    /// Its English type line, with those of all its faces; `None` if none has one.
+    pub fn type_line(&self) -> Option<String> {
+        self.faces
+            .iter()
+            .any(|f| !f.type_line.en.is_empty())
+            .then(|| self.join_faces(|f| &f.type_line.en, " // "))
+    }
+
+    /// The English rules of all its faces.
+    pub fn oracle(&self) -> String {
+        self.join_faces(|f| &f.rules.en, "\n")
+    }
+
+    fn join_faces<'a>(&'a self, f: impl Fn(&'a FaceData) -> &'a str, sep: &str) -> String {
+        self.faces.iter().map(f).collect::<Vec<_>>().join(sep)
     }
 
     /// Whether the `lang` text is the English Oracle because there is no printing

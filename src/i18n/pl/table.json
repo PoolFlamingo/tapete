@@ -1668,8 +1668,6 @@
 	"Share commander tax": "Wspólny commander tax",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Dla talii z dwoma lub więcej commanderami: za każdym razem, gdy jeden z nich wraca do strefy dowodzenia, zagranie dowolnego z nich kosztuje o 2 więcej. Po wyłączeniu każdy płaci tylko za własne zagrania. Nie można tego zmienić w trakcie gry.",
 	"Shared tax: {cost} · times lost: {n}": "Wspólny podatek: {cost} · straty: {n}",
-	"Play with unidentified cards": "Graj nierozpoznanymi kartami",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Dla kart nowych lub jeszcze niewydanych. Karty z listy, których nie znaleziono przy wczytywaniu, też biorą udział w grze, tylko z nazwą. Twoje niepowiązane obrazy mogą być commanderami i po rozpatrzeniu zostają na polu bitwy. Po wyłączeniu nieznalezione zostają poza grą. Nie można tego zmienić w trakcie gry.",
 	"Not found, played with only their name: {names}": "Nieznalezione, grają tylko z nazwą: {names}",
 	"Not found, they stay out of the game: {names}": "Nieznalezione, zostają poza grą: {names}",
 	"Not found, only played if the host allows it: {names}": "Nieznalezione, grają tylko za zgodą gospodarza: {names}",
@@ -1802,5 +1800,10 @@
 	"Can come back from exile: {names}": "Może wrócić z wygnania: {names}",
 	"Choose another card of the battlefield.": "Wybierz inną kartę na polu bitwy.",
 	"My others##cards": "Moje pozostałe",
-	"All the others##cards": "Wszystkie pozostałe"
+	"All the others##cards": "Wszystkie pozostałe",
+	"Allow experimental cards": "Zezwól na karty eksperymentalne",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Dla kart, które jeszcze nie wyszły. Eksperymentalnymi gra się z podanymi danymi, a nieznalezionymi z listy tylko z nazwą. Własne niepołączone obrazy mogą być dowódcami i zostają na polu bitwy po rozpatrzeniu. Wyłączone: karty eksperymentalne i nieznalezione zostają poza grą. Nie można tego zmienić podczas gry.",
+	"Experimental, only played if the host allows it: {names}": "Eksperymentalne, grane tylko za zgodą gospodarza: {names}",
+	"Experimental, played with the data you gave them: {names}": "Eksperymentalne, grane z podanymi danymi: {names}",
+	"Experimental, they stay out of the game: {names}": "Eksperymentalne, zostają poza grą: {names}"
 }

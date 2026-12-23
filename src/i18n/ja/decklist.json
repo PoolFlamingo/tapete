@@ -76,5 +76,7 @@
 	"No tokens are missing.": "足りないトークンはありません。",
 	"{token}: created by {card}": "{token}：{card} が生成",
 	"{n} tokens added": "{n} 個のトークンを追加しました",
-	"Add {n} tokens": "トークンを {n} 個追加"
+	"Add {n} tokens": "トークンを {n} 個追加",
+	"Not found, added as proxies to fill in: {names}": "見つからないため、未入力のプロキシとして追加しました：{names}",
+	"Experimental cards": "実験用カード"
 }

@@ -76,5 +76,7 @@
 	"No tokens are missing.": "沒有缺少任何衍生物。",
 	"{token}: created by {card}": "{token}：由 {card} 產生",
 	"{n} tokens added": "已加入 {n} 個衍生物",
-	"Add {n} tokens": "加入 {n} 個衍生物"
+	"Add {n} tokens": "加入 {n} 個衍生物",
+	"Not found, added as proxies to fill in: {names}": "找不到，已加入為待填寫的代理牌：{names}",
+	"Experimental cards": "實驗牌"
 }

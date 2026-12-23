@@ -166,6 +166,8 @@ export function Form({
 	packs,
 	summary,
 	onCollection,
+	own = false,
+	onEditData,
 }: {
 	design: CardDesign;
 	change: DesignUpdater;
@@ -177,6 +179,9 @@ export function Form({
 	summary: LayoutSummary | null;
 	/** A collection saved from here (to keep it up to date). */
 	onCollection?: (c: Collection) => void;
+	/** An experimental card: its data is written by hand and can be changed. */
+	own?: boolean;
+	onEditData?: () => void;
 }) {
 	const { t } = useLang();
 	const { view, changeView, perFace, content } = perFaces({
@@ -227,6 +232,8 @@ export function Form({
 								collections={collections}
 								packs={packs}
 								summary={summary}
+								own={own}
+								onEditData={onEditData}
 							/>,
 						)}
 					</TabsContent>
@@ -469,6 +476,8 @@ function CardTab({
 	collections,
 	packs,
 	summary,
+	own,
+	onEditData,
 }: {
 	design: CardDesign;
 	change: DesignUpdater;
@@ -476,6 +485,8 @@ function CardTab({
 	collections: Collection[];
 	packs: PackInfo[];
 	summary: LayoutSummary | null;
+	own: boolean;
+	onEditData?: () => void;
 }) {
 	const { t } = useLang();
 	const designLang = useDeck((s) => s.deck?.settings.designLang ?? "es");
@@ -488,10 +499,21 @@ function CardTab({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-2.5">
-				<div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-					<Icon icon="lucide:lock" className="size-3.5" />
-					{t("Original card data (not editable)")}
-				</div>
+				{own ? (
+					<div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+						<Icon icon="game-icons:erlenmeyer" className="size-3.5" />
+						<span className="flex-1">{t("Data of your experimental card")}</span>
+						<Button size="xs" variant="outline" onClick={onEditData}>
+							<Icon icon="lucide:pencil" />
+							{t("Edit data")}
+						</Button>
+					</div>
+				) : (
+					<div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+						<Icon icon="lucide:lock" className="size-3.5" />
+						{t("Original card data (not editable)")}
+					</div>
+				)}
 				<dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-xs">
 					<InfoRow label={t("Original name")}>
 						{design.card.faces.map((x) => x.name).join(" // ")}
@@ -509,9 +531,11 @@ function CardTab({
 					<InfoRow label={t("Rarity")}>
 						{t(RARITIES[design.card.rarity] ?? design.card.rarity)}
 					</InfoRow>
-					<InfoRow label={t("Set##edition")}>
-						{design.card.set.toUpperCase()} {design.card.collectorNumber}
-					</InfoRow>
+					{!own && (
+						<InfoRow label={t("Set##edition")}>
+							{design.card.set.toUpperCase()} {design.card.collectorNumber}
+						</InfoRow>
+					)}
 					{summary && <InfoRow label={t("Layout")}>{t(CARD_LAYOUTS[summary.cardLayout])}</InfoRow>}
 				</dl>
 			</div>

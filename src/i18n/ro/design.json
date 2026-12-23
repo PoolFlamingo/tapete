@@ -395,5 +395,8 @@
 	"Choose the card you want to design.": "Alege cartea pe care vrei s-o proiectezi.",
 	"Deck cards": "Cărțile pachetului",
 	"Choose where to save the ZIP and export": "Alege unde salvezi ZIP-ul și exportă",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "Lipsesc ramele {packs}: aceste cărți sunt desenate cu ramele implicite."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "Lipsesc ramele {packs}: aceste cărți sunt desenate cu ramele implicite.",
+	"Say which card it is to design it.": "Spune ce carte este ca să o poți proiecta.",
+	"Data of your experimental card": "Datele cărții tale experimentale",
+	"Edit data": "Editează datele"
 }

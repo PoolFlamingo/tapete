@@ -8,6 +8,8 @@ import { PngDialog } from "@/features/design/png-dialog";
 import { ResourcesDialog } from "@/features/design/resources-dialog";
 import { ExportPanel } from "@/features/export/export-panel";
 import { LibraryScreen } from "@/features/library/library-screen";
+import { OwnCardDialog } from "@/features/own-card/own-card-dialog";
+import { ReleasedDialog } from "@/features/own-card/released-dialog";
 import { MoveToDialog } from "@/features/preview/move-to-dialog";
 import { PreviewPane } from "@/features/preview/preview-pane";
 import { LiveScanner } from "@/features/recognize/live-scanner";
@@ -49,6 +51,8 @@ export default function App() {
 			<CardEditorDialog />
 			<MoveToDialog />
 			<TokensDialog />
+			<OwnCardDialog />
+			<ReleasedDialog />
 			<SyncThemes />
 			<StatsDialog />
 			<SetBrowserDialog />

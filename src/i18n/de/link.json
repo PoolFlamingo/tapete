@@ -13,7 +13,7 @@
 	"Link to a card…": "Mit einer Karte verknüpfen…",
 	"Decrease": "Verkleinern",
 	"Increase": "Vergrößern",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Daten und Preise von Scryfall. Eigene Karten zählen, wenn sie mit ihrer Scryfall-Karte verknüpft sind.",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Daten und Preise von Scryfall. Eigene Karten zählen, wenn sie mit ihrer Scryfall-Karte verknüpft sind oder du ihre Daten eingetragen hast.",
 	"Linked to {card}": "Verknüpft mit {card}",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "Gib an, welche echte Karte dieses eigene Bild ist: Das Bild bleibt gleich, aber die Karte zählt in den Statistiken und der Karteninfo. Gilt für alle Kopien mit demselben Bild.",
 	"Detect with OCR": "Per OCR erkennen",

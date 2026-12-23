@@ -19,12 +19,15 @@ import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { WithHelp } from "@/components/with-help";
+import { ownDataOf } from "@/features/design/groups";
+import { ExperimentalRows } from "@/features/own-card/experimental-rows";
 import { GameListRows } from "@/features/table/lists/game-lists";
 import { useFormFactor } from "@/lib/form-factor";
 import type { ThumbnailWidth } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
 import { SCRYFALL_LANGUAGES } from "@/lib/languages";
 import { useDeck } from "@/stores/deck-store";
+import { useExperimental } from "@/stores/experimental-store";
 import { useJob } from "@/stores/job-store";
 import { usePlan } from "@/stores/plan-store";
 import { useUi } from "@/stores/ui-store";
@@ -57,6 +60,8 @@ export function DecklistPanel() {
 	const { t, message } = useLang();
 	const text = useDeck((s) => s.deck?.decklistText ?? "");
 	const hasCards = useDeck((s) => (s.deck?.cards.length ?? 0) > 0);
+	const experimental = useExperimental();
+	const hasOwn = useDeck((s) => s.deck?.cards.some((c) => ownDataOf(c) !== null) ?? false);
 	const setWithoutHistory = useDeck((s) => s.setWithoutHistory);
 	const deckId = useDeck((s) => s.deck?.id ?? null);
 	// The game lists are read again each time the deck has been saved: how many cards count may
@@ -355,6 +360,16 @@ export function DecklistPanel() {
 					)}
 				</p>
 			</FieldSection>
+
+			{deckId && (experimental || hasOwn) && (
+				<FieldSection
+					id="experimentales"
+					title={t("Experimental cards")}
+					icon={<Icon icon="game-icons:erlenmeyer" className="size-3.5" />}
+				>
+					<ExperimentalRows deckId={deckId} refreshKey={listsKey} />
+				</FieldSection>
+			)}
 
 			{deckId && (
 				<FieldSection

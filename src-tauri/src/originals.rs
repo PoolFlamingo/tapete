@@ -305,6 +305,7 @@ mod tests {
     fn l(text: &str, y: f32, height: f32) -> OcrLine {
         OcrLine {
             text: text.into(),
+            x: 0.1,
             y,
             height,
         }

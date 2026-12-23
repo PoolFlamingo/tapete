@@ -124,6 +124,7 @@ fn slot_of(c: &DeckCard, source: CardSource) -> DeckCard {
         meta,
         design: None,
         mark: c.mark,
+        own_data: None,
     }
 }
 
@@ -239,6 +240,7 @@ mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         }
     }
 

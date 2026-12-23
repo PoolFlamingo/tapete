@@ -7,7 +7,11 @@ import type { GameList } from "./GameList";
  */
 export type DeckGameLists = { lists: Array<GameList>, counted: number, 
 /**
- * The names of the ones its list has and were not found, one per copy: only in a game with
+ * The names of its experimental cards (written by hand), one per copy: only in a game with
  * `TableConfig::unidentified`, and not in `counted`.
+ */
+experimental: Array<string>, 
+/**
+ * Those of the ones its list has and were not found, likewise.
  */
 missing: Array<string>, };

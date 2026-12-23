@@ -44,6 +44,10 @@ pub async fn design_draft(
                 draft::cockatrice_data(f, lang, crate::store::now_ms())
             }
         }
+    } else if let Some(own) = card.own() {
+        let mut data = own.clone();
+        tapete_core::design::own_card::add_language(&mut data, lang);
+        data
     } else {
         return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "unlinked"));
     };

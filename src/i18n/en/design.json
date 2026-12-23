@@ -385,5 +385,8 @@
 	"Choose the card you want to design.": "Choose the card you want to design.",
 	"Deck cards": "Deck cards",
 	"Choose where to save the ZIP and export": "Choose where to save the ZIP and export",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "The {packs} frames are missing: these cards are drawn with the house frames."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "The {packs} frames are missing: these cards are drawn with the house frames.",
+	"Say which card it is to design it.": "Say which card it is to design it.",
+	"Data of your experimental card": "Data of your experimental card",
+	"Edit data": "Edit data"
 }

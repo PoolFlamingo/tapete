@@ -11,6 +11,8 @@ import { useFormFactor } from "@/lib/form-factor";
 import { encodeParams, thumbnailUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { useDeck } from "@/stores/deck-store";
+import { useExperimental } from "@/stores/experimental-store";
+import { useUi } from "@/stores/ui-store";
 import { type CardGroup, type DesignState, stateOf } from "./groups";
 
 const STATES: Record<DesignState, { className: string }> = {
@@ -42,6 +44,7 @@ export function CardList({
 	const { touch: isTouch } = useFormFactor();
 	const settings = useDeck((s) => s.deck?.settings);
 	const lang = settings?.designLang ?? "es";
+	const experimental = useExperimental();
 	const [filter, setFilter] = useState("");
 	const label: Record<DesignState, string> = {
 		unlinked: t("Not linked"),
@@ -85,12 +88,18 @@ export function CardList({
 						const c = g.cards[0];
 						if (!c) return null;
 						const state = stateOf(g);
+						// In an experimental deck it can be said here which card it is.
+						const toWrite = state === "unlinked" && experimental && !!c.front;
 						const name = nameOf(g, lang, t("Unnamed card"));
 						const row = (
 							<button
 								type="button"
-								onClick={() => state !== "unlinked" && onPick(g)}
-								disabled={state === "unlinked"}
+								onClick={() =>
+									toWrite
+										? useUi.getState().open({ kind: "ownCard", id: c.id, design: true })
+										: state !== "unlinked" && onPick(g)
+								}
+								disabled={state === "unlinked" && !toWrite}
 								className={cn(
 									"flex w-full items-center gap-2.5 rounded-md p-1.5 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55",
 									picked === g.key && "bg-muted ring-1 ring-primary/50",
@@ -130,17 +139,22 @@ export function CardList({
 									</div>
 								</div>
 								{state === "unlinked" && (
-									<Icon icon="lucide:link-2-off" className="size-3.5 text-muted-foreground" />
+									<Icon
+										icon={toWrite ? "game-icons:erlenmeyer" : "lucide:link-2-off"}
+										className="size-3.5 text-muted-foreground"
+									/>
 								)}
 							</button>
 						);
-						const unlinked = isTouch
-							? t(
-									"Link it first to its Scryfall card (press and hold the card in the deck → “Link to a card…”).",
-								)
-							: t(
-									"Link it to its Scryfall card first (right-click in the deck → “Link to a card…”).",
-								);
+						const unlinked = toWrite
+							? t("Say which card it is to design it.")
+							: isTouch
+								? t(
+										"Link it first to its Scryfall card (press and hold the card in the deck → “Link to a card…”).",
+									)
+								: t(
+										"Link it to its Scryfall card first (right-click in the deck → “Link to a card…”).",
+									);
 						return (
 							<li key={g.key}>
 								{state === "unlinked" ? (

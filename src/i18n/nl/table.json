@@ -1616,8 +1616,6 @@
 	"Share commander tax": "Commander tax delen",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Voor decks met twee of meer commanders: telkens als een van hen teruggaat naar de command zone, kost het casten van elk van hen 2 meer. Uit: elk betaalt alleen voor de keren dat die zelf gecast is. Kan tijdens het spel niet worden gewijzigd.",
 	"Shared tax: {cost} · times lost: {n}": "Gedeelde tax: {cost} · verliezen: {n}",
-	"Play with unidentified cards": "Met onbekende kaarten spelen",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Voor kaarten die nieuw zijn of nog niet zijn uitgebracht. Kaarten uit de lijst die bij het laden niet zijn gevonden, spelen ook mee, alleen met hun naam. Je eigen afbeeldingen zonder koppeling kunnen commander zijn en blijven op het slagveld als ze resolven. Uit: de niet gevonden kaarten doen niet mee. Kan tijdens het spel niet worden gewijzigd.",
 	"Not found, played with only their name: {names}": "Niet gevonden, spelen mee met alleen hun naam: {names}",
 	"Not found, they stay out of the game: {names}": "Niet gevonden, doen niet mee: {names}",
 	"Not found, only played if the host allows it: {names}": "Niet gevonden, spelen alleen mee als de host het toestaat: {names}",
@@ -1750,5 +1748,10 @@
 	"Can come back from exile: {names}": "Kan terugkomen uit ballingschap: {names}",
 	"Choose another card of the battlefield.": "Kies een andere kaart op het slagveld.",
 	"My others##cards": "Mijn andere",
-	"All the others##cards": "Alle andere"
+	"All the others##cards": "Alle andere",
+	"Allow experimental cards": "Experimentele kaarten toestaan",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Voor kaarten die nog niet uit zijn. Experimentele worden gespeeld met de gegevens die je gaf, en niet gevonden kaarten uit de lijst alleen met hun naam. Je eigen niet-gekoppelde afbeeldingen kunnen commander zijn en blijven op het slagveld als ze worden afgehandeld. Uit: experimentele en niet gevonden kaarten doen niet mee. Dit kan niet tijdens het spel worden gewijzigd.",
+	"Experimental, only played if the host allows it: {names}": "Experimenteel, alleen gespeeld als de host het toestaat: {names}",
+	"Experimental, played with the data you gave them: {names}": "Experimenteel, gespeeld met de gegevens die je gaf: {names}",
+	"Experimental, they stay out of the game: {names}": "Experimenteel, ze doen niet mee: {names}"
 }

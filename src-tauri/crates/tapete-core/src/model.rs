@@ -276,6 +276,25 @@ pub struct DeckCard {
     #[ts(optional)]
     #[serde(alias = "marca")]
     pub mark: Option<CardMarker>,
+    /// What the person says the card is (`design::own_card`), for one that is not out yet: only of
+    /// a custom card without a link (`DeckCard::own`), whose image is still its own. Statistics,
+    /// design and table read it as they would read Scryfall's data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub own_data: Option<crate::design::model::CardData>,
+}
+
+impl DeckCard {
+    /// The data written by hand, if it is a card that is linked to nothing.
+    pub fn own(&self) -> Option<&crate::design::model::CardData> {
+        match self.source {
+            CardSource::Custom {
+                scryfall_id: None,
+                external: None,
+            } => self.own_data.as_ref(),
+            _ => None,
+        }
+    }
 }
 
 /// The fixed marks of a deck card.
@@ -693,6 +712,7 @@ mod tests {
             },
             design: None,
             mark,
+            own_data: None,
         }
     }
 

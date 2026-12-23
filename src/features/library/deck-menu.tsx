@@ -236,6 +236,21 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 					))}
 				</M.SubContent>
 			</M.Sub>
+			<M.CheckboxItem
+				checked={
+					chosen.length > 0 && chosen.every((d) => d.experimental)
+						? true
+						: chosen.some((d) => d.experimental)
+							? "indeterminate"
+							: false
+				}
+				onSelect={() =>
+					void lib.setExperimental(ids, !(chosen.length > 0 && chosen.every((d) => d.experimental)))
+				}
+			>
+				<Icon icon="game-icons:erlenmeyer" />
+				{t("Experimental deck")}
+			</M.CheckboxItem>
 			{!several && (
 				<>
 					<M.Item onSelect={() => a.properties(deck.id)}>

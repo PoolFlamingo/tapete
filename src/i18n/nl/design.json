@@ -385,5 +385,8 @@
 	"Choose the card you want to design.": "Kies de kaart die je wilt ontwerpen.",
 	"Deck cards": "Kaarten in het deck",
 	"Choose where to save the ZIP and export": "Kies waar je de ZIP bewaart en exporteer",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "De kaders {packs} ontbreken: deze kaarten worden met de standaardkaders getekend."
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "De kaders {packs} ontbreken: deze kaarten worden met de standaardkaders getekend.",
+	"Say which card it is to design it.": "Geef aan welke kaart het is om haar te ontwerpen.",
+	"Data of your experimental card": "Gegevens van je experimentele kaart",
+	"Edit data": "Gegevens bewerken"
 }

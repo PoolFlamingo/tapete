@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tapete_core::design::model::{CardDesign, DesignLang};
+use tapete_core::design::own_card;
 use tapete_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -24,7 +25,10 @@ pub fn lacks_language(d: &CardDesign, lang: DesignLang) -> bool {
 /// The design with `lang` complete.
 async fn complete(st: &AppState, d: &CardDesign, lang: DesignLang) -> AppResult<CardDesign> {
     let mut d = d.clone();
-    if !d.card.has_language(lang) && d.card.external.is_some() {
+    if d.card.is_own() {
+        // Written by hand: there is no printing to look for, its text is the one it has.
+        own_card::add_language(&mut d.card, lang);
+    } else if !d.card.has_language(lang) && d.card.external.is_some() {
         // A token Scryfall does not have: there is no printing to download; the language is left
         // without official text (and the type, from the tables).
         let lone = crate::scryfall::models::ScryCard {

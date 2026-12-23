@@ -25,6 +25,12 @@ flatBonus: [number, number] | null, isCommander: boolean,
  */
 unidentified?: boolean, 
 /**
+ * Written by hand by whoever plays it (not released yet, leaked, invented): it plays like any
+ * other card, but only in a game that allows it (`table/unidentified.rs` in the app takes it
+ * out otherwise). False is not written, so earlier games keep their fingerprint.
+ */
+experimental?: boolean, 
+/**
  * The colours of mana it can produce (`W`, `U`, `B`, `R`, `G`, `C`), from Scryfall's
  * `produced_mana`; what piles lands by colour (`Action::PileLands`). Catalogue v11:
  * empty is not written, so earlier games keep their fingerprint.

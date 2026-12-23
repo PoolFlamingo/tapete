@@ -32,6 +32,10 @@ langOverride: string | null,
  */
 kindOverride: DeckKind | null, 
 /**
+ * Its unlinked cards can be written by hand (`design::own_card`).
+ */
+experimental: boolean, 
+/**
  * The deck tags (ids of `tags`).
  */
 tags: Array<string>, };

@@ -1638,8 +1638,6 @@
 	"Share commander tax": "Taxă de commander comună",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Pentru pachetele cu doi sau mai mulți comandanți: de fiecare dată când unul dintre ei se întoarce în zona de comandă, lansarea oricăruia dintre ei costă cu 2 mai mult. Dezactivat, fiecare plătește doar pentru câte ori a fost lansat. Nu se poate schimba în timpul jocului.",
 	"Shared tax: {cost} · times lost: {n}": "Taxă comună: {cost} · pierderi: {n}",
-	"Play with unidentified cards": "Joacă cu cărți neidentificate",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Pentru cărți noi sau încă nelansate. Cele din listă care nu au fost găsite la încărcare se joacă și ele, doar cu numele. Imaginile tale nelegate pot fi comandanți și rămân pe câmpul de luptă când se rezolvă. Dezactivat, cele negăsite rămân pe dinafară. Nu se poate schimba în timpul jocului.",
 	"Not found, played with only their name: {names}": "Negăsite, se joacă doar cu numele: {names}",
 	"Not found, they stay out of the game: {names}": "Negăsite, rămân în afara jocului: {names}",
 	"Not found, only played if the host allows it: {names}": "Negăsite, se joacă doar dacă gazda permite: {names}",
@@ -1772,5 +1770,10 @@
 	"Can come back from exile: {names}": "Poate reveni din exil: {names}",
 	"Choose another card of the battlefield.": "Alege altă carte de pe câmpul de luptă.",
 	"My others##cards": "Celelalte ale mele",
-	"All the others##cards": "Toate celelalte"
+	"All the others##cards": "Toate celelalte",
+	"Allow experimental cards": "Permite cărți experimentale",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Pentru cărți care nu au apărut încă. Cele experimentale se joacă cu datele date de tine, iar cele din listă negăsite, doar cu numele. Imaginile tale neasociate pot fi comandanți și rămân pe câmpul de luptă când se rezolvă. Dezactivat, cele experimentale și cele negăsite rămân pe dinafară. Nu se poate schimba în timpul partidei.",
+	"Experimental, only played if the host allows it: {names}": "Experimentale, se joacă doar dacă gazda permite: {names}",
+	"Experimental, played with the data you gave them: {names}": "Experimentale, se joacă cu datele date de tine: {names}",
+	"Experimental, they stay out of the game: {names}": "Experimentale, rămân în afara partidei: {names}"
 }

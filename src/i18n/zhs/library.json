@@ -198,5 +198,7 @@
 	"Thinking dragon": "沉思之龙",
 	"Every card drawn is a bolt: spells for everyone, and a dragon that turns them into damage.": "每抓一张牌就是一道闪电：人人施放法术，而巨龙把它们化为伤害。",
 	"Pact of the tiefling": "提夫林之约",
-	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "每回合从你的牌库放逐一张牌供你使用，还会用宝物奖励你。"
+	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "每回合从你的牌库放逐一张牌供你使用，还会用宝物奖励你。",
+	"Experimental deck": "实验套牌",
+	"For cards that aren't out yet: a leak, a preview or one you made up. In this deck you can say which card each unlinked image is (cost, type, text, power…), create cards from scratch, and the ones in the list that aren't found go in as proxies. The statistics count them. At the table they're only played if the game allows experimental cards.": "用于尚未发售的牌：泄露、预览或自创的牌。在此套牌中，你可以填写每张未关联图片是哪张牌（费用、类别、叙述、力量等），从零创建牌，列表中找不到的牌会作为代理牌加入。统计会计入它们。在牌桌上，只有对局允许实验牌时才会使用。"
 }

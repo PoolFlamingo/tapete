@@ -161,10 +161,12 @@ fn engine(data: &Path) -> AppResult<&'static OcrEngine> {
 }
 
 /// A line that was read, with where it is: `y` is the height of its center and `height` that of its
-/// letters, both in proportion to the card height (0 = top).
+/// letters, both in proportion to the card height (0 = top); `x`, where it starts, in proportion to
+/// the width (what is in the same row may arrive as several lines, in any order).
 #[derive(Debug, Clone, PartialEq)]
 pub struct OcrLine {
     pub text: String,
+    pub x: f32,
     pub y: f32,
     pub height: f32,
 }
@@ -307,6 +309,7 @@ fn starts_with_token(line: &str) -> bool {
 /// The text lines of an image, from top to bottom, with their position.
 fn read_lines(engine: &OcrEngine, img: RgbaImage) -> AppResult<Vec<OcrLine>> {
     let height = img.height().max(1) as f32;
+    let width = img.width().max(1) as f32;
     let rgb = image::DynamicImage::ImageRgba8(img).into_rgb8();
     let source = ImageSource::from_bytes(rgb.as_raw(), rgb.dimensions()).map_err(failure)?;
     let input = engine.prepare_input(source).map_err(failure)?;
@@ -321,8 +324,10 @@ fn read_lines(engine: &OcrEngine, img: RgbaImage) -> AppResult<Vec<OcrLine>> {
             let n = rects.len().max(1) as f32;
             let y = rects.iter().map(|r| r.center().y).sum::<f32>() / n;
             let font = rects.iter().map(|r| r.height()).sum::<f32>() / n;
+            let x = rects.iter().map(|r| r.center().x).fold(width, f32::min);
             Some(OcrLine {
                 text,
+                x: x / width,
                 y: y / height,
                 height: font / height,
             })
@@ -490,6 +495,7 @@ mod tests {
     fn line(text: &str, y: f32) -> OcrLine {
         OcrLine {
             text: text.into(),
+            x: 0.1,
             y,
             height: 0.02,
         }

@@ -180,7 +180,7 @@ function Content() {
 				</DialogTitle>
 				<DialogDescription className="text-xs">
 					{t(
-						"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.",
+						"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.",
 					)}
 				</DialogDescription>
 			</DialogHeader>

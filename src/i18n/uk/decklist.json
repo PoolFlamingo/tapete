@@ -131,5 +131,7 @@
 		"few": "Додати {n} фішки",
 		"many": "Додати {n} фішок",
 		"other": "Додати {n} фішки"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Не знайдено, додано як проксі для заповнення: {names}",
+	"Experimental cards": "Експериментальні карти"
 }

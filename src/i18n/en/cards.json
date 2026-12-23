@@ -59,5 +59,65 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Search for the card that replaces this one. Double-click to change only this copy.",
 	"Change": "Change",
 	"Change all copies": "Change all copies",
-	"Changed to {card}": "Changed to {card}"
+	"Changed to {card}": "Changed to {card}",
+	"{n} proxies created": {
+		"one": "{n} proxy created",
+		"other": "{n} proxies created"
+	},
+	"Create {n} proxies": {
+		"one": "Create {n} proxy",
+		"other": "Create {n} proxies"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "{n} card only has its name: fill in its data from its menu.",
+		"other": "{n} cards only have their name: fill in their data from their menu."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "In the list but not in the deck, because they weren't found: {names}",
+	"New card": "New card",
+	"Are they out yet?": "Are they out yet?",
+	"There's nothing in that text that looks like a card.": "There's nothing in that text that looks like a card.",
+	"Check what was read: the cost has to be written by hand.": "Check what was read: the cost has to be written by hand.",
+	"Nothing could be read in the image.": "Nothing could be read in the image.",
+	"Card data saved: {card}": "Card data saved: {card}",
+	"{n} copies of {card} added": {
+		"one": "{n} copy of {card} added",
+		"other": "{n} copies of {card} added"
+	},
+	"Card data": "Card data",
+	"Card data…": "Card data…",
+	"New experimental card": "New experimental card",
+	"Create an experimental card…": "Create an experimental card…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Say which card this is. The statistics, the proxy editor and the table use this data.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.",
+	"Paste its text": "Paste its text",
+	"Read it from the image": "Read it from the image",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.",
+	"Fill in": "Fill in",
+	"It applies to its {n} copies.": {
+		"one": "It applies to its {n} copy.",
+		"other": "It applies to its {n} copies."
+	},
+	"Save and design": "Save and design",
+	"Basic##type": "Basic",
+	"Snow##type": "Snow",
+	"Kindred": "Kindred",
+	"That cost isn't understood: write it like 1GWU or {example}.": "That cost isn't understood: write it like 1GWU or {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Subtypes, in English: Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.",
+	"Colour identity": "Colour identity",
+	"Without a type, the statistics and the table can't tell what it is.": "Without a type, the statistics and the table can't tell what it is.",
+	"{n} cards linked": {
+		"one": "{n} card linked",
+		"other": "{n} cards linked"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.",
+	"Asking Scryfall…": "Asking Scryfall…",
+	"None of them is out yet.": "None of them is out yet.",
+	"Not out yet: {names}": "Not out yet: {names}",
+	"Link and keep my image or design": "Link and keep my image or design",
+	"Change it for the official card": "Change it for the official card",
+	"EXPERIMENTAL": "EXPERIMENTAL",
+	"Experimental card: its data was written by hand": "Experimental card: its data was written by hand",
+	"NO DATA": "NO DATA",
+	"Experimental card with only its name: fill in its data from its menu": "Experimental card with only its name: fill in its data from its menu"
 }

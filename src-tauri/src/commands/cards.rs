@@ -467,6 +467,7 @@ pub(crate) async fn fetch_card<A: CardApi>(
         meta: crate::scryfall::resolve::meta_of(&c, false),
         design: None,
         mark: None,
+        own_data: None,
     })
 }
 

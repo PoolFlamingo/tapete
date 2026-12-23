@@ -63,4 +63,9 @@ recommendedLands: number,
 /**
  * Ramp and draw of cost 2 or less (what the formula discounts).
  */
-cheapRampDraw: number, legality: Array<Legality>, problems: Array<Problem>, bracket: Bracket | null, };
+cheapRampDraw: number, legality: Array<Legality>, 
+/**
+ * The cards written by hand, once each: nobody knows yet where they will be legal, nor what
+ * they will cost.
+ */
+unreleased: Array<string>, problems: Array<Problem>, bracket: Bracket | null, };

@@ -243,5 +243,6 @@
 	"The combos haven't been checked, or there are cards without data.": "組合技尚未檢查，或有缺少資料的牌。",
 	"{n} cards couldn't be worked out.": "有 {n} 張牌無法計算。",
 	"Bracket {b} without {n} cards": "去掉 {n} 張牌即為分級 {b}",
-	"has these two-card combos, not intended: {c}": "含有這些並非有意的兩張牌組合技：{c}"
+	"has these two-card combos, not intended: {c}": "含有這些並非有意的兩張牌組合技：{c}",
+	"Experimental cards count with the data you gave them, without a price or legality: {names}": "實驗牌按你填寫的資料統計，沒有價格和合法性：{names}"
 }

@@ -144,6 +144,8 @@ tauri-plugin-window-state = "2"
 # mobile there is no clipboard image.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+# To bring the window to the front with the time of the X server (`tray.rs`). The same version tao brings.
+gdkx11 = "0.18"
 # To know whether the tray library is there before using it (`tray.rs`): without it, it panics. The
 # same version `libappindicator-sys` already brings.
 libloading = "0.7"

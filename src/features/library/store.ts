@@ -5,6 +5,7 @@ import type { Tag } from "@/bindings/Tag";
 import { useCurrency, usePriceBasis } from "@/features/stats/currency";
 import { call, on } from "@/lib/ipc";
 import { saveNow } from "@/stores/deck-store";
+import { setExperimental } from "@/stores/experimental-store";
 import type { DetailsById } from "./organize";
 
 /**
@@ -35,6 +36,8 @@ type Store = {
 	language: (decks: string[], lang: string | null) => Promise<void>;
 	/** The format chosen by hand (`null`: the one deduced from the cards). */
 	setKind: (decks: string[], kind: DeckKind | null) => Promise<void>;
+	/** Marks the decks as experimental, or not. */
+	setExperimental: (decks: string[], on: boolean) => Promise<void>;
 	notes: (id: string, text: string) => Promise<void>;
 	cover: (id: string, card: string | null) => Promise<void>;
 };
@@ -153,6 +156,10 @@ export const useLibrary = create<Store>((set, get) => ({
 	},
 	setKind: async (decks, kind) => {
 		await call("deck_kind_set", { decks, kind });
+		await get().refresh();
+	},
+	setExperimental: async (decks, on) => {
+		await setExperimental(decks, on);
 		await get().refresh();
 	},
 	notes: async (id, notes) => {

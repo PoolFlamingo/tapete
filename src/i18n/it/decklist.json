@@ -116,5 +116,7 @@
 		"one": "Aggiungi {n} pedina",
 		"many": "Aggiungi {n} pedine",
 		"other": "Aggiungi {n} pedine"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Non trovate, aggiunte come proxy da compilare: {names}",
+	"Experimental cards": "Carte sperimentali"
 }

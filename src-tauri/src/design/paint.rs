@@ -227,6 +227,7 @@ mod tests {
             meta: CardMeta::default(),
             design: None,
             mark: None,
+            own_data: None,
         };
         if designed {
             let data = CardData {

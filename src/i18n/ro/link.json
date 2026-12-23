@@ -13,7 +13,7 @@
 	"Link to a card…": "Asociază cu o carte…",
 	"Decrease": "Micșorează",
 	"Increase": "Mărește",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Date și prețuri de la Scryfall. Cărțile proprii se numără dacă sunt asociate cu cartea lor Scryfall.",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Date și prețuri de la Scryfall. Cărțile proprii se numără dacă sunt asociate cu cartea lor Scryfall sau dacă le-ai scris datele.",
 	"Linked to {card}": "Asociată cu {card}",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "Spune ce carte reală este această imagine proprie: imaginea nu se schimbă, dar cartea se numără în statistici și în informații. Se aplică tuturor copiilor cu aceeași imagine.",
 	"Detect with OCR": "Detectează cu OCR",

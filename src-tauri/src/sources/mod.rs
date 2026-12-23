@@ -392,6 +392,7 @@ pub async fn cockatrice_card(state: &AppState, id: &str) -> AppResult<DeckCard> 
                     meta: cockatrice_meta(&f),
                     design: None,
                     mark: None,
+                    own_data: None,
                 });
             }
             Err(e) => error = e,

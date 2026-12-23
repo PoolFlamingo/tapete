@@ -18,6 +18,7 @@ use table_engine::model::{CardInfo, CardOrigin, ImageRef};
 use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck};
 use tapete_core::design::model::CardData;
 use tapete_core::design::named_card::write_large_name;
+use tapete_core::design::own_card::produced_mana;
 use tapete_core::design::render::RenderTarget;
 use tapete_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
 use tapete_core::model::{
@@ -124,6 +125,11 @@ pub(super) fn flat_bonus(text: &str) -> Option<(i32, i32)> {
     ))
 }
 
+/// The data a card carries itself: what was written of it by hand or that of its design.
+fn card_data(c: &DeckCard) -> Option<&CardData> {
+    c.own().or_else(|| c.design.as_ref().map(|d| &d.card))
+}
+
 /// What the engine knows about a card.
 pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let kind = s
@@ -132,9 +138,9 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let t = kind.clone().unwrap_or_default().to_lowercase();
     let front = t.split(" // ").next().unwrap_or(&t).to_string();
     let Some(s) = s else {
-        // Without Scryfall in the cache, a designed card brings its data.
-        if let Some(d) = &c.design {
-            return design_info(&d.card);
+        // Written by hand, or designed and without Scryfall in the cache: it brings its data.
+        if let Some(d) = card_data(c) {
+            return design_info(d);
         }
         return CardInfo {
             is_land: front.contains("land"),
@@ -201,6 +207,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         combat_effect: combat.effect,
         offers: linked.offers,
         table_rules: linked.table_rules,
+        experimental: false,
     }
 }
 
@@ -249,6 +256,7 @@ pub async fn list_cards<A: CardApi>(
         Vec::new()
     };
     let mut cards = list_candidates(deck);
+    cards.retain(|c| unidentified || c.own().is_none());
     cards.extend(missing.iter().map(|(c, _)| c));
     let data = data_for(state, api, &cards).await?;
     Ok(cards
@@ -277,7 +285,7 @@ fn unidentified_list_card(c: &DeckCard) -> ListCard {
 }
 
 fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
-    let (name, kind, oracle, keywords, identity) = match (s, &c.design) {
+    let (name, kind, oracle, keywords, identity) = match (s, card_data(c)) {
         (Some(s), _) => (
             s.name.clone(),
             s.type_line.clone(),
@@ -286,7 +294,7 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
             s.color_identity.clone(),
         ),
         (None, Some(d)) => {
-            let faces = &d.card.faces;
+            let faces = &d.faces;
             let join_faces = |f: &dyn Fn(&tapete_core::design::model::FaceData) -> String,
                               sep: &str| {
                 faces.iter().map(f).collect::<Vec<_>>().join(sep)
@@ -299,8 +307,8 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
                 },
                 (!faces.is_empty()).then(|| join_faces(&|f| f.type_line.en.clone(), " // ")),
                 join_faces(&|f| f.rules.en.clone(), "\n"),
-                d.card.keywords.clone(),
-                d.card.color_identity.clone(),
+                d.keywords.clone(),
+                d.color_identity.clone(),
             )
         }
         (None, None) => (
@@ -360,6 +368,11 @@ fn design_info(d: &CardData) -> CardInfo {
         .collect::<Vec<_>>()
         .join("\n");
     let is_land = front.contains("land");
+    let produced = if d.is_own() {
+        produced_mana(d)
+    } else {
+        Vec::new()
+    };
     let faces: Vec<(String, String)> = d
         .faces
         .iter()
@@ -375,7 +388,7 @@ fn design_info(d: &CardData) -> CardInfo {
     let roles = tapete_core::stats::roles::roles(&tapete_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &d.keywords,
-        produced_mana: &[],
+        produced_mana: &produced,
         is_land,
     })
     .into_iter()
@@ -398,7 +411,8 @@ fn design_info(d: &CardData) -> CardInfo {
         flat_bonus: flat_bonus(&oracle),
         is_commander: false,
         unidentified: false,
-        mana: mana_of(&[], &front),
+        experimental: d.is_own(),
+        mana: mana_of(&produced, &front),
         combat_traits: combat.traits,
         grants: combat.grants,
         combat_effect: combat.effect,
@@ -570,7 +584,10 @@ impl Context<'_> {
             back,
             scryfall_id: card_scryfall_id(c).map(str::to_string),
             info: if self.unidentified.included() && is_unidentified(c) {
-                unidentified::info()
+                CardInfo {
+                    experimental: c.own().is_some(),
+                    ..unidentified::info()
+                }
             } else {
                 info_of(c, s)
             },
@@ -594,6 +611,7 @@ pub async fn table_deck<A: CardApi>(
         Vec::new()
     };
     let mut sections = table_sections(deck, list);
+    sections.retain(|(c, _)| unidentified.included() || c.own().is_none());
     sections.extend(
         missing
             .iter()
@@ -704,6 +722,7 @@ pub(crate) mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         }
     }
 
@@ -901,6 +920,63 @@ pub(crate) mod tests {
         assert_eq!(guest, with);
         assert_eq!(crate::table::session::playable(&guest, true), with);
         assert_eq!(crate::table::session::playable(&guest, false), without);
+    }
+
+    #[tokio::test]
+    async fn experimental_cards_play_with_their_data_only_if_allowed() {
+        let _one = PAINTING.lock().await;
+        use crate::design::own_cards::{create, OwnDraft};
+        use table_engine::setup::TableSection;
+        use tapete_core::design::own_card::{only_name, parse};
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(&dir);
+        let d = crate::store::decks::create(&s.db, "Merfolks", None).unwrap();
+        let sheet = parse(
+            "Captain Hanno {1}{G}{W}{U}\nLegendary Creature — Merfolk Pirate\nVigilance\n3/4",
+        );
+        let own = |s: &AppState, x| create(s, x, 1, &OwnDraft::default()).unwrap().remove(0);
+        let photo = s
+            .blobs
+            .put_bytes(&s.db, &png(63, 88, 1), ImageOrigin::Upload)
+            .unwrap();
+        let deck = Deck {
+            decklist_text: "Commander\n1 Captain Hanno\n\nDeck\n1 Bala\n1 Foto".into(),
+            cards: vec![
+                own(&s, &sheet),
+                own(&s, &only_name("Bala")),
+                card("Foto", photo),
+            ],
+            ..d
+        };
+        let prepare = |u| table_deck(&s, &Offline, &deck, None, u, &|_, _| {});
+        let without = prepare(Unidentified::No).await.unwrap();
+        assert_eq!(without.cards.len(), 1);
+        assert_eq!(without.cards[0].origin.name, "Foto");
+
+        let with = prepare(Unidentified::Yes).await.unwrap();
+        let hanno = &with.cards[0];
+        assert_eq!(hanno.section, TableSection::Commander);
+        let i = &hanno.origin.info;
+        assert!(i.experimental && !i.unidentified && i.is_creature && i.is_legendary);
+        assert_eq!((i.cmc_tenths, i.power.as_deref()), (Some(40), Some("3")));
+        assert_eq!(i.combat_traits, [["Vigilance"]]);
+        // Only its name was written: nothing more is known of it.
+        let bala = &with.cards[1].origin.info;
+        assert!(bala.experimental && bala.unidentified);
+
+        // A guest's: the host settles it.
+        let guest = prepare(Unidentified::IfAllowed).await.unwrap();
+        assert_eq!(crate::table::session::playable(&guest, true), with);
+        assert_eq!(crate::table::session::playable(&guest, false), without);
+
+        // In the list editor, it leads the deck because of its text.
+        let all = list_cards(&s, &Offline, &deck, true).await.unwrap();
+        assert_eq!(all.len(), 3);
+        assert!(all[0].can_be_commander && !all[0].unidentified);
+        assert_eq!(all[0].color_identity, ['W', 'U', 'G']);
+        assert!(all[1].unidentified);
+        let known = list_cards(&s, &Offline, &deck, false).await.unwrap();
+        assert_eq!(known.len(), 1);
     }
 
     #[tokio::test]

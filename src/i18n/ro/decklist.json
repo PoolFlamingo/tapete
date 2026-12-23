@@ -120,5 +120,7 @@
 		"one": "Adaugă {n} jeton",
 		"few": "Adaugă {n} jetoane",
 		"other": "Adaugă {n} de jetoane"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Negăsite, adăugate ca proxy de completat: {names}",
+	"Experimental cards": "Cărți experimentale"
 }

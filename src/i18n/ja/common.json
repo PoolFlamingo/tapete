@@ -64,5 +64,7 @@
 	"First agree to use friends.": "先にフレンド機能の利用に同意してください。",
 	"You've blocked that person: unblock them first.": "その相手をブロックしています。先にブロックを解除してください。",
 	"You're no longer friends: you can't message them.": "フレンドではなくなったため、メッセージを送れません。",
-	"You're already friends.": "すでにフレンドです。"
+	"You're already friends.": "すでにフレンドです。",
+	"Give the card a name.": "カードに名前を付けてください。",
+	"That card is linked to a real one: its data comes from there.": "このカードは実在のカードとリンクされているため、データはそこから取得されます。"
 }

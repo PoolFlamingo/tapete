@@ -234,5 +234,7 @@
 	"Thinking dragon": "Dragón pensador",
 	"Every card drawn is a bolt: spells for everyone, and a dragon that turns them into damage.": "Cada carta robada es un rayo: hechizos para todos y un dragón que los convierte en daño.",
 	"Pact of the tiefling": "Pacto del tiefling",
-	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "Cada turno exilia una carta de tu biblioteca que puedes jugar, y te paga en tesoros."
+	"Each turn it exiles a card from your library that you can play, and pays you in treasure.": "Cada turno exilia una carta de tu biblioteca que puedes jugar, y te paga en tesoros.",
+	"Experimental deck": "Deck experimental",
+	"For cards that aren't out yet: a leak, a preview or one you made up. In this deck you can say which card each unlinked image is (cost, type, text, power…), create cards from scratch, and the ones in the list that aren't found go in as proxies. The statistics count them. At the table they're only played if the game allows experimental cards.": "Para cartas que aún no han salido: una filtración, un adelanto o una inventada. En este deck puedes decir qué carta es cada imagen sin vincular (coste, tipo, texto, fuerza…), crear cartas desde cero, y las de la lista que no se encuentren entran como proxies. Las estadísticas las cuentan. En la mesa solo se juegan si la partida permite cartas experimentales."
 }

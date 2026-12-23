@@ -35,9 +35,11 @@ fn read<T: DeserializeOwned>(name: &str) -> T {
 /// Members added after 4.1.1, as they read with their factory value (the look of the Tapete seal in
 /// the print settings, the printing a linked custom image shows): they did not exist then, so they
 /// are left out of what is compared. A different value would show as a difference.
-const ADDED_BLOCKS: [&str; 2] = [
+const ADDED_BLOCKS: [&str; 3] = [
     "seal: SealStyle {\nsize: 100,\nweight: Normal,\nposition: Auto,\npill: false,\n},\n",
     "image_printing: None,\n",
+    // What is written by hand of a card that is not out yet.
+    "own_data: None,\n",
 ];
 
 fn check<T: Debug>(name: &str, value: &T) {

@@ -206,6 +206,7 @@ mod tests {
                     },
                     design: None,
                     mark: (i == 0).then_some(CardMarker::Sideboard),
+                    own_data: None,
                 });
             }
             crate::store::decks::save(&s.db, &d).unwrap();

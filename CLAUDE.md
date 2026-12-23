@@ -416,7 +416,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 17 (the experimental cards, `CardInfo.experimental`; Pablo, 2026-12-23; the catalogue does not change), before 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -529,8 +529,8 @@ lacks a string gets the English one.
   default, remembered in `table.sharedTax`) makes whoever plays several share it: 🛑 what counts is **losing** one (it goes back to
   the command zone, `apply::move_card`), not casting it, and it raises every `cast_count` of theirs at once (also by hand, `CastCount`).
   With a single commander nothing changes (`Game::shares_tax`, `PlayerView.shares_tax`).
-  **Unidentified cards** (Pablo, 2026-12-21, to try decks with cards not released yet): the switch «Play with unidentified
-  cards» (`TableConfig.unidentified`, `unidentified-switch.tsx`, 🛑 off by default and then everything as before; remembered in
+  **Unidentified cards** (Pablo, 2026-12-21, to try decks with cards not released yet): the switch, now «Allow experimental
+  cards» («Experimental decks» below; `TableConfig.unidentified`, `unidentified-switch.tsx`, 🛑 off by default and then everything as before; remembered in
   `table.unidentified`). Loading a list notes what was not found apart from the deck (`store/missing_cards.rs`,
   `deck_missing_cards`, migration 18, ids `missing:…`; it travels in the `.tapdeck`); on, those are played with a painted face
   that only has their name, and those and the unlinked custom images (`table/unidentified.rs::is_unidentified`) can be
@@ -766,7 +766,9 @@ lacks a string gets the English one.
   close, through `ConfirmClose` and the watchdog. The texts arrive from the screen (`tray_set`) and the color from `app_icon.rs`.
   🛑 On Linux it only hides if somebody shows the icons (`tray::available`, asked on every close): GNOME without its extension
   would leave an app nobody can reach. 🛑 Hiding a window on X11 gives a false move that window-state would save: `tray::hide`
-  keeps the good state and `tray::on_exit` puts it back.
+  keeps the good state and `tray::on_exit` puts it back. 🛑 The window is brought back only with `tray::show` (Pablo, 2026-12-23): on Linux
+  Tauri's `show` + `set_focus` left it behind the app in use (the focus is dropped while it is hidden, and asked for without a time);
+  `to_front` presents it with the time of the X server.
 - **Support Tapete** (Pablo, 2026-12-22; `features/settings/about.tsx`, `support_open`): Settings > «About» opens
   `/support` of the server in the browser, 🛑 never a donation platform's address, with nothing about the person, and the
   app never brings it up by itself. 🛑 Donating unlocks nothing. Whether there are donations is said by the server (its
@@ -892,6 +894,14 @@ lacks a string gets the English one.
     `design/live-art.tsx` puts the art underneath (`tapimg://…/b/`)
     with the same computation as `paint_art` (`design/framing.ts`). On stopping
     the exact card comes in. Composed and large ones still go the normal way.
+- **Experimental decks** (Pablo, 2026-12-23): for cards not out yet. The mark is `decks.experimental` (migration 19; does not touch `updated_at`,
+  travels in the `.tapdeck`; properties and menu of the deck, `stores/experimental-store.ts`); what each card is goes in `DeckCard.own_data`
+  (a `CardData` written by hand, apart from the design: a photo can stay as the image). Pure part in `tapete-core::design::own_card` (cost, type
+  line in any language, a pasted spoiler, what the OCR reads: `from_lines`), app in `src-tauri/src/design/own_cards.rs` and
+  `commands/own_cards.rs`, screen in `features/own-card/`. 🛑 `DeckCard::own()` only gives it for a card linked to nothing: a link always wins.
+  🛑 The mark only allows creating; taking it off loses nothing. On loading a list, what is not found goes in as a proxy with its name, and
+  🛑 one that was already written keeps its data (`proxiesForList`). They have no price or legality, and none is invented
+  (`DeckStats.unreleased`). At the table, only with «Allow experimental cards», off by default. «Are they out yet?» asks Scryfall by exact name.
 - **Library** (`features/library/`): the user's tags (`store/tags.rs`,
   tables `tags` and `deck_tags`), favourites, notes and chosen cover
   (`decks.pinned/notes/cover_card_id`, migration 0003; they do not touch `updated_at`).

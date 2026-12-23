@@ -311,3 +311,17 @@ export function colorsName(colors: string[]): string {
 	const key = WUBRG.filter((c) => colors.includes(c)).join("");
 	return COLOR_NAMES[key] ?? markForTranslation("Four colours");
 }
+
+/** The mark of an experimental deck, next to its name. */
+export function ExperimentalMark() {
+	const { t } = useLang();
+	return (
+		<WithTooltip content={t("Experimental deck")}>
+			<Icon
+				icon="game-icons:erlenmeyer"
+				className="size-3 shrink-0 text-primary"
+				aria-label={t("Experimental deck")}
+			/>
+		</WithTooltip>
+	);
+}

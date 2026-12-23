@@ -109,5 +109,7 @@
 	"Add {n} tokens": {
 		"one": "Add {n} token",
 		"other": "Add {n} tokens"
-	}
+	},
+	"Not found, added as proxies to fill in: {names}": "Not found, added as proxies to fill in: {names}",
+	"Experimental cards": "Experimental cards"
 }

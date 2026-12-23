@@ -6,13 +6,14 @@ import { duplicateCards } from "@/lib/deck-ops";
 /**
  * The deck cards grouped the way they are designed: all copies of the same Scryfall card (or the
  * same Cockatrice token) together (a design applies to all of them, except with “only this copy”).
- * Unlinked custom ones stay on their own and cannot be designed.
+ * Those written by hand go by their name. The other unlinked ones stay on their own and cannot be
+ * designed.
  */
 export type CardGroup = {
 	key: string;
 	/** The Scryfall card (`null` = custom card, unlinked or linked to another source). */
 	scryfallId: string | null;
-	/** Linked to a card (from Scryfall or another source): it can be designed. */
+	/** Linked to a card (from Scryfall or another source) or written by hand: it can be designed. */
 	linked: boolean;
 	cards: DeckCard[];
 };
@@ -38,8 +39,22 @@ export function externalRefOf(c: DeckCard): string | null {
 	return `${c.source.external.source}:${c.source.external.id}`;
 }
 
-/** Can it be designed? Linked to a card from Scryfall or from another source. */
-export const designable = (c: DeckCard) => scryfallIdOf(c) !== null || externalRefOf(c) !== null;
+/** Linked to nothing: only then can the person say which card it is (`ownData`). */
+export const isUnlinked = (c: DeckCard) =>
+	c.source.kind === "custom" && !c.source.scryfallId && !c.source.external;
+
+/** The data written by hand of an experimental card (`null`: it has none, or it is linked). */
+export const ownDataOf = (c: DeckCard) => (isUnlinked(c) ? (c.ownData ?? null) : null);
+
+/** Which experimental card it is: its copies are the ones with the same name. */
+export function ownKeyOf(c: DeckCard): string | null {
+	const d = ownDataOf(c);
+	return d ? d.faces.map((f) => f.name.toLowerCase()).join(" // ") : null;
+}
+
+/** Can it be designed? Linked to a card from Scryfall or from another source, or written by hand. */
+export const designable = (c: DeckCard) =>
+	scryfallIdOf(c) !== null || externalRefOf(c) !== null || ownDataOf(c) !== null;
 
 export function groupCards(cards: DeckCard[]): CardGroup[] {
 	const groups = new Map<string, CardGroup>();
@@ -47,10 +62,17 @@ export function groupCards(cards: DeckCard[]): CardGroup[] {
 		if (c.source.kind === "blank") continue;
 		const id = scryfallIdOf(c);
 		const external = id ? null : externalRefOf(c);
-		const key = id ? `s:${id}` : external ? `e:${external}` : `c:${c.id}`;
+		const own = ownKeyOf(c);
+		const key = id
+			? `s:${id}`
+			: external
+				? `e:${external}`
+				: own !== null
+					? `o:${own}`
+					: `c:${c.id}`;
 		const g = groups.get(key);
 		if (g) g.cards.push(c);
-		else groups.set(key, { key: key, scryfallId: id, linked: !!(id || external), cards: [c] });
+		else groups.set(key, { key: key, scryfallId: id, linked: designable(c), cards: [c] });
 	}
 	return [...groups.values()];
 }
@@ -138,10 +160,14 @@ export function withVariant(cards: DeckCard[], id: string, replacement: string):
 	);
 }
 
-/** Leaves the cards as they were before the design. */
+/** Whether the design is the only image of the card: an experimental one made from nothing. */
+export const designIsItsImage = (c: DeckCard) =>
+	!!c.design && !c.design.before.front && ownDataOf(c) !== null;
+
+/** Leaves the cards as they were before the design (one that has no other image keeps it). */
 export function removeDesign(cards: DeckCard[], ids: Set<string>): DeckCard[] {
 	return cards.map((c) => {
-		if (!ids.has(c.id) || !c.design) return c;
+		if (!ids.has(c.id) || !c.design || designIsItsImage(c)) return c;
 		const a = c.design.before;
 		const { design: _removed, ...rest } = c;
 		return {

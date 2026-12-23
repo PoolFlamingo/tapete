@@ -108,6 +108,7 @@ fn card(
         },
         design: None,
         mark: None,
+        own_data: None,
     }
 }
 

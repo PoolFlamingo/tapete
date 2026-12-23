@@ -355,5 +355,8 @@
 	"Choose the card you want to design.": "デザインするカードを選んでください。",
 	"Deck cards": "デッキのカード",
 	"Choose where to save the ZIP and export": "ZIP の保存先を選んで書き出し",
-	"The {packs} frames are missing: these cards are drawn with the house frames.": "枠「{packs}」がありません：これらのカードは標準の枠で描かれます。"
+	"The {packs} frames are missing: these cards are drawn with the house frames.": "枠「{packs}」がありません：これらのカードは標準の枠で描かれます。",
+	"Say which card it is to design it.": "どのカードかを入力するとデザインできます。",
+	"Data of your experimental card": "実験用カードのデータ",
+	"Edit data": "データを編集"
 }

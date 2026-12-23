@@ -58,5 +58,71 @@
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Cerca la carta che sostituisce questa. Doppio clic per cambiare solo questa copia.",
 	"Change": "Cambia",
 	"Change all copies": "Cambia tutte le copie",
-	"Changed to {card}": "Sostituita con {card}"
+	"Changed to {card}": "Sostituita con {card}",
+	"{n} proxies created": {
+		"one": "{n} proxy creato",
+		"many": "{n} proxy creati",
+		"other": "{n} proxy creati"
+	},
+	"Create {n} proxies": {
+		"one": "Crea {n} proxy",
+		"many": "Crea {n} proxy",
+		"other": "Crea {n} proxy"
+	},
+	"{n} cards only have their name: fill in their data from their menu.": {
+		"one": "{n} carta ha solo il nome: compila i suoi dati dal suo menu.",
+		"many": "{n} carte hanno solo il nome: compila i loro dati dal loro menu.",
+		"other": "{n} carte hanno solo il nome: compila i loro dati dal loro menu."
+	},
+	"In the list but not in the deck, because they weren't found: {names}": "Nella lista ma non nel mazzo, perché non trovate: {names}",
+	"New card": "Nuova carta",
+	"Are they out yet?": "Sono già uscite?",
+	"There's nothing in that text that looks like a card.": "In quel testo non c'è nulla che sembri una carta.",
+	"Check what was read: the cost has to be written by hand.": "Controlla ciò che è stato letto: il costo va scritto a mano.",
+	"Nothing could be read in the image.": "Non è stato possibile leggere nulla nell'immagine.",
+	"Card data saved: {card}": "Dati della carta salvati: {card}",
+	"{n} copies of {card} added": {
+		"one": "{n} copia di {card} aggiunta",
+		"many": "{n} copie di {card} aggiunte",
+		"other": "{n} copie di {card} aggiunte"
+	},
+	"Card data": "Dati della carta",
+	"Card data…": "Dati della carta…",
+	"New experimental card": "Nuova carta sperimentale",
+	"Create an experimental card…": "Crea una carta sperimentale…",
+	"Say which card this is. The statistics, the proxy editor and the table use this data.": "Indica che carta è. Le statistiche, l'editor di proxy e il tavolo usano questi dati.",
+	"A card made from scratch: write its data and its proxy is painted on its own. You can design it or give it an image later.": "Una carta da zero: scrivi i suoi dati e il proxy si disegna da solo. Poi puoi progettarla o darle un'immagine.",
+	"Paste its text": "Incolla il testo",
+	"Read it from the image": "Leggi dall'immagine",
+	"The text of a spoiler: name, cost, type, rules and power. It's spread over the fields and you can correct it.": "Il testo di uno spoiler: nome, costo, tipo, regole e forza. Viene distribuito nei campi e puoi correggerlo.",
+	"Fill in": "Compila",
+	"It applies to its {n} copies.": {
+		"one": "Si applica alla sua {n} copia.",
+		"many": "Si applica alle sue {n} copie.",
+		"other": "Si applica alle sue {n} copie."
+	},
+	"Save and design": "Salva e progetta",
+	"Basic##type": "Base",
+	"Snow##type": "Neve",
+	"Kindred": "Tribale (Kindred)",
+	"That cost isn't understood: write it like 1GWU or {example}.": "Questo costo non si capisce: scrivilo come 1GWU o {example}.",
+	"Subtypes, in English: Merfolk Pirate": "Sottotipi, in inglese: Merfolk Pirate",
+	"Better in English: that's how the statistics and the table recognize what it does. The symbols go in braces: {symbols}.": "Meglio in inglese: così le statistiche e il tavolo riconoscono cosa fa. I simboli vanno tra graffe: {symbols}.",
+	"Colour identity": "Identità di colore",
+	"Without a type, the statistics and the table can't tell what it is.": "Senza un tipo, le statistiche e il tavolo non sanno cos'è.",
+	"{n} cards linked": {
+		"one": "{n} carta collegata",
+		"many": "{n} carte collegate",
+		"other": "{n} carte collegate"
+	},
+	"The experimental cards of this deck that Scryfall already has. From then on they have a price, legality and everything else.": "Le carte sperimentali di questo mazzo che Scryfall ha già. Da lì in poi hanno prezzo, legalità e tutto il resto.",
+	"Asking Scryfall…": "Chiedo a Scryfall…",
+	"None of them is out yet.": "Non ne è ancora uscita nessuna.",
+	"Not out yet: {names}": "Non ancora uscite: {names}",
+	"Link and keep my image or design": "Collega e mantieni la mia immagine o design",
+	"Change it for the official card": "Sostituiscila con la carta ufficiale",
+	"EXPERIMENTAL": "SPERIMENTALE",
+	"Experimental card: its data was written by hand": "Carta sperimentale: i suoi dati sono stati scritti a mano",
+	"NO DATA": "SENZA DATI",
+	"Experimental card with only its name: fill in its data from its menu": "Carta sperimentale con il solo nome: compila i dati dal suo menu"
 }

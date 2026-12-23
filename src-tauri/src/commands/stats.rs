@@ -25,6 +25,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use table_engine::list::GameList;
+use tapete_core::design::own_card::{is_blank, produced_mana};
 use tapete_core::model::{CardMarker, CardSource, DeckCard, SetAside};
 use tapete_core::stats::power::{report, BracketReport};
 use tapete_core::stats::{
@@ -235,6 +236,7 @@ fn stat_input(
         land_denial: data.lists.land_denial.contains(&s.name),
         extra_turn: data.lists.extra_turns.contains(&s.name),
         is_token,
+        unreleased: false,
     }
 }
 
@@ -810,8 +812,14 @@ fn inputs(cards: &[&DeckCard], data: &CardsData, commanders: &HashSet<String>) -
                         is_token,
                     )
                 },
-                // Unlinked custom ones count as "no data".
+                // An unlinked custom one counts with what was written of it by hand; otherwise, as
+                // "no data".
+                None if c.own().is_some_and(|d| !is_blank(d)) => StatInput {
+                    is_commander: commanders.contains(&c.id),
+                    ..own_input(c)
+                },
                 None => StatInput {
+                    unreleased: c.own().is_some(),
                     id: c.id.clone(),
                     name: c.meta.name.clone(),
                     is_token,
@@ -820,6 +828,32 @@ fn inputs(cards: &[&DeckCard], data: &CardsData, commanders: &HashSet<String>) -
             }
         })
         .collect()
+}
+
+/// What is counted of a card written by hand.
+fn own_input(c: &DeckCard) -> StatInput {
+    let Some(d) = c.own() else {
+        return StatInput::default();
+    };
+    let front = d.faces.first();
+    StatInput {
+        id: c.id.clone(),
+        name: d.name(),
+        cmc: Some(d.cmc),
+        mana_cost: front.map(|f| f.mana_cost.clone()).filter(|m| !m.is_empty()),
+        colors: d.colors.clone(),
+        color_identity: d.color_identity.clone(),
+        type_line: d.type_line(),
+        oracle_text: d.oracle(),
+        keywords: d.keywords.clone(),
+        produced_mana: produced_mana(d),
+        power: front.and_then(|f| f.power.clone()),
+        toughness: front.and_then(|f| f.toughness.clone()),
+        rarity: Some(d.rarity.clone()),
+        is_token: d.is_token(),
+        unreleased: true,
+        ..StatInput::default()
+    }
 }
 
 /// Counts some copies with their data (only for their prices: without combos).
@@ -1040,6 +1074,7 @@ mod tests {
             },
             design: None,
             mark: None,
+            own_data: None,
         }
     }
 
@@ -1060,6 +1095,39 @@ mod tests {
                 [id],
             )
             .unwrap();
+    }
+
+    #[test]
+    fn what_is_written_by_hand_counts() {
+        use tapete_core::design::own_card::{build, only_name, parse};
+        let unlinked = || CardSource::Custom {
+            scryfall_id: None,
+            external: None,
+        };
+        let written = |id: &str, text: &str| DeckCard {
+            own_data: Some(build(&parse(text), 0)),
+            ..card_copy(id, unlinked())
+        };
+        let mut only = card_copy("c", unlinked());
+        only.own_data = Some(build(&only_name("Bala"), 0));
+        let cards = [
+            written(
+                "a",
+                "Hanno 1GWU\nLegendary Creature — Merfolk\nVigilance\n3/4",
+            ),
+            written("b", "Reef\nLand — Island\n{T}: Add {G}."),
+            only,
+            card_copy("d", unlinked()),
+        ];
+        let refs: Vec<&DeckCard> = cards.iter().collect();
+        let s = count(&refs, &no_data(), None, SetAside::default());
+        assert_eq!((s.deck_size, s.lands, s.unknown), (4, 1, 2));
+        assert_eq!(s.color_identity, ["W", "U", "G"]);
+        assert_eq!(s.average_cmc, 4.0);
+        assert_eq!(s.creatures.count, 1);
+        assert_eq!(s.unreleased, ["Hanno", "Reef", "Propia c"]);
+        // Nothing is known of where they will be legal: they do not make the deck illegal.
+        assert!(s.legality.iter().all(|l| l.offenders.is_empty()));
     }
 
     // ── Individual pieces ──

@@ -29,6 +29,7 @@ fn card(name: &str) -> DeckCard {
         },
         design: None,
         mark: None,
+        own_data: None,
     }
 }
 

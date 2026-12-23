@@ -64,5 +64,7 @@
 	"First agree to use friends.": "請先同意使用好友功能。",
 	"You've blocked that person: unblock them first.": "你已封鎖此人：請先解除封鎖。",
 	"You're no longer friends: you can't message them.": "你們已不是好友：無法傳訊息。",
-	"You're already friends.": "你們已經是好友。"
+	"You're already friends.": "你們已經是好友。",
+	"Give the card a name.": "請為這張牌命名。",
+	"That card is linked to a real one: its data comes from there.": "該牌已連結到真實的牌：資料來自那裡。"
 }

@@ -64,5 +64,7 @@
 	"First agree to use friends.": "먼저 친구 기능 사용에 동의하세요.",
 	"You've blocked that person: unblock them first.": "그 사람을 차단했어요. 먼저 차단을 해제하세요.",
 	"You're no longer friends: you can't message them.": "더 이상 친구가 아니라서 메시지를 보낼 수 없어요.",
-	"You're already friends.": "이미 친구예요."
+	"You're already friends.": "이미 친구예요.",
+	"Give the card a name.": "카드에 이름을 붙여 주세요.",
+	"That card is linked to a real one: its data comes from there.": "이 카드는 실제 카드와 연결되어 있어 데이터를 거기서 가져와요."
 }

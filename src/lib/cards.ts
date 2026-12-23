@@ -5,6 +5,7 @@ import type { FaceImage } from "@/bindings/FaceImage";
 import type { ParsedDecklist } from "@/bindings/ParsedDecklist";
 import type { ParsedLine } from "@/bindings/ParsedLine";
 import { markForTranslation } from "@/components/language-provider";
+import { ownDataOf } from "@/features/design/groups";
 import { emptySlots, newId } from "./deck-ops";
 
 /** What goes on the back of a card when printing double-sided (for “Show backs”). */
@@ -82,7 +83,28 @@ export function cardBadges(c: DeckCard): Badge[] {
 	return [...mark, ...ownBadges(c)];
 }
 
+/** Written by hand: experimental or, with only its name, still to be filled in. */
+function ownBadge(c: DeckCard): Badge | null {
+	const data = ownDataOf(c);
+	if (!data) return null;
+	return data.faces[0]?.typeLine.en
+		? {
+				text: markForTranslation("EXPERIMENTAL"),
+				tone: "info",
+				help: markForTranslation("Experimental card: its data was written by hand"),
+			}
+		: {
+				text: markForTranslation("NO DATA"),
+				tone: "notice",
+				help: markForTranslation(
+					"Experimental card with only its name: fill in its data from its menu",
+				),
+			};
+}
+
 function ownBadges(c: DeckCard): Badge[] {
+	const own = ownBadge(c);
+	if (own) return [own];
 	// A designed card is painted here: the Scryfall image matters do not apply.
 	if (c.design)
 		return [

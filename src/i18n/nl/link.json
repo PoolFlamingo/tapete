@@ -13,7 +13,7 @@
 	"Link to a card…": "Aan een kaart koppelen…",
 	"Decrease": "Verkleinen",
 	"Increase": "Vergroten",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "Gegevens en prijzen van Scryfall. Eigen kaarten tellen mee als ze aan hun kaart op Scryfall gekoppeld zijn.",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "Gegevens en prijzen van Scryfall. Eigen kaarten tellen mee als ze aan hun kaart op Scryfall gekoppeld zijn of als je hun gegevens hebt ingevuld.",
 	"Linked to {card}": "Gekoppeld aan {card}",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "Geef aan welke echte kaart deze eigen afbeelding is: de afbeelding blijft hetzelfde, maar de kaart telt mee in de statistieken en de kaartinfo. Geldt voor alle kopieën met dezelfde afbeelding.",
 	"Detect with OCR": "Herkennen met OCR",

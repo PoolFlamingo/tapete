@@ -264,6 +264,21 @@ pub fn set_kind(db: &Db, decks: &[String], kind: Option<DeckKind>) -> AppResult<
     Ok(())
 }
 
+/// Marks several decks as experimental, or not. It does not touch `updated_at`: the cards already
+/// written by hand stay as they are.
+pub fn set_experimental(db: &Db, decks: &[String], experimental: bool) -> AppResult<()> {
+    let mut c = db.conn()?;
+    let tx = c.transaction()?;
+    {
+        let mut st = tx.prepare_cached("UPDATE decks SET experimental = ?2 WHERE id = ?1")?;
+        for d in decks {
+            st.execute(params![d, experimental])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// The cover card (`None`: the first one).
 pub fn set_cover(db: &Db, deck: &str, card: Option<&str>) -> AppResult<()> {
     let n = db.conn()?.execute(

@@ -321,18 +321,53 @@ mod desktop {
     #[cfg(not(target_os = "macos"))]
     fn leave_fullscreen(_: &WebviewWindow) {}
 
+    /// Shows the window, above the others and with the focus.
+    ///
+    /// 🛑 On Linux not with `show` and `set_focus`: tao only queues the first one and drops the second
+    /// if the window does not show yet, and it asks for the focus without a time. A window that comes
+    /// back saying nothing newer than the one being used is one that steals the focus for the window
+    /// manager, which leaves it behind. So it is presented with the time of the X server, which GTK
+    /// also gives to the window when it maps it. (On Wayland there is no such time: the compositor
+    /// decides.)
+    #[cfg(target_os = "linux")]
+    fn to_front(w: &WebviewWindow) {
+        use gtk::prelude::*;
+        let window = w.clone();
+        let _ = w.run_on_main_thread(move || {
+            let Ok(g) = window.gtk_window() else {
+                return;
+            };
+            let now = g
+                .window()
+                .and_then(|x| x.downcast::<gdkx11::X11Window>().ok())
+                .map_or(gtk::gdk::ffi::GDK_CURRENT_TIME as u32, |x| {
+                    gdkx11::functions::x11_get_server_time(&x)
+                });
+            g.deiconify();
+            // The first one shows it if it was hidden; the second one raises it and asks for the
+            // focus (nothing changes if it already has it).
+            g.present_with_time(now);
+            g.present_with_time(now);
+        });
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn to_front(w: &WebviewWindow) {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+
     /// Brings the window back, as it was and to the front.
     pub fn show(app: &AppHandle) {
         let Some(w) = app.get_webview_window("main") else {
             return;
         };
         let position = hidden_window().take().and_then(|b| b.position);
-        let _ = w.show();
+        to_front(&w);
         if let Some(p) = position {
             let _ = w.set_position(p);
         }
-        let _ = w.unminimize();
-        let _ = w.set_focus();
     }
 
     /// Whether this desktop shows tray icons.

@@ -190,6 +190,11 @@ export type DialogName =
 	/** `en`: position where it goes in; `hueco`: blank slot the card replaces. */
 	| { kind: "add"; at?: number; slot?: string; change?: string }
 	| { kind: "moveTo"; ids: string[] }
+	/** The sheet of an unlinked card (`id`) or, without it, a new one: at position `at` or in the
+	 *  blank slot `slot`. `design`: on to designing it when it is saved. */
+	| { kind: "ownCard"; id?: string; at?: number; slot?: string; design?: boolean }
+	/** Which experimental cards are already out. */
+	| { kind: "released" }
 	| { kind: "tokens" }
 	| { kind: "sets" }
 	| { kind: "stats" }

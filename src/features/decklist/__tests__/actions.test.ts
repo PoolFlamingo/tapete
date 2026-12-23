@@ -34,6 +34,7 @@ import { emptySlots } from "@/lib/deck-ops";
 import { openForImport, remember } from "@/lib/dialogs";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
+import { setExperimental } from "@/stores/experimental-store";
 import { useJob } from "@/stores/job-store";
 import { useUi } from "@/stores/ui-store";
 import {
@@ -124,7 +125,10 @@ beforeEach(() => {
 	bus.oyentes.clear();
 	useJob.getState().finish();
 	useUi.setState({ lang: "en", imagePolicy: "withImage", addTokens: false });
+	// Opening a deck asks whether it is experimental.
+	rust({ deck_experimental_get: () => false });
 	loadCards([makeCard("x"), makeCard("y")]);
+	vi.mocked(call).mockReset();
 });
 
 describe("resolve", () => {
@@ -223,6 +227,113 @@ describe("loadList", () => {
 		const names = ["A", "B", "C", "D", "E", "F", "G"];
 		rust({ parse_decklist: () => list(8), end: { result: result([], names), error: null } });
 		await expect(loadList("…", "add", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
+	});
+
+	it("in an experimental deck, what was not found goes in as proxies and only the rest is noted", async () => {
+		const line = (lineNo: number, name: string, qty: number, section: string) => ({
+			lineNo,
+			name,
+			qty,
+			section,
+			kind: "card",
+			included: true,
+		});
+		const read = {
+			...list(4),
+			lines: [
+				line(1, "Hanno", 1, "commander"),
+				line(2, "Sol Ring", 1, "main"),
+				line(3, "Bala", 2, "main"),
+				line(4, "Otra", 1, "maybeboard"),
+			],
+		} as never;
+		const unresolved = ["Hanno", null, "Bala", "Otra"].flatMap((name, i) =>
+			name
+				? {
+						lineNo: i + 1,
+						name,
+						reason: "notFound",
+					}
+				: [],
+		);
+		const asked = vi.fn((args: Args) => {
+			void args;
+			return [makeCard("p1"), makeCard("p2"), makeCard("p3")];
+		});
+		rust({
+			deck_experimental_set: () => null,
+			own_cards_from_list: asked,
+			parse_decklist: () => read,
+			end: { result: { cards: [makeCard("a")], unresolved } as never, error: null },
+		});
+		await setExperimental(["d"], true);
+		vi.mocked(call).mockClear();
+		const notice = await loadList("…", "replace", t);
+		await setExperimental(["d"], false);
+		expect(ids()).toEqual(["p1", "a", "p2", "p3"]);
+		expect(asked.mock.calls[0]?.[0].names).toEqual([
+			{ name: "Hanno", copies: 1 },
+			{ name: "Bala", copies: 2 },
+		]);
+		const noted = vi.mocked(call).mock.calls.find((c) => c[0] === "deck_missing_note")?.[1];
+		expect(noted).toMatchObject({
+			lines: [{ name: "Otra", qty: 1, section: "maybeboard" }],
+			replace: true,
+		});
+		expect(notice).toBe("Not found, added as proxies to fill in: Hanno, Bala. Not found: Otra");
+	});
+
+	it("a card with its data already written goes on as it was when the list is loaded again", async () => {
+		const written = (id: string, name: string, typeLine: string) => ({
+			...makeCard(id),
+			source: { kind: "custom" },
+			meta: { ...makeCard(id).meta, name },
+			ownData: { faces: [{ name, typeLine: { es: typeLine, en: typeLine } }] },
+		});
+		const has = [written("h", "Hanno", "Creature"), written("b", "Bala", "")] as never[];
+		const line = (lineNo: number, name: string, qty: number) => ({
+			lineNo,
+			name,
+			qty,
+			section: "main",
+			kind: "card",
+			included: true,
+		});
+		const read = { ...list(4), lines: [line(1, "hanno", 1), line(2, "Bala", 2), line(3, "C", 1)] };
+		const unresolved = read.lines.map((l) => ({ ...l, reason: "notFound" }));
+		const asked = vi.fn((args: Args) => {
+			void args;
+			return [makeCard("new")];
+		});
+		rust({
+			deck_experimental_set: () => null,
+			own_cards_from_list: asked,
+			parse_decklist: () => read as never,
+			end: { result: { cards: [], unresolved } as never, error: null },
+		});
+		await setExperimental(["d"], true);
+		useDeck.getState().setCards(() => has);
+		const notice = await loadList("…", "replace", t);
+		// The same cards; a copy more than there were is another one like it.
+		const now = useDeck.getState().deck?.cards ?? [];
+		expect(now.map((c) => c.meta.name)).toEqual([
+			"Hanno",
+			"Bala",
+			"Bala",
+			makeCard("new").meta.name,
+		]);
+		expect([now[0]?.id, now[1]?.id, now[3]?.id]).toEqual(["h", "b", "new"]);
+		expect(new Set(now.map((c) => c.id)).size).toBe(4);
+		expect(asked.mock.calls[0]?.[0].names).toEqual([{ name: "C", copies: 1 }]);
+		// Only what is still to be filled in is told.
+		expect(notice).toBe("Not found, added as proxies to fill in: Bala, C");
+		// Adding makes copies, and does not need the deck to be experimental any more.
+		await setExperimental(["d"], false);
+		useDeck.getState().setCards(() => has);
+		await loadList("…", "add", t);
+		const added = useDeck.getState().deck?.cards ?? [];
+		expect(added.map((c) => c.meta.name)).toEqual(["Hanno", "Bala", "Hanno", "Bala", "Bala"]);
+		expect(new Set(added.map((c) => c.id)).size).toBe(5);
 	});
 
 	it("notes what was not found, with its copies and section, apart from the deck", async () => {

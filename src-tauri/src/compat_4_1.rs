@@ -48,7 +48,7 @@ const RECORDED: [(&str, &str); 4] = [
 /// the playmat radii; the printing of a custom image), with
 /// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
 /// left out of what is compared. A different value would show as a difference.
-const ADDED: [&str; 28] = [
+const ADDED: [&str; 30] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -74,6 +74,9 @@ const ADDED: [&str; 28] = [
     "shares_tax: false,",
     // Unidentified cards.
     "unidentified: false,",
+    // Experimental cards, written by hand.
+    "experimental: false,",
+    "own_data: None,",
     // Catalogue 13: the linked effects.
     "linked: [],",
     "holds: [],",

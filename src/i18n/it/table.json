@@ -1638,8 +1638,6 @@
 	"Share commander tax": "Condividi la tassa del comandante",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "Per i mazzi con due o più comandanti: ogni volta che uno di loro torna nella zona di comando, lanciare uno qualsiasi di loro costa 2 in più. Disattivato, ognuno paga solo per le volte che è stato lanciato. Non si può cambiare durante la partita.",
 	"Shared tax: {cost} · times lost: {n}": "Tassa condivisa: {cost} · perdite: {n}",
-	"Play with unidentified cards": "Gioca con carte non identificate",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "Per carte nuove o non ancora uscite. Quelle della lista non trovate al caricamento si giocano comunque, solo con il loro nome. Le tue immagini non collegate possono essere comandanti e restano sul campo di battaglia quando si risolvono. Disattivato, quelle non trovate restano fuori. Non si può cambiare durante la partita.",
 	"Not found, played with only their name: {names}": "Non trovate, si giocano solo con il nome: {names}",
 	"Not found, they stay out of the game: {names}": "Non trovate, restano fuori dalla partita: {names}",
 	"Not found, only played if the host allows it: {names}": "Non trovate, si giocano solo se l'host lo permette: {names}",
@@ -1772,5 +1770,10 @@
 	"Can come back from exile: {names}": "Può tornare dall'esilio: {names}",
 	"Choose another card of the battlefield.": "Scegli un'altra carta del campo di battaglia.",
 	"My others##cards": "Le mie altre",
-	"All the others##cards": "Tutte le altre"
+	"All the others##cards": "Tutte le altre",
+	"Allow experimental cards": "Consenti carte sperimentali",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "Per le carte non ancora uscite. Quelle sperimentali si giocano con i dati che hai dato loro, e quelle della lista non trovate, solo con il nome. Le tue immagini non collegate possono essere comandanti e restano sul campo di battaglia quando si risolvono. Disattivato, le sperimentali e quelle non trovate restano fuori. Non si può cambiare durante la partita.",
+	"Experimental, only played if the host allows it: {names}": "Sperimentali, si giocano solo se l'host lo consente: {names}",
+	"Experimental, played with the data you gave them: {names}": "Sperimentali, si giocano con i dati che hai dato loro: {names}",
+	"Experimental, they stay out of the game: {names}": "Sperimentali, restano fuori dalla partita: {names}"
 }

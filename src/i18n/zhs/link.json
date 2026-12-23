@@ -13,7 +13,7 @@
 	"Link to a card…": "关联到牌…",
 	"Decrease": "缩小",
 	"Increase": "放大",
-	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.": "数据和价格来自 Scryfall。自定义牌关联到 Scryfall 上的牌后才会计入。",
+	"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card or you have written their data.": "数据和价格来自 Scryfall。自定义牌关联到 Scryfall 上的牌，或已填写其数据后才会计入。",
 	"Linked to {card}": "已关联到{card}",
 	"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.": "说明这张自定义图片是哪张真实的牌：图片不变，但这张牌会计入统计和牌信息。适用于所有图片相同的副本。",
 	"Detect with OCR": "用 OCR 检测",

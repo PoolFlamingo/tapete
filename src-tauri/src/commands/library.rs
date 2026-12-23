@@ -176,6 +176,22 @@ pub fn deck_kind_get(
     crate::store::decks::kind_of(&state.db, &id)
 }
 
+/// Marks several decks as experimental (their unlinked cards can be written by hand), or not.
+#[tauri::command]
+pub fn deck_experimental_set(
+    state: State<'_, AppState>,
+    decks: Vec<String>,
+    experimental: bool,
+) -> AppResult<()> {
+    tags::set_experimental(&state.db, &decks, experimental)
+}
+
+/// Whether a deck is marked as experimental.
+#[tauri::command]
+pub fn deck_experimental_get(state: State<'_, AppState>, id: String) -> AppResult<bool> {
+    crate::store::decks::experimental_of(&state.db, &id)
+}
+
 #[tauri::command]
 pub fn deck_cover_set(
     state: State<'_, AppState>,

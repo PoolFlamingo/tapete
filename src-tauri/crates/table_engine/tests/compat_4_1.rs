@@ -42,7 +42,7 @@ const RECORDED: [(&str, &str); 4] = [
 // Members added after 4.1.1 (catalogues 10 and 11), with the value they have in anything 4.1.1 wrote:
 // those lines did not exist then, so they are left out of what is compared. A different value
 // would show as a difference.
-const ADDED: [&str; 21] = [
+const ADDED: [&str; 22] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -64,6 +64,8 @@ const ADDED: [&str; 21] = [
     "shares_tax: false,",
     // Unidentified cards.
     "unidentified: false,",
+    // Experimental cards, written by hand.
+    "experimental: false,",
     // Catalogue 13: the linked effects.
     "linked: [],",
     "holds: [],",

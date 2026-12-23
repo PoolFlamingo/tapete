@@ -124,17 +124,30 @@ pub(crate) fn save_if_due(state: &AppState, force: bool) {
     }
 }
 
-/// How many cards of a deck are played without a list.
+/// How many cards of a deck are played without a list at any table (without the experimental ones).
 fn counted_cards(deck: &Deck) -> u32 {
+    main_cards(deck).filter(|c| c.own().is_none()).count() as u32
+}
+
+/// The cards of the main deck, its commander and its companion.
+fn main_cards(deck: &Deck) -> impl Iterator<Item = &tapete_core::model::DeckCard> {
     table_sections(deck, None)
-        .iter()
+        .into_iter()
         .filter(|(_, s)| {
             matches!(
                 s,
                 TableSection::Deck | TableSection::Commander | TableSection::Companion
             )
         })
-        .count() as u32
+        .map(|(c, _)| c)
+}
+
+/// The names of the experimental cards of a deck (written by hand), one per copy.
+fn experimental_names(deck: &Deck) -> Vec<String> {
+    main_cards(deck)
+        .filter(|c| c.own().is_some())
+        .map(|c| c.meta.name.clone())
+        .collect()
 }
 
 /// A player's game list, checked. Without a list, the whole deck,
@@ -150,9 +163,10 @@ async fn playable_list(
 ) -> AppResult<Option<GameList>> {
     let bad = |reason: &str| AppError::new(ErrorCode::InvalidInput).with("reason", reason);
     let Some(id) = id else {
-        // A guest does not know whether the ones not found will be played: they do not count.
+        // A guest does not know whether the experimental ones and the ones not found will be played:
+        // they do not count.
         let missing = if unidentified == Unidentified::Yes {
-            missing_cards::of_deck(&state.db, deck)?.len()
+            experimental_names(deck).len() + missing_cards::of_deck(&state.db, deck)?.len()
         } else {
             0
         };
@@ -1024,6 +1038,7 @@ async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<Car
         meta: Default::default(),
         design: None,
         mark: None,
+        own_data: None,
     };
     Ok(CardOrigin {
         deck_card: String::new(),
@@ -1159,8 +1174,10 @@ pub fn table_dice_image(
 pub struct DeckGameLists {
     pub lists: Vec<GameList>,
     pub counted: u32,
-    /// The names of the ones its list has and were not found, one per copy: only in a game with
+    /// The names of its experimental cards (written by hand), one per copy: only in a game with
     /// `TableConfig::unidentified`, and not in `counted`.
+    pub experimental: Vec<String>,
+    /// Those of the ones its list has and were not found, likewise.
     pub missing: Vec<String>,
 }
 
@@ -1170,11 +1187,22 @@ pub fn table_lists(state: State<'_, AppState>, deck: String) -> AppResult<DeckGa
     Ok(DeckGameLists {
         lists: game_lists::of_deck(&state.db, &deck)?,
         counted: counted_cards(&d),
+        experimental: experimental_names(&d),
         missing: missing_cards::of_deck(&state.db, &d)?
             .into_iter()
             .map(|m| m.name)
             .collect(),
     })
+}
+
+/// The names a deck's list has that were not found and are still not in it, one per copy.
+#[tauri::command]
+pub fn deck_missing_names(state: State<'_, AppState>, deck: String) -> AppResult<Vec<String>> {
+    let d = crate::store::decks::open(&state.db, &deck)?;
+    Ok(missing_cards::of_deck(&state.db, &d)?
+        .into_iter()
+        .map(|m| m.name)
+        .collect())
 }
 
 /// Notes what loading a list into the deck did not find: instead of what there was (`replace`) or

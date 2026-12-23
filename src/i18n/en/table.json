@@ -1616,8 +1616,6 @@
 	"Share commander tax": "Share commander tax",
 	"For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.": "For decks with two or more commanders: each time one of them goes back to the command zone, casting any of them costs 2 more. Off, each one pays only for the times it has been cast. It can't be changed during the game.",
 	"Shared tax: {cost} · times lost: {n}": "Shared tax: {cost} · times lost: {n}",
-	"Play with unidentified cards": "Play with unidentified cards",
-	"For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.": "For cards that are new or not released yet. The ones in the list that were not found when loading it are played too, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the ones that were not found stay out. It can't be changed during the game.",
 	"Not found, played with only their name: {names}": "Not found, played with only their name: {names}",
 	"Not found, they stay out of the game: {names}": "Not found, they stay out of the game: {names}",
 	"Not found, only played if the host allows it: {names}": "Not found, only played if the host allows it: {names}",
@@ -1750,5 +1748,10 @@
 	"Can come back from exile: {names}": "Can come back from exile: {names}",
 	"Choose another card of the battlefield.": "Choose another card of the battlefield.",
 	"My others##cards": "My others",
-	"All the others##cards": "All the others"
+	"All the others##cards": "All the others",
+	"Allow experimental cards": "Allow experimental cards",
+	"For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.": "For cards that are not released yet. The experimental ones are played with the data you gave them, and the ones in the list that were not found, with only their name. Your own images without a link can be commanders and stay on the battlefield when they resolve. Off, the experimental ones and the ones not found stay out. It can't be changed during the game.",
+	"Experimental, only played if the host allows it: {names}": "Experimental, only played if the host allows it: {names}",
+	"Experimental, played with the data you gave them: {names}": "Experimental, played with the data you gave them: {names}",
+	"Experimental, they stay out of the game: {names}": "Experimental, they stay out of the game: {names}"
 }

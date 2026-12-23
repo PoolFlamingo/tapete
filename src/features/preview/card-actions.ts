@@ -4,6 +4,7 @@ import type { DeckCard } from "@/bindings/DeckCard";
 import type { FaceImage } from "@/bindings/FaceImage";
 import { markForTranslation, standaloneTranslation } from "@/components/language-provider";
 import { chooseImages, type T } from "@/features/decklist/actions";
+import { designIsItsImage } from "@/features/design/groups";
 import { backImage, nameFromFile } from "@/lib/cards";
 import {
 	duplicateCards as duplicateInDeck,
@@ -34,6 +35,12 @@ export function targetIds(id: string): string[] {
 export function addAtBlank(id: string) {
 	const en = cards().findIndex((c) => c.id === id);
 	useUi.getState().open({ kind: "add", at: en < 0 ? undefined : en, slot: id });
+}
+
+/** Opens the sheet of a new card made from nothing, for the blank slot `id`. */
+export function createAtBlank(id: string) {
+	const at = cards().findIndex((c) => c.id === id);
+	useUi.getState().open({ kind: "ownCard", at: at < 0 ? undefined : at, slot: id });
 }
 
 export function duplicateCards(ids: string[]) {
@@ -132,6 +139,8 @@ export function setFront(id: string, img: FaceImage, name?: string) {
 			...x,
 			source: { kind: "custom" },
 			front: img,
+			// A proxy made from nothing gets its photo: the image is that one now, not the design.
+			design: designIsItsImage(x) ? undefined : x.design,
 			edits: { ...x.edits, crop: { zoom: 1, offsetX: 0, offsetY: 0 }, rotation: "r0" },
 			meta: {
 				...x.meta,

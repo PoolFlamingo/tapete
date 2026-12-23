@@ -344,6 +344,7 @@ function Entry() {
 			{format === "commander" && <SharedTaxSwitch value={sharedTax} onChange={() => {}} />}
 			<UnidentifiedSwitch value={unidentified} onChange={() => {}} />
 			<MissingCardsNote
+				experimental={lists?.experimental}
 				names={lists?.missing ?? []}
 				played={unidentified}
 				onForget={forgetMissing}
