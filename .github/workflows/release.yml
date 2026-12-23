@@ -18,13 +18,21 @@
 # key (secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and
 # `ANDROID_KEY_BASE64`: the `.jks` in base64) and, separately, with the updater
 # key (`tauri signer sign`, the same secret as the desktop) for its `.sig`. It is
-# uploaded to the same draft, which is why it waits for `build` (which is what
-# creates it). 🛑 It does NOT touch `latest.json`: the desktop jobs rewrite it in
+# uploaded to the same draft. It does not `needs: build`: it builds at the same
+# time and only waits for the draft (which `build` creates) before uploading, so
+# a Mac that takes long to arrive does not hold it back. 🛑 It does NOT touch `latest.json`: the desktop jobs rewrite it in
 # parallel and they would overwrite each other. The `android-aarch64` entry is
 # added by `scripts/release.mjs` (on Pablo's machine) reading the `.sig`.
 # 🛑 The Android key is never lost or changed: Android does not install an APK
 # signed with another key on top of another one, and uninstalling deletes the
 # library.
+#
+# The Macs: GitHub is short of the arm64 ones on weekday afternoons (Spanish time)
+# and cancels a job after 15 minutes without a machine («The job was not acquired
+# by Runner of type hosted»). So both Mac builds go on Intel Macs, which are other
+# machines and are not short (the Apple Silicon one is cross-compiled), 🛑 never on
+# `macos-latest`, which is arm64; and `scripts/release.mjs` re-runs by itself the
+# jobs that never got a machine.
 name: release
 
 on:
@@ -50,9 +58,9 @@ jobs:
             args: ""
           - platform: windows-latest
             args: ""
-          - platform: macos-latest
+          - platform: macos-26-intel
             args: "--target aarch64-apple-darwin"
-          - platform: macos-latest
+          - platform: macos-26-intel
             args: "--target x86_64-apple-darwin"
     runs-on: ${{ matrix.platform }}
     steps:
@@ -74,7 +82,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.platform, 'macos-') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -96,10 +104,7 @@ jobs:
           args: ${{ matrix.args }}
 
   android:
-    # The release draft is created by `tauri-action` in `build` (or it already exists,
-    # with «solo_android»: then `build` is skipped).
-    needs: build
-    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    # Without `needs: build` on purpose: see «Wait for the draft» below.
     runs-on: ubuntu-24.04
     env:
       NDK_VERSION: 28.2.13676358
@@ -205,6 +210,21 @@ jobs:
           test -s "$APK.sig"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the draft
+        # `tauri-action` creates it in `build`, usually long before the APK is ready (or it
+        # already exists, with «solo_android»). It is never created here: there would be two.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for _ in $(seq 60); do
+            if gh release view "v${{ steps.apk.outputs.version }}" --repo "${{ github.repository }}" --json isDraft >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::There is no draft v${{ steps.apk.outputs.version }} after 20 minutes: has every desktop job failed?"
+          exit 1
 
       - name: Upload to the draft (without touching latest.json)
         env:

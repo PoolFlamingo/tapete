@@ -948,6 +948,9 @@ lacks a string gets the English one.
 - Releases: done by Pablo (or Claude Code in his VS Code), not this session.
   The release text: `--notes "…"`, `--notes-file <path>` or
   `--no-notes`; without any, it opens `$EDITOR` (`scripts/release-notes.mjs`).
+  **GitHub is short of arm64 Macs** on weekday afternoons (Pablo, 2026-12-23) and cancels a job after 15 min without
+  one: both Mac builds go on `macos-26-intel` (never `macos-latest`, which is arm64), `android` does not `needs: build`, and `release.mjs` re-runs by itself
+  the jobs whose annotation says there was no machine (never one cancelled by hand or a real failure).
 - **Name: Tapete** (4.0.0; plan `plans/20261109 - tapete/`; the technical names, since 4.3, see the
   tables at the top). The logo is the
   website's (`src-tauri/icons/logo.svg`, `game-icons:card-play`, CC BY 3.0, requires attribution): it is

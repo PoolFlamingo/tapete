@@ -20,7 +20,8 @@
 // version in the four places (package.json, tauri.conf.json, Cargo.toml, Cargo.lock)
 // → «Version X» commit and push → waits for the CI of that commit → starts the
 // `release` workflow (Linux, Windows and macOS installers and the Android
-// APK in a draft) and waits → puts the notes into the draft and into its
+// APK in a draft) and waits (a job GitHub had no machine for is started again
+// by itself, see `rerunWithoutRunner`) → puts the notes into the draft and into its
 // `latest.json` (what the app shows when announcing the new version) and adds
 // the `android-aarch64` entry (URL of the APK and content of its `.sig`; the
 // Android job does not touch `latest.json`: the desktop ones rewrite it in
@@ -37,6 +38,8 @@ import {
 	apkName,
 	cleanNotes,
 	compose,
+	failedJobs,
+	hadNoRunner,
 	readArgs,
 	releaseFailures,
 	template,
@@ -209,6 +212,70 @@ function getNotes(version) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// GitHub cancels a job after 15 minutes without a free machine (the arm64 Macs, almost every
+// weekday afternoon). Nothing is lost by asking again: it does not keep a place in a queue.
+const MAX_RERUNS = 12;
+
+// A `gh` that only reads, for the long waits: a network cut of a few minutes is not a failure.
+async function ghRead(...p) {
+	for (let i = 0; ; i++) {
+		try {
+			return gh(...p);
+		} catch (e) {
+			if (i === 20) throw e;
+			await sleep(15_000);
+		}
+	}
+}
+
+// If what failed in a finished run is jobs GitHub had no machine for, starts them again and returns
+// true. With a real desktop failure (or a job cancelled by hand) it touches nothing. The Android one
+// does not count: it goes again with the others and, if it keeps failing, `waitForRun` decides.
+async function rerunWithoutRunner(id) {
+	const { jobs } = JSON.parse(await ghRead("run", "view", String(id), "--json", "jobs"));
+	const waiting = [];
+	for (const job of failedJobs(jobs)) {
+		const notes = await ghRead("api", `repos/${repo()}/check-runs/${job.databaseId}/annotations`);
+		if (hadNoRunner(JSON.parse(notes).map((a) => a.message))) waiting.push(job.name);
+		else if (job.name !== "android") return false;
+	}
+	if (!waiting.length) return false;
+
+	const attempt = async () =>
+		Number(await ghRead("api", `repos/${repo()}/actions/runs/${id}`, "--jq", ".run_attempt"));
+	const before = await attempt();
+	console.log(`\n  ↻ GitHub had no machine for: ${waiting.join(", ")}. Again…`);
+	gh("run", "rerun", String(id), "--failed");
+	// Until the new attempt shows up, `gh run watch` would see the old one, already finished.
+	for (let i = 0; i < 30; i++) {
+		if ((await attempt()) > before) return true;
+		await sleep(2000);
+	}
+	throw new Failure(`The run ${id} has not started again. Check the URL above.`);
+}
+
+// Follows a run to the end; true if it went well. `gh run watch` also ends with an error when the
+// network drops, so it is the run that says whether it has finished.
+async function watchRun(id) {
+	for (;;) {
+		try {
+			// In plain sight: with the output captured the terminal stays silent for ~10 minutes
+			// and looks hung (2026-10-13).
+			execFileSync("gh", ["run", "watch", String(id), "--exit-status", "--interval", "10"], {
+				cwd: ROOT,
+				stdio: ["ignore", "inherit", "inherit"],
+			});
+			return true;
+		} catch {
+			const run = JSON.parse(
+				await ghRead("run", "view", String(id), "--json", "status,conclusion"),
+			);
+			if (run.status === "completed") return run.conclusion === "success";
+			await sleep(5000);
+		}
+	}
+}
+
 // Waits for a run to show up and follows it to the end. With `tolerateAndroid`,
 // if only the `android` job fails (e.g. without the ANDROID_KEY_* secrets), it
 // warns and returns `{ android: false }`: the desktop is published all the same,
@@ -234,14 +301,11 @@ async function waitForRun(workflow, sha, since, extra = [], { tolerateAndroid = 
 	}
 	if (!id) throw new Failure(`The run of "${workflow}" for ${sha.slice(0, 7)} does not show up.`);
 	console.log(`  https://github.com/${repo()}/actions/runs/${id}`);
-	// In plain sight: with the output captured the terminal stays silent for ~10 minutes
-	// and looks hung (2026-10-13).
-	try {
-		execFileSync("gh", ["run", "watch", String(id), "--exit-status", "--interval", "10"], {
-			cwd: ROOT,
-			stdio: ["ignore", "inherit", "inherit"],
-		});
-	} catch {
+	let ok = await watchRun(id);
+	for (let i = 0; !ok && i < MAX_RERUNS && (await rerunWithoutRunner(id)); i++) {
+		ok = await watchRun(id);
+	}
+	if (!ok) {
 		if (tolerateAndroid) {
 			let failures = null;
 			try {

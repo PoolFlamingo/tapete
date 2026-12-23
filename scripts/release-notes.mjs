@@ -121,8 +121,26 @@ export function withAndroid(json, version, repo, signatureText) {
 	return `${JSON.stringify(data, null, 2)}\n`;
 }
 
+/**
+ * Whether GitHub cancelled a job because it had no machine for it, from the messages of its
+ * annotations. A job cancelled by hand while queued looks the same in the run (`cancelled`, without
+ * steps), and that one must not be started again: only the message tells them apart.
+ */
+export function hadNoRunner(messages) {
+	return (Array.isArray(messages) ? messages : []).some((m) =>
+		/not acquired by runner/i.test(String(m)),
+	);
+}
+
 /** How a job ends when it counts as failed in `gh run view --json jobs`. */
 const FAILED = new Set(["failure", "cancelled", "timed_out", "startup_failure", "action_required"]);
+
+/** The failed jobs of a run (the `jobs` of `gh run view <id> --json jobs`). */
+export function failedJobs(jobs) {
+	return (Array.isArray(jobs) ? jobs : []).filter((j) =>
+		FAILED.has(String(j?.conclusion ?? "").toLowerCase()),
+	);
+}
 
 /**
  * Which jobs of a `release.yml` run have failed (the `jobs` of `gh run view <id> --json jobs`):
@@ -130,9 +148,7 @@ const FAILED = new Set(["failure", "cancelled", "timed_out", "startup_failure", 
  * one (`skipped`, e.g. `android` because a `build` failed) does not count as a failure.
  */
 export function releaseFailures(jobs) {
-	const failed = (Array.isArray(jobs) ? jobs : []).filter((j) =>
-		FAILED.has(String(j?.conclusion ?? "").toLowerCase()),
-	);
+	const failed = failedJobs(jobs);
 	const isAndroid = (j) => String(j?.name ?? "").trim() === "android";
 	return {
 		desktop: failed.filter((j) => !isAndroid(j)).map((j) => String(j?.name ?? "?")),

@@ -4,6 +4,8 @@ import {
 	cleanNotes,
 	compose,
 	FIXED_TEXT,
+	failedJobs,
+	hadNoRunner,
 	readArgs,
 	releaseFailures,
 	template,
@@ -144,5 +146,42 @@ describe("what has failed in release.yml", () => {
 			releaseFailures([build("a", "success"), { name: "android", conclusion: "success" }]),
 		).toEqual({ desktop: [], android: false });
 		expect(releaseFailures(undefined)).toEqual({ desktop: [], android: false });
+	});
+});
+
+describe("hadNoRunner", () => {
+	it("GitHub had no machine: its message among the annotations", () => {
+		expect(
+			hadNoRunner([
+				"The job was not acquired by Runner of type hosted even after multiple attempts",
+				"Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+			]),
+		).toBe(true);
+	});
+
+	it("cancelled by hand, a real failure or no data: no", () => {
+		expect(hadNoRunner(["The run was canceled by @someone."])).toBe(false);
+		expect(hadNoRunner(["Process completed with exit code 1."])).toBe(false);
+		// The capacity notice alone also comes with jobs that did get a machine.
+		expect(
+			hadNoRunner(["Due to capacity constraints, jobs may experience longer queue times."]),
+		).toBe(false);
+		expect(hadNoRunner([])).toBe(false);
+		expect(hadNoRunner(undefined)).toBe(false);
+	});
+});
+
+describe("failedJobs", () => {
+	it("keeps the whole job, and leaves out the good, skipped and unfinished ones", () => {
+		const cancelled = { name: "a", conclusion: "cancelled", databaseId: 7 };
+		expect(
+			failedJobs([
+				cancelled,
+				{ name: "b", conclusion: "success" },
+				{ name: "c", conclusion: "skipped" },
+				{ name: "d", conclusion: "" },
+			]),
+		).toEqual([cancelled]);
+		expect(failedJobs(undefined)).toEqual([]);
 	});
 });
