@@ -2,7 +2,7 @@
 	"name": "tapete",
 	"private": true,
 	"license": "GPL-3.0-or-later",
-	"version": "4.3.2",
+	"version": "4.3.3",
 	"type": "module",
 	"packageManager": "pnpm@12.14.0",
 	"scripts": {
