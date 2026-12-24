@@ -151,28 +151,6 @@ impl Net {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn identity_change_restarts_node_with_new_key() {
-        let a = SecretKey::generate();
-        let b = SecretKey::generate();
-        let net = Net::create(a.clone());
-        assert!(!net.busy());
-        // The node is brought up with the current key (without a relay: local only).
-        let ep = node::create(net.key(), node::Relay::None).await.unwrap();
-        assert_eq!(ep.id(), a.public());
-        ep.close().await;
-        net.change_key(b.clone()).await;
-        assert_eq!(net.key().public(), b.public());
-        let ep = node::create(net.key(), node::Relay::None).await.unwrap();
-        assert_eq!(ep.id(), b.public());
-        ep.close().await;
-    }
-}
-
 /// The deck this app plays the networked game with (and its list): the
 /// host has it in its configuration, but a guest only receives the
 /// game. It lets its history save it under that deck.
@@ -194,4 +172,26 @@ pub fn remember_my_deck(d: Option<MyDeck>) {
 
 pub fn my_deck() -> Option<MyDeck> {
     MY_DECK.lock().ok().and_then(|m| m.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn identity_change_restarts_node_with_new_key() {
+        let a = SecretKey::generate();
+        let b = SecretKey::generate();
+        let net = Net::create(a.clone());
+        assert!(!net.busy());
+        // The node is brought up with the current key (without a relay: local only).
+        let ep = node::create(net.key(), node::Relay::None).await.unwrap();
+        assert_eq!(ep.id(), a.public());
+        ep.close().await;
+        net.change_key(b.clone()).await;
+        assert_eq!(net.key().public(), b.public());
+        let ep = node::create(net.key(), node::Relay::None).await.unwrap();
+        assert_eq!(ep.id(), b.public());
+        ep.close().await;
+    }
 }
