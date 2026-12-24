@@ -51,7 +51,10 @@ use ts_rs::TS;
 /// 16: catalogue v13 (the linked effects and what a card holds, `CardInfo::offers`).
 /// 17: the experimental cards (`CardInfo::experimental`): an earlier host would not take a guest's
 /// out of a game that does not allow them.
-pub const PROTOCOL: u32 = 17;
+/// 18: a group's power and toughness only reach what can have them (`filter::can_have_pt`, a
+/// kindred Equipment no longer gets a +1/+1) and the cards it leaves out travel in the event
+/// (`resolve::left_out`): an earlier copy would count them and its games would split.
+pub const PROTOCOL: u32 = 18;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
