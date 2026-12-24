@@ -17,6 +17,8 @@ import { useTable } from "@/stores/table-store";
 import { perform } from "../actions";
 import { CardImage, visibleFace } from "../card-image";
 import { enlargeHandlers } from "../enlarge";
+import { playsTo } from "../library-top";
+import { play } from "../operations";
 import { type TableDialog, useScreen } from "../screen";
 
 type PileKind = "top" | "bottom" | "graveyard" | "exile";
@@ -25,7 +27,8 @@ type PileKind = "top" | "bottom" | "graveyard" | "exile";
  * **Look, scry and surveil** (`capturas/pablo/15`): the cards being looked at
  * (those Rust has shown the player) are split between top (in order), bottom,
  * graveyard and exile, and confirmed with `Reorder`. Closing without confirming
- * leaves them where they were (and they are forgotten).
+ * leaves them where they were (and they are forgotten). When only looking, a card
+ * can also be played from there («you may cast spells from the top of your library»).
  */
 export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> }) {
 	const { t } = useLang();
@@ -42,7 +45,10 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> })
 	);
 	const [assignment, setAssignment] = useState<Record<CardId, PileKind>>({});
 	const [order, setOrder] = useState<CardId[] | null>(null);
-	const list = order ?? (d.from === "bottom" ? [...lookedAt].reverse() : lookedAt);
+	// One that has been played is no longer there.
+	const list =
+		order?.filter((id) => lookedAt.includes(id)) ??
+		(d.from === "bottom" ? [...lookedAt].reverse() : lookedAt);
 	const locate = (id: CardId): PileKind =>
 		assignment[id] ?? (d.from === "bottom" ? "bottom" : "top");
 	const close = () => {
@@ -60,6 +66,11 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> })
 			graveyard: from("graveyard"),
 			exile: from("exile"),
 		});
+	};
+	// It is played at once; the rest stay to be split, and with none left there is nothing to ask.
+	const playOne = async (id: CardId) => {
+		const last = list.length === 1;
+		if ((await play(id)) && last) useScreen.getState().open(null);
 	};
 	const moveUp = (i: number, delta: number) => {
 		const v = [...list];
@@ -154,6 +165,19 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> })
 											</Button>
 										))}
 									</div>
+									{d.mode === "look" && (
+										<Button
+											size="sm"
+											variant="secondary"
+											className="h-auto min-h-6 px-1 py-0.5 text-[10px] whitespace-normal"
+											onClick={() => void playOne(id)}
+										>
+											<Icon icon="game-icons:card-play" className="size-3.5" />
+											{playsTo(c.origin?.info) === "stack"
+												? t("Cast (to the stack)")
+												: t("Play##card")}
+										</Button>
+									)}
 								</div>
 							);
 						})}

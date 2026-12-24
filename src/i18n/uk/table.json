@@ -1815,5 +1815,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "У цій колоді є експериментальні карти: без дозволу вони не беруть участі.",
 	"Allow them": "Дозволити",
 	"To play it, turn on “Allow experimental cards” in the game.": "Щоб грати ним, увімкніть у партії «Дозволити експериментальні карти».",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "У цьому списку є експериментальні карти, а ця партія їх не дозволяє: увімкніть «Дозволити експериментальні карти»."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "У цьому списку є експериментальні карти, а ця партія їх не дозволяє: увімкніть «Дозволити експериментальні карти».",
+	"Play the top card": "Розіграти верхню",
+	"Play##card": "Розіграти"
 }

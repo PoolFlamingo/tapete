@@ -1784,5 +1784,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "Ce deck contient des cartes expérimentales : elles restent dehors si vous ne les autorisez pas.",
 	"Allow them": "Les autoriser",
 	"To play it, turn on “Allow experimental cards” in the game.": "Pour la jouer, activez « Autoriser les cartes expérimentales » dans la partie.",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Cette liste contient des cartes expérimentales et cette partie ne les autorise pas : activez « Autoriser les cartes expérimentales »."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Cette liste contient des cartes expérimentales et cette partie ne les autorise pas : activez « Autoriser les cartes expérimentales ».",
+	"Play the top card": "Jouer la carte du dessus",
+	"Play##card": "Jouer"
 }

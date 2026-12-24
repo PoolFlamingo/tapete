@@ -1692,5 +1692,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "このデッキには実験用カードがあります。許可しない限り使われません。",
 	"Allow them": "許可する",
 	"To play it, turn on “Allow experimental cards” in the game.": "使うには、ゲームの「実験用カードを許可」をオンにしてください。",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "そのリストには実験用カードがあり、このゲームでは許可されていません。「実験用カードを許可」をオンにしてください。"
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "そのリストには実験用カードがあり、このゲームでは許可されていません。「実験用カードを許可」をオンにしてください。",
+	"Play the top card": "一番上をプレイ",
+	"Play##card": "プレイ"
 }

@@ -514,6 +514,70 @@ fn an_equipment_follows_whoever_carries_it() {
     assert!(t.p().linked.is_empty());
 }
 
+/// "Other Merfolk you control get +1/+1": a kindred Equipment is a Merfolk, but not a creature.
+#[test]
+fn a_group_gives_power_and_toughness_only_to_what_can_have_them() {
+    let mut t = table(
+        vec![
+            card("Lord", "Creature — Merfolk", Some(("2", "2"))),
+            card("One", "Creature — Merfolk", Some(("1", "1"))),
+            card("Blade", "Kindred Artifact — Merfolk Equipment", None),
+            card("Boat", "Artifact — Merfolk Vehicle", Some(("3", "3"))),
+        ],
+        vec![],
+    );
+    let (lord, one) = (t.play("Lord"), t.play("One"));
+    let (blade, boat) = (t.play("Blade"), t.play("Boat"));
+    let others = CardFilter {
+        other: true,
+        types: vec!["Merfolk".into()],
+        ..CardFilter::default()
+    };
+    let numbers = while_there(lord, plus(1, 1), group(others.clone()));
+    assert_eq!(linked::would_reach(t.p(), A, &numbers), vec![one, boat]);
+    t.link(A, numbers);
+    let has = |t: &T, id| linked::applied(t.p()).of(id).to_vec();
+    let pt = |t: &T, id| linked::pt(&t.p().cards[&id], &linked::applied(t.p()));
+    assert_eq!((t.pt(one), t.pt(boat)), ((2, 2), (4, 4)));
+    assert!(has(&t, blade).is_empty());
+    assert_eq!(pt(&t, blade), None);
+
+    // What is not a number does reach it.
+    let both = Gives {
+        traits: vec!["Hexproof".into()],
+        ..plus(1, 1)
+    };
+    let e = while_there(lord, both.clone(), group(others.clone()));
+    assert!(linked::would_reach(t.p(), A, &e).contains(&blade));
+    let e = t.link(A, e);
+    assert_eq!(has(&t, blade)[0].traits, vec!["Hexproof".to_string()]);
+    assert_eq!(pt(&t, blade), None);
+    t.ok(A, Action::Unlink { ids: vec![e] });
+
+    // A spell keeps a list of cards: it is not in it.
+    let e = NewEffect {
+        snapshot: true,
+        lasts: Lasts::EndOfTurn,
+        ..while_there(lord, both, group(others))
+    };
+    let e = t.link(A, e);
+    assert!(has(&t, blade).is_empty());
+    assert_eq!(t.pt(one), (3, 3));
+    t.ok(A, Action::Unlink { ids: vec![e] });
+
+    // Turned into a creature it has them, and so does what is chosen by hand.
+    let animated = Gives {
+        base: Some((Amount::fixed(4), Amount::fixed(4))),
+        ..Gives::default()
+    };
+    let only = || Targets::Cards { cards: vec![blade] };
+    let e = t.link(A, while_there(lord, animated, only()));
+    assert_eq!(t.pt(blade), (5, 5));
+    t.ok(A, Action::Unlink { ids: vec![e] });
+    t.link(A, while_there(lord, plus(2, 2), only()));
+    assert_eq!(t.pt(blade), (2, 2));
+}
+
 #[test]
 fn a_counted_amount_changes_by_itself() {
     let mut t = table(

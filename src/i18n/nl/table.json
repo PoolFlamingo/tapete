@@ -1758,5 +1758,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "Dit deck heeft experimentele kaarten: ze doen niet mee tenzij je ze toestaat.",
 	"Allow them": "Toestaan",
 	"To play it, turn on “Allow experimental cards” in the game.": "Zet ‘Experimentele kaarten toestaan’ aan in het spel om ermee te spelen.",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Die lijst heeft experimentele kaarten en dit spel staat ze niet toe: zet ‘Experimentele kaarten toestaan’ aan."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Die lijst heeft experimentele kaarten en dit spel staat ze niet toe: zet ‘Experimentele kaarten toestaan’ aan.",
+	"Play the top card": "Bovenste spelen",
+	"Play##card": "Spelen"
 }

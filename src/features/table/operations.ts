@@ -16,10 +16,12 @@ import {
 	positions,
 	sharedDestination,
 } from "./actions";
+import { playsTo, revealedTopCard } from "./library-top";
 import { showsIt } from "./privacy";
 import { useReminders } from "./reminder-store";
 import { pendingForPass } from "./reminders";
 import { askNumber, useScreen } from "./screen";
+import { actingSeat } from "./turn-control-logic";
 
 /**
  * **What is done with the cards**, in one place: the menus, keyboard shortcuts
@@ -240,11 +242,36 @@ export function look(
 				: start === "top"
 					? t("Look at how many from the top")
 					: t("Look at how many from the bottom");
-	askNumber(title, 1, (n) => {
-		void perform({ type: "look", from: from, n, fromSide: start }).then((ok) => {
-			if (ok) useScreen.getState().open({ kind: "look", source: from, n, from: start, mode: mode });
-		});
+	askNumber(title, 1, (n) => lookAt(mode, start, from, n));
+}
+
+function lookAt(mode: "look" | "scry" | "surveil", start: Side, from: PlayerId, n: number) {
+	void perform({ type: "look", from: from, n, fromSide: start }).then((ok) => {
+		if (ok) useScreen.getState().open({ kind: "look", source: from, n, from: start, mode: mode });
 	});
+}
+
+/** Plays a card from wherever it is: a land to my battlefield, the rest to the stack. */
+export function play(id: CardId) {
+	const m = useTable.getState();
+	const to = playsTo(m.cards[id]?.origin?.info);
+	return moveCards(
+		[id],
+		to === "stack"
+			? sharedDestination("stack")
+			: destination("battlefield", positions.top, actingSeat(m) ?? 0),
+	);
+}
+
+/**
+ * Plays the top card of my library («You may cast spells from the top of your library»). If it is
+ * face up on the table, at once; otherwise it is looked at first, and played from there: nobody
+ * plays a card without knowing which one it is.
+ */
+export function playTop(from: PlayerId = me()) {
+	const top = revealedTopCard(useTable.getState(), from);
+	if (top) void play(top.id);
+	else lookAt("look", "top", from, 1);
 }
 
 /** Searches `from`'s library (someone else's: Bribery, Praetor's Grasp…). */

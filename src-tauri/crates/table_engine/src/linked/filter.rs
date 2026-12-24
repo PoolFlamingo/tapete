@@ -162,6 +162,21 @@ fn has_type(c: &Card, words: &[String], kind: &str) -> bool {
     changeling && !TYPES.contains(&k.as_str()) && !NOT_CREATURE_TYPES.contains(&k.as_str())
 }
 
+/// The types that have a power and toughness. A Vehicle or a Spacecraft is not always a creature,
+/// but it carries its numbers and the table has nothing that says when it is crewed.
+const WITH_PT: [&str; 3] = ["creature", "vehicle", "spacecraft"];
+
+/// Whether a card can have power and toughness as it is now. 🛑 "Other Merfolk you control" are
+/// not only creatures: a kindred Equipment is a Merfolk too, and a +1/+1 does nothing to it.
+/// Of a card with no type line nothing is known, so nothing is taken from it.
+pub(super) fn can_have_pt(c: &Card) -> bool {
+    if c.face_down || c.pt.fixed.is_some() || (c.face == 0 && c.origin.info.is_creature) {
+        return true;
+    }
+    let words = type_words(c);
+    words.is_empty() || words.iter().any(|w| WITH_PT.contains(&w.as_str()))
+}
+
 /// Whether a card meets the filter. `first`: what the effects of the first pass give, only for
 /// power and toughness (`linked::applied`).
 fn meets(

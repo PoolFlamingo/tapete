@@ -526,7 +526,9 @@ lacks a string gets the English one.
   keeps its `CardId` between zones: one that comes back is a new object); a source phased out, turned over or with its condition not met
   only suspends it. Stolen cards go back by themselves; exiled ones are **offered** (`Hold.released`); whoever is left with toughness 0
   waits in `combat_deaths`. A filter or a count never looks at another linked effect (the power ones go in a second pass), and a
-  face-down card has no types for it. The text of a card is read at setup (`table/linked_text.rs` → `CardInfo.offers`): 🛑 a sentence is
+  face-down card has no types for it. 🛑 What a **group** gives in power and toughness only reaches what can have them (Pablo, 2026-12-24;
+  `filter::can_have_pt`): «other Merfolk you control» includes a kindred Equipment, which gets the keywords and never the +1/+1; creatures, Vehicles,
+  Spacecraft, whatever is animated and the cards chosen by hand do. The text of a card is read at setup (`table/linked_text.rs` → `CardInfo.offers`): 🛑 a sentence is
   understood whole or nothing is offered, and it is **only offered** with a button (`linked/offers.tsx`, setting `offerBonus`), never
   applied by itself. `CardInfo.table_rules` (costs, prohibitions…) only reminds. Screen in `features/table/linked/`; choosing cards on the
   table is the `pick` targeting mode.

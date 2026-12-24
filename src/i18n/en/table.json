@@ -1758,5 +1758,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "This deck has experimental cards: they stay out unless you allow them.",
 	"Allow them": "Allow them",
 	"To play it, turn on “Allow experimental cards” in the game.": "To play it, turn on “Allow experimental cards” in the game.",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.",
+	"Play the top card": "Play the top card",
+	"Play##card": "Play"
 }

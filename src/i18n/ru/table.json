@@ -1810,5 +1810,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "В этой колоде есть экспериментальные карты: без разрешения они не участвуют.",
 	"Allow them": "Разрешить",
 	"To play it, turn on “Allow experimental cards” in the game.": "Чтобы играть им, включите в партии «Разрешить экспериментальные карты».",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "В этом списке есть экспериментальные карты, а эта партия их не разрешает: включите «Разрешить экспериментальные карты»."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "В этом списке есть экспериментальные карты, а эта партия их не разрешает: включите «Разрешить экспериментальные карты».",
+	"Play the top card": "Разыграть верхнюю",
+	"Play##card": "Разыграть"
 }

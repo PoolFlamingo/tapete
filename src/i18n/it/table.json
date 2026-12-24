@@ -1780,5 +1780,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "Questo mazzo ha carte sperimentali: restano fuori se non le consenti.",
 	"Allow them": "Consentile",
 	"To play it, turn on “Allow experimental cards” in the game.": "Per giocarla, attiva “Consenti carte sperimentali” nella partita.",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Quella lista ha carte sperimentali e questa partita non le consente: attiva “Consenti carte sperimentali”."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Quella lista ha carte sperimentali e questa partita non le consente: attiva “Consenti carte sperimentali”.",
+	"Play the top card": "Gioca quella in cima",
+	"Play##card": "Gioca"
 }

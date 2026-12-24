@@ -1692,5 +1692,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "此套牌含有實驗牌：不允許則不參與對局。",
 	"Allow them": "允許",
 	"To play it, turn on “Allow experimental cards” in the game.": "要使用它，請在對局中開啟「允許實驗牌」。",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "該清單含有實驗牌，而本對局不允許：請開啟「允許實驗牌」。"
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "該清單含有實驗牌，而本對局不允許：請開啟「允許實驗牌」。",
+	"Play the top card": "使用牌庫頂的牌",
+	"Play##card": "使用"
 }

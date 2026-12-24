@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardView } from "@/bindings/CardView";
-import { revealedTopCard } from "../library-top";
+import { playsTo, revealedTopCard } from "../library-top";
 
 const card = (id: number, revealed: boolean) => ({ id, revealed: revealed }) as unknown as CardView;
 
@@ -22,5 +22,13 @@ describe("the top card of the library", () => {
 	it("looking at it does not show it, nor if it is unknown", () => {
 		expect(revealedTopCard(table(true, false), 0)).toBeNull();
 		expect(revealedTopCard(table(false, true), 0)).toBeNull();
+	});
+});
+
+describe("playing it", () => {
+	it("a land goes to the battlefield and the rest to the stack, also if it is not known", () => {
+		expect(playsTo({ isLand: true })).toBe("battlefield");
+		expect(playsTo({ isLand: false })).toBe("stack");
+		expect(playsTo(undefined)).toBe("stack");
 	});
 });

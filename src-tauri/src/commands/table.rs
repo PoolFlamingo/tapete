@@ -525,7 +525,7 @@ pub fn table_effect_reach(
     player: PlayerId,
 ) -> AppResult<Vec<CardId>> {
     with_session(&state, |s| {
-        Ok(table_engine::linked::reach_of(
+        Ok(table_engine::linked::would_reach(
             s.on_screen(),
             player,
             &effect,

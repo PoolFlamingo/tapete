@@ -340,6 +340,18 @@ pub struct AppliedEffect {
     pub temporary: bool,
 }
 
+impl AppliedEffect {
+    fn is_empty(&self) -> bool {
+        self.power == 0
+            && self.toughness == 0
+            && self.base.is_none()
+            && self.traits.is_empty()
+            && self.counters.is_empty()
+            && !self.loses_abilities
+            && !self.no_untap
+    }
+}
+
 /// What a card gets from all the effects.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Applied(BTreeMap<CardId, Vec<AppliedEffect>>);
@@ -500,6 +512,7 @@ pub fn applied(p: &Game) -> Applied {
     for e in active.iter().filter(|e| !looks_at_pt(&e.to)) {
         add(p, &mut first, e, &nothing);
     }
+    only_with_pt(p, &active, &mut first);
     let mut out = first.clone();
     for e in active.iter().filter(|e| looks_at_pt(&e.to)) {
         add(p, &mut out, e, &first);
@@ -509,6 +522,32 @@ pub fn applied(p: &Game) -> Applied {
         v.sort_by_key(|a| a.effect);
     }
     out
+}
+
+/// Takes the power and toughness that a **group** gives away from what cannot have them (a
+/// kindred Equipment among "other Merfolk you control"); the rest of what it gives stays. What an
+/// effect turns into a creature (it sets its base) does have them, and so does a card that
+/// someone chose by hand: they know what it is now.
+fn only_with_pt(p: &Game, active: &[&LinkedEffect], given: &mut Applied) {
+    let groups: BTreeSet<u32> = active
+        .iter()
+        .filter(|e| matches!(e.to, Targets::Group { .. }) && e.gives.changes_pt())
+        .map(|e| e.id)
+        .collect();
+    given.0.retain(|id, effects| {
+        let without = p.cards.get(id).is_some_and(|c| !filter::can_have_pt(c))
+            && effects.iter().all(|a| a.base.is_none());
+        if without {
+            effects.retain_mut(|a| {
+                if !groups.contains(&a.effect) {
+                    return true;
+                }
+                (a.power, a.toughness) = (0, 0);
+                !a.is_empty()
+            });
+        }
+        !effects.is_empty()
+    });
 }
 
 fn looks_at_pt(to: &Targets) -> bool {
@@ -563,10 +602,46 @@ fn as_if_linked(p: &Game, me: PlayerId, e: &NewEffect) -> LinkedEffect {
     }
 }
 
-/// The cards that a new effect would reach now, whether or not its condition is met: what the
-/// screen says before linking it, and what `NewEffect.snapshot` keeps.
+/// The cards that a new effect would reach now, whether or not its condition is met: what
+/// `NewEffect.snapshot` keeps. 🛑 `apply` uses it, so what it answers for an event already saved
+/// cannot change: what is left out is decided before (`left_out`, in `resolve`).
 pub fn reach_of(p: &Game, me: PlayerId, e: &NewEffect) -> Vec<CardId> {
     reached(p, &as_if_linked(p, me, e), &applied(p))
+}
+
+/// The cards of its group that a new effect does nothing to, because it gives power and toughness
+/// and they cannot have them. A snapshot leaves them out even if it also gives something else:
+/// from then on it is a list of cards, and the numbers would reach them.
+pub fn left_out(p: &Game, me: PlayerId, e: &NewEffect) -> Vec<CardId> {
+    let g = &e.gives;
+    let only_pt = Gives {
+        power: None,
+        toughness: None,
+        ..g.clone()
+    }
+    .is_empty();
+    if !matches!(e.to, Targets::Group { .. })
+        || g.base.is_some()
+        || !g.changes_pt()
+        || !(only_pt || e.snapshot)
+    {
+        return Vec::new();
+    }
+    let now = applied(p);
+    reached(p, &as_if_linked(p, me, e), &now)
+        .into_iter()
+        .filter(|id| {
+            now.base(*id).is_none() && p.cards.get(id).is_some_and(|c| !filter::can_have_pt(c))
+        })
+        .collect()
+}
+
+/// The cards that a new effect would do something to now: what the screen says before linking it.
+pub fn would_reach(p: &Game, me: PlayerId, e: &NewEffect) -> Vec<CardId> {
+    let out = left_out(p, me, e);
+    let mut cards = reach_of(p, me, e);
+    cards.retain(|id| !out.contains(id));
+    cards
 }
 
 /// What it gives with every amount already counted.

@@ -1810,5 +1810,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "Ta talia ma karty eksperymentalne: zostają poza grą, jeśli na nie nie zezwolisz.",
 	"Allow them": "Zezwól",
 	"To play it, turn on “Allow experimental cards” in the game.": "Aby nią grać, włącz w grze „Zezwól na karty eksperymentalne”.",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Ta lista ma karty eksperymentalne, a ta gra na nie nie zezwala: włącz „Zezwól na karty eksperymentalne”."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Ta lista ma karty eksperymentalne, a ta gra na nie nie zezwala: włącz „Zezwól na karty eksperymentalne”.",
+	"Play the top card": "Zagraj wierzchnią",
+	"Play##card": "Zagraj"
 }

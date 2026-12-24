@@ -119,9 +119,13 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 					{t("Surveil…")}
 					<ShortcutHint context="library" name="Surveil" />
 				</ContextMenuItem>
-				{/* Reveal and cast belongs to the caster: always on your own library. */}
+				{/* Playing and revealing to cast belong to the caster: always on your own library. */}
 				{!isOthers && (
 					<>
+						<ContextMenuItem onSelect={() => op.playTop(player)}>
+							<Icon icon="game-icons:card-play" />
+							{t("Play the top card")}
+						</ContextMenuItem>
 						<ContextMenuItem
 							onSelect={() => useScreen.getState().open({ kind: "reveal", preset: "cascade" })}
 						>

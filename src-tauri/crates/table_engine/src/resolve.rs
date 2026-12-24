@@ -16,6 +16,7 @@ use crate::action::{Action, Actor, Change, Destination, DestinationZone, Event, 
 use crate::apply::planar_face;
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
+use crate::linked::{self, Targets};
 use crate::model::{ArrowKind, Endpoint, Game, TurnControlMode, Zone, ZoneRef};
 use crate::random::Rng;
 
@@ -89,7 +90,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
         },
         Action::Restart | Action::Undo { .. } | Action::Redo => return Err(Rejection::NotAllowed),
         another => Change::Action {
-            action: another.clone(),
+            action: without_left_out(p, me, another),
             random: needs_random(another).then(|| random.next_u64()),
         },
     };
@@ -99,6 +100,21 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
         t_ms: now_ms,
         change,
     })
+}
+
+/// The effect of a spell on a group is kept as the list of cards it reaches when it is applied:
+/// the ones it does nothing to are taken out here, so the event itself says so.
+fn without_left_out(p: &Game, me: PlayerId, action: &Action) -> Action {
+    let mut action = action.clone();
+    if let Action::Link { effect } = &mut action {
+        if effect.snapshot {
+            let out = linked::left_out(p, me, effect);
+            if let Targets::Group { except, .. } = &mut effect.to {
+                except.extend(out);
+            }
+        }
+    }
+    action
 }
 
 /// The actions that shuffle or choose at random.

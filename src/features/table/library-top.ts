@@ -1,3 +1,4 @@
+import type { CardInfo } from "@/bindings/CardInfo";
 import type { CardView } from "@/bindings/CardView";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Table } from "@/stores/table-store";
@@ -17,3 +18,7 @@ export function revealedTopCard(
 	if (!c) return null;
 	return m.players[player]?.topRevealed || c.revealed ? c : null;
 }
+
+/** Where a card goes when it is played: a land is not cast. */
+export const playsTo = (info: Pick<CardInfo, "isLand"> | undefined): "battlefield" | "stack" =>
+	info?.isLand ? "battlefield" : "stack";

@@ -1780,5 +1780,7 @@
 	"This deck has experimental cards: they stay out unless you allow them.": "Acest pachet are cărți experimentale: rămân pe dinafară dacă nu le permiți.",
 	"Allow them": "Permite-le",
 	"To play it, turn on “Allow experimental cards” in the game.": "Ca să o joci, activează „Permite cărți experimentale” în partidă.",
-	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Lista are cărți experimentale, iar această partidă nu le permite: activează „Permite cărți experimentale”."
+	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Lista are cărți experimentale, iar această partidă nu le permite: activează „Permite cărți experimentale”.",
+	"Play the top card": "Joacă cartea de deasupra",
+	"Play##card": "Joacă"
 }
