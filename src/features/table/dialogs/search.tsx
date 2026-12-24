@@ -4,9 +4,11 @@ import type { CardView } from "@/bindings/CardView";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Zone } from "@/bindings/Zone";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { ContextualContent } from "@/components/contextual-content";
 import { Icon } from "@/components/icon";
 import { markForTranslation, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
+import { ContextMenu, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import {
 	Dialog,
 	DialogDescription,
@@ -19,10 +21,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { useFormFactor } from "@/lib/form-factor";
 import { useTable } from "@/stores/table-store";
-import { destination, moveCards, perform, positions } from "../actions";
+import { destination, moveCards, perform, positions, sharedDestination } from "../actions";
 import { CardImage, visibleFace } from "../card-image";
 import { enlargeHandlers } from "../enlarge";
-import { performFor } from "../operations";
+import { fitsInCommand, performFor } from "../operations";
 import { useScreen } from "../screen";
 
 export type SearchFilter = {
@@ -65,14 +67,104 @@ export function filterCards(cards: CardView[], f: SearchFilter): CardView[] {
 	});
 }
 
+/** Where a card of the grid can be sent, with its button or from its menu. */
+type Target =
+	| "hand"
+	| "battlefield"
+	| "stack"
+	| "top"
+	| "bottom"
+	| "graveyard"
+	| "exile"
+	| "exileFaceDown"
+	| "command";
+
+/** Each target: its icon, its name on the button and in the menu. In the order of the menu. */
+const TARGETS: { target: Target; icon: string; name: string; inMenu: string }[] = [
+	{
+		target: "hand",
+		icon: "lucide:hand",
+		name: markForTranslation("Hand"),
+		inMenu: markForTranslation("To hand"),
+	},
+	{
+		target: "battlefield",
+		icon: "lucide:layout-grid",
+		name: markForTranslation("Battlefield"),
+		inMenu: markForTranslation("To battlefield"),
+	},
+	{
+		target: "stack",
+		icon: "lucide:sparkles",
+		name: markForTranslation("Cast (to the stack)"),
+		inMenu: markForTranslation("Cast (to the stack)"),
+	},
+	{
+		target: "top",
+		icon: "lucide:arrow-up-to-line",
+		name: markForTranslation("Top"),
+		inMenu: markForTranslation("Top of library"),
+	},
+	{
+		target: "bottom",
+		icon: "lucide:arrow-down-to-line",
+		name: markForTranslation("Bottom"),
+		inMenu: markForTranslation("Bottom of library"),
+	},
+	{
+		target: "graveyard",
+		icon: "game-icons:tombstone",
+		name: markForTranslation("Graveyard"),
+		inMenu: markForTranslation("To graveyard"),
+	},
+	{
+		target: "exile",
+		icon: "lucide:trash-2",
+		name: markForTranslation("Exile"),
+		inMenu: markForTranslation("To exile"),
+	},
+	{
+		target: "exileFaceDown",
+		icon: "lucide:eye-off",
+		name: markForTranslation("To exile face down"),
+		inMenu: markForTranslation("To exile face down"),
+	},
+	{
+		target: "command",
+		icon: "game-icons:crown",
+		name: markForTranslation("Command zone"),
+		inMenu: markForTranslation("To command zone"),
+	},
+];
+
+/** Sends a card there. `battlefieldOf`: whose battlefield (`null`: the mover's). */
+function send(id: CardId, target: Target, battlefieldOf: PlayerId | null) {
+	switch (target) {
+		case "stack":
+			return void moveCards([id], sharedDestination("stack"));
+		case "exileFaceDown":
+			return void moveCards([id], destination("exile")).then((ok) => {
+				if (ok) void perform({ type: "faceDown", cards: [id], value: true });
+			});
+		case "top":
+		case "bottom":
+			return void moveCards([id], destination("library", positions[target]));
+		default:
+			return void moveCards(
+				[id],
+				destination(target, positions.top, target === "battlefield" ? battlefieldOf : null),
+			);
+	}
+}
+
 /**
  * The cards that have been put on top of the library (in order, the last one on
- * the very top) after moving `id` to `zone`: it is added if it goes on top and
- * removed if it goes elsewhere.
+ * the very top) after sending `id` to `target`: it is added if it goes on top and
+ * removed if it goes elsewhere (also to the bottom).
  */
-export function topAfterTaking(top: CardId[], id: CardId, zone: Zone): CardId[] {
+export function topAfterTaking(top: CardId[], id: CardId, target: Target): CardId[] {
 	const without = top.filter((x) => x !== id);
-	return zone === "library" ? [...without, id] : without;
+	return target === "top" ? [...without, id] : without;
 }
 
 const TYPES: { kind: SearchFilter["kind"]; name: string }[] = [
@@ -89,18 +181,24 @@ const FILTER_COLORS: SearchFilter["color"][] = ["", "W", "U", "B", "R", "G", "C"
 
 /**
  * A grid of cards with a search box, filters and per-card buttons (to hand, to
- * the battlefield…). For searching the library and for viewing the graveyard,
+ * the battlefield…); right click (or holding it) has every destination. For searching the library and for viewing the graveyard,
  * exile, command or sideboard.
  */
 function CardGrid({
 	cards,
 	initialFilter,
-	actions,
+	buttons,
+	notInMenu,
+	onSend,
 	separatorBefore,
 }: {
 	cards: CardView[];
 	initialFilter: SearchFilter["kind"];
-	actions: (c: CardView) => React.ReactNode;
+	/** The most used targets, one click away under each card. */
+	buttons: Target[];
+	/** What the menu leaves out: the zone they are already in. */
+	notInMenu?: Zone;
+	onSend: (id: CardId, target: Target) => void;
 	/** With the "Before" separator: what arrived in previous rounds (graveyard, exile). */
 	separatorBefore?: number;
 }) {
@@ -118,11 +216,43 @@ function CardGrid({
 			: [];
 	const renderList = (list: CardView[]) =>
 		list.map((c) => (
-			<div key={c.id} className="flex w-32 flex-col gap-1">
-				<div className="h-[178px] overflow-hidden rounded-card" {...enlargeHandlers(c.id)}>
-					<CardImage image={visibleFace(c, true)} width={244} name={c.origin?.name} />
+			// Five buttons fit in a row (with a finger they are larger and take two).
+			<div key={c.id} className="flex w-36 flex-col gap-1">
+				<ContextMenu>
+					<ContextMenuTrigger asChild>
+						<div
+							className="aspect-[63/88] w-full overflow-hidden rounded-card"
+							{...enlargeHandlers(c.id)}
+						>
+							<CardImage image={visibleFace(c, true)} width={244} name={c.origin?.name} />
+						</div>
+					</ContextMenuTrigger>
+					<ContextualContent className="w-56 text-xs">
+						{TARGETS.filter(
+							(x) => x.target !== notInMenu && (x.target !== "command" || fitsInCommand(c.id)),
+						).map((x) => (
+							<ContextMenuItem key={x.target} onSelect={() => onSend(c.id, x.target)}>
+								<Icon icon={x.icon} />
+								{t(x.inMenu)}
+							</ContextMenuItem>
+						))}
+					</ContextualContent>
+				</ContextMenu>
+				<div className="flex flex-wrap justify-center gap-1">
+					{TARGETS.filter((x) => buttons.includes(x.target)).map((x) => (
+						<WithTooltip key={x.target} content={t(x.name)}>
+							<Button
+								size="icon"
+								variant="outline"
+								className="size-6"
+								onClick={() => onSend(c.id, x.target)}
+								aria-label={t(x.name)}
+							>
+								<Icon icon={x.icon} className="size-3" />
+							</Button>
+						</WithTooltip>
+					))}
 				</div>
-				<div className="flex flex-wrap justify-center gap-1">{actions(c)}</div>
 			</div>
 		));
 	return (
@@ -187,24 +317,6 @@ function CardGrid({
 	);
 }
 
-function CardButton({
-	help,
-	onClick,
-	children,
-}: {
-	help: string;
-	onClick: () => void;
-	children: React.ReactNode;
-}) {
-	return (
-		<WithTooltip content={help}>
-			<Button size="icon" variant="outline" className="size-6" onClick={onClick} aria-label={help}>
-				{children}
-			</Button>
-		</WithTooltip>
-	);
-}
-
 /** Search the library (tutor, search for a land, view the library). On close, offers to shuffle. */
 export function SearchDialog({ from, filter }: { from: PlayerId; filter: "all" | "land" }) {
 	const { t } = useLang();
@@ -222,10 +334,10 @@ export function SearchDialog({ from, filter }: { from: PlayerId; filter: "all" |
 				.filter((c): c is CardView => !!c),
 		[library, all],
 	);
-	const takeOut = (id: CardId, zone: Zone, s = positions.top) => {
+	const takeOut = (id: CardId, target: Target) => {
 		setTakenOut(true);
-		setTop((a) => topAfterTaking(a, id, zone));
-		void moveCards([id], destination(zone, s, zone === "battlefield" ? from : null));
+		setTop((a) => topAfterTaking(a, id, target));
+		send(id, target, from);
 	};
 	const close = (shuffle: boolean) => {
 		useScreen.getState().open(null);
@@ -248,22 +360,8 @@ export function SearchDialog({ from, filter }: { from: PlayerId; filter: "all" |
 				<CardGrid
 					cards={cards}
 					initialFilter={filter === "land" ? "land" : "all"}
-					actions={(c) => (
-						<>
-							<CardButton help={t("Hand")} onClick={() => takeOut(c.id, "hand")}>
-								<Icon icon="lucide:hand" className="size-3" />
-							</CardButton>
-							<CardButton help={t("Battlefield")} onClick={() => takeOut(c.id, "battlefield")}>
-								<Icon icon="lucide:layout-grid" className="size-3" />
-							</CardButton>
-							<CardButton help={t("Top")} onClick={() => takeOut(c.id, "library", positions.top)}>
-								<Icon icon="lucide:arrow-up-to-line" className="size-3" />
-							</CardButton>
-							<CardButton help={t("Graveyard")} onClick={() => takeOut(c.id, "graveyard")}>
-								<Icon icon="game-icons:tombstone" className="size-3" />
-							</CardButton>
-						</>
-					)}
+					buttons={["hand", "battlefield", "top", "graveyard", "exile"]}
+					onSend={takeOut}
 				/>
 				{top.length > 0 && (
 					<p className="text-xs text-muted-foreground">
@@ -290,7 +388,8 @@ const ZONE_NAMES: Partial<Record<Zone, string>> = {
 	sideboard: markForTranslation("Sideboard"),
 };
 
-/** View the graveyard, exile, command or sideboard, with the "Before" separator. */
+const ZONE_BUTTONS: Target[] = ["hand", "battlefield", "bottom", "graveyard", "exile"];
+
 /**
  * **View a whole zone** without taking the cards out one by one. For graveyard
  * and exile there are tabs to switch between them and, with several players, a
@@ -317,9 +416,6 @@ export function ZoneDialog({ player, zone }: { player: PlayerId; zone: Zone }) {
 	const showTabs = zone === "graveyard" || zone === "exile";
 	const counts = (j: PlayerId, z: Zone) => zones[`${j}:${z}`]?.count ?? 0;
 	const list = Object.values(players);
-	// The battlefield belongs to whoever moves: stealing from someone's graveyard brings it to yours.
-	const a = (id: CardId, z: Zone, s = positions.top) =>
-		void moveCards([id], destination(z, s, null));
 	return (
 		<Dialog open onOpenChange={(o) => !o && useScreen.getState().open(null)}>
 			<AdaptiveDialog className="sm:max-w-5xl" unsavedChanges={false}>
@@ -366,29 +462,11 @@ export function ZoneDialog({ player, zone }: { player: PlayerId; zone: Zone }) {
 					cards={cards}
 					initialFilter="all"
 					separatorBefore={which === "graveyard" || which === "exile" ? round : undefined}
-					actions={(c) => (
-						<>
-							<CardButton help={t("Hand")} onClick={() => a(c.id, "hand")}>
-								<Icon icon="lucide:hand" className="size-3" />
-							</CardButton>
-							<CardButton help={t("Battlefield")} onClick={() => a(c.id, "battlefield")}>
-								<Icon icon="lucide:layout-grid" className="size-3" />
-							</CardButton>
-							{which !== "graveyard" && (
-								<CardButton help={t("Graveyard")} onClick={() => a(c.id, "graveyard")}>
-									<Icon icon="game-icons:tombstone" className="size-3" />
-								</CardButton>
-							)}
-							{which !== "exile" && (
-								<CardButton help={t("Exile")} onClick={() => a(c.id, "exile")}>
-									<Icon icon="lucide:trash-2" className="size-3" />
-								</CardButton>
-							)}
-							<CardButton help={t("Bottom")} onClick={() => a(c.id, "library", positions.bottom)}>
-								<Icon icon="lucide:arrow-down-to-line" className="size-3" />
-							</CardButton>
-						</>
-					)}
+					buttons={ZONE_BUTTONS.filter((x) => x !== which)}
+					notInMenu={which}
+					// The battlefield belongs to whoever moves: stealing from someone's graveyard brings
+					// it to yours.
+					onSend={(id, target) => send(id, target, null)}
 				/>
 			</AdaptiveDialog>
 		</Dialog>

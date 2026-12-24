@@ -63,7 +63,7 @@ import { BattlefieldMenu, LibraryMenu, OtherHandMenu, ZoneMenu } from "./menus/z
 import * as op from "./operations";
 import { PlaymatPicture, PlaymatVeil } from "./playmat-layers";
 import { WHOLE } from "./playmat-look";
-import { handHiddenByTurn, othersBattlefield } from "./privacy";
+import { handHiddenByTurn, othersBattlefield, shownToEveryone } from "./privacy";
 import { useScreen } from "./screen";
 import { keyOf, shortcutFor } from "./shortcuts";
 import { cardImageWidth, HAND_3D, type PressHandler, TableCardView } from "./table-card";
@@ -985,6 +985,8 @@ function HandLayer({
 		useShallow((s) => (isOthers || viewOnly ? all : sortHand(all, s.cards, sort, manual))),
 	);
 	const ids = isPrivate ? NONE : ordered;
+	// Of the covered one, what has been shown to everyone stays in sight, before the curtain.
+	const shownIds = useTable(useShallow((s) => (isPrivate ? shownToEveryone(all, s.cards) : NONE)));
 	// Someone else's hand (over the network): only how many, face down.
 	const hiddenCount = useTable((s) =>
 		s.zones[`${me}:hand`]?.cards == null ? countIn(s, zoneOf(me, "hand")) : 0,
@@ -993,10 +995,17 @@ function HandLayer({
 	const cardBack = useTable((s) => s.players[me]?.back ?? null);
 	// From someone else's hand, the ones I know (looked at, shown) go face up in their place.
 	const visibleItems = useTable((s) => s.zones[`${me}:hand`]?.visible ?? NO_VISIBLE);
-	const knownCards = new Map(hiddenCount > 0 && !isPrivate ? visibleItems : []);
+	const knownCards = new Map<number, CardId>(
+		isPrivate ? shownIds.map((id, i) => [i, id]) : hiddenCount > 0 ? visibleItems : [],
+	);
 	const { w, h } = layout.smallCard;
 	const n = ids.length + totalHidden;
 	const pos = fan(layout.hand, n, { w, h });
+	// The curtain covers from the first card that is not shown.
+	const firstCovered = shownIds.length > 0 ? pos[shownIds.length] : undefined;
+	const curtainX = firstCovered ? Math.max(layout.hand.x, firstCovered.x - w / 2) : layout.hand.x;
+	// Its text, clear of the last shown card, which overlaps it.
+	const curtainPad = Math.max(0, (pos[shownIds.length - 1]?.x ?? 0) + w / 2 - curtainX);
 	// The 3D effect: the hand, leaning back a little, with thickness and its shadow on the playmat.
 	const depth = useUi((s) => s.table.effect3d);
 	const preset3d = useUi((s) => PRESETS_3D[s.table.intensity3d] ?? PRESETS_3D.medium);
@@ -1019,16 +1028,17 @@ function HandLayer({
 					}}
 				/>
 			)}
-			{isPrivate && (
+			{isPrivate && shownIds.length < all.length && (
 				// The curtain: whoever responds outside their turn uncovers their hand.
 				<button
 					type="button"
 					className="absolute flex items-center justify-center gap-1.5 rounded-md border border-dashed border-white/40 bg-black/55 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/70"
 					style={{
-						left: layout.hand.x,
+						left: curtainX,
 						top: layout.hand.y,
-						width: layout.hand.w,
+						width: layout.hand.x + layout.hand.w - curtainX,
 						height: layout.hand.h,
+						paddingLeft: curtainPad,
 						zIndex: 5000,
 					}}
 					onClick={() => useScreen.getState().showHand(me)}
@@ -1062,7 +1072,8 @@ function HandLayer({
 						w={w}
 						h={h}
 						rotation={p.rotation}
-						z={1000 + i}
+						// Shown to everyone in a covered hand: above the curtain.
+						z={(isPrivate ? 5001 : 1000) + i}
 						onPress={onPress}
 						onDoubleClick={onDoubleClick}
 						insignias={false}

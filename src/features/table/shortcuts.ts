@@ -86,7 +86,7 @@ export const SHORTCUTS: Shortcut[] = [
 		context: "card",
 		keyName: "x",
 		name: markForTranslation("Power and toughness"),
-		run: withCard((id) => useScreen.getState().open({ kind: "pt", card: id })),
+		run: withCard((id) => useScreen.getState().open({ kind: "pt", cards: actionTargets(id) })),
 	},
 	{
 		context: "card",

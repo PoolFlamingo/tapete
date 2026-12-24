@@ -1,15 +1,7 @@
 import { type PointerEvent, useEffect } from "react";
-import { Icon } from "@/components/icon";
-import { useLang } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { useFormFactor } from "@/lib/form-factor";
-import { cn } from "@/lib/utils";
-import { useUi } from "@/stores/ui-store";
-import { type EnlargeEvent, enlargedWidth, hoverAfter, useCloseOnOutsideTap } from "../enlarge";
-import { MobileEnlargedCard } from "../mobile-enlarged-card";
-import { PANEL_WIDTH, useScreen } from "../screen";
-import { useMobileTable } from "../table-format";
-import { TopLayer } from "../top-layer";
+import { type EnlargeEvent, hoverAfter } from "../enlarge";
+import { LooseFrame } from "../loose-view";
+import { useScreen } from "../screen";
 import { GhostCardView } from "./ghost-card";
 
 /**
@@ -21,70 +13,15 @@ import { GhostCardView } from "./ghost-card";
  */
 export function GhostPreview() {
 	const name = useScreen((s) => s.ghost);
-	const widthSetting = useUi((s) => s.table.largeView);
-	const { t } = useLang();
-	const { touch: isTouch } = useFormFactor();
-	const mobile = useMobileTable();
-	const sidePanel = useScreen((s) => s.panel !== null) && !mobile;
-	useCloseOnOutsideTap(isTouch && name !== null, closeGhost);
 	if (name === null) return null;
-	if (mobile) {
-		return (
-			<TopLayer>
-				<MobileEnlargedCard
-					faces={1}
-					face={() => <GhostCardView name={name} width={488} className="size-full" contain />}
-					toTheLeft={false}
-					onClose={closeGhost}
-				/>
-			</TopLayer>
-		);
-	}
-	const width = isTouch ? enlargedWidth(widthSetting, window.innerHeight) : widthSetting;
 	return (
-		<TopLayer>
-			<div
-				className="pointer-events-none absolute top-14 right-3"
-				style={{
-					width: width,
-					height: (width * 88) / 63,
-					...(sidePanel ? { right: PANEL_WIDTH + 20 } : {}),
-				}}
-			>
-				<div
-					// With a finger, tapping it closes it without the tap passing to what is underneath.
-					{...(isTouch
-						? {
-								"data-closes-enlarged": "",
-								onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
-								onClick: (e: React.MouseEvent) => {
-									e.stopPropagation();
-									closeGhost();
-								},
-							}
-						: {})}
-					className={cn(
-						"size-full overflow-hidden rounded-card shadow-2xl",
-						isTouch && "pointer-events-auto",
-					)}
-				>
-					<GhostCardView name={name} width={488} className="size-full" />
-				</div>
-				{isTouch && (
-					<Button
-						size="icon-sm"
-						variant="secondary"
-						onPointerDown={(e) => e.stopPropagation()}
-						onClick={closeGhost}
-						aria-label={t("Close")}
-						data-closes-enlarged=""
-						className="pointer-events-auto absolute -top-2 -left-2 !min-h-8 !min-w-8 rounded-full shadow-lg"
-					>
-						<Icon icon="lucide:x" className="size-4" />
-					</Button>
-				)}
-			</div>
-		</TopLayer>
+		<LooseFrame
+			faces={1}
+			face={(_, contain) => (
+				<GhostCardView name={name} width={488} className="size-full" contain={contain} />
+			)}
+			onClose={closeGhost}
+		/>
 	);
 }
 

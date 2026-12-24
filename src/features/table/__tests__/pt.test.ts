@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardView } from "@/bindings/CardView";
-import { counterBonus, ptOf } from "../pt";
+import { counterBonus, ptOf, sharedPtRow } from "../pt";
 
 function card(power: string | null, changes: Partial<CardView> = {}): CardView {
 	return {
@@ -85,5 +85,20 @@ describe("power and toughness", () => {
 		});
 		expect(ptOf(c)).toEqual({ f: 5, r: 6, changed: true });
 		expect(ptOf({ ...c, pt: { ...c.pt, fixed: [0, 1] } })).toEqual({ f: 0, r: 1, changed: true });
+	});
+});
+
+describe("a row of several cards", () => {
+	const pt = (fixed: [number, number] | null) =>
+		card(null, { pt: { others: [0, 0], untilEndOfTurn: [0, 0], fixed } });
+	it("is the value they share, nothing, or mixed", () => {
+		expect(sharedPtRow([pt([4, 4]), pt([4, 4])], "fixed")).toEqual([4, 4]);
+		expect(sharedPtRow([pt(null), pt(null)], "fixed")).toBeNull();
+		expect(sharedPtRow([pt(null), pt([4, 4])], "fixed")).toBe("mixed");
+		expect(sharedPtRow([pt([4, 4]), pt([4, 5])], "fixed")).toBe("mixed");
+		expect(sharedPtRow([pt(null), pt([4, 4])], "others")).toEqual([0, 0]);
+	});
+	it("a card that was not a creature shows the one that is set", () => {
+		expect(ptOf(pt([4, 4]))).toEqual({ f: 4, r: 4, changed: true });
 	});
 });

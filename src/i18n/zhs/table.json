@@ -1694,5 +1694,9 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "要使用它，请在对局中开启“允许实验牌”。",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "该列表含有实验牌，而本对局不允许：请开启“允许实验牌”。",
 	"Play the top card": "使用牌库顶的牌",
-	"Play##card": "使用"
+	"Play##card": "使用",
+	"{who} changes the power and toughness of {cards}": "{who} 更改了 {cards} 的力量和防御力",
+	"For the {n} selected cards at once.": {
+		"other": "同时用于所选的 {n} 张牌。"
+	}
 }

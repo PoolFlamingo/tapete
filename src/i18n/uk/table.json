@@ -1817,5 +1817,12 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "Щоб грати ним, увімкніть у партії «Дозволити експериментальні карти».",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "У цьому списку є експериментальні карти, а ця партія їх не дозволяє: увімкніть «Дозволити експериментальні карти».",
 	"Play the top card": "Розіграти верхню",
-	"Play##card": "Розіграти"
+	"Play##card": "Розіграти",
+	"{who} changes the power and toughness of {cards}": "{who} змінює силу й витривалість {cards}",
+	"For the {n} selected cards at once.": {
+		"one": "Одразу для {n} вибраної карти.",
+		"few": "Одразу для {n} вибраних карт.",
+		"many": "Одразу для {n} вибраних карт.",
+		"other": "Одразу для {n} вибраної карти."
+	}
 }

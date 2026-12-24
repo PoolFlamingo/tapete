@@ -27,6 +27,7 @@ import { LargeView } from "./large-view";
 import { useOfferWatcher } from "./linked/offers";
 import { usePurgeLive } from "./live/ghosts";
 import { SidePanel } from "./log-panel";
+import { LooseView } from "./loose-view";
 import { MissedPill } from "./missed-pill";
 import { PassTurnButton, RotateNotice } from "./mobile/controls";
 import { FullHand } from "./mobile/full-hand";
@@ -151,6 +152,10 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 					return true;
 				}
 				const p = useScreen.getState();
+				if (p.loose !== null) {
+					p.setLoose(null);
+					return true;
+				}
 				if (p.ghost !== null) {
 					p.setGhost(null);
 					return true;
@@ -247,6 +252,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			<FloatingChatBubbles />
 			<SidePanel />
 			<LargeView />
+			<LooseView />
 			<GhostPreview />
 			{!replaying && (
 				<>

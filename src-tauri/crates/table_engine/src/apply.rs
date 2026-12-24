@@ -672,6 +672,23 @@ where
     Ok(())
 }
 
+fn check_pt(value: Option<(i32, i32)>) -> Result<(), Rejection> {
+    if let Some((x, y)) = value {
+        check_delta(x)?;
+        check_delta(y)?;
+    }
+    Ok(())
+}
+
+/// Puts a row of the power and toughness; without a value, it is cleared.
+fn set_pt(c: &mut Card, row: PtRow, value: Option<(i32, i32)>) {
+    match row {
+        PtRow::Others => c.pt.others = value.unwrap_or((0, 0)),
+        PtRow::UntilEndOfTurn => c.pt.until_end_of_turn = value.unwrap_or((0, 0)),
+        PtRow::Fixed => c.pt.fixed = value,
+    }
+}
+
 fn life(q: &mut Game, j: PlayerId, delta: i32) -> Result<(), Rejection> {
     let delta = check_delta(delta)?;
     let team = q.team_of(j);
@@ -1070,17 +1087,16 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             row,
             value,
         } => {
-            if let Some((x, y)) = value {
-                check_delta(*x)?;
-                check_delta(*y)?;
-            }
-            let c = card_mut(q, *id)?;
-            match row {
-                PtRow::Others => c.pt.others = value.unwrap_or((0, 0)),
-                PtRow::UntilEndOfTurn => c.pt.until_end_of_turn = value.unwrap_or((0, 0)),
-                PtRow::Fixed => c.pt.fixed = *value,
-            }
+            check_pt(*value)?;
+            set_pt(card_mut(q, *id)?, *row, *value);
             Ok(())
+        }
+        Action::SetPt { cards, row, value } => {
+            check_pt(*value)?;
+            every(q, cards, |c| {
+                set_pt(c, *row, *value);
+                Ok(())
+            })
         }
         Action::PlusXPlusY { cards, x, y, row } => {
             let (x, y) = (check_delta(*x)?, check_delta(*y)?);

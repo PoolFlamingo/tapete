@@ -345,6 +345,7 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         | Action::Counter { cards, .. }
         | Action::KeywordCounter { cards, .. }
         | Action::PlusXPlusY { cards, .. }
+        | Action::SetPt { cards, .. }
         | Action::PhaseOut { cards, .. }
         | Action::DoesNotUntap { cards, .. }
         | Action::Highlight { cards, .. }

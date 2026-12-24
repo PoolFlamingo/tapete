@@ -207,6 +207,8 @@ single interface that changes with the form factor, never separate screens; the 
   screen. Reading a card large, always through `useEnlarge`/`enlargeHandlers`
   (`table/enlarge.ts`), never a bare `onPointerEnter`; on the phone it is painted with
   `MobileEnlargedCard` (`table/mobile-enlarged-card.tsx`: whole, `object-contain`, the X outside the card).
+  A card that is not on the table (a token to create, no `CardId`) goes through `useLooseEnlarge` (`table/loose-view.tsx`;
+  with a finger, holding it, because a tap creates it).
   The table bar on the phone uses `MOBILE_BUTTON` (36 px, compact on purpose); the mulligan
   in landscape goes in one row (`cardInRow`); “Play” on the phone keeps in view format,
   list and four buttons in a row, and the rest (name included) goes to the “Game options” sheet
@@ -422,7 +424,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 18 (what a group gives in power and toughness only reaches what can have it, `filter::can_have_pt`, and the cards it leaves out are in the event, `resolve::left_out`: an earlier copy would count a kindred Equipment and its games would split; Pablo, 2026-12-24), before 17 (the experimental cards, `CardInfo.experimental`; Pablo, 2026-12-23; the catalogue does not change), before 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 19 (catalogue v14: `SetPt`, a row of the power and toughness of all the chosen cards in one event, `dialogs/pt-dialog.tsx`; the screen no longer sends `Pt`; Pablo, 2026-12-25), before 18 (what a group gives in power and toughness only reaches what can have it, `filter::can_have_pt`, and the cards it leaves out are in the event, `resolve::left_out`: an earlier copy would count a kindred Equipment and its games would split; Pablo, 2026-12-24), before 17 (the experimental cards, `CardInfo.experimental`; Pablo, 2026-12-23; the catalogue does not change), before 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -618,6 +620,9 @@ lacks a string gets the English one.
   and with their zones as on your board (`MiniZones`: command, library with the
   back, graveyard and exile with the top one). Without a custom back, the table
   uses the app's one (`BlobStore::generic_back`), not a drawn one.
+  What was **shown to everyone** is seen from any board (Pablo, 2026-12-24): another's closed hand brings it in
+  `ZoneView.visible`, never in `cards` (`mini-board.tsx::seenHand`), and the local game's curtain does not cover it. A player's
+  menu is a single one, `PlayerMenuItems`, in their life and in their thumbnail.
   **General history** (Phase J; Pablo, 2026-10-27): `all_games(limit,
   from)` → `GeneralHistory` (all the games of all decks, by
   pages); each `HistoryPlayer` carries the game list used
@@ -768,6 +773,12 @@ lacks a string gets the English one.
   password) and in the `TAURI_SIGNING_PRIVATE_KEY` secret; the public one, in
   `tauri.conf.json`. If it is lost, nobody receives any more updates.
   `pnpm release` puts the notes in the draft's `latest.json`.
+- **The fixed Windows installer** (Pablo, 2026-12-24; `lib/first-update.ts`, `features/shell/first-update.tsx`): the
+  website always offers the same `.exe` (`WINDOWS_INSTALLER_VERSION` on the server), because SmartScreen trusts an unsigned
+  file by how many people have run it. On Windows a fresh install updates itself **before** `App` is mounted, and so does
+  one that finds data from a newer version (`tapete.lastVersion`), which never opens by itself without updating. 🛑 That old
+  version has to be able to jump to the latest for ever: never change the signing key or the address of `latest.json`, and
+  no migration may stop an earlier version from opening the database.
 - **System tray** (Pablo, 2026-12-20; `src-tauri/src/tray.rs`, `features/shell/tray-menu.tsx`, `settings/tray.tsx`): closing
   the window hides it without asking (`tray_hide`, after saving) and the app stays in the tray; `ui-store.closeToTray`, on by
   default. The menu opens it where it was or on a tab (`tray://view` → `changeView`) and «Exit Tapete» (`tray://exit`) is the real

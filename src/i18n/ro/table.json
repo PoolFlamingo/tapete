@@ -1782,5 +1782,11 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "Ca să o joci, activează „Permite cărți experimentale” în partidă.",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Lista are cărți experimentale, iar această partidă nu le permite: activează „Permite cărți experimentale”.",
 	"Play the top card": "Joacă cartea de deasupra",
-	"Play##card": "Joacă"
+	"Play##card": "Joacă",
+	"{who} changes the power and toughness of {cards}": "{who} schimbă puterea și rezistența pentru {cards}",
+	"For the {n} selected cards at once.": {
+		"one": "Pentru cartea selectată ({n}).",
+		"few": "Pentru cele {n} cărți selectate deodată.",
+		"other": "Pentru cele {n} de cărți selectate deodată."
+	}
 }

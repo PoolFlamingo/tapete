@@ -1694,5 +1694,9 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "플레이하려면 게임에서 “실험용 카드 허용”을 켜세요.",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "그 목록에는 실험용 카드가 있는데 이 게임에서는 허용되지 않아요. “실험용 카드 허용”을 켜세요.",
 	"Play the top card": "맨 위 카드 플레이",
-	"Play##card": "플레이"
+	"Play##card": "플레이",
+	"{who} changes the power and toughness of {cards}": "{who}: {cards}의 공격력과 방어력 변경",
+	"For the {n} selected cards at once.": {
+		"other": "선택한 카드 {n}장을 한꺼번에 변경합니다."
+	}
 }

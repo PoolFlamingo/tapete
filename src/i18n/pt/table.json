@@ -1782,5 +1782,11 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "Para jogá-la, ative “Permitir cards experimentais” na partida.",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Essa lista tem cards experimentais e esta partida não os permite: ative “Permitir cards experimentais”.",
 	"Play the top card": "Jogar o do topo",
-	"Play##card": "Jogar"
+	"Play##card": "Jogar",
+	"{who} changes the power and toughness of {cards}": "{who} muda o poder e a resistência de {cards}",
+	"For the {n} selected cards at once.": {
+		"one": "Para a carta selecionada ({n}).",
+		"many": "Para as {n} cartas selecionadas de uma vez.",
+		"other": "Para as {n} cartas selecionadas de uma vez."
+	}
 }

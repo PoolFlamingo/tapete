@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { useOriginals } from "@/stores/originals-store";
+import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
@@ -247,6 +248,32 @@ function PlayerMenu({
 	foreign: boolean;
 	children: React.ReactNode;
 }) {
+	const exists = useTable((s) => s.players[player] !== undefined);
+	if (!exists) return <>{children}</>;
+	return (
+		<ContextMenu>
+			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+			<ContextualContent className="w-64 text-xs">
+				<PlayerMenuItems player={player} foreign={isOthers} />
+			</ContextualContent>
+		</ContextMenu>
+	);
+}
+
+/**
+ * **Everything in a player's menu**: life, commander damage, counters, designations and the control
+ * of their turn. Their life counter and their miniature (`mini-board.tsx`) show the same one, so
+ * nothing is missing depending on where it is opened; `foreign` leaves out what only oneself does
+ * (drain, reveal the hand, end the game). Whoever only watches just chooses the language of the
+ * cards.
+ */
+export function PlayerMenuItems({
+	player,
+	foreign: isOthers,
+}: {
+	player: PlayerId;
+	foreign: boolean;
+}) {
 	const { t } = useLang();
 	const j = useTable((s) => s.players[player]);
 	const designations = useTable((s) => s.general?.designations);
@@ -257,175 +284,169 @@ function PlayerMenu({
 	const originals = useOriginals((s) => s.modes[player] === true);
 	// Ending everyone's game is up to the host (as in the bar).
 	const canManage = useNet((s) => s.role === null || s.role === "host");
-	if (!j) return <>{children}</>;
+	const viewOnly = useNet((s) => s.role === "spectator");
+	const replaying = useReplay((s) => s.isActive !== null);
+	if (!j) return null;
+	const originalsItem = (
+		<ContextMenuItem onSelect={() => toggleOriginals(player)}>
+			<Icon icon="lucide:languages" />
+			{originals ? "✓ " : ""}
+			{t("Original cards in my language")}
+		</ContextMenuItem>
+	);
+	if (viewOnly || replaying) return originalsItem;
 	const toggleTracker = (kind: string) =>
 		useUi.getState().setTableSettings({
 			trackers: trackers.includes(kind) ? trackers.filter((x) => x !== kind) : [...trackers, kind],
 		});
 	return (
-		<ContextMenu>
-			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-			<ContextualContent className="w-64 text-xs">
-				<LifeOptions player={player}>
-					{!isOthers && (
-						<>
-							<ContextMenuItem
-								onSelect={() =>
-									askNumber(t("Drain (each opponent loses, you gain)"), 1, (n) =>
-										perform({ type: "drain", n: Math.abs(n) }),
-									)
-								}
-							>
-								<Icon icon="game-icons:flame" />
-								{t("Drain…")}
-							</ContextMenuItem>
-							<ContextMenuItem
-								onSelect={() =>
-									askNumber(t("Life to everyone (negative: damage)"), -1, (n) =>
-										perform({ type: "lifeToAll", delta: n, opponentsOnly: false }),
-									)
-								}
-							>
-								<Icon icon="game-icons:hearts" />
-								{t("Life to everyone…")}
-							</ContextMenuItem>
-						</>
-					)}
-				</LifeOptions>
-				{commanders.length > 0 && (
-					<ContextMenuSub>
-						<ContextMenuSubTrigger>
-							<Icon icon="game-icons:crown" />
-							{t("Commander damage")}
-						</ContextMenuSubTrigger>
-						<ContextMenuSubContent className="text-xs">
-							{commanders.map((c) => (
-								<ContextMenuItem
-									key={c.id}
-									onSelect={() =>
-										askNumber(t("Damage from {name}", { name: c.origin?.name ?? "" }), 1, (n) =>
-											perform({
-												type: "commanderDamage",
-												player: player,
-												commander: c.id,
-												delta: safeDelta(j.commanderDamage[c.id] ?? 0, n),
-											}),
-										)
-									}
-								>
-									{c.origin?.name} · {j.commanderDamage[c.id] ?? 0}
-								</ContextMenuItem>
-							))}
-							<ContextMenuSeparator />
-							<ContextMenuItem
-								onSelect={() => useScreen.getState().open({ kind: "commanderDamage" })}
-							>
-								{t("Commander damage table…")}
-							</ContextMenuItem>
-						</ContextMenuSubContent>
-					</ContextMenuSub>
+		<>
+			<LifeOptions player={player}>
+				{!isOthers && (
+					<>
+						<ContextMenuItem
+							onSelect={() =>
+								askNumber(t("Drain (each opponent loses, you gain)"), 1, (n) =>
+									perform({ type: "drain", n: Math.abs(n) }),
+								)
+							}
+						>
+							<Icon icon="game-icons:flame" />
+							{t("Drain…")}
+						</ContextMenuItem>
+						<ContextMenuItem
+							onSelect={() =>
+								askNumber(t("Life to everyone (negative: damage)"), -1, (n) =>
+									perform({ type: "lifeToAll", delta: n, opponentsOnly: false }),
+								)
+							}
+						>
+							<Icon icon="game-icons:hearts" />
+							{t("Life to everyone…")}
+						</ContextMenuItem>
+					</>
 				)}
+			</LifeOptions>
+			{commanders.length > 0 && (
 				<ContextMenuSub>
 					<ContextMenuSubTrigger>
-						<Icon icon="lucide:hash" />
-						{t("Counters")}
+						<Icon icon="game-icons:crown" />
+						{t("Commander damage")}
 					</ContextMenuSubTrigger>
-					<ContextMenuSubContent className="w-52 text-xs">
-						{PLAYER_COUNTERS.map((c) => (
-							<ContextMenuItem key={c.kind} onSelect={() => toggleTracker(c.kind)}>
-								{trackers.includes(c.kind) ? "✓ " : ""}
-								{t(c.name)}
+					<ContextMenuSubContent className="text-xs">
+						{commanders.map((c) => (
+							<ContextMenuItem
+								key={c.id}
+								onSelect={() =>
+									askNumber(t("Damage from {name}", { name: c.origin?.name ?? "" }), 1, (n) =>
+										perform({
+											type: "commanderDamage",
+											player: player,
+											commander: c.id,
+											delta: safeDelta(j.commanderDamage[c.id] ?? 0, n),
+										}),
+									)
+								}
+							>
+								{c.origin?.name} · {j.commanderDamage[c.id] ?? 0}
 							</ContextMenuItem>
 						))}
+						<ContextMenuSeparator />
+						<ContextMenuItem
+							onSelect={() => useScreen.getState().open({ kind: "commanderDamage" })}
+						>
+							{t("Commander damage table…")}
+						</ContextMenuItem>
 					</ContextMenuSubContent>
 				</ContextMenuSub>
-				<ContextMenuSeparator />
-				<ContextMenuItem
-					onSelect={() =>
-						perform({
-							type: "designate",
-							kind: "monarch",
-							to: designations?.monarch === player ? null : player,
-						})
-					}
-				>
-					<Icon icon="game-icons:crown" />
-					{designations?.monarch === player ? t("Stop being the monarch") : t("Become the monarch")}
-				</ContextMenuItem>
-				<ContextMenuItem
-					onSelect={() =>
-						perform({
-							type: "designate",
-							kind: "initiative",
-							to: designations?.initiative === player ? null : player,
-						})
-					}
-				>
-					<Icon icon="game-icons:dungeon-gate" />
-					{designations?.initiative === player
-						? t("Lose the initiative")
-						: t("Take the initiative")}
-				</ContextMenuItem>
-				<ContextMenuItem
-					onSelect={() => perform({ type: "designate", kind: "blessing", to: player })}
-				>
-					<Icon icon="game-icons:castle" />
-					{designations?.blessing.includes(player)
-						? t("Remove the city's blessing")
-						: t("City's blessing")}
-				</ContextMenuItem>
-				<ContextMenuItem
-					onSelect={() =>
-						perform({
-							type: "dayNight",
-							value: designations?.dayNight === "day" ? "night" : "day",
-						})
-					}
-				>
-					{designations?.dayNight === "day" ? (
-						<Icon icon="game-icons:moon" />
-					) : (
-						<Icon icon="game-icons:sun" />
-					)}
-					{designations?.dayNight === "day" ? t("Make it night") : t("Make it day")}
-				</ContextMenuItem>
-				<ControlTurnItems player={player} />
-				<ContextMenuSeparator />
-				{!isOthers && (
-					<ContextMenuItem onSelect={() => perform({ type: "revealHand", value: !j.handRevealed })}>
-						{j.handRevealed ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
-						{j.handRevealed ? t("Hide hand") : t("Reveal hand")}
-					</ContextMenuItem>
+			)}
+			<ContextMenuSub>
+				<ContextMenuSubTrigger>
+					<Icon icon="lucide:hash" />
+					{t("Counters")}
+				</ContextMenuSubTrigger>
+				<ContextMenuSubContent className="w-52 text-xs">
+					{PLAYER_COUNTERS.map((c) => (
+						<ContextMenuItem key={c.kind} onSelect={() => toggleTracker(c.kind)}>
+							{trackers.includes(c.kind) ? "✓ " : ""}
+							{t(c.name)}
+						</ContextMenuItem>
+					))}
+				</ContextMenuSubContent>
+			</ContextMenuSub>
+			<ContextMenuSeparator />
+			<ContextMenuItem
+				onSelect={() =>
+					perform({
+						type: "designate",
+						kind: "monarch",
+						to: designations?.monarch === player ? null : player,
+					})
+				}
+			>
+				<Icon icon="game-icons:crown" />
+				{designations?.monarch === player ? t("Stop being the monarch") : t("Become the monarch")}
+			</ContextMenuItem>
+			<ContextMenuItem
+				onSelect={() =>
+					perform({
+						type: "designate",
+						kind: "initiative",
+						to: designations?.initiative === player ? null : player,
+					})
+				}
+			>
+				<Icon icon="game-icons:dungeon-gate" />
+				{designations?.initiative === player ? t("Lose the initiative") : t("Take the initiative")}
+			</ContextMenuItem>
+			<ContextMenuItem
+				onSelect={() => perform({ type: "designate", kind: "blessing", to: player })}
+			>
+				<Icon icon="game-icons:castle" />
+				{designations?.blessing.includes(player)
+					? t("Remove the city's blessing")
+					: t("City's blessing")}
+			</ContextMenuItem>
+			<ContextMenuItem
+				onSelect={() =>
+					perform({
+						type: "dayNight",
+						value: designations?.dayNight === "day" ? "night" : "day",
+					})
+				}
+			>
+				{designations?.dayNight === "day" ? (
+					<Icon icon="game-icons:moon" />
+				) : (
+					<Icon icon="game-icons:sun" />
 				)}
-				<ContextMenuItem onSelect={() => toggleOriginals(player)}>
-					<Icon icon="lucide:languages" />
-					{originals ? "✓ " : ""}
-					{t("Original cards in my language")}
+				{designations?.dayNight === "day" ? t("Make it night") : t("Make it day")}
+			</ContextMenuItem>
+			<ControlTurnItems player={player} />
+			<ContextMenuSeparator />
+			{!isOthers && (
+				<ContextMenuItem onSelect={() => perform({ type: "revealHand", value: !j.handRevealed })}>
+					{j.handRevealed ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
+					{j.handRevealed ? t("Hide hand") : t("Reveal hand")}
 				</ContextMenuItem>
-				{!isOthers && canManage && (
-					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "finish" })}>
-						<Icon icon="game-icons:checkered-flag" />
-						{t("End the game…")}
-					</ContextMenuItem>
-				)}
-			</ContextualContent>
-		</ContextMenu>
+			)}
+			{originalsItem}
+			{!isOthers && canManage && (
+				<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "finish" })}>
+					<Icon icon="game-icons:checkered-flag" />
+					{t("End the game…")}
+				</ContextMenuItem>
+			)}
+		</>
 	);
 }
 
 /**
  * A player's life actions in a context menu: damage, gain life (and whatever is
- * passed in between, `children`) and poison. Their life counter and miniature
- * (`mini-board.tsx`) use it, so the damage always goes to whoever is pointed at
- * and not to the viewer.
+ * passed in between, `children`) and poison. The damage always goes to whoever is
+ * pointed at and not to the viewer.
  */
-export function LifeOptions({
-	player,
-	children,
-}: {
-	player: PlayerId;
-	children?: React.ReactNode;
-}) {
+function LifeOptions({ player, children }: { player: PlayerId; children?: React.ReactNode }) {
 	const { t } = useLang();
 	const poison = useTable((s) => s.players[player]?.poison ?? 0);
 	return (

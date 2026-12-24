@@ -32,6 +32,8 @@ export async function viewPlayer(id: PlayerId): Promise<void> {
 	forgetPositions();
 	// Switching players covers the responder's hand again.
 	useScreen.getState().showHand(null);
+	// The card being read goes away with its board, without the pointer leaving it.
+	useTable.getState().setOver(null);
 	if (!isLocalMultiplayer()) {
 		useTable.getState().look(id);
 		return;

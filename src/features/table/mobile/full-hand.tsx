@@ -9,7 +9,7 @@ import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
-import { boardOf, cardsIn, NONE, useTable } from "@/stores/table-store";
+import { boardOf, cardsIn, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { destination, moveCards, positions, zoneOf } from "../actions";
 import { CardImage, visibleFace } from "../card-image";
@@ -17,7 +17,7 @@ import { enlargeHandlers } from "../enlarge";
 import { sortHand, useHandOrder } from "../hand-order";
 import { CardMenu } from "../menus/card-menu";
 import * as op from "../operations";
-import { handHiddenByTurn, othersBattlefield } from "../privacy";
+import { handHiddenByTurn, othersBattlefield, shownToEveryone } from "../privacy";
 import { useScreen } from "../screen";
 import { actingSeat } from "../turn-control-logic";
 import { groupHand, type HandGroup, type HandGrouping, MAX_COST } from "./hand-logic";
@@ -61,7 +61,8 @@ function HandContent() {
 	const sort = useUi((s) => s.table.handSort);
 	const manual = useHandOrder((s) => s.hands[me]);
 	const visibleItems = useMemo(
-		() => (isPrivate ? NONE : sortHand(ids, cards, sort, manual)),
+		// What has been shown to everyone is not covered.
+		() => sortHand(isPrivate ? shownToEveryone(ids, cards) : ids, cards, sort, manual),
 		[isPrivate, ids, cards, sort, manual],
 	);
 	const groups = useMemo(

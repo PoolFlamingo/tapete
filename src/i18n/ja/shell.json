@@ -46,5 +46,12 @@
 	"Show the export panel": "書き出しパネルを表示",
 	"Hide the export panel": "書き出しパネルを隠す",
 	"Open Tapete": "Tapete を開く",
-	"Exit Tapete": "Tapete を終了"
+	"Exit Tapete": "Tapete を終了",
+	"Getting the latest version ready…": "最新バージョンを準備中…",
+	"It only takes a moment.": "すぐに終わります。",
+	"Tapete will close and open again by itself.": "Tapete は自動的に終了して、もう一度開きます。",
+	"Open without updating": "更新せずに開く",
+	"Tapete needs to update": "Tapete のアップデートが必要です",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "デッキは新しいバージョンで保存されていて、このバージョンで開くと壊れるおそれがあります。接続を確認して、もう一度お試しください。",
+	"Open anyway": "それでも開く"
 }

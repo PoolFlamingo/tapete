@@ -1694,5 +1694,9 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "使うには、ゲームの「実験用カードを許可」をオンにしてください。",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "そのリストには実験用カードがあり、このゲームでは許可されていません。「実験用カードを許可」をオンにしてください。",
 	"Play the top card": "一番上をプレイ",
-	"Play##card": "プレイ"
+	"Play##card": "プレイ",
+	"{who} changes the power and toughness of {cards}": "{who} が {cards} のパワーとタフネスを変更しました",
+	"For the {n} selected cards at once.": {
+		"other": "選んだ {n} 枚のカードをまとめて変更します。"
+	}
 }

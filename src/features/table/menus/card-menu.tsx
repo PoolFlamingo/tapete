@@ -226,7 +226,9 @@ function BattlefieldItems({ c }: { c: CardView }) {
 			{c.faceDown && c.controller === useTable.getState().me && <ShowSubmenu c={c} />}
 			<CountersSubmenu c={c} />
 			<EffectsSubmenu c={c} />
-			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "pt", card: c.id })}>
+			<ContextMenuItem
+				onSelect={() => useScreen.getState().open({ kind: "pt", cards: actionTargets(c.id) })}
+			>
 				<Icon icon="game-icons:crossed-swords" />
 				{t("Power and toughness…")}
 				<ShortcutHint name="Power and toughness" />

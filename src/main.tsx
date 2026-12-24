@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TouchLabels } from "@/components/touch-labels";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { FirstUpdateGate } from "@/features/shell/first-update";
 import { loadDictionary } from "@/i18n/load";
 import { initWindow } from "@/lib/app-window";
 import { bindBack } from "@/lib/back";
@@ -86,7 +87,10 @@ function mount(root: HTMLElement) {
 					<ThemeProvider>
 						<SmoothScrollClient />
 						<TooltipProvider>
-							<App />
+							{/* Freshly installed on Windows, it updates itself before opening. */}
+							<FirstUpdateGate>
+								<App />
+							</FirstUpdateGate>
 							<Toaster position="bottom-right" />
 							{/* No native `title` ever gets painted: it becomes the house Tooltip. */}
 							<NativeTooltips />

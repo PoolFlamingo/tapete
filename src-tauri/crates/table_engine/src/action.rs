@@ -63,6 +63,7 @@
 //! | `CombatEffect` | an effect on combat marked on a player: a Fog, Falter… (v12) |
 //! | `Link`, `LinkTargets`, `LinkPause`, `Unlink` | what a card gives to others while it is there (v13) |
 //! | `HoldCards`, `ReleaseHold` | what a card exiles or steals while it is there (v13) |
+//! | `SetPt` | a row of the "Power / Toughness" dialog on several cards at once (v14) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
@@ -88,7 +89,8 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// defender confirms a combat) and `CombatEffect` (a Fog, Falter… marked on a player).
 /// 13: the linked effects: `Link`, `LinkTargets`, `LinkPause`, `Unlink`, `HoldCards` and
 /// `ReleaseHold`.
-pub const CATALOG_VERSION: u32 = 13;
+/// 14: `SetPt` (a row of the power and toughness of several cards, as one event).
+pub const CATALOG_VERSION: u32 = 14;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1425,6 +1427,13 @@ pub enum Action {
     ReleaseHold {
         id: u32,
         back: bool,
+    },
+    /// Sets the same row of the power and toughness on all these cards, or clears it: like `Pt`,
+    /// as one event (Bello turning artifacts and enchantments into 4/4). Catalogue v14.
+    SetPt {
+        cards: Vec<CardId>,
+        row: PtRow,
+        value: Option<(i32, i32)>,
     },
     // ── End ──
     #[serde(alias = "terminar")]

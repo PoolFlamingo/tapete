@@ -1812,5 +1812,12 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "Чтобы играть им, включите в партии «Разрешить экспериментальные карты».",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "В этом списке есть экспериментальные карты, а эта партия их не разрешает: включите «Разрешить экспериментальные карты».",
 	"Play the top card": "Разыграть верхнюю",
-	"Play##card": "Разыграть"
+	"Play##card": "Разыграть",
+	"{who} changes the power and toughness of {cards}": "{who} меняет силу и выносливость: {cards}",
+	"For the {n} selected cards at once.": {
+		"one": "Сразу для {n} выбранной карты.",
+		"few": "Сразу для {n} выбранных карт.",
+		"many": "Сразу для {n} выбранных карт.",
+		"other": "Сразу для {n} выбранной карты."
+	}
 }

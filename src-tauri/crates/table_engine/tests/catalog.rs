@@ -6,7 +6,7 @@
 mod common;
 
 use common::*;
-use table_engine::action::{Action, Event, Intent};
+use table_engine::action::{Action, Event, Intent, PtRow};
 use table_engine::linked::{
     Amount, CardFilter, Condition, Count, Gives, HoldKind, Lasts, NewEffect, Targets, Whose,
 };
@@ -273,6 +273,17 @@ fn sample_events() -> Vec<Event> {
             lasts: Lasts::EndOfTurn,
         },
         Action::ReleaseHold { id: 1, back: true },
+        // v14: the power and toughness of several cards.
+        Action::SetPt {
+            cards: vec![table_engine::CardId(1), table_engine::CardId(2)],
+            row: PtRow::Fixed,
+            value: Some((4, 4)),
+        },
+        Action::SetPt {
+            cards: vec![table_engine::CardId(1)],
+            row: PtRow::UntilEndOfTurn,
+            value: None,
+        },
     ]
     .into_iter()
     .enumerate()

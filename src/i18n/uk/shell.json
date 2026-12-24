@@ -46,5 +46,12 @@
 	"Show the export panel": "Показати панель експорту",
 	"Hide the export panel": "Сховати панель експорту",
 	"Open Tapete": "Відкрити Tapete",
-	"Exit Tapete": "Вийти з Tapete"
+	"Exit Tapete": "Вийти з Tapete",
+	"Getting the latest version ready…": "Підготовка останньої версії…",
+	"It only takes a moment.": "Це займе лише хвилину.",
+	"Tapete will close and open again by itself.": "Tapete закриється і знову відкриється сама.",
+	"Open without updating": "Відкрити без оновлення",
+	"Tapete needs to update": "Tapete потрібно оновити",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "Ваші колоди збережено в новішій версії, і ця може їх пошкодити. Перевірте з'єднання та спробуйте ще раз.",
+	"Open anyway": "Усе одно відкрити"
 }

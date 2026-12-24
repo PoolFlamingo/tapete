@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import type { CardSummary } from "@/bindings/CardSummary";
 import type { PlayerId } from "@/bindings/PlayerId";
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { CardImage } from "../card-image";
+import { closeLoose, type LooseCard, useLooseEnlarge } from "../loose-view";
 import { performFor } from "../operations";
 import { useScreen } from "../screen";
 import { actingSeat } from "../turn-control-logic";
@@ -47,6 +48,30 @@ export function nextTokenSize(current: number, delta: 1 | -1): number {
 	const i = TOKEN_SIZES.findIndex((x) => x >= current);
 	const at = i < 0 ? TOKEN_SIZES.length - 1 : i;
 	return TOKEN_SIZES[Math.max(0, Math.min(TOKEN_SIZES.length - 1, at + delta))] ?? TOKEN_SIZES[0];
+}
+
+/**
+ * A token to create: a click creates it and, with the mouse over it (with a finger, holding it),
+ * it is read large on one side, like any card on the table.
+ */
+function TokenButton({
+	card,
+	onClick,
+	...rest
+}: { card: LooseCard | null } & Omit<ComponentProps<"button">, "type" | "className">) {
+	const enlarge = useLooseEnlarge(card);
+	return (
+		<button
+			type="button"
+			className="overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
+			{...rest}
+			{...enlarge}
+			onClick={(e) => {
+				closeLoose();
+				onClick?.(e);
+			}}
+		/>
+	);
 }
 
 /**
@@ -213,12 +238,15 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 								<h4 className="text-xs font-semibold">{t("From your deck")}</h4>
 								<div className="flex flex-wrap gap-2.5">
 									{fromDeck.map((f, i) => (
-										<button
+										<TokenButton
 											// The variants of a token share a name.
 											key={`${f.name}-${i}`}
-											type="button"
+											card={{
+												key: `deck:${i}`,
+												name: f.name,
+												faces: f.faces.length > 0 ? f.faces : [f.back],
+											}}
 											onClick={() => void create({ type: "fromDeck", index: i })}
-											className="overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
 											style={cell}
 										>
 											<CardImage
@@ -226,7 +254,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 												width={size > 140 ? 488 : 244}
 												name={f.name}
 											/>
-										</button>
+										</TokenButton>
 									))}
 								</div>
 							</section>
@@ -290,12 +318,11 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 							{results.length > 0 && (
 								<div className="flex flex-wrap gap-2.5">
 									{results.slice(0, 60).map((r) => (
-										<button
+										<TokenButton
 											key={r.id}
-											type="button"
+											card={r.thumb ? { key: r.id, name: r.name, thumb: r.thumb } : null}
 											disabled={busy}
 											onClick={() => void fromScryfall(r.id)}
-											className="overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
 											style={{ width: size }}
 										>
 											{r.thumb ? (
@@ -303,7 +330,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 											) : (
 												r.name
 											)}
-										</button>
+										</TokenButton>
 									))}
 								</div>
 							)}

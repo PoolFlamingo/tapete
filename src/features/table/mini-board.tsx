@@ -7,23 +7,18 @@ import type { Team } from "@/bindings/Team";
 import { ContextualContent } from "@/components/contextual-content";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
-import {
-	ContextMenu,
-	ContextMenuItem,
-	ContextMenuSeparator,
-	ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { tableUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { isInFlight, originOf, useLive } from "@/stores/live-store";
 import { useNet } from "@/stores/net-store";
 import { useOriginals } from "@/stores/originals-store";
 import { useReplay } from "@/stores/replay-store";
-import { cardsIn, countIn, NONE, useTable } from "@/stores/table-store";
+import { cardsIn, countIn, NONE, type Table, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { sharedZone, zoneOf } from "./actions";
 import { attackersOf } from "./arrow-logic";
-import { Badges } from "./badges";
+import { Badges, ShownMark } from "./badges";
 import { fan, layoutBoard, posToPx, type ScreenZone } from "./board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "./card-image";
 import { MiniCue, useCardPlane } from "./card-plane";
@@ -37,8 +32,7 @@ import { revealedTopCard } from "./library-top";
 import { sendPing } from "./live/emit";
 import { MiniLiveGhosts } from "./live/ghosts";
 import { LatencyBadge } from "./net/net-status";
-import { toggleOriginals } from "./originals";
-import { LifeOptions } from "./player-life";
+import { PlayerMenuItems } from "./player-life";
 import { PlayerMarks } from "./player-marks";
 import { RecentLine } from "./recent-line";
 import { useScreen } from "./screen";
@@ -104,8 +98,11 @@ type MiniData = {
 	j: PlayerView | undefined;
 	battlefield: CardView[];
 	hand: number;
-	/** The hand cards this viewer sees (a teammate's); the rest, backs. */
-	handView: CardView[];
+	/**
+	 * The hand cards this viewer sees, each in its place: all of a teammate's or of a revealed
+	 * hand and, of anyone else's, the ones shown to them. The rest (`null` or beyond), backs.
+	 */
+	handView: (CardView | null)[];
 	library: number;
 	/** The top one, if it is face up (revealed). */
 	libraryTop: CardView | null;
@@ -119,9 +116,25 @@ type MiniData = {
 
 type MiniTop = { card: CardView | null; n: number };
 
+/**
+ * The cards of `player`'s hand that this viewer sees, by their place. A hand that is not open
+ * brings no `cards`, but it does say which of them are known (`visible`): the ones shown to
+ * everyone or to them are seen from any board.
+ */
+function seenHand(m: Pick<Table, "zones" | "cards">, player: PlayerId): (CardView | null)[] {
+	const hand = m.zones[`${player}:hand`];
+	if (hand?.cards) return hand.cards.map((id) => m.cards[id] ?? null);
+	const out: (CardView | null)[] = [];
+	for (const [i, id] of hand?.visible ?? []) {
+		while (out.length < i) out.push(null);
+		out[i] = m.cards[id] ?? null;
+	}
+	return out;
+}
+
 /** What `player`'s miniature shows, taken from the table. */
 export function miniData(
-	m: Pick<ReturnType<typeof useTable.getState>, "players" | "zones" | "cards" | "general">,
+	m: Pick<Table, "players" | "zones" | "cards" | "general">,
 	player: PlayerId,
 ): MiniData {
 	const j = m.players[player];
@@ -129,11 +142,6 @@ export function miniData(
 	for (const id of cardsIn(m, zoneOf(player, "battlefield"))) {
 		const c = m.cards[id];
 		if (c) battlefield.push(c);
-	}
-	const seenHand: CardView[] = [];
-	for (const id of cardsIn(m, zoneOf(player, "hand"))) {
-		const c = m.cards[id];
-		if (c) seenHand.push(c);
 	}
 	const top = (zone: "graveyard" | "exile" | "command"): MiniTop => {
 		const ids = cardsIn(m, zoneOf(player, zone));
@@ -150,7 +158,7 @@ export function miniData(
 		exile: top("exile"),
 		command: top("command"),
 		hand: countIn(m, zoneOf(player, "hand")),
-		handView: seenHand,
+		handView: seenHand(m, player),
 		library: countIn(m, zoneOf(player, "library")),
 		libraryTop: revealedTopCard(m, player),
 		isActive: m.general?.turn.active === player,
@@ -206,7 +214,6 @@ export const MiniBoard = memo(function MiniBoard({
 	);
 	const online = useNet((s) => s.role !== null);
 	const calm = useNoAnimations();
-	const spectator = useNet((s) => s.role === "spectator");
 	const pinged = useLive((s) => s.signals.some((x) => x.a === player));
 	const originals = useOriginals((s) => s.modes[player]);
 	const mode = useScreen((s) => s.mode);
@@ -384,17 +391,7 @@ export const MiniBoard = memo(function MiniBoard({
 				</button>
 			</ContextMenuTrigger>
 			<ContextualContent className="w-64 text-xs">
-				{!replaying && !spectator && (
-					<>
-						<LifeOptions player={player} />
-						<ContextMenuSeparator />
-					</>
-				)}
-				<ContextMenuItem onSelect={() => toggleOriginals(player)}>
-					<Icon icon="lucide:languages" />
-					{originals ? "✓ " : ""}
-					{t("Original cards in my language")}
-				</ContextMenuItem>
+				<PlayerMenuItems player={player} foreign />
 			</ContextualContent>
 		</ContextMenu>
 	);
@@ -405,7 +402,7 @@ function HandFace({
 	card,
 	back: cardBack,
 }: {
-	card: CardView | undefined;
+	card: CardView | null | undefined;
 	back: PlayerView["back"] | null;
 }) {
 	if (card) return <CardImage image={visibleFace(card)} width={146} />;
@@ -426,8 +423,8 @@ const MAX_MINI_HAND = 20;
  * A player's hand, small, at the bottom of their miniature: **always visible**,
  * with the back of that player's deck (the chosen or the generic one) even if
  * the card is double-faced, so that nobody knows what they hold. Only the cards
- * this viewer can really see (a teammate's hand) come out face up; the engine
- * decides those.
+ * this viewer can really see (a teammate's hand, one shown to everyone) come out
+ * face up, in their place; the engine decides those.
  */
 function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
 	const n = Math.min(d.hand, MAX_MINI_HAND);
@@ -470,8 +467,9 @@ function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
 						card={c.id}
 						scope="mini"
 						spot={`hand|${style.left}|${style.top}`}
-						className={classes}
+						className={cn(classes, "pointer-events-auto")}
 						style={style}
+						{...enlargeHandlers(c.id, false)}
 					>
 						<HandFace card={c} back={cardBack} />
 					</Sliding>
@@ -715,10 +713,15 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 						card={visible.id}
 						scope="enlarge"
 						spot={`hand|${style.left}|${style.top}`}
-						className={classes}
+						className={cn(classes, "pointer-events-auto")}
 						style={style}
+						// With a finger, tapping it reads it (does not switch tables).
+						onClick={(e) => isTap(e) && e.stopPropagation()}
+						{...enlargeHandlers(visible.id)}
 					>
 						<CardImage image={visibleFace(visible)} width={244} />
+						{/* On the left: the next card of the fan covers the right. */}
+						{visible.revealed && <ShownMark className="bottom-1 left-1" />}
 					</Sliding>
 				) : (
 					<span

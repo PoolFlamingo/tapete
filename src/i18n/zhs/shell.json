@@ -46,5 +46,12 @@
 	"Show the export panel": "显示导出面板",
 	"Hide the export panel": "隐藏导出面板",
 	"Open Tapete": "打开 Tapete",
-	"Exit Tapete": "退出 Tapete"
+	"Exit Tapete": "退出 Tapete",
+	"Getting the latest version ready…": "正在准备最新版本…",
+	"It only takes a moment.": "只需片刻。",
+	"Tapete will close and open again by itself.": "Tapete 会自动关闭并重新打开。",
+	"Open without updating": "不更新直接打开",
+	"Tapete needs to update": "Tapete 需要更新",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "你的套牌由更新的版本保存，用此版本打开可能会损坏。请检查网络连接后重试。",
+	"Open anyway": "仍然打开"
 }

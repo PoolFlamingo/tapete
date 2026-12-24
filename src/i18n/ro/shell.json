@@ -46,5 +46,12 @@
 	"Show the export panel": "Arată panoul de export",
 	"Hide the export panel": "Ascunde panoul de export",
 	"Open Tapete": "Deschide Tapete",
-	"Exit Tapete": "Ieși din Tapete"
+	"Exit Tapete": "Ieși din Tapete",
+	"Getting the latest version ready…": "Se pregătește cea mai nouă versiune…",
+	"It only takes a moment.": "Durează doar un moment.",
+	"Tapete will close and open again by itself.": "Tapete se va închide și se va redeschide singur.",
+	"Open without updating": "Deschide fără actualizare",
+	"Tapete needs to update": "Tapete trebuie actualizat",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "Pachetele tale au fost salvate cu o versiune mai nouă, iar aceasta le-ar putea strica. Verifică conexiunea și încearcă din nou.",
+	"Open anyway": "Deschide oricum"
 }

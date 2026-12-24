@@ -46,5 +46,12 @@
 	"Show the export panel": "Afficher le panneau d'exportation",
 	"Hide the export panel": "Masquer le panneau d'exportation",
 	"Open Tapete": "Ouvrir Tapete",
-	"Exit Tapete": "Quitter Tapete"
+	"Exit Tapete": "Quitter Tapete",
+	"Getting the latest version ready…": "Préparation de la dernière version…",
+	"It only takes a moment.": "Cela ne prend qu'un instant.",
+	"Tapete will close and open again by itself.": "Tapete va se fermer puis se rouvrir tout seul.",
+	"Open without updating": "Ouvrir sans mettre à jour",
+	"Tapete needs to update": "Tapete doit être mis à jour",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "Vos decks ont été enregistrés avec une version plus récente et celle-ci pourrait les endommager. Vérifiez votre connexion et réessayez.",
+	"Open anyway": "Ouvrir quand même"
 }

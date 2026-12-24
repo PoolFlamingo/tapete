@@ -46,5 +46,12 @@
 	"Show the export panel": "내보내기 패널 표시",
 	"Hide the export panel": "내보내기 패널 숨기기",
 	"Open Tapete": "Tapete 열기",
-	"Exit Tapete": "Tapete 종료"
+	"Exit Tapete": "Tapete 종료",
+	"Getting the latest version ready…": "최신 버전 준비 중…",
+	"It only takes a moment.": "잠깐이면 돼요.",
+	"Tapete will close and open again by itself.": "Tapete가 닫혔다가 저절로 다시 열려요.",
+	"Open without updating": "업데이트 없이 열기",
+	"Tapete needs to update": "Tapete를 업데이트해야 해요",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "덱이 더 새로운 버전으로 저장되어 있어서 이 버전으로 열면 손상될 수 있어요. 연결을 확인하고 다시 시도하세요.",
+	"Open anyway": "그래도 열기"
 }

@@ -9,7 +9,7 @@ import { isInFlight, originOf, useLive } from "@/stores/live-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
-import { Badges } from "./badges";
+import { Badges, ShownMark } from "./badges";
 import { CardImage, visibleFace } from "./card-image";
 import { useCardPlane } from "./card-plane";
 import { COLORS } from "./colors";
@@ -238,11 +238,7 @@ export const TableCardView = memo(function TableCardView({
 								) : (
 									<Badges c={c} me={me} />
 								))}
-							{c.revealed && c.zone.type === "owned" && c.zone.zone === "hand" && (
-								<span className="pointer-events-none absolute top-1 right-1 rounded-full bg-amber-400 p-0.5 text-black shadow">
-									<Icon icon="lucide:eye" className="size-3" />
-								</span>
-							)}
+							{c.revealed && c.zone.type === "owned" && c.zone.zone === "hand" && <ShownMark />}
 							{c.faceDown && c.origin && (
 								<span className="pointer-events-none absolute right-1 bottom-1 rounded bg-black/70 p-0.5 text-white">
 									<Icon icon="lucide:eye" className="size-2.5" />

@@ -32,6 +32,7 @@ export const PHRASES: Record<Action["type"], string> = {
 	multiplyCounters: markForTranslation("{who} multiplies the counters on {card}"),
 	keywordCounter: markForTranslation("{who} changes {keyword} on {cards}"),
 	pt: markForTranslation("{who} changes the power and toughness of {card}"),
+	setPt: markForTranslation("{who} changes the power and toughness of {cards}"),
 	plusXPlusY: markForTranslation("{who} gives {x}/{y} to {cards}"),
 	label: markForTranslation("{who} changes the labels on {card}"),
 	putMarker: markForTranslation("{who} places a marker"),

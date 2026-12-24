@@ -65,16 +65,18 @@ describe("library search", () => {
 
 describe("topAfterTaking", () => {
 	it("what is put on top is noted in order and the last one ends up on the very top", () => {
-		let a = topAfterTaking([], 4, "library");
-		a = topAfterTaking(a, 9, "library");
+		let a = topAfterTaking([], 4, "top");
+		a = topAfterTaking(a, 9, "top");
 		expect(a).toEqual([4, 9]);
 	});
 
 	it("putting it on top again leaves it last, without repeating it", () => {
-		expect(topAfterTaking([4, 9], 4, "library")).toEqual([9, 4]);
+		expect(topAfterTaking([4, 9], 4, "top")).toEqual([9, 4]);
 	});
 
-	it("what is sent to another zone is no longer put back on top", () => {
+	it("what is sent to another zone, or to the bottom, is no longer put back on top", () => {
+		expect(topAfterTaking([4, 9], 4, "bottom")).toEqual([9]);
+		expect(topAfterTaking([4, 9], 4, "exile")).toEqual([9]);
 		expect(topAfterTaking([4, 9], 4, "hand")).toEqual([9]);
 		expect(topAfterTaking([4, 9], 7, "graveyard")).toEqual([4, 9]);
 	});

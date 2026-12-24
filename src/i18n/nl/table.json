@@ -1760,5 +1760,10 @@
 	"To play it, turn on “Allow experimental cards” in the game.": "Zet ‘Experimentele kaarten toestaan’ aan in het spel om ermee te spelen.",
 	"That list has experimental cards and this game doesn't allow them: turn on “Allow experimental cards”.": "Die lijst heeft experimentele kaarten en dit spel staat ze niet toe: zet ‘Experimentele kaarten toestaan’ aan.",
 	"Play the top card": "Bovenste spelen",
-	"Play##card": "Spelen"
+	"Play##card": "Spelen",
+	"{who} changes the power and toughness of {cards}": "{who} wijzigt de power en toughness van {cards}",
+	"For the {n} selected cards at once.": {
+		"one": "Voor de geselecteerde kaart ({n}).",
+		"other": "Voor de {n} geselecteerde kaarten tegelijk."
+	}
 }

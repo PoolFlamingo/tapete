@@ -10,6 +10,7 @@ import { CommanderDamageDialog } from "./commander-damage";
 import { FinishDialog } from "./finish";
 import { MyArrowsDialog } from "./my-arrows";
 import { OverviewDialog } from "./overview";
+import { PtDialog } from "./pt-dialog";
 import { RandomDialog } from "./random";
 import { RevealDialog } from "./reveal";
 import { SearchDialog, ZoneDialog } from "./search";
@@ -20,7 +21,6 @@ import {
 	InspectDialog,
 	LabelDialog,
 	NumberDialog,
-	PtDialog,
 	ShortcutsDialog,
 	TextDialog,
 } from "./small-dialogs";
@@ -41,7 +41,7 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 			{d?.kind === "linkType" && <ChooseTypeDialog card={d.card} offer={d.offer} />}
 			{d?.kind === "tableEffects" && <TableEffectsDialog card={d.card ?? null} />}
 			{d?.kind === "editCounters" && <EditCountersDialog card={d.card} />}
-			{d?.kind === "pt" && <PtDialog card={d.card} />}
+			{d?.kind === "pt" && <PtDialog cards={d.cards} />}
 			{d?.kind === "label" && <LabelDialog card={d.card} />}
 			{d?.kind === "look" && <LookDialog d={d} />}
 			{d?.kind === "search" && <SearchDialog from={d.source} filter={d.filter} />}

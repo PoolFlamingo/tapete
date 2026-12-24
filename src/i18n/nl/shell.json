@@ -46,5 +46,12 @@
 	"Show the export panel": "Exportpaneel tonen",
 	"Hide the export panel": "Exportpaneel verbergen",
 	"Open Tapete": "Tapete openen",
-	"Exit Tapete": "Tapete afsluiten"
+	"Exit Tapete": "Tapete afsluiten",
+	"Getting the latest version ready…": "De nieuwste versie wordt klaargezet…",
+	"It only takes a moment.": "Dit duurt maar even.",
+	"Tapete will close and open again by itself.": "Tapete sluit en opent vanzelf weer.",
+	"Open without updating": "Openen zonder update",
+	"Tapete needs to update": "Tapete moet worden bijgewerkt",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "Je decks zijn opgeslagen met een nieuwere versie en deze zou ze kunnen beschadigen. Controleer je verbinding en probeer het opnieuw.",
+	"Open anyway": "Toch openen"
 }

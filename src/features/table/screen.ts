@@ -5,6 +5,7 @@ import type { Note } from "@/bindings/Note";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Side } from "@/bindings/Side";
 import type { Zone } from "@/bindings/Zone";
+import type { LooseCard } from "./loose-view";
 
 /**
  * **The table's screen state** that is not part of the game: the open dialog, the
@@ -31,7 +32,7 @@ export type TableDialog =
 	/** The effects on the table; `card`: only those that come from it or reach it. */
 	| { kind: "tableEffects"; card?: CardId }
 	| { kind: "editCounters"; card: CardId }
-	| { kind: "pt"; card: CardId }
+	| { kind: "pt"; cards: CardId[] }
 	| { kind: "label"; card: CardId }
 	| {
 			kind: "look";
@@ -155,6 +156,8 @@ type ScreenState = {
 	shownHand: PlayerId | null;
 	/** The ghost's card (by name) being pointed at, to see it large. */
 	ghost: string | null;
+	/** The card that is not on the table (a token to create) being read large, and on which side. */
+	loose: { card: LooseCard; toTheLeft: boolean } | null;
 	/** The arrow (its place in `general.flechas`) pointed at in "My arrows": highlighted on the table. */
 	highlightedArrow: number | null;
 	setHighlightedArrow: (i: number | null) => void;
@@ -170,6 +173,7 @@ type ScreenState = {
 	setResizing: (on: boolean) => void;
 	notifyPlaymat: () => void;
 	setGhost: (name: string | null) => void;
+	setLoose: (loose: ScreenState["loose"]) => void;
 	open: (d: TableDialog | null) => void;
 	setPanel: (p: TablePanel | null) => void;
 	setLayer: (c: MobileLayer | null) => void;
@@ -200,6 +204,7 @@ export const useScreen = create<ScreenState>((set) => ({
 	layer: null,
 	shownHand: null,
 	ghost: null,
+	loose: null,
 	highlightedArrow: null,
 	setHighlightedArrow: (highlightedArrow) => set({ highlightedArrow: highlightedArrow }),
 	highlightedEffect: null,
@@ -207,6 +212,7 @@ export const useScreen = create<ScreenState>((set) => ({
 	resizing: false,
 	setResizing: (resizing) => set({ resizing: resizing }),
 	setGhost: (ghost) => set({ ghost: ghost }),
+	setLoose: (loose) => set({ loose }),
 	notifyPlaymat: () => set((s) => ({ playmatChanged: s.playmatChanged + 1 })),
 	open: (dialog) => set({ dialog: dialog }),
 	setPanel: (panel) => set({ panel }),

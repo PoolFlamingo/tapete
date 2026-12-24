@@ -33,6 +33,7 @@ export const ACTION_CATEGORIES: Record<Action["type"], EventCategory> = {
 	multiplyCounters: "counters",
 	keywordCounter: "counters",
 	pt: "counters",
+	setPt: "counters",
 	plusXPlusY: "counters",
 	label: "counters",
 	putMarker: "other",

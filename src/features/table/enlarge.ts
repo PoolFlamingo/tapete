@@ -102,6 +102,23 @@ function swallowClick() {
 }
 
 /**
+ * A large card opened by **holding** comes out under the finger that is still down (on a phone it
+ * takes almost the whole screen): the click on release would land on it and close it at once.
+ */
+export function swallowReleaseClick() {
+	const release = () => {
+		remove();
+		swallowClick();
+	};
+	const remove = () => {
+		window.removeEventListener("pointerup", release, true);
+		window.removeEventListener("pointercancel", remove, true);
+	};
+	window.addEventListener("pointerup", release, true);
+	window.addEventListener("pointercancel", remove, true);
+}
+
+/**
  * With a finger, tapping outside what is being read closes the reading, and that
  * tap does nothing else (`swallowClick`). Taps on something readable
  * (`ENLARGEABLE_SELECTOR`) do not close it: they change it.

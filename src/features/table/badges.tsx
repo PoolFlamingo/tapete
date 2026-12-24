@@ -264,3 +264,17 @@ function StatusBadge({ icon, help }: { icon: string; help: string }) {
 		</WithTooltip>
 	);
 }
+
+/** A hand card shown to everyone (its owner's board and the others'). */
+export function ShownMark({ className = "top-1 right-1" }: { className?: string }) {
+	return (
+		<span
+			className={cn(
+				"pointer-events-none absolute rounded-full bg-amber-400 p-0.5 text-black shadow",
+				className,
+			)}
+		>
+			<Icon icon="lucide:eye" className="size-3" />
+		</span>
+	);
+}

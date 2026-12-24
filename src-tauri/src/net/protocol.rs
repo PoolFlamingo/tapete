@@ -54,7 +54,8 @@ use ts_rs::TS;
 /// 18: a group's power and toughness only reach what can have them (`filter::can_have_pt`, a
 /// kindred Equipment no longer gets a +1/+1) and the cards it leaves out travel in the event
 /// (`resolve::left_out`): an earlier copy would count them and its games would split.
-pub const PROTOCOL: u32 = 18;
+/// 19: catalogue v14 (`SetPt`, the power and toughness of several cards at once).
+pub const PROTOCOL: u32 = 19;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

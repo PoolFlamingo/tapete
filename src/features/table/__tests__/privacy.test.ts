@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { boardDeck, handHiddenByTurn, nextToRespond, showsIt, whoResponds } from "../privacy";
+import {
+	boardDeck,
+	handHiddenByTurn,
+	nextToRespond,
+	shownToEveryone,
+	showsIt,
+	whoResponds,
+} from "../privacy";
 
 const table = (active: number, mulligan = false, seats = [0, 1]) =>
 	({
 		seats: seats,
 		general: { turn: { active: active }, mulligan: mulligan ? {} : null },
+		players: {},
 	}) as never;
 
 describe("the hand in a local game", () => {
@@ -14,6 +22,14 @@ describe("the hand in a local game", () => {
 	});
 	it("with the mulligan in progress, everyone sees their own", () => {
 		expect(handHiddenByTurn(table(0, true), 1, false)).toBe(false);
+	});
+	it("a hand revealed to everyone is not covered", () => {
+		const m = { ...(table(0) as object), players: { 1: { handRevealed: true } } } as never;
+		expect(handHiddenByTurn(m, 1, false)).toBe(false);
+	});
+	it("of a covered hand, the cards shown to everyone stay in sight", () => {
+		const cards = { 4: { revealed: false }, 5: { revealed: true } } as never;
+		expect(shownToEveryone([4, 5, 6], cards)).toEqual([5]);
 	});
 	it("in solitaire or over the network nothing is hidden", () => {
 		expect(handHiddenByTurn(table(0, false, [0]), 0, false)).toBe(false);

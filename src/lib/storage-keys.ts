@@ -19,8 +19,24 @@ export function moveStorageKeys(storage: Storage) {
 	}
 }
 
+/** Is there nothing of ours stored? The app has never been opened here (or its data was deleted). */
+export function isFreshStorage(storage: Storage): boolean {
+	for (let i = 0; i < storage.length; i++) {
+		if (/(^|:)tapete\./.test(storage.key(i) ?? "")) return false;
+	}
+	return true;
+}
+
+let fresh = false;
 try {
 	moveStorageKeys(localStorage);
+	fresh = isFreshStorage(localStorage);
 } catch {
 	// Without storage (or full): the earlier ones stay and it is tried again next time.
 }
+
+/**
+ * The app had never been opened here when it started. It is looked at in this module because it is the
+ * first one: the theme and the preferences are written moments later.
+ */
+export const FRESH_INSTALL = fresh;

@@ -500,9 +500,10 @@ casillas seguidas, listas para meter en la misma funda. Las cartas grandes
 ## Descargar
 
 Los instaladores de cada versión están en la página de *Releases* del
-repositorio. No van firmados: Windows (SmartScreen) avisará de «editor
-desconocido» (Más información → Ejecutar de todas formas) y macOS (Gatekeeper)
-pedirá abrir la app con clic derecho → Abrir la primera vez.
+repositorio. No van firmados: en Windows (SmartScreen) puede salir la pantalla azul
+«Windows protegió su PC» (Más información → Ejecutar de todas formas) y macOS (Gatekeeper)
+pedirá abrir la app con clic derecho → Abrir la primera vez. En Windows, recién
+instalada, se actualiza sola a la última versión la primera vez que se abre.
 
 Desde ahí la app se actualiza sola: al abrirla (y cada pocas horas) busca una
 versión nueva, la baja sin molestar y ofrece reiniciar. Se puede apagar, o

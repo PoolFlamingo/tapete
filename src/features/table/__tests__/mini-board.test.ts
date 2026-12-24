@@ -143,13 +143,26 @@ describe("the hand in the miniature", () => {
 		} as (typeof m.zones)[string];
 		const d = miniData(m, 1);
 		expect(d.hand).toBe(5);
-		expect(d.handView.map((c) => c.id)).toEqual([10]);
+		expect(d.handView.map((c) => c?.id)).toEqual([10]);
 	});
 
 	it("of an opponent's hand it only knows how many: all card backs", () => {
 		const d = miniData(table(), 1);
 		expect(d.hand).toBe(5);
 		expect(d.handView).toEqual([]);
+	});
+
+	it("of an opponent's hand, the card shown to everyone is seen in its place", () => {
+		const m = table();
+		m.zones["1:hand"] = {
+			zone: { type: "owned", player: 1, zone: "hand" },
+			cards: null,
+			count: 5,
+			visible: [[2, 10]],
+		};
+		const d = miniData(m, 1);
+		expect(d.hand).toBe(5);
+		expect(d.handView.map((c) => c?.id)).toEqual([undefined, undefined, 10]);
 	});
 
 	it("two reads with different visible cards are not equal", () => {

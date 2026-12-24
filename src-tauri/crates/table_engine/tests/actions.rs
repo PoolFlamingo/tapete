@@ -137,6 +137,7 @@ fn name(a: &Action) -> &'static str {
         Action::Unlink { .. } => "Unlink",
         Action::HoldCards { .. } => "HoldCards",
         Action::ReleaseHold { .. } => "ReleaseHold",
+        Action::SetPt { .. } => "SetPt",
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
@@ -285,6 +286,12 @@ fn every_catalog_action() {
         row: PtRow::Fixed,
         value: Some((5, 5)),
     });
+    m.do_it(Action::SetPt {
+        cards: vec![bear],
+        row: PtRow::Fixed,
+        value: Some((4, 4)),
+    });
+    assert_eq!(m.c(bear).pt.fixed, Some((4, 4)));
     m.do_it(Action::PlusXPlusY {
         cards: vec![bear],
         x: 2,
@@ -1159,6 +1166,7 @@ const ALL: &[&str] = &[
     "Unlink",
     "HoldCards",
     "ReleaseHold",
+    "SetPt",
     "AmontonarTierras",
     "ControlarTurno",
     "FijarPaso",
@@ -1602,6 +1610,37 @@ fn assists_on_pass_turn_and_counters_on_enter() {
     m.how(OTHER, Action::PassTurn).unwrap();
     assert!(!m.c(bear).tapped, "untaps on mine");
     assert_eq!(m.p().turn.round, 2);
+}
+
+#[test]
+fn power_and_toughness_of_several_cards_is_one_event() {
+    let mut m = Table::is_new(2);
+    let bear = m.put_on_battlefield("Bear");
+    let saga = m.put_on_battlefield("Saga");
+    let set = |row, value| Action::SetPt {
+        cards: vec![bear, saga],
+        row,
+        value,
+    };
+    m.do_it(set(PtRow::Fixed, Some((4, 4))));
+    assert_eq!(m.c(bear).pt.fixed, Some((4, 4)));
+    assert_eq!(m.c(saga).pt.fixed, Some((4, 4)), "not only creatures");
+    m.do_it(set(PtRow::UntilEndOfTurn, Some((1, 0))));
+    assert_eq!(m.c(saga).pt.until_end_of_turn, (1, 0));
+    m.do_it(set(PtRow::Fixed, None));
+    assert_eq!((m.c(bear).pt.fixed, m.c(saga).pt.fixed), (None, None));
+    // A single undo gives it back to all of them.
+    m.do_it(Action::Undo { until: None });
+    assert_eq!(m.c(bear).pt.fixed, Some((4, 4)));
+    assert_eq!(m.c(saga).pt.fixed, Some((4, 4)));
+    // All or nothing: a card that is not there leaves the rest as they were.
+    let missing = Action::SetPt {
+        cards: vec![bear, table_engine::CardId(9_999)],
+        row: PtRow::Fixed,
+        value: Some((1, 1)),
+    };
+    assert!(m.how(ME, missing).is_err());
+    assert_eq!(m.c(bear).pt.fixed, Some((4, 4)));
 }
 
 #[test]

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CardId } from "@/bindings/CardId";
 import type { CardRules } from "@/bindings/CardRules";
-import type { PtRow } from "@/bindings/PtRow";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { NumberField, Row, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
@@ -458,84 +457,6 @@ export function EditCountersDialog({ card }: { card: CardId }) {
 				</DialogFooter>
 			</AdaptiveDialog>
 		</Dialog>
-	);
-}
-
-/** The power and toughness rows of a card (`capturas/playgroup`, §2.2). */
-export function PtDialog({ card }: { card: CardId }) {
-	const { t } = useLang();
-	const c = useTable((s) => s.cards[card]);
-	if (!c) return null;
-	const row = (name: string, f: PtRow, value: [number, number] | null, isNull: boolean) => (
-		<EditablePtRow
-			key={f}
-			name={name}
-			value={value}
-			isNull={isNull}
-			onChange={(v) => void perform({ type: "pt", card: card, row: f, value: v })}
-		/>
-	);
-	return (
-		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={false}>
-				<DialogHeader>
-					<DialogTitle>{t("Power and toughness")}</DialogTitle>
-					<DialogDescription>
-						{t("Printed: {power}/{toughness}", {
-							power: c.origin?.info.power ?? "–",
-							toughness: c.origin?.info.toughness ?? "–",
-						})}
-					</DialogDescription>
-				</DialogHeader>
-				{row(t("Other bonuses"), "others", c.pt.others, false)}
-				{row(t("Until end of turn"), "untilEndOfTurn", c.pt.untilEndOfTurn, false)}
-				{row(t("Set (overrides everything else)"), "fixed", c.pt.fixed, true)}
-			</AdaptiveDialog>
-		</Dialog>
-	);
-}
-
-function EditablePtRow({
-	name,
-	value,
-	isNull,
-	onChange,
-}: {
-	name: string;
-	value: [number, number] | null;
-	isNull: boolean;
-	onChange: (v: [number, number] | null) => void;
-}) {
-	const { t } = useLang();
-	const [f, setF] = useState(String(value?.[0] ?? 0));
-	const [r, setR] = useState(String(value?.[1] ?? 0));
-	useEffect(() => {
-		setF(String(value?.[0] ?? 0));
-		setR(String(value?.[1] ?? 0));
-	}, [value]);
-	const apply = () => onChange([Number.parseInt(f, 10) || 0, Number.parseInt(r, 10) || 0]);
-	return (
-		<div className="flex items-center gap-2.5 text-xs">
-			<span className="flex-1">{name}</span>
-			<Input
-				value={f}
-				onChange={(e) => setF(e.target.value)}
-				onBlur={apply}
-				className="h-7 w-14 text-center"
-			/>
-			<span>/</span>
-			<Input
-				value={r}
-				onChange={(e) => setR(e.target.value)}
-				onBlur={apply}
-				className="h-7 w-14 text-center"
-			/>
-			{isNull && (
-				<Button size="sm" variant="ghost" onClick={() => onChange(null)} disabled={value === null}>
-					{t("Remove")}
-				</Button>
-			)}
-		</div>
 	);
 }
 

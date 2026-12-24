@@ -46,5 +46,12 @@
 	"Show the export panel": "Show the export panel",
 	"Hide the export panel": "Hide the export panel",
 	"Open Tapete": "Open Tapete",
-	"Exit Tapete": "Exit Tapete"
+	"Exit Tapete": "Exit Tapete",
+	"Getting the latest version ready…": "Getting the latest version ready…",
+	"It only takes a moment.": "It only takes a moment.",
+	"Tapete will close and open again by itself.": "Tapete will close and open again by itself.",
+	"Open without updating": "Open without updating",
+	"Tapete needs to update": "Tapete needs to update",
+	"Your decks were saved with a newer version and this one could damage them. Check your connection and try again.": "Your decks were saved with a newer version and this one could damage them. Check your connection and try again.",
+	"Open anyway": "Open anyway"
 }

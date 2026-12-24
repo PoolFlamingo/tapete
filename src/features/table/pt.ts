@@ -1,4 +1,5 @@
 import type { CardView } from "@/bindings/CardView";
+import type { PtRow } from "@/bindings/PtRow";
 import { linkedSum } from "./linked/logic";
 
 /** A printed power or toughness number ("2", "*", "1+*"). */
@@ -50,4 +51,17 @@ export function ptOf(c: CardView): { f: number; r: number; changed: boolean } | 
 		r: (base.r ?? 0) + dr,
 		changed: df !== 0 || dr !== 0 || linked.base !== null,
 	};
+}
+
+/**
+ * What a row of the power and toughness holds in several cards: the value they all have (`null`:
+ * nothing set) or `"mixed"` if it is not the same in all of them.
+ */
+export function sharedPtRow(
+	cards: Pick<CardView, "pt">[],
+	row: PtRow,
+): [number, number] | null | "mixed" {
+	const first = cards[0]?.pt[row] ?? null;
+	const same = cards.every(({ pt }) => pt[row]?.[0] === first?.[0] && pt[row]?.[1] === first?.[1]);
+	return same ? first : "mixed";
 }

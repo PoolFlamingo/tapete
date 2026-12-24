@@ -1,3 +1,4 @@
+import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Zone } from "@/bindings/Zone";
@@ -10,18 +11,25 @@ import { actingSeat } from "./turn-control-logic";
  * backs come out), so that nobody sees what they should not. With the mulligan
  * in progress it is, because each one has to see their hand to decide. Over the
  * network each one only sees their own, so it is not needed. Whoever responds
- * outside their turn (an instant) uncovers it with the curtain (`shown`).
+ * outside their turn (an instant) uncovers it with the curtain (`shown`). A hand
+ * revealed to everyone has nothing to cover.
  */
 export function handHiddenByTurn(
-	m: Pick<Table, "general" | "seats">,
+	m: Pick<Table, "general" | "seats" | "players">,
 	board: PlayerId,
 	online: boolean,
 	shown: PlayerId | null = null,
 ): boolean {
 	if (online || m.seats.length < 2) return false;
 	if (m.general?.mulligan != null) return false;
+	if (m.players[board]?.handRevealed) return false;
 	const active = m.general?.turn.active;
 	return active !== undefined && active !== board && shown !== board;
+}
+
+/** Of a covered hand, the cards shown to everyone: the curtain does not hide those. */
+export function shownToEveryone(ids: CardId[], cards: Table["cards"]): CardId[] {
+	return ids.filter((id) => cards[id]?.revealed);
 }
 
 /**

@@ -488,9 +488,10 @@ sheets at the end, at their size.
 ## Download
 
 The installers for each version are on the *Releases* page of the repository.
-They are not signed: Windows (SmartScreen) will warn about an «unknown publisher»
-(More info → Run anyway) and macOS (Gatekeeper) will ask you to open the app with
-right click → Open the first time.
+They are not signed: Windows (SmartScreen) may show the blue «Windows protected your
+PC» screen (More info → Run anyway) and macOS (Gatekeeper) will ask you to open the app with
+right click → Open the first time. On Windows, a fresh install updates itself to
+the latest version the first time it is opened.
 
 From then on the app updates itself: when it opens (and every few hours) it
 checks for a new version, downloads it quietly and offers to restart. It can be
