@@ -375,7 +375,8 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         | Action::AbandonScheme { card } => can_touch(p, me, *card),
         Action::TakeFromPile { pile, .. }
         | Action::SwapPile { pile, .. }
-        | Action::Detach { pile } => can_touch(p, me, *pile),
+        | Action::Detach { pile }
+        | Action::AttackFromPile { pile, .. } => can_touch(p, me, *pile),
         Action::Reorder {
             from,
             top,

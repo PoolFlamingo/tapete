@@ -162,3 +162,18 @@ export function myDeaths(
 		);
 	});
 }
+
+/**
+ * Of what would die, what goes whole and the piles of tokens of which only one does: a pile fights
+ * with one of its own. With toughness 0 the whole pile dies.
+ */
+export function deathsOf(
+	ids: readonly CardId[],
+	cards: Cards,
+): { whole: CardId[]; fromPile: CardId[] } {
+	const onlyOne = (id: CardId) => {
+		const c = cards[id];
+		return c !== undefined && c.amount > 1 && (ptOf(c)?.r ?? 0) > 0;
+	};
+	return { whole: ids.filter((id) => !onlyOne(id)), fromPile: ids.filter(onlyOne) };
+}

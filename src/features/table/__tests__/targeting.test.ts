@@ -4,10 +4,11 @@ import type { CardView } from "@/bindings/CardView";
 
 const perform = vi.fn();
 vi.mock("../actions", () => ({ perform: (a: unknown) => perform(a) }));
-vi.mock("../operations", () => ({ attach: vi.fn() }));
+const setStep = vi.fn();
+vi.mock("../operations", () => ({ attach: vi.fn(), setStep: (x: unknown) => setStep(x) }));
 vi.mock("sonner", () => ({ toast: { warning: vi.fn() } }));
 
-const { chooseCard, choosePlayer } = await import("../targeting");
+const { chooseCard, choosePlayer, splitAttack } = await import("../targeting");
 const { useScreen } = await import("../screen");
 const { useTable } = await import("@/stores/table-store");
 
@@ -187,5 +188,74 @@ describe("the combat assistance", () => {
 		expect(choosePlayer(1, t)).toBe(false);
 		expect(perform).not.toHaveBeenCalled();
 		useTable.setState({ general: null });
+	});
+});
+
+describe("attacking with a pile", () => {
+	const creature = (id: number, o: object = {}) =>
+		({
+			id,
+			controller: 0,
+			amount: 1,
+			groupedUnder: null,
+			attachedTo: null,
+			counters: {},
+			keywords: [],
+			tapped: false,
+			face: 0,
+			zone: { type: "owned", player: 0, zone: "battlefield" },
+			pt: { fixed: null, others: [0, 0], untilEndOfTurn: [0, 0] },
+			origin: { name: `C${id}`, info: { power: "2", toughness: "2", kind: "Creature" } },
+			...o,
+		}) as unknown as CardView;
+	const set = (cards: CardView[], combat = false) =>
+		useTable.setState({
+			me: 0,
+			cards: Object.fromEntries(cards.map((c) => [c.id, c])),
+			variants: { combat } as never,
+		});
+
+	beforeEach(() => {
+		perform.mockReset();
+		perform.mockResolvedValue(true);
+		useScreen.getState().setMode(null);
+	});
+
+	it("a pile of cards attacks whole, each one with its arrow", async () => {
+		set([creature(3), creature(4, { groupedUnder: 3 }), creature(5, { groupedUnder: 3 })]);
+		useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "attack" });
+		choosePlayer(1, t);
+		await vi.waitFor(() => expect(perform).toHaveBeenCalledTimes(3));
+		expect(perform.mock.calls.map(([a]) => a.from.id)).toEqual([3, 4, 5]);
+	});
+
+	it("pointing at a creature is only the one on top", async () => {
+		set([creature(3), creature(4, { groupedUnder: 3 }), creature(9, { controller: 1 })]);
+		useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "attack" });
+		chooseCard(creature(9, { controller: 1 }), t);
+		await new Promise((r) => setTimeout(r, 0));
+		expect(perform).toHaveBeenCalledTimes(1);
+	});
+
+	it("split, it is a single action and it taps only with the combat assistance", async () => {
+		const parts: Parameters<typeof splitAttack>[1] = [
+			[{ type: "ghost" }, 2],
+			[{ type: "otherGhost", id: 0 }, 1],
+		];
+		set([creature(3, { amount: 4 })]);
+		await splitAttack(3 as CardId, parts, t);
+		expect(perform).toHaveBeenLastCalledWith({
+			type: "attackFromPile",
+			pile: 3,
+			parts,
+			tap: false,
+		});
+		set([creature(3, { amount: 4 })], true);
+		await splitAttack(3 as CardId, parts, t);
+		expect(perform).toHaveBeenLastCalledWith(expect.objectContaining({ tap: true }));
+		set([creature(3, { amount: 4, keywords: ["Vigilance"] })], true);
+		await splitAttack(3 as CardId, parts, t);
+		expect(perform).toHaveBeenLastCalledWith(expect.objectContaining({ tap: false }));
+		expect(perform).toHaveBeenCalledTimes(3);
 	});
 });

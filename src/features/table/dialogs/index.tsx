@@ -10,6 +10,7 @@ import { CommanderDamageDialog } from "./commander-damage";
 import { FinishDialog } from "./finish";
 import { MyArrowsDialog } from "./my-arrows";
 import { OverviewDialog } from "./overview";
+import { PileAttackDialog } from "./pile-attack";
 import { PtDialog } from "./pt-dialog";
 import { RandomDialog } from "./random";
 import { RevealDialog } from "./reveal";
@@ -55,6 +56,7 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 			{d?.kind === "note" && <NoteDialog card={d.card} note={d.note} />}
 			{d?.kind === "reminder" && <ReminderDialog card={d.card} />}
 			{d?.kind === "arrows" && <MyArrowsDialog />}
+			{d?.kind === "pileAttack" && <PileAttackDialog pile={d.pile} />}
 			{d?.kind === "overview" && <OverviewDialog />}
 			{d?.kind === "combatEffects" && <CombatEffectsDialog player={d.player} />}
 			{d?.kind === "combatMark" && <CombatMarkDialog cards={d.cards} temporary={d.temporary} />}

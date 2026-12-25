@@ -294,7 +294,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(73) {
+    let action = match random.below(74) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -618,6 +618,14 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
             cards: vec![random_card(p, random), of_zone(p, random, battlefield)],
             row: table_engine::action::PtRow::Fixed,
             value: random.coin().then_some((4, 4)),
+        },
+        73 => Action::AttackFromPile {
+            pile: of_zone(p, random, battlefield),
+            parts: vec![(
+                Endpoint::Player(PlayerId(random.below(n as u64) as u8)),
+                random.below(3) as u32,
+            )],
+            tap: random.coin(),
         },
         51 => Action::StopShowing {
             cards: vec![of_zone(p, random, hand)],

@@ -55,7 +55,9 @@ use ts_rs::TS;
 /// kindred Equipment no longer gets a +1/+1) and the cards it leaves out travel in the event
 /// (`resolve::left_out`): an earlier copy would count them and its games would split.
 /// 19: catalogue v14 (`SetPt`, the power and toughness of several cards at once).
-pub const PROTOCOL: u32 = 19;
+/// 20: catalogue v15 (`AttackFromPile`) and a pile of tokens that attacks counting for all of
+/// them (`AttackerView::count`).
+pub const PROTOCOL: u32 = 20;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

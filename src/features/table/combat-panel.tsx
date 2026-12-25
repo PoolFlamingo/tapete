@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CardId } from "@/bindings/CardId";
 import type { CombatWarning } from "@/bindings/CombatWarning";
 import type { Endpoint } from "@/bindings/Endpoint";
@@ -14,7 +14,14 @@ import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { NONE, useTable } from "@/stores/table-store";
 import { destination, moveCards, perform, positions } from "./actions";
-import { corrected, fightSignature, fightsFor, myDeaths, receivedBy } from "./combat-logic";
+import {
+	corrected,
+	deathsOf,
+	fightSignature,
+	fightsFor,
+	myDeaths,
+	receivedBy,
+} from "./combat-logic";
 import { BLOCK_PROBLEMS, traitName } from "./combat-names";
 import { HoldStepButton } from "./hold-step";
 import { OfferNotice } from "./linked/offers";
@@ -107,7 +114,7 @@ export function CombatPanel() {
 						<div className="flex flex-col gap-1.5 p-1">{cardsOf}</div>
 					</ScrollArea>
 				))}
-			{mine.length > 0 && <DeathsPrompt ids={mine} />}
+			{mine.length > 0 && <DeathsPrompt ids={mine} fighting={fighting} />}
 		</div>
 	);
 }
@@ -149,6 +156,10 @@ function warningText(w: CombatWarning, t: Translate, attacker: CardId | null): s
 			return about(w.card) ? t("It has defender: it can't attack.") : null;
 		case "duplicateAttack":
 			return about(w.card) ? t("It points at two things: only the first counts.") : null;
+		case "pileBlocked":
+			return about(w.attacker)
+				? t("Only one of the pile is blocked. To block more, take them out of the pile.")
+				: null;
 		case "annihilator":
 			return about(w.attacker)
 				? t("Annihilator: the defender sacrifices {n} permanents.", { n: w.amount })
@@ -253,7 +264,10 @@ function FightCard({ fight, canConfirm }: { fight: Fight; canConfirm: boolean })
 									if (choosingBlocker && c) chooseCard(c, t);
 								}}
 							>
-								<span className="min-w-0 flex-1 truncate font-medium">{cardName(a.card, t)}</span>
+								<span className="min-w-0 flex-1 truncate font-medium">
+									{cardName(a.card, t)}
+									{a.count > 1 && ` ×${a.count}`}
+								</span>
 								{a.target.type === "card" && (
 									<span className="shrink-0 truncate text-[10px] text-muted-foreground">
 										→ {cardName(a.target.id, t)}
@@ -451,21 +465,38 @@ function Total({
  * still on the battlefield. One tap sends it to the graveyard; or I dismiss it (regenerate,
  * indestructible put late…). The engine forgets it when the turn passes.
  */
-function DeathsPrompt({ ids }: { ids: CardId[] }) {
+function DeathsPrompt({ ids, fighting }: { ids: CardId[]; fighting: boolean }) {
 	const { t } = useLang();
 	const key = ids.join(",");
 	const [dismissed, setDismissed] = useState<string | null>(null);
+	const cards = useTable((s) => s.cards);
+	// Another combat in the same turn may kill another one of the same pile: it is asked again.
+	const wasFighting = useRef(fighting);
+	useEffect(() => {
+		if (wasFighting.current && !fighting) setDismissed(null);
+		wasFighting.current = fighting;
+	}, [fighting]);
 	if (dismissed === key) return null;
+	const { whole, fromPile } = deathsOf(ids, cards);
+	const send = async () => {
+		for (const pile of fromPile) {
+			if (!(await perform({ type: "swapPile", pile, delta: -1 }))) return;
+		}
+		if (whole.length > 0) await moveCards(whole, destination("graveyard", positions.top));
+		// The pile it came from is still on the battlefield: it is not asked for again.
+		if (fromPile.length > 0) setDismissed(key);
+	};
 	return (
 		<div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl border bg-card px-2.5 py-1.5 text-xs shadow-lg">
 			<Icon icon="game-icons:tombstone" className="size-4 shrink-0" />
 			<span className="min-w-0 flex-1">
-				{t("Would die: {names}", { names: ids.map((id) => cardName(id, t)).join(", ") })}
+				{t("Would die: {names}", {
+					names: ids
+						.map((id) => `${cardName(id, t)}${fromPile.includes(id) ? " ×1" : ""}`)
+						.join(", "),
+				})}
 			</span>
-			<Button
-				size="sm"
-				onClick={() => void moveCards(ids, destination("graveyard", positions.top))}
-			>
+			<Button size="sm" onClick={() => void send()}>
 				{t("To the graveyard")}
 			</Button>
 			<Button size="sm" variant="ghost" onClick={() => setDismissed(key)}>

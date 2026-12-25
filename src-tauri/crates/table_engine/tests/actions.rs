@@ -138,6 +138,7 @@ fn name(a: &Action) -> &'static str {
         Action::HoldCards { .. } => "HoldCards",
         Action::ReleaseHold { .. } => "ReleaseHold",
         Action::SetPt { .. } => "SetPt",
+        Action::AttackFromPile { .. } => "AttackFromPile",
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
@@ -619,6 +620,12 @@ fn every_catalog_action() {
     assert_eq!(m.c(pile).amount, 3);
     m.do_it(Action::SwapPile { pile, delta: 4 });
     assert_eq!(m.c(pile).amount, 7);
+    m.do_it(Action::AttackFromPile {
+        pile,
+        parts: vec![(Endpoint::Player(OTHER), 2)],
+        tap: false,
+    });
+    assert_eq!(m.c(pile).amount, 5);
     m.do_it(Action::CreateToken {
         from: TokenSource::Free {
             name: "Soldier".into(),
@@ -1167,6 +1174,7 @@ const ALL: &[&str] = &[
     "HoldCards",
     "ReleaseHold",
     "SetPt",
+    "AttackFromPile",
     "AmontonarTierras",
     "ControlarTurno",
     "FijarPaso",

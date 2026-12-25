@@ -10,6 +10,7 @@ import type { Table } from "@/stores/table-store";
 import { effectName } from "./combat-names";
 import { logName } from "./counters";
 import { givesText, targetsText } from "./linked/names";
+import { ghostName } from "./mobile/life-logic";
 import { logLine } from "./sparring/texts";
 
 type T = (source: string, vars?: Record<string, string | number>) => string;
@@ -33,6 +34,7 @@ export const PHRASES: Record<Action["type"], string> = {
 	keywordCounter: markForTranslation("{who} changes {keyword} on {cards}"),
 	pt: markForTranslation("{who} changes the power and toughness of {card}"),
 	setPt: markForTranslation("{who} changes the power and toughness of {cards}"),
+	attackFromPile: markForTranslation("{who} splits the attack of {card}: {what}"),
 	plusXPlusY: markForTranslation("{who} gives {x}/{y} to {cards}"),
 	label: markForTranslation("{who} changes the labels on {card}"),
 	putMarker: markForTranslation("{who} places a marker"),
@@ -353,6 +355,23 @@ export function eventText(
 			who: who,
 			target: cardName(m, a.to.id, t, markup),
 			source: cardName(m, a.from.id, t, markup),
+		});
+	}
+	if (a.type === "attackFromPile") {
+		const several = a.parts.some(([to]) => to.type === "otherGhost");
+		const what = a.parts.map(([to, n]) => {
+			const target =
+				to.type === "player"
+					? (m.players[to.id]?.name ?? "?")
+					: to.type === "card"
+						? cardName(m, to.id, t, markup)
+						: ghostName(t, to.type === "ghost" ? null : to.id, several ? 1 : 0);
+			return `${target} ×${n}`;
+		});
+		return t(PHRASES.attackFromPile, {
+			who,
+			card: cardName(m, a.pile, t, markup),
+			what: what.join(", "),
 		});
 	}
 	if (a.type === "resolveCombat") return combatLine(a, who, m, t);

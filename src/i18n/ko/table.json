@@ -1698,5 +1698,14 @@
 	"{who} changes the power and toughness of {cards}": "{who}: {cards}의 공격력과 방어력 변경",
 	"For the {n} selected cards at once.": {
 		"other": "선택한 카드 {n}장을 한꺼번에 변경합니다."
-	}
+	},
+	"The whole pile at one target": "더미 전체를 한 대상에게",
+	"Split between targets…": "여러 대상에게 나누기…",
+	"Attack with {name}": "{name}(으)로 공격",
+	"How many attack each target. The ones left over stay where they are.": "각 대상을 공격할 수입니다. 남은 것은 그대로 있습니다.",
+	"There is nobody to attack.": "공격할 상대가 없습니다.",
+	"Not attacking: {n}": "공격하지 않음: {n}",
+	"Attack##verb": "공격하기",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "더미 중 하나만 방어됩니다. 더 방어하려면 더미에서 꺼내세요.",
+	"{who} splits the attack of {card}: {what}": "{who}이(가) {card}의 공격을 나눕니다: {what}"
 }

@@ -54,6 +54,8 @@ pub struct Fight {
 #[ts(export)]
 pub struct AttackerView {
     pub card: CardId,
+    /// How many attack: the tokens of a pile.
+    pub count: u32,
     /// What it attacks: the player, a planeswalker or battle, a ghost.
     pub target: Endpoint,
     /// Power and toughness with the combat modifiers.
@@ -103,6 +105,9 @@ pub enum CombatWarning {
     AttackTax { player: PlayerId, amount: u32 },
     /// The defender sacrifices this many permanents (by hand).
     Annihilator { attacker: CardId, amount: u32 },
+    /// Only one token of this pile is blocked (by all its blockers): the others deal their
+    /// damage. To block more of them, they are taken out of the pile.
+    PileBlocked { attacker: CardId },
     /// A planeswalker or battle without loyalty or defense counters: nothing is taken off.
     NoDefenseCounters { card: CardId },
 }
@@ -330,6 +335,8 @@ pub fn fight_of(p: &Game, defender: Endpoint) -> Members {
 /// A creature in combat, as the account goes.
 #[derive(Debug, Clone)]
 struct Fighter {
+    /// A pile of tokens fights as this one plus `count - 1` equal ones that nobody blocks.
+    count: u32,
     controller: PlayerId,
     traits: BTreeSet<Trait>,
     power: i32,
@@ -351,6 +358,7 @@ impl Fighter {
     fn new(p: &Game, fx: &Effects, c: &Card, attacking: bool) -> Fighter {
         let (power, toughness) = pt(c, &fx.applied).unwrap_or((0, 0));
         Fighter {
+            count: c.amount.max(1),
             controller: c.controller,
             traits: traits_of(p, c, &fx.applied),
             power,
@@ -612,13 +620,15 @@ pub fn propose(p: &Game) -> Option<CombatView> {
             .filter(|a| p.cards.get(&a.card).is_some_and(|c| c.controller == j))
             .map(|a| a.card)
             .collect();
-        if let [alone] = mine.as_slice() {
+        let how_many = |id: &CardId| p.cards.get(id).map_or(1, |c| c.amount.max(1)) as i32;
+        if let ([alone], 1) = (mine.as_slice(), mine.iter().map(how_many).sum::<i32>()) {
             let exalted = p
                 .cards
                 .values()
                 .filter(|c| c.controller == j && on_battlefield(p, c.id))
                 .filter(|c| traits_of(p, c, &fx.applied).contains(&Trait::Exalted))
-                .count() as i32;
+                .map(|c| c.amount.max(1) as i32)
+                .sum::<i32>();
             let e = bonus.entry(*alone).or_default();
             e.0 += exalted;
             e.1 += exalted;
@@ -633,7 +643,9 @@ pub fn propose(p: &Game) -> Option<CombatView> {
             })
             .collect();
         for id in &mine {
-            let others = cries.iter().filter(|x| *x != id).count() as i32;
+            // Each one gives it to the others: in a pile, also to those of its own.
+            let others: i32 =
+                cries.iter().map(how_many).sum::<i32>() - i32::from(cries.contains(id));
             bonus.entry(*id).or_default().0 += others;
         }
     }
@@ -747,6 +759,9 @@ fn fight(
             continue;
         };
         let n = blockers_of(a.card).len();
+        if n > 0 && af.count > 1 {
+            warnings.push(CombatWarning::PileBlocked { attacker: a.card });
+        }
         if af.has(&Trait::Menace) && n == 1 {
             warnings.push(CombatWarning::Menace { attacker: a.card });
         }
@@ -775,7 +790,7 @@ fn fight(
             if let Trait::Annihilator(n) = t {
                 warnings.push(CombatWarning::Annihilator {
                     attacker: a.card,
-                    amount: *n,
+                    amount: n.saturating_mul(af.count),
                 });
             }
         }
@@ -795,10 +810,24 @@ fn fight(
         if tax > 0 {
             warnings.push(CombatWarning::AttackTax {
                 player: j,
-                amount: tax.saturating_mul(attacks.len() as u32),
+                amount: tax.saturating_mul(
+                    attacks
+                        .iter()
+                        .map(|a| fighters.get(&a.card).map_or(1, |f| f.count))
+                        .sum(),
+                ),
             });
         }
     }
+
+    // What each of the others of a pile deals, that nobody blocks: without what a block changes.
+    let free: BTreeMap<CardId, i32> = fighters
+        .iter()
+        .map(|(id, f)| {
+            let n = damage_power(&f.traits, f.power, f.toughness_now());
+            (*id, n)
+        })
+        .collect();
 
     // The modifiers of each block.
     for a in attacks {
@@ -885,14 +914,26 @@ fn fight(
             let Some(af) = fighters.get(&a.card) else {
                 continue;
             };
-            if af.dead || !af.strikes(*step) {
+            if !af.strikes(*step) {
+                continue;
+            }
+            let declared = blockers_of(a.card);
+            // The others of a pile go through even if the blocked one has already died.
+            if !declared.is_empty() || !af.dead {
+                let each = free.get(&a.card).copied().unwrap_or(0);
+                for _ in 1..af.count {
+                    if each != 0 {
+                        damage.push((a.card, target_recipient(a.target), each));
+                    }
+                }
+            }
+            if af.dead {
                 continue;
             }
             let amount = damage_power(&af.traits, af.power, af.toughness_now());
             if amount == 0 {
                 continue;
             }
-            let declared = blockers_of(a.card);
             let alive: Vec<CardId> = declared
                 .iter()
                 .copied()
@@ -1007,7 +1048,8 @@ fn fight(
     }
     outcome.gains = account.gains.into_iter().filter(|(_, n)| *n > 0).collect();
     for (id, f) in &fighters {
-        if f.minus > 0 {
+        // The counters of a pile are of all of it: those of the only one that fought are not put.
+        if f.minus > 0 && f.count == 1 {
             outcome.counters.push((*id, "-1/-1".into(), f.minus));
         }
         if f.dead {
@@ -1034,6 +1076,7 @@ fn fight(
             let f = fighters.get(&a.card)?;
             Some(AttackerView {
                 card: a.card,
+                count: f.count,
                 target: a.target,
                 power: f.power,
                 toughness: f.toughness_now(),

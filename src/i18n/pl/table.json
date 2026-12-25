@@ -1819,5 +1819,14 @@
 		"few": "Dla {n} wybranych kart naraz.",
 		"many": "Dla {n} wybranych kart naraz.",
 		"other": "Dla {n} wybranych kart naraz."
-	}
+	},
+	"The whole pile at one target": "Cały stos na jeden cel",
+	"Split between targets…": "Rozdziel między cele…",
+	"Attack with {name}": "Atakuj: {name}",
+	"How many attack each target. The ones left over stay where they are.": "Ile atakuje każdy cel. Pozostałe zostają na miejscu.",
+	"There is nobody to attack.": "Nie ma kogo atakować.",
+	"Not attacking: {n}": "Nie atakuje: {n}",
+	"Attack##verb": "Atakuj",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Blokowana jest tylko jedna ze stosu. Aby zablokować więcej, wyjmij je ze stosu.",
+	"{who} splits the attack of {card}: {what}": "{who} rozdziela atak {card}: {what}"
 }

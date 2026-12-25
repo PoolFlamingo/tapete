@@ -20,6 +20,23 @@ export const MOBILE_CLASSES = cn(
 );
 
 /**
+ * The last element of a dialog that was going to have the focus. A field with `autoFocus` asks for
+ * it on mounting, and if a menu is still closing, Radix takes it back in the `focusout`, before the
+ * field has even had it: this is the only trace left of who asked.
+ */
+let askedFor: HTMLElement | null = null;
+
+function remember(to: EventTarget | null) {
+	if (!(to instanceof HTMLElement) || to.getAttribute("role") === "dialog") return;
+	if (to.closest("[role=dialog]")) askedFor = to;
+}
+
+if (typeof document !== "undefined") {
+	document.addEventListener("focusout", (e) => remember(e.relatedTarget), true);
+	document.addEventListener("focusin", (e) => remember(e.target), true);
+}
+
+/**
  * The usual `DialogContent` on desktop and tablet, and full screen on a phone (with the safe
  * areas). Dialogs use it instead of calling `DialogContent` directly; `components/ui/` is
  * not touched.
@@ -29,7 +46,8 @@ export const MOBILE_CLASSES = cn(
  *
  * With a finger the focus stays on the dialog itself: Radix gives it to the first field, and the
  * keyboard then covers what one came to see (sideways, all of it). A dialog that is only for typing
- * asks for it with `autoFocus` on its field, which still works.
+ * asks for it with `autoFocus` on its field, which still works: also when it is opened from a menu,
+ * which until it is gone takes the focus back (the field that asked for it is remembered here).
  */
 export function AdaptiveDialog({
 	className,
@@ -41,9 +59,16 @@ export function AdaptiveDialog({
 		<DialogContent
 			className={cn(className, sizeClass === "phone" && !compact && MOBILE_CLASSES)}
 			onOpenAutoFocus={(e) => {
+				const dialog = e.currentTarget as HTMLElement | null;
+				if (askedFor && dialog?.contains(askedFor)) {
+					e.preventDefault();
+					askedFor.focus();
+					if (askedFor instanceof HTMLInputElement) askedFor.select();
+					return;
+				}
 				if (!touch) return;
 				e.preventDefault();
-				(e.currentTarget as HTMLElement | null)?.focus();
+				dialog?.focus();
 			}}
 			{...props}
 		/>

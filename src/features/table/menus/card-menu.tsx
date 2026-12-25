@@ -33,6 +33,7 @@ import { EffectsOfItem, EffectsSubmenu, ExileUntilItem, SpellEffectItems } from 
 import * as op from "../operations";
 import { pileSize } from "../piles";
 import { othersBattlefield } from "../privacy";
+import { ptOf } from "../pt";
 import { askNumber, useScreen } from "../screen";
 import { prettyKey, shortcutKeyFor } from "../shortcuts";
 import { CardMenuNotes } from "../table-notes";
@@ -203,6 +204,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const several = useTable((s) => s.selection.length > 1 && s.selection.includes(c.id));
 	const faces = c.origin?.faces.length ?? 1;
+	const attackingPile = useTable((s) => pileSize(s, c) > 1) && ptOf(c) !== null;
 	return (
 		<>
 			<ContextMenuItem onSelect={() => op.tap(c.id)}>
@@ -250,8 +252,8 @@ function BattlefieldItems({ c }: { c: CardView }) {
 					<ShortcutHint name="Attach to…" />
 				</ContextMenuItem>
 			)}
-			{several ? (
-				<MultiArrowSubmenu c={c} />
+			{several || attackingPile ? (
+				<MultiArrowSubmenu c={c} several={several} pile={attackingPile} />
 			) : (
 				<ContextMenuItem onSelect={() => op.arrow(c.id, "attack")}>
 					<Icon icon="game-icons:on-target" />
@@ -353,10 +355,10 @@ function BlockItem({ c, several }: { c: CardView; several: boolean }) {
 }
 
 /**
- * "Attack / target" with several chosen: only the clicked card or all together
- * against the same target (an arrow from each).
+ * "Attack / target" with several chosen or on a pile: only the clicked card (or its whole pile) or
+ * all together against the same target (an arrow from each), or the pile split between targets.
  */
-function MultiArrowSubmenu({ c }: { c: CardView }) {
+function MultiArrowSubmenu({ c, several, pile }: { c: CardView; several: boolean; pile: boolean }) {
 	const { t } = useLang();
 	return (
 		<ContextMenuSub>
@@ -364,16 +366,26 @@ function MultiArrowSubmenu({ c }: { c: CardView }) {
 				<Icon icon="game-icons:on-target" />
 				{t("Attack / target")}
 			</ContextMenuSubTrigger>
-			<ContextMenuSubContent className="w-56 text-xs">
+			<ContextMenuSubContent className="w-64 text-xs">
 				<ContextMenuItem onSelect={() => op.arrow(c.id, "attack")}>
 					<Icon icon="game-icons:on-target" />
-					{t("Only this one")}
+					{pile ? t("The whole pile at one target") : t("Only this one")}
 					<ShortcutHint name="Attack / target" />
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => op.arrow(c.id, "attack", true)}>
-					<Icon icon="game-icons:crossed-swords" />
-					{t("Together (all selected)")}
-				</ContextMenuItem>
+				{several && (
+					<ContextMenuItem onSelect={() => op.arrow(c.id, "attack", true)}>
+						<Icon icon="game-icons:crossed-swords" />
+						{t("Together (all selected)")}
+					</ContextMenuItem>
+				)}
+				{pile && (
+					<ContextMenuItem
+						onSelect={() => useScreen.getState().open({ kind: "pileAttack", pile: c.id })}
+					>
+						<Icon icon="ph:arrows-split" />
+						{t("Split between targets…")}
+					</ContextMenuItem>
+				)}
 			</ContextMenuSubContent>
 		</ContextMenuSub>
 	);

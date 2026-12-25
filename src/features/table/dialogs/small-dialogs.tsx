@@ -19,6 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { call } from "@/lib/ipc";
 import { localeOf } from "@/lib/languages";
+import { selectOnFocus } from "@/lib/select-on-focus";
 import { cn } from "@/lib/utils";
 import { useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
@@ -64,7 +65,7 @@ export function NumberDialog({ d }: { d: Extract<TableDialog, { kind: "number" }
 					value={text}
 					onChange={(e) => setText(e.target.value)}
 					onKeyDown={(e) => e.key === "Enter" && ok()}
-					onFocus={(e) => e.currentTarget.select()}
+					onFocus={selectOnFocus}
 					className="text-center text-lg"
 				/>
 				<DialogFooter>

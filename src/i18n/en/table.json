@@ -1765,5 +1765,14 @@
 	"For the {n} selected cards at once.": {
 		"one": "For the {n} selected card at once.",
 		"other": "For the {n} selected cards at once."
-	}
+	},
+	"The whole pile at one target": "The whole pile at one target",
+	"Split between targets…": "Split between targets…",
+	"Attack with {name}": "Attack with {name}",
+	"How many attack each target. The ones left over stay where they are.": "How many attack each target. The ones left over stay where they are.",
+	"There is nobody to attack.": "There is nobody to attack.",
+	"Not attacking: {n}": "Not attacking: {n}",
+	"Attack##verb": "Attack",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Only one of the pile is blocked. To block more, take them out of the pile.",
+	"{who} splits the attack of {card}: {what}": "{who} splits the attack of {card}: {what}"
 }

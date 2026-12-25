@@ -4,6 +4,10 @@ import type { Endpoint } from "./Endpoint";
 
 export type AttackerView = { card: CardId, 
 /**
+ * How many attack: the tokens of a pile.
+ */
+count: number, 
+/**
  * What it attacks: the player, a planeswalker or battle, a ghost.
  */
 target: Endpoint, 

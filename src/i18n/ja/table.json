@@ -1698,5 +1698,14 @@
 	"{who} changes the power and toughness of {cards}": "{who} が {cards} のパワーとタフネスを変更しました",
 	"For the {n} selected cards at once.": {
 		"other": "選んだ {n} 枚のカードをまとめて変更します。"
-	}
+	},
+	"The whole pile at one target": "山全体で1つの対象へ",
+	"Split between targets…": "複数の対象に分ける…",
+	"Attack with {name}": "{name}で攻撃",
+	"How many attack each target. The ones left over stay where they are.": "各対象を攻撃する数。残りはそのままです。",
+	"There is nobody to attack.": "攻撃できる相手がいません。",
+	"Not attacking: {n}": "攻撃しない数：{n}",
+	"Attack##verb": "攻撃する",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "ブロックされるのは山の1体だけです。もっとブロックするには山から取り出してください。",
+	"{who} splits the attack of {card}: {what}": "{who}が{card}の攻撃を分けました：{what}"
 }

@@ -129,6 +129,20 @@ describe("texts in parts", () => {
 		const e = action(1, 0, { type: "attach", card: 9, to: 3 } as never);
 		expect(eventText(e, { cards: cards, players: players }, t, true)).toBe("Ana attaches a card");
 	});
+	it("a pile split between targets says how many go to each one", () => {
+		const e = action(1, 0, {
+			type: "attackFromPile",
+			pile: 7,
+			parts: [
+				[{ type: "player", id: 0 }, 2],
+				[{ type: "otherGhost", id: 0 }, 1],
+			],
+			tap: true,
+		});
+		expect(eventText(e, { cards: cards, players: players }, t)).toBe(
+			"Ana splits the attack of Sol Ring: Ana ×2, Ghost 2 ×1",
+		);
+	});
 	it("the ghost's card comes out as a separate part, along with those on the table", () => {
 		const e = ev(1, 0, {
 			type: "sparring",

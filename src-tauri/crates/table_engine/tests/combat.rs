@@ -4,7 +4,7 @@
 mod common;
 
 use common::*;
-use table_engine::action::{Action, Intent};
+use table_engine::action::{Action, Intent, TokenSource};
 use table_engine::combat::propose::{BlockProblem, CombatWarning};
 use table_engine::combat::{effects::effect_key, propose, CombatOutcome, Fight, Hit};
 use table_engine::format::{Format, Options, TeamMode, Variants};
@@ -1128,4 +1128,178 @@ fn an_attack_arrow_to_a_creature_that_does_not_attack_is_no_combat() {
     let bear = t.play("Bear");
     t.attack(ogre, Endpoint::Card(bear));
     assert!(propose(t.p()).is_none(), "creatures are not attacked");
+}
+
+// ── Piles ──
+
+/// A pile of `n` tokens of `power`/`toughness` on A's battlefield.
+fn pile(t: &mut T, name: &str, pt: (i32, i32), n: u32) -> CardId {
+    t.ok(
+        A,
+        Action::CreateToken {
+            from: TokenSource::Free {
+                name: name.into(),
+                power: Some(pt.0.to_string()),
+                toughness: Some(pt.1.to_string()),
+                colors: vec![],
+            },
+            amount: n,
+            pile: true,
+            pos: None,
+        },
+    );
+    t.id(name)
+}
+
+fn total(f: &Fight) -> i32 {
+    f.outcome.hits.iter().map(|h| h.life).sum()
+}
+
+#[test]
+fn every_token_of_a_pile_deals_its_damage() {
+    let mut t = table(vec![], vec![creature("Wall", 0, 9, &[])]);
+    let fish = pile(&mut t, "Fish", (5, 4), 3);
+    t.keyword(fish, "Lifelink");
+    t.attack(fish, VS_B);
+    let f = t.fight();
+    assert_eq!(f.attackers[0].count, 3);
+    assert_eq!(hit(&f, VS_B).life, 15);
+    assert_eq!(gain(&f, A), 15);
+    // Blocked, it is only one of them: the other two still hit.
+    let wall = t.play("Wall");
+    t.block(wall, fish);
+    let f = t.fight();
+    assert_eq!(hit(&f, VS_B).life, 10);
+    assert!(f
+        .warnings
+        .contains(&CombatWarning::PileBlocked { attacker: fish }));
+}
+
+#[test]
+fn the_rest_of_a_pile_hits_even_if_the_blocked_one_dies_first() {
+    let mut t = table(vec![], vec![creature("Knight", 9, 9, &["First strike"])]);
+    let fish = pile(&mut t, "Fish", (2, 2), 3);
+    let knight = t.play("Knight");
+    t.attack(fish, VS_B);
+    t.block(knight, fish);
+    let f = t.fight();
+    assert_eq!(hit(&f, VS_B).life, 4);
+    assert_eq!(f.outcome.dies, vec![fish]);
+}
+
+#[test]
+fn a_pile_does_not_attack_alone() {
+    let mut t = table(vec![creature("Angel", 1, 1, &["Exalted"])], vec![]);
+    t.play("Angel");
+    let fish = pile(&mut t, "Fish", (2, 2), 2);
+    t.attack(fish, VS_B);
+    assert_eq!(total(&t.fight()), 4);
+}
+
+#[test]
+fn a_pile_attacks_several_targets_as_one_event() {
+    let mut c = config(3);
+    c.options = Options::factory_default(Format::Commander, &Variants::default(), 3);
+    let mut t = table_with(c, vec![vec![], vec![], vec![]]);
+    let fish = pile(&mut t, "Fish", (2, 2), 6);
+    let third = Endpoint::Player(PlayerId(2));
+    t.ok(
+        A,
+        Action::Counter {
+            cards: vec![fish],
+            kind: "+1/+1".into(),
+            delta: 1,
+        },
+    );
+    t.ok(
+        A,
+        Action::AttackFromPile {
+            pile: fish,
+            parts: vec![(VS_B, 3), (third, 2)],
+            tap: true,
+        },
+    );
+    // The one left behind neither attacks nor taps, and the counters go with each part.
+    assert_eq!(t.p().cards[&fish].amount, 1);
+    assert!(!t.p().cards[&fish].tapped);
+    let attackers: Vec<_> = t.p().arrows.iter().map(|f| (f.from, f.to)).collect();
+    assert_eq!(attackers.len(), 2);
+    let mut spots = vec![t.p().cards[&fish].pos.unwrap()];
+    for (from, _) in &attackers {
+        let Endpoint::Card(id) = from else { panic!() };
+        let c = &t.p().cards[id];
+        assert!(c.tapped && c.is_token && *id != fish);
+        assert_eq!(c.counters["+1/+1"], 1);
+        spots.push(c.pos.unwrap());
+    }
+    for (i, a) in spots.iter().enumerate() {
+        for b in &spots[..i] {
+            assert!(a.x.abs_diff(b.x) >= 900, "they do not cover each other");
+        }
+    }
+    assert_eq!(hit(&t.fight_against(VS_B), VS_B).life, 9);
+    assert_eq!(hit(&t.fight_against(third), third).life, 6);
+    // A single undo puts the pile back together.
+    t.ok(A, Action::Undo { until: None });
+    assert_eq!(t.p().cards[&fish].amount, 6);
+    assert!(t.p().arrows.is_empty());
+}
+
+#[test]
+fn a_pile_attack_that_does_not_fit_is_rejected() {
+    let mut t = table(vec![], vec![]);
+    let fish = pile(&mut t, "Fish", (2, 2), 2);
+    let mut how = |parts: Vec<(Endpoint, u32)>| {
+        t.act(
+            A,
+            Action::AttackFromPile {
+                pile: fish,
+                parts,
+                tap: false,
+            },
+        )
+    };
+    assert_eq!(how(vec![]), Err(Rejection::NotAllowed));
+    assert_eq!(how(vec![(VS_B, 0)]), Err(Rejection::NotAllowed));
+    assert_eq!(how(vec![(VS_B, 3)]), Err(Rejection::Limit));
+    assert_eq!(how(vec![(VS_B, 1), (VS_B, 1)]), Err(Rejection::NotAllowed));
+    assert_eq!(
+        how(vec![(Endpoint::Card(fish), 1)]),
+        Err(Rejection::NotAllowed)
+    );
+    assert_eq!(how(vec![(Endpoint::Ghost, 1)]), Err(Rejection::NotFound));
+    // The whole pile against one: it is the pile itself, and attacking again replaces it.
+    how(vec![(VS_B, 2)]).unwrap();
+    how(vec![(VS_B, 2)]).unwrap();
+    assert_eq!(t.p().arrows.len(), 1);
+    assert_eq!(t.p().cards[&fish].amount, 2);
+}
+
+#[test]
+fn a_pile_of_real_cards_splits_card_by_card() {
+    let mut c = config(3);
+    c.options = Options::factory_default(Format::Commander, &Variants::default(), 3);
+    let bears = ["Bear A", "Bear B", "Bear C"];
+    let deck = bears.iter().map(|n| creature(n, 2, 2, &[])).collect();
+    let mut t = table_with(c, vec![deck, vec![], vec![]]);
+    let ids: Vec<CardId> = bears.iter().map(|n| t.play(n)).collect();
+    t.ok(A, Action::Pile { cards: ids.clone() });
+    let third = Endpoint::Player(PlayerId(2));
+    t.ok(
+        A,
+        Action::AttackFromPile {
+            pile: ids[0],
+            parts: vec![(VS_B, 2), (third, 1)],
+            tap: false,
+        },
+    );
+    assert_eq!(t.p().arrows.len(), 3);
+    assert_eq!(hit(&t.fight_against(VS_B), VS_B).life, 4);
+    assert_eq!(hit(&t.fight_against(third), third).life, 2);
+    let grouped = |id: &CardId| t.p().cards[id].grouped_under;
+    assert_eq!(
+        ids.iter().filter(|id| grouped(id) == Some(ids[0])).count(),
+        1
+    );
+    assert_eq!(ids.iter().filter(|id| grouped(id).is_none()).count(), 2);
 }

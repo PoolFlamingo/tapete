@@ -1698,5 +1698,14 @@
 	"{who} changes the power and toughness of {cards}": "{who} 更改了 {cards} 的力量和防御力",
 	"For the {n} selected cards at once.": {
 		"other": "同时用于所选的 {n} 张牌。"
-	}
+	},
+	"The whole pile at one target": "整叠攻击同一目标",
+	"Split between targets…": "分配给多个目标…",
+	"Attack with {name}": "用{name}攻击",
+	"How many attack each target. The ones left over stay where they are.": "每个目标由几个攻击。剩下的留在原处。",
+	"There is nobody to attack.": "没有可攻击的目标。",
+	"Not attacking: {n}": "不攻击：{n}",
+	"Attack##verb": "攻击",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "整叠中只有一个被阻挡。要阻挡更多，请先将其从叠中取出。",
+	"{who} splits the attack of {card}: {what}": "{who}分配{card}的攻击：{what}"
 }

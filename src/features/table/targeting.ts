@@ -10,6 +10,7 @@ import { endpointOwner } from "./arrow-logic";
 import { alreadyTapped, creaturesOf, toTapOnAttack } from "./combat-logic";
 import { isOnBattlefield } from "./linked/logic";
 import * as op from "./operations";
+import { attackersOf, isAttackable } from "./pile-attack";
 import { type TargetingMode, useScreen } from "./screen";
 import { shouldEnterCombat } from "./steps";
 import { attacksTeammate } from "./teams";
@@ -47,16 +48,16 @@ async function addArrows(
 	if (mode.arrow === "attack" && shouldEnterCombat(useTable.getState())) {
 		await op.setStep("combat");
 	}
-	const sources = [mode.source, ...(mode.others ?? [])].filter(
-		(from) => !(a.type === "card" && a.id === from),
-	);
 	// The combat assistance taps who attacks (not with vigilance) and warns of who already was.
 	// An attack arrow to a creature is not an attack (an arrow to an attacker is a block, as it
 	// was drawn before there were block arrows): it taps nothing.
 	const m = useTable.getState();
-	const toCreature =
-		a.type === "card" && !/Planeswalker|Battle/.test(m.cards[a.id]?.origin?.info.kind ?? "");
-	const assisted = mode.arrow === "attack" && m.variants?.combat === true && !toCreature;
+	const attacks = mode.arrow === "attack" && isAttackable(a, m.cards);
+	const chosen = [mode.source, ...(mode.others ?? [])];
+	// A pile of cards attacks whole: each one with its arrow (one of tokens is a single card).
+	const all = attacks ? chosen.flatMap((id) => attackersOf(id, m.cards)) : chosen;
+	const sources = [...new Set(all)].filter((from) => !(a.type === "card" && a.id === from));
+	const assisted = attacks && m.variants?.combat === true;
 	const tapped = assisted ? alreadyTapped(sources, m.cards) : [];
 	const toTap = assisted ? toTapOnAttack(sources, m.cards) : [];
 	for (const from of sources) {
@@ -66,13 +67,33 @@ async function addArrows(
 			return;
 	}
 	if (toTap.length > 0) await perform({ type: "tap", cards: toTap, tapped: true });
-	if (tapped.length > 0 && t) {
-		toast.warning(
-			t("{name} was already tapped: it probably can't attack.", {
-				name: tapped.map((id) => m.cards[id]?.origin?.name ?? "?").join(", "),
-			}),
-		);
-	}
+	if (t) warnTapped(tapped, m.cards, t);
+}
+
+function warnTapped(
+	tapped: readonly CardId[],
+	cards: Record<CardId, CardView | undefined>,
+	t: Translate,
+) {
+	if (tapped.length === 0) return;
+	const names = new Set(tapped.map((id) => cards[id]?.origin?.name ?? "?"));
+	toast.warning(
+		t("{name} was already tapped: it probably can't attack.", { name: [...names].join(", ") }),
+	);
+}
+
+/**
+ * A pile attacks several targets, so many to each: one event, like any attack (the marker goes to
+ * Combat, and the combat assistance taps the ones that go).
+ */
+export async function splitAttack(pile: CardId, parts: [Endpoint, number][], t: Translate) {
+	if (parts.length === 0) return;
+	if (shouldEnterCombat(useTable.getState())) await op.setStep("combat");
+	const m = useTable.getState();
+	const assisted = m.variants?.combat === true;
+	const tap = assisted && toTapOnAttack([pile], m.cards).length > 0;
+	const done = await perform({ type: "attackFromPile", pile, parts, tap });
+	if (done && assisted) warnTapped(alreadyTapped([pile], m.cards), m.cards, t);
 }
 
 /** A block from each of my creatures to the attacker (the engine checks that it attacks). */

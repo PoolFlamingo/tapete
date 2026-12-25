@@ -914,6 +914,156 @@ fn offset_by(p: Option<Pos>, k: u32) -> Option<Pos> {
     })
 }
 
+fn endpoint_exists(q: &Game, e: Endpoint) -> Result<(), Rejection> {
+    match e {
+        Endpoint::Card(c) => card(q, c).map(|_| ()),
+        Endpoint::Player(j) => player_exists(q, j),
+        Endpoint::Ghost => q.ghost.as_ref().map(|_| ()).ok_or(Rejection::NotFound),
+        Endpoint::OtherGhost(i) => q
+            .extra_ghosts
+            .get(usize::from(i))
+            .map(|_| ())
+            .ok_or(Rejection::NotFound),
+    }
+}
+
+/// The nearest free spot at the sides of `p` on `j`'s battlefield, in its same row; with none
+/// free, slightly moved, like what is taken out of a pile.
+fn beside(q: &Game, j: PlayerId, p: Pos) -> Pos {
+    let taken: Vec<Pos> = q
+        .zone(&ZoneRef::from(j, Zone::Battlefield))
+        .iter()
+        .filter_map(|id| q.cards.get(id).and_then(|c| c.pos))
+        .collect();
+    // A little more than a tapped card is wide; at the edge it would be cut off.
+    let edges = 400..=i32::from(MAX_POS) - 400;
+    for k in 1..=10 {
+        for x in [i32::from(p.x) + k * 1_000, i32::from(p.x) - k * 1_000] {
+            let free = edges.contains(&x)
+                && taken
+                    .iter()
+                    .all(|o| (i32::from(o.x) - x).abs() >= 900 || p.y.abs_diff(o.y) >= 1_200);
+            if free {
+                return Pos::is_new(x as u16, p.y);
+            }
+        }
+    }
+    offset_by(Some(p), 1).unwrap_or(p)
+}
+
+/// `Action::AttackFromPile`. A pile of tokens is one card with an `amount`; one of real cards,
+/// its base and those `grouped_under` it, and there each card has its own arrow. If the whole
+/// pile attacks, the first part is the pile itself.
+fn attack_from_pile(
+    q: &mut Game,
+    me: PlayerId,
+    pile: CardId,
+    parts: &[(Endpoint, u32)],
+    tap: bool,
+) -> Result<(), Rejection> {
+    let battlefield = on_battlefield(q, pile)?;
+    let base = card(q, pile)?.clone();
+    if base.grouped_under.is_some() || parts.is_empty() || parts.len() > MAX_ARROWS {
+        return Err(Rejection::NotAllowed);
+    }
+    let tokens = base.is_token && base.amount > 1;
+    let mut under: Vec<CardId> = q
+        .zone(&ZoneRef::from(battlefield, Zone::Battlefield))
+        .iter()
+        .copied()
+        .filter(|id| {
+            q.cards
+                .get(id)
+                .is_some_and(|c| c.grouped_under == Some(pile))
+        })
+        .collect();
+    let size = if tokens {
+        u64::from(base.amount)
+    } else {
+        under.len() as u64 + 1
+    };
+    for (i, (to, n)) in parts.iter().enumerate() {
+        endpoint_exists(q, *to)?;
+        let itself = matches!(to, Endpoint::Card(c) if *c == pile || under.contains(c));
+        if *n == 0 || itself || parts.iter().take(i).any(|(other, _)| other == to) {
+            return Err(Rejection::NotAllowed);
+        }
+    }
+    let sent: u64 = parts.iter().map(|(_, n)| u64::from(*n)).sum();
+    if sent > size {
+        return Err(Rejection::Limit);
+    }
+    // It is split again from the start: what was already attacking no longer does.
+    q.arrows.retain(|f| {
+        f.kind != ArrowKind::Attack
+            || !matches!(f.from, Endpoint::Card(c) if c == pile || (!tokens && under.contains(&c)))
+    });
+    let new_arrows = if tokens { parts.len() as u64 } else { sent };
+    if q.arrows.len() as u64 + new_arrows > MAX_ARROWS as u64 {
+        return Err(Rejection::Limit);
+    }
+    let mut keeps_base = sent == size;
+    if tokens && !keeps_base {
+        card_mut(q, pile)?.amount = (size - sent) as u32;
+    }
+    for (to, n) in parts {
+        let first = std::mem::take(&mut keeps_base);
+        let attackers: Vec<CardId> = if tokens {
+            if first {
+                card_mut(q, pile)?.amount = *n;
+                vec![pile]
+            } else {
+                let pos = base.pos.map(|p| beside(q, battlefield, p));
+                let copy_of = base.copy_of;
+                let id = create_token(q, battlefield, base.origin.clone(), *n, pos, copy_of)?;
+                // The same token: with its counters, its traits and its power and toughness.
+                let made = card(q, id)?;
+                let (pos, z) = (made.pos, made.z);
+                q.cards.insert(
+                    id,
+                    Card {
+                        id,
+                        amount: *n,
+                        pos,
+                        z,
+                        attached_to: None,
+                        ..base.clone()
+                    },
+                );
+                settle::split(q, pile, id);
+                vec![id]
+            }
+        } else {
+            let mut ids = if first { vec![pile] } else { Vec::new() };
+            while (ids.len() as u64) < u64::from(*n) {
+                ids.push(under.pop().ok_or(Rejection::Limit)?);
+            }
+            let head = *ids.first().ok_or(Rejection::Limit)?;
+            if !first {
+                let pos = base.pos.map(|p| beside(q, battlefield, p));
+                for id in &ids {
+                    let c = card_mut(q, *id)?;
+                    c.grouped_under = (*id != head).then_some(head);
+                    c.pos = pos;
+                }
+            }
+            ids
+        };
+        for id in attackers {
+            if tap {
+                card_mut(q, id)?.tapped = true;
+            }
+            q.arrows.push(Arrow {
+                from: Endpoint::Card(id),
+                to: *to,
+                kind: ArrowKind::Attack,
+                of_player: me,
+            });
+        }
+    }
+    Ok(())
+}
+
 /// The cards in one of the actor's zones (for "the whole graveyard…").
 fn zone_of(q: &Game, j: PlayerId, z: Zone) -> Result<ZoneRef, Rejection> {
     if matches!(z, Zone::Battlefield) {
@@ -1329,20 +1479,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::Arrow { from, to: a, kind } => {
             for e in [from, a] {
-                match e {
-                    Endpoint::Card(c) => {
-                        card(q, *c)?;
-                    }
-                    Endpoint::Player(j) => player_exists(q, *j)?,
-                    Endpoint::Ghost => {
-                        q.ghost.as_ref().ok_or(Rejection::NotFound)?;
-                    }
-                    Endpoint::OtherGhost(i) => {
-                        q.extra_ghosts
-                            .get(usize::from(*i))
-                            .ok_or(Rejection::NotFound)?;
-                    }
-                }
+                endpoint_exists(q, *e)?;
             }
             if q.arrows.len() >= MAX_ARROWS {
                 return Err(Rejection::Limit);
@@ -2277,6 +2414,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
+        Action::AttackFromPile { pile, parts, tap } => attack_from_pile(q, me, *pile, parts, *tap),
         // ── Exile, graveyard ──
         Action::Group { cards, under } => {
             if let Some(b) = under {

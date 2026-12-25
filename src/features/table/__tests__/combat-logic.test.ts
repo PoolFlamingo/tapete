@@ -5,6 +5,7 @@ import {
 	alreadyTapped,
 	corrected,
 	creaturesOf,
+	deathsOf,
 	fightSignature,
 	fightsFor,
 	hasTrait,
@@ -100,6 +101,7 @@ describe("which combats are mine", () => {
 		attackers: [
 			{
 				card: 1,
+				count: 1,
 				target: { type: "player", id: 1 },
 				power: 3,
 				toughness: 3,
@@ -171,5 +173,18 @@ describe("what would die", () => {
 		expect(myDeaths([1], cards, null)).toEqual([]);
 		// On one device (a local game), everyone's.
 		expect(myDeaths([1, 2, 3], cards, 0, true)).toEqual([1, 2]);
+	});
+});
+
+describe("deathsOf", () => {
+	const pile = (amount: number, toughness: number) =>
+		({ ...(card(7, 2) as object), amount, pt: { fixed: [2, toughness] } }) as never;
+	it("of a pile of tokens only the one that fought dies", () => {
+		const cards = { 7: pile(3, 2), 8: card(8, 2) };
+		expect(deathsOf([7, 8], cards)).toEqual({ whole: [8], fromPile: [7] });
+	});
+	it("with toughness 0 the whole pile dies, and one alone goes to the graveyard", () => {
+		expect(deathsOf([7], { 7: pile(3, 0) })).toEqual({ whole: [7], fromPile: [] });
+		expect(deathsOf([7], { 7: pile(1, 2) })).toEqual({ whole: [7], fromPile: [] });
 	});
 });

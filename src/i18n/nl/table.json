@@ -1765,5 +1765,14 @@
 	"For the {n} selected cards at once.": {
 		"one": "Voor de geselecteerde kaart ({n}).",
 		"other": "Voor de {n} geselecteerde kaarten tegelijk."
-	}
+	},
+	"The whole pile at one target": "De hele stapel op één doel",
+	"Split between targets…": "Verdelen over doelen…",
+	"Attack with {name}": "Aanvallen met {name}",
+	"How many attack each target. The ones left over stay where they are.": "Hoeveel elk doel aanvallen. De rest blijft waar die is.",
+	"There is nobody to attack.": "Er is niemand om aan te vallen.",
+	"Not attacking: {n}": "Valt niet aan: {n}",
+	"Attack##verb": "Aanvallen",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Er wordt er maar één van de stapel geblokt. Haal er meer uit de stapel om meer te blokken.",
+	"{who} splits the attack of {card}: {what}": "{who} verdeelt de aanval van {card}: {what}"
 }

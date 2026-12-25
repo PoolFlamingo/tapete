@@ -1788,5 +1788,14 @@
 		"one": "Pentru cartea selectată ({n}).",
 		"few": "Pentru cele {n} cărți selectate deodată.",
 		"other": "Pentru cele {n} de cărți selectate deodată."
-	}
+	},
+	"The whole pile at one target": "Tot teancul spre o singură țintă",
+	"Split between targets…": "Împarte între ținte…",
+	"Attack with {name}": "Atacă cu {name}",
+	"How many attack each target. The ones left over stay where they are.": "Câte atacă fiecare țintă. Cele rămase stau pe loc.",
+	"There is nobody to attack.": "Nu ai pe cine să ataci.",
+	"Not attacking: {n}": "Nu atacă: {n}",
+	"Attack##verb": "Atacă",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Doar una din teanc este blocată. Ca să blochezi mai multe, scoate-le din teanc.",
+	"{who} splits the attack of {card}: {what}": "{who} împarte atacul lui {card}: {what}"
 }

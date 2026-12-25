@@ -5,6 +5,15 @@ import { ContextMenuContent } from "@/components/ui/context-menu";
 const GRACE_MS = 250;
 
 /**
+ * Whether the focus already went somewhere else than the menu that is closing: a dialog that one
+ * of its options opened, a field to write in.
+ */
+function isFocusTaken(): boolean {
+	const focused = document.activeElement;
+	return focused !== null && focused !== document.body && focused.closest("[role=menu]") === null;
+}
+
+/**
  * A `ContextMenuContent` that ignores the pointer right after opening.
  *
  * The menu appears under the cursor (and moves to fit in the window), so when the right
@@ -14,6 +23,11 @@ const GRACE_MS = 250;
  * touched. This component renders with the menu closed (only the Radix content waits to
  * open), so the opening time is recorded by the node's ref, which is set when the content
  * mounts.
+ *
+ * And it does not steal the focus on closing. Radix gives it back to what had it before the menu
+ * opened, but only when the menu unmounts, with its exit animation over: by then the dialog that an
+ * option opened already has it in its field, and what was typed went nowhere (it only happened if
+ * something had the focus before, and with an option of a submenu).
  */
 export function ContextualContent(props: ComponentProps<typeof ContextMenuContent>) {
 	const openedAt = useRef(0);
@@ -31,6 +45,10 @@ export function ContextualContent(props: ComponentProps<typeof ContextMenuConten
 		<ContextMenuContent
 			{...props}
 			ref={markOpened}
+			onCloseAutoFocus={(e) => {
+				props.onCloseAutoFocus?.(e);
+				if (isFocusTaken()) e.preventDefault();
+			}}
 			onPointerUpCapture={(e) => {
 				block(e);
 				props.onPointerUpCapture?.(e);

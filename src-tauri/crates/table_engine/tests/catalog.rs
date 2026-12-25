@@ -284,6 +284,15 @@ fn sample_events() -> Vec<Event> {
             row: PtRow::UntilEndOfTurn,
             value: None,
         },
+        // v15: a pile that attacks several targets.
+        Action::AttackFromPile {
+            pile: table_engine::CardId(1),
+            parts: vec![
+                (table_engine::model::Endpoint::Player(PlayerId(1)), 2),
+                (table_engine::model::Endpoint::Ghost, 1),
+            ],
+            tap: true,
+        },
     ]
     .into_iter()
     .enumerate()

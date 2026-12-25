@@ -64,6 +64,7 @@
 //! | `Link`, `LinkTargets`, `LinkPause`, `Unlink` | what a card gives to others while it is there (v13) |
 //! | `HoldCards`, `ReleaseHold` | what a card exiles or steals while it is there (v13) |
 //! | `SetPt` | a row of the "Power / Toughness" dialog on several cards at once (v14) |
+//! | `AttackFromPile` | attacking with a pile split between several targets (v15) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
@@ -90,7 +91,8 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// 13: the linked effects: `Link`, `LinkTargets`, `LinkPause`, `Unlink`, `HoldCards` and
 /// `ReleaseHold`.
 /// 14: `SetPt` (a row of the power and toughness of several cards, as one event).
-pub const CATALOG_VERSION: u32 = 14;
+/// 15: `AttackFromPile` (a pile that attacks several targets, as one event).
+pub const CATALOG_VERSION: u32 = 15;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1434,6 +1436,14 @@ pub enum Action {
         cards: Vec<CardId>,
         row: PtRow,
         value: Option<(i32, i32)>,
+    },
+    /// Attacks with a pile split between targets: so many of them to each one. Each part
+    /// becomes a pile of its own with its attack arrow, and what is left stays where it was,
+    /// without attacking. `tap` taps the ones that attack. Catalogue v15.
+    AttackFromPile {
+        pile: CardId,
+        parts: Vec<(Endpoint, u32)>,
+        tap: bool,
     },
     // ── End ──
     #[serde(alias = "terminar")]

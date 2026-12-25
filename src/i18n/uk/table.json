@@ -1824,5 +1824,14 @@
 		"few": "Одразу для {n} вибраних карт.",
 		"many": "Одразу для {n} вибраних карт.",
 		"other": "Одразу для {n} вибраної карти."
-	}
+	},
+	"The whole pile at one target": "Весь стос в одну ціль",
+	"Split between targets…": "Розподілити між цілями…",
+	"Attack with {name}": "Атакувати: {name}",
+	"How many attack each target. The ones left over stay where they are.": "Скільки атакує кожну ціль. Решта залишається на місці.",
+	"There is nobody to attack.": "Атакувати нікого.",
+	"Not attacking: {n}": "Не атакують: {n}",
+	"Attack##verb": "Атакувати",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Блокується лише одна істота зі стосу. Щоб блокувати більше, вийміть їх зі стосу.",
+	"{who} splits the attack of {card}: {what}": "{who} розподіляє атаку {card}: {what}"
 }

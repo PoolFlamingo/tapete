@@ -1788,5 +1788,14 @@
 		"one": "Per la carta selezionata ({n}).",
 		"many": "Per le {n} carte selezionate insieme.",
 		"other": "Per le {n} carte selezionate insieme."
-	}
+	},
+	"The whole pile at one target": "Tutta la pila su un solo bersaglio",
+	"Split between targets…": "Dividi tra più bersagli…",
+	"Attack with {name}": "Attacca con {name}",
+	"How many attack each target. The ones left over stay where they are.": "Quante attaccano ciascun bersaglio. Le altre restano dove sono.",
+	"There is nobody to attack.": "Non c'è nessuno da attaccare.",
+	"Not attacking: {n}": "Non attaccano: {n}",
+	"Attack##verb": "Attacca",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Solo una della pila viene bloccata. Per bloccarne altre, toglile dalla pila.",
+	"{who} splits the attack of {card}: {what}": "{who} divide l'attacco di {card}: {what}"
 }

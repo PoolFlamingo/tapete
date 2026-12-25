@@ -58,6 +58,8 @@ export type TableDialog =
 	| { kind: "settings" }
 	/** My arrows, to remove just one (right click on the empty battlefield). */
 	| { kind: "arrows" }
+	/** A pile that attacks: how many go to each target. */
+	| { kind: "pileAttack"; pile: CardId }
 	/** The table overview: who to fear at a glance. */
 	| { kind: "overview" }
 	/** A player's effects on combat (the combat assistance: a Fog, Falter…). */

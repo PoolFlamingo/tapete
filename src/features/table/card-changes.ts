@@ -121,7 +121,7 @@ function isPainted(c: CardView, t: CardSource): boolean {
 /** The card a new token comes out of: the pile it is taken from or the card it copies. */
 function parentOf(a: Action, c: CardView, before: CardSource): CardId | null {
 	const id =
-		a.type === "takeFromPile" || a.type === "detach"
+		a.type === "takeFromPile" || a.type === "detach" || a.type === "attackFromPile"
 			? a.pile
 			: a.type === "tokenCopy" && a.cards.length === 1
 				? (a.cards[0] ?? null)

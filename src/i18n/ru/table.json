@@ -1819,5 +1819,14 @@
 		"few": "Сразу для {n} выбранных карт.",
 		"many": "Сразу для {n} выбранных карт.",
 		"other": "Сразу для {n} выбранной карты."
-	}
+	},
+	"The whole pile at one target": "Вся стопка в одну цель",
+	"Split between targets…": "Распределить между целями…",
+	"Attack with {name}": "Атаковать: {name}",
+	"How many attack each target. The ones left over stay where they are.": "Сколько атакует каждую цель. Остальные остаются на месте.",
+	"There is nobody to attack.": "Атаковать некого.",
+	"Not attacking: {n}": "Не атакуют: {n}",
+	"Attack##verb": "Атаковать",
+	"Only one of the pile is blocked. To block more, take them out of the pile.": "Блокируется только одно существо из стопки. Чтобы блокировать больше, выньте их из стопки.",
+	"{who} splits the attack of {card}: {what}": "{who} распределяет атаку {card}: {what}"
 }
