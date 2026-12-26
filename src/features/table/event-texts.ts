@@ -194,7 +194,7 @@ function cardName(m: Pick<Table, "cards">, id: CardId, t: T, markup: boolean): s
 	return markup ? `${OPEN_MARK}${id}${MIDDLE_MARK}${name}${CLOSE_MARK}` : name;
 }
 
-function cardNames(m: Pick<Table, "cards">, ids: CardId[], t: T, markup: boolean): string {
+export function cardNames(m: Pick<Table, "cards">, ids: CardId[], t: T, markup: boolean): string {
 	if (ids.length > 3) return t("{n} cards", { n: ids.length });
 	return ids.map((id) => cardName(m, id, t, markup)).join(", ");
 }
@@ -245,12 +245,25 @@ export const STEP_NAMES: Record<TableStep, string> = {
 	end: markForTranslation("End##step"),
 };
 
-/** The phrase of an event (view of whoever is looking now). */
+/** The phrase of an event (view of whoever is looking now), with who came to the surface with it. */
 export function eventText(
 	ev: Event,
 	m: Pick<Table, "cards" | "players">,
 	t: T,
 	markup = false,
+	time?: string,
+): string {
+	const text = phraseOf(ev, m, t, markup, time);
+	const dealt = ev.change.type === "action" ? (ev.change.dealtDamage ?? []) : [];
+	if (dealt.length === 0) return text;
+	return `${text} · ${t("combat damage dealt by {cards}", { cards: cardNames(m, dealt, t, markup) })}`;
+}
+
+function phraseOf(
+	ev: Event,
+	m: Pick<Table, "cards" | "players">,
+	t: T,
+	markup: boolean,
 	time?: string,
 ): string {
 	const who = ev.actor.type === "player" ? (m.players[ev.actor.id]?.name ?? "?") : t("The table");
@@ -298,7 +311,7 @@ export function eventText(
 			actor: { type: "player", id: a.player },
 			change: { ...c, action: a.action },
 		};
-		return t(PHRASES.perPlayer, { text: eventText(inner, m, t, markup), who });
+		return t(PHRASES.perPlayer, { text: phraseOf(inner, m, t, markup), who });
 	}
 	if (a.type === "lookAtHand") {
 		const from = m.players[a.from]?.name ?? "?";

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CardId } from "@/bindings/CardId";
 import type { ReminderMoment } from "@/bindings/ReminderMoment";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { Row, SelectField } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -65,19 +66,15 @@ export function ReminderDialog({ card }: { card: CardId }) {
 						}
 					}}
 				/>
-				<div className="flex flex-wrap gap-1">
-					{MOMENTS.map((m) => (
-						<Button
-							key={m}
-							size="xs"
-							variant={at === m ? "secondary" : "outline"}
-							aria-pressed={at === m}
-							onClick={() => setAt(m)}
-						>
-							{t(MOMENT_NAMES[m])}
-						</Button>
-					))}
-				</div>
+				<Row label={t("When##reminder")}>
+					<SelectField
+						value={at}
+						onChange={setAt}
+						width="w-52"
+						ariaLabel={t("When##reminder")}
+						options={MOMENTS.map((m) => ({ value: m, label: t(MOMENT_NAMES[m]) }))}
+					/>
+				</Row>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={close}>
 						{t("Cancel")}

@@ -14,10 +14,11 @@
 
 use crate::action::{Action, Actor, Change, Destination, DestinationZone, Event, Intent, Roll};
 use crate::apply::planar_face;
+use crate::combat;
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{self, Targets};
-use crate::model::{ArrowKind, Endpoint, Game, TurnControlMode, Zone, ZoneRef};
+use crate::model::{ArrowKind, Endpoint, Game, TableStep, TurnControlMode, Zone, ZoneRef};
 use crate::random::Rng;
 
 /// Die faces that can be rolled.
@@ -92,6 +93,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
         another => Change::Action {
             action: without_left_out(p, me, another),
             random: needs_random(another).then(|| random.next_u64()),
+            dealt_damage: dealt_damage(p, another),
         },
     };
     Ok(Event {
@@ -100,6 +102,23 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
         t_ms: now_ms,
         change,
     })
+}
+
+/// Whether this action ends combats, and which attackers have dealt their damage in them, of those
+/// for which something ends with it. With the combat assistance, when a combat is confirmed;
+/// always, when the step marker leaves Combat and when the turn passes with attacks still drawn.
+fn dealt_damage(p: &Game, action: &Action) -> Vec<CardId> {
+    match action {
+        Action::PerPlayer { action, .. } => dealt_damage(p, action),
+        Action::PassTurn | Action::SkipTurn { .. } => combat::dealt_damage(p, None),
+        Action::SetStep {
+            step: TableStep::Main2 | TableStep::End,
+        } if p.turn.step == Some(TableStep::Combat) => combat::dealt_damage(p, None),
+        Action::ResolveCombat { against, outcome } => {
+            combat::dealt_damage(p, Some((*against, outcome)))
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// The effect of a spell on a group is kept as the list of cards it reaches when it is applied:

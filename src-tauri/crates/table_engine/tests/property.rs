@@ -92,6 +92,7 @@ fn arbitrary_events_break_nothing() {
             change: Change::Action {
                 action: i.action,
                 random: if k % 3 == 0 { None } else { Some(k) },
+                dealt_damage: Vec::new(),
             },
         };
         let before = fingerprint(&p);

@@ -217,7 +217,7 @@ export const MiniBoard = memo(function MiniBoard({
 	const pinged = useLive((s) => s.signals.some((x) => x.a === player));
 	const originals = useOriginals((s) => s.modes[player]);
 	const mode = useScreen((s) => s.mode);
-	// How many attack arrows point at them (them or their cards).
+	// How many creatures attack them (them or their cards).
 	const attackers = useTable((s) => attackersOf(s.general?.arrows ?? NONE, s.cards, player));
 	// With something on the stack and the turn of whom I am viewing, this table can respond.
 	const respondable = useTable(

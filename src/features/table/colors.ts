@@ -338,6 +338,24 @@ export const KEYWORDS: { kind: string; name: string }[] = [
 	{ kind: "Horsemanship", name: markForTranslation("Horsemanship") },
 	{ kind: "Battle cry", name: markForTranslation("Battle cry") },
 	{ kind: "Flanking", name: markForTranslation("Flanking") },
+	// A state more than a keyword: until it deals combat damage while attacking (`diving.ts`).
+	{ kind: "Diving", name: markForTranslation("Diving") },
+];
+
+/**
+ * The keywords nothing at the table counts by itself, which the texts of the cards give
+ * (`table/linked_text.rs`): with their name, so that they are written like the others.
+ */
+export const OTHER_KEYWORDS: { kind: string; name: string }[] = [
+	{ kind: "Flash", name: markForTranslation("Flash##keyword") },
+	{ kind: "Prowess", name: markForTranslation("Prowess") },
+	{ kind: "Persist", name: markForTranslation("Persist") },
+	{ kind: "Undying", name: markForTranslation("Undying") },
+	{ kind: "Changeling", name: markForTranslation("Changeling") },
+	{ kind: "Mentor", name: markForTranslation("Mentor") },
+	{ kind: "Training", name: markForTranslation("Training##keyword") },
+	{ kind: "Myriad", name: markForTranslation("Myriad") },
+	{ kind: "Melee", name: markForTranslation("Melee") },
 ];
 
 /** The player counters ("trackers"), with their name. */

@@ -20,7 +20,9 @@ use ts_rs::TS;
 
 use super::effects::{meets, player_effects, Filter};
 use super::traits::{PlayerEffect, Protection, Trait};
-use super::{damage_power, on_battlefield, traits_of, CombatOutcome, CommanderHit, Hit};
+use super::{
+    damage_power, knows_power, on_battlefield, traits_of, CombatOutcome, CommanderHit, Hit,
+};
 use crate::format::TeamMode;
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{self, pt, Applied};
@@ -132,6 +134,8 @@ pub enum BlockProblem {
     Landwalk,
     Protection,
     CantBeBlocked,
+    /// It is diving.
+    Diving,
 }
 
 /// An attack: a creature, what it points at, against whom the combat is and who confirms it.
@@ -527,6 +531,9 @@ fn block_problem(
     if a.has(&Trait::CantBeBlocked) {
         return Some(BlockProblem::CantBeBlocked);
     }
+    if a.has(&Trait::Diving) {
+        return Some(BlockProblem::Diving);
+    }
     if b.has(&Trait::BlocksOnlyFlyers) && !a.has(&Trait::Flying) {
         return Some(BlockProblem::OnlyFlyers);
     }
@@ -594,9 +601,66 @@ pub fn propose(p: &Game) -> Option<CombatView> {
     if !p.variants.combat {
         return None;
     }
+    let fights: Vec<Fight> = every_fight(p).into_iter().map(|(f, _)| f).collect();
+    (!fights.is_empty()).then_some(CombatView { fights })
+}
+
+/// The attackers that deal their combat damage as the table is now, of those for which something
+/// ends with it (`linked::settle::waits_for_damage`). It is the account of `propose`, also in a
+/// game without the combat assistance: whom they attack does not matter (a player, a ghost, a
+/// planeswalker, a battle or the creature that blocks them), but a creature whose damage is
+/// prevented, or with power 0, has dealt none. `only`: a combat that is being confirmed, with what
+/// whoever confirms it says it does.
+pub fn dealt_damage(p: &Game, only: Option<(Endpoint, &CombatOutcome)>) -> Vec<CardId> {
+    let applied = linked::applied(p);
+    if !p
+        .cards
+        .keys()
+        .any(|id| linked::settle::waits_for_damage(p, &applied, *id))
+    {
+        return Vec::new();
+    }
+    let mut out = BTreeSet::new();
+    for (f, dealt) in every_fight(p) {
+        // Corrected down to nothing: it was prevented, or the attack never got through.
+        let mut stopped = false;
+        if let Some((against, confirmed)) = only {
+            if f.defender != against {
+                continue;
+            }
+            stopped = does_something(&f.outcome) && !does_something(confirmed);
+        }
+        out.extend(dealt.to_creatures);
+        if !stopped {
+            out.extend(dealt.to_target);
+        }
+    }
+    out.retain(|id| linked::settle::waits_for_damage(p, &applied, *id));
+    out.into_iter().collect()
+}
+
+/// Whether a combat does something to what is attacked (not to the creatures in it).
+fn does_something(o: &CombatOutcome) -> bool {
+    o.hits
+        .iter()
+        .any(|h| h.life > 0 || h.poison > 0 || h.commander.iter().any(|c| c.damage > 0))
+        || o.counters
+            .iter()
+            .any(|(_, kind, n)| *n < 0 && (kind == "loyalty" || kind == "defense"))
+}
+
+/// The attackers that have dealt damage in a combat, and to what.
+#[derive(Debug, Default)]
+struct Dealt {
+    to_target: BTreeSet<CardId>,
+    to_creatures: BTreeSet<CardId>,
+}
+
+/// Every combat on the table, with the attackers that deal damage in each.
+fn every_fight(p: &Game) -> Vec<(Fight, Dealt)> {
     let (attacks, repeated) = attacks(p);
     if attacks.is_empty() {
-        return None;
+        return Vec::new();
     }
     let (blocks, strangers) = blocks(p, &attacks);
     let fx = Effects {
@@ -656,11 +720,11 @@ pub fn propose(p: &Game) -> Option<CombatView> {
             defenders.push(a.defender);
         }
     }
-    let fights = defenders
+    defenders
         .into_iter()
         .map(|d| {
             let mine: Vec<&Attack> = attacks.iter().filter(|a| a.defender == d).collect();
-            let mut f = fight(p, &fx, &mine, &blocks, &bonus);
+            let (mut f, dealt) = fight(p, &fx, &mine, &blocks, &bonus);
             for id in &repeated {
                 if mine.iter().any(|a| a.card == *id) {
                     f.warnings
@@ -678,10 +742,9 @@ pub fn propose(p: &Game) -> Option<CombatView> {
                     f.warnings.push(CombatWarning::NotADefender { blocker: *b });
                 }
             }
-            f
+            (f, dealt)
         })
-        .collect();
-    Some(CombatView { fights })
+        .collect()
 }
 
 /// One combat.
@@ -691,7 +754,7 @@ fn fight(
     attacks: &[&Attack],
     all_blocks: &[(CardId, CardId)],
     bonus: &BTreeMap<CardId, (i32, i32)>,
-) -> Fight {
+) -> (Fight, Dealt) {
     let defender = attacks.first().map_or(Endpoint::Ghost, |a| a.defender);
     let confirmer = attacks.first().map_or(PlayerId(0), |a| a.confirmer);
     let blocks: Vec<(CardId, CardId)> = all_blocks
@@ -908,6 +971,7 @@ fn fight(
         &[Step::Only]
     };
     let prevent_all = fx.anyone(&PlayerEffect::PreventCombatDamage);
+    let mut dealt_by = Dealt::default();
     for step in steps {
         let mut damage: Vec<(CardId, Recipient, i32)> = Vec::new();
         for a in attacks {
@@ -976,6 +1040,12 @@ fn fight(
             if dealt <= 0 {
                 continue;
             }
+            if src.attacking {
+                match to {
+                    Recipient::Creature(_) => dealt_by.to_creatures.insert(source),
+                    _ => dealt_by.to_target.insert(source),
+                };
+            }
             if src.has(&Trait::Lifelink) {
                 *account.gains.entry(src.controller).or_default() += dealt;
             }
@@ -1024,6 +1094,23 @@ fn fight(
             if toughness <= 0 || (destroyed && !f.has(&Trait::Indestructible)) {
                 f.dead = true;
             }
+        }
+    }
+
+    // With a power that nobody knows (`*`), the account says 0 and that is only a guess.
+    for a in attacks {
+        let guessed = p
+            .cards
+            .get(&a.card)
+            .is_some_and(|c| !knows_power(c, fx.applied.base(a.card)));
+        let (none, unblocked) = (
+            fighters
+                .get(&a.card)
+                .is_some_and(|f| damage_power(&f.traits, f.power, f.toughness_now()) == 0),
+            blockers_of(a.card).is_empty(),
+        );
+        if guessed && none && unblocked && !prevent_all {
+            dealt_by.to_target.insert(a.card);
         }
     }
 
@@ -1087,13 +1174,14 @@ fn fight(
             })
         })
         .collect();
-    Fight {
+    let fight = Fight {
         defender,
         confirmer,
         attackers,
         warnings,
         outcome,
-    }
+    };
+    (fight, dealt_by)
 }
 
 /// What the damage really is after what changes it: more (Torbran), double or triple

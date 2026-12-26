@@ -17,6 +17,7 @@ import { DamageSourcePrompt } from "./damage-source";
 import { Eliminations } from "./death";
 import { TableDialogs } from "./dialogs";
 import { DiceLayer } from "./dice/layer";
+import { useDivingWatcher } from "./diving-ui";
 import { hasHover } from "./enlarge";
 import { TableEntry } from "./entry";
 import { useExitTransition } from "./exit-transition";
@@ -107,6 +108,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 	const onMobile = useMobileTable();
 	useReminderWatcher();
 	useOfferWatcher();
+	useDivingWatcher();
 	const barHidden = useUi((s) => s.table.barHidden);
 	// When hiding it, the bar goes up and out the top while the tab comes down; when showing it, the reverse.
 	const bar = useExitTransition(!barHidden);

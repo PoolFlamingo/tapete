@@ -179,13 +179,27 @@ impl Ctx {
 
 fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
     match &ev.change {
-        Change::Action { action, random } => {
+        Change::Action {
+            action,
+            random,
+            dealt_damage,
+        } => {
             let mut ctx = Ctx {
                 actor: ev.actor.player(),
                 t_ms: ev.t_ms,
                 random: random.map(Rng::new),
             };
-            action_(q, action, &mut ctx, ev.seq)
+            action_(q, action, &mut ctx, ev.seq)?;
+            if !dealt_damage.is_empty() {
+                settle::dealt_damage(q, dealt_damage);
+                // Their combat is over: with the phases, the turn goes on and the arrow would
+                // count again when it ends.
+                q.arrows.retain(|f| {
+                    f.kind != ArrowKind::Attack
+                        || !matches!(f.from, Endpoint::Card(c) if dealt_damage.contains(&c))
+                });
+            }
+            Ok(())
         }
         Change::Dice { rolls, .. } => {
             if rolls.is_empty()
@@ -2670,8 +2684,18 @@ fn link(q: &mut Game, me: PlayerId, e: &NewEffect) -> Result<(), Rejection> {
         }
         Targets::AttachedTo | Targets::Source | Targets::Nobody => {}
     }
-    // Only a list of cards can say which of them have already skipped their untap.
-    if e.lasts == Lasts::NextUntap && !matches!(e.to, Targets::Cards { .. }) {
+    // Only a list of cards can say which of them have already skipped their untap; a group taken
+    // as it is now (`snapshot`) becomes one below.
+    let is_list = matches!(e.to, Targets::Cards { .. })
+        || (e.snapshot && matches!(e.to, Targets::Group { .. }));
+    if e.lasts == Lasts::NextUntap && !is_list {
+        return Err(Rejection::NotAllowed);
+    }
+    // Nor can a living group say which of its creatures have already dealt their damage.
+    if e.lasts == Lasts::CombatDamage
+        && (matches!(e.to, Targets::Nobody)
+            || (matches!(e.to, Targets::Group { .. }) && !e.snapshot))
+    {
         return Err(Rejection::NotAllowed);
     }
     let (mut gives, mut to) = (e.gives.clone(), e.to.clone());
@@ -2745,7 +2769,7 @@ fn hold_cards(
         return Err(Rejection::Limit);
     }
     if cards.is_empty()
-        || lasts == Lasts::NextUntap
+        || matches!(lasts, Lasts::NextUntap | Lasts::CombatDamage)
         || (lasts.needs_source() && source.is_none())
         || source.is_some_and(|s| cards.contains(&s))
     {

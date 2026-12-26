@@ -1509,6 +1509,7 @@ mod tests {
                 how: None,
             },
             random: None,
+            dealt_damage: Vec::new(),
         }
     }
 
@@ -1530,6 +1531,7 @@ mod tests {
         let draw = Change::Action {
             action: Action::Draw { n: 1 },
             random: None,
+            dealt_damage: Vec::new(),
         };
         assert!(visible_event(p, &draw, &[]));
         assert!(visible_event(
@@ -1549,6 +1551,7 @@ mod tests {
                 private: true,
             },
             random: None,
+            dealt_damage: Vec::new(),
         };
         assert!(!visible_event(s.game(), &note, &[]));
     }
@@ -1571,6 +1574,7 @@ mod tests {
             named_cards(&Change::Action {
                 action,
                 random: None,
+                dealt_damage: Vec::new(),
             })
         };
         for action in [

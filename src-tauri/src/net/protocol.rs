@@ -57,7 +57,9 @@ use ts_rs::TS;
 /// 19: catalogue v14 (`SetPt`, the power and toughness of several cards at once).
 /// 20: catalogue v15 (`AttackFromPile`) and a pile of tokens that attacks counting for all of
 /// them (`AttackerView::count`).
-pub const PROTOCOL: u32 = 20;
+/// 21: catalogue v16 (diving: `Lasts::CombatDamage` and `Change::Action::dealt_damage`, which an
+/// earlier copy would not apply).
+pub const PROTOCOL: u32 = 21;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
@@ -742,6 +744,7 @@ mod tests {
             change: Change::Action {
                 action: Action::Draw { n: 1 },
                 random: None,
+                dealt_damage: Vec::new(),
             },
         };
         let from_host = vec![
@@ -914,6 +917,7 @@ mod tests {
                     change: Change::Action {
                         action: Action::Draw { n: 1 },
                         random: None,
+                        dealt_damage: Vec::new(),
                     },
                 }),
                 confirms: Some(7),

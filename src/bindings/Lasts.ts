@@ -4,4 +4,4 @@ import type { PlayerId } from "./PlayerId";
 /**
  * Until when. All those that speak of the source end when it leaves the battlefield.
  */
-export type Lasts = { "type": "whileSource" } | { "type": "whileSourceTapped" } | { "type": "whileControlled" } | { "type": "endOfTurn" } | { "type": "untilTurnOf", player: PlayerId, } | { "type": "nextUntap" } | { "type": "manual" };
+export type Lasts = { "type": "whileSource" } | { "type": "whileSourceTapped" } | { "type": "whileControlled" } | { "type": "endOfTurn" } | { "type": "untilTurnOf", player: PlayerId, } | { "type": "nextUntap" } | { "type": "combatDamage" } | { "type": "manual" };

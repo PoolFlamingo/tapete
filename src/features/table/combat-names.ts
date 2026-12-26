@@ -143,4 +143,5 @@ export const BLOCK_PROBLEMS: Record<BlockProblem, string> = {
 	landwalk: markForTranslation("it has landwalk and you control that land"),
 	protection: markForTranslation("it has protection from it"),
 	cantBeBlocked: markForTranslation("it can't be blocked"),
+	diving: markForTranslation("it is diving"),
 };

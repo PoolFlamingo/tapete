@@ -25,7 +25,7 @@ use crate::linked::Applied;
 use crate::model::{Card, Endpoint, Game};
 use traits::{traits_of_strings, Trait};
 
-pub use propose::{fight_of, propose, CombatView, CombatWarning, Fight};
+pub use propose::{dealt_damage, fight_of, propose, CombatView, CombatWarning, Fight};
 
 /// What a confirmed combat changes (`Action::ResolveCombat`). The proposal of `propose`, or
 /// the one the defender corrected.
@@ -161,6 +161,18 @@ pub fn knows_toughness(c: &Card, base: Option<(i32, i32)>) -> bool {
         || c.origin
             .info
             .toughness
+            .as_deref()
+            .is_some_and(|t| t.trim().parse::<i32>().is_ok())
+}
+
+/// The same of its power (a printed `*`).
+fn knows_power(c: &Card, base: Option<(i32, i32)>) -> bool {
+    c.pt.fixed.is_some()
+        || base.is_some()
+        || c.face_down
+        || c.origin
+            .info
+            .power
             .as_deref()
             .is_some_and(|t| t.trim().parse::<i32>().is_ok())
 }

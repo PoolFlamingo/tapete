@@ -78,6 +78,8 @@ patterns! {
     CONTROL_AURA = r"^you control enchanted \w+$";
     BECOMES = r"^(?:an? )?(?:[\w-]+ )*creature with base power and toughness (\d+)/(\d+)$";
     COUNTERS = r"^(?:~|it) has (\w+) or more ([\w+/-]+) counters on it$";
+    // "That creature dives", "If you do, ~ dives", "You may have that creature dive".
+    DIVES = r"^(?:if you do, )?(?:you may have )?(.+?) dives?$";
     THIS_CARD = r"\bthis (?:creature|artifact|enchantment|land|permanent|equipment|aura|vehicle|card|token)\b";
 }
 
@@ -220,7 +222,8 @@ fn without_trigger(sentence: &str, when: OfferWhen) -> (String, OfferWhen) {
         return (sentence.to_string(), when);
     };
     let rest = sentence.get(all.end()..).unwrap_or_default().to_string();
-    let enters = matches!(event.as_str(), "~ enters" | "~ enters the battlefield");
+    let enters = matches!(event.as_str(), "~ enters" | "~ enters the battlefield")
+        || event.as_str().starts_with("~ enters during ");
     (
         rest,
         if enters {
@@ -299,6 +302,9 @@ fn understand(sentence: &str, when: OfferWhen, line: &str, returns: bool) -> Vec
     if let Some(r) = equal_to_count(&s) {
         return vec![(r, false)];
     }
+    if let Some(r) = dives(&s, line) {
+        return vec![r];
+    }
     let mut out = Vec::new();
     if let Some(r) = effect(&s, when) {
         out.extend(r);
@@ -329,6 +335,56 @@ fn hold(s: &str, returns: bool) -> Option<OfferDoes> {
         kind: HoldKind::Control,
         lasts,
     })
+}
+
+/// "That creature dives" (Nauctis): it can't be blocked until it deals combat damage while
+/// attacking. Who dives is understood; what has to happen first ("If you do") is up to whoever
+/// takes the offer.
+fn dives(s: &str, line: &str) -> Option<Read> {
+    let lower = s.to_lowercase();
+    let who = regex(&DIVES)?.captures(&lower)?.get(1)?;
+    let subject = s.get(who.range())?;
+    let gives = Gives {
+        traits: vec![Trait::Diving.canonical()],
+        ..Gives::default()
+    };
+    let lasts = Lasts::CombatDamage;
+    let chosen = [
+        "target ",
+        "up to ",
+        "another target ",
+        "that creature",
+        "those creatures",
+    ];
+    if chosen.iter().any(|x| who.as_str().starts_with(x)) {
+        return Some((OfferDoes::Chosen { gives, lasts }, false));
+    }
+    let (to, choose_type) = match who.as_str() {
+        ITSELF => (Targets::Source, false),
+        // "When ~ enters, it dives": of another trigger, "it" may be anyone.
+        "it" if line.to_lowercase().starts_with("when ~ ")
+            || line.to_lowercase().starts_with("whenever ~ ") =>
+        {
+            (Targets::Source, false)
+        }
+        "equipped creature" | "enchanted creature" => (Targets::AttachedTo, false),
+        _ => {
+            let (filter, choose_type) = group(subject)?;
+            let except = Vec::new();
+            (Targets::Group { filter, except }, choose_type)
+        }
+    };
+    let snapshot = matches!(to, Targets::Group { .. });
+    Some((
+        OfferDoes::Effect {
+            gives,
+            to,
+            lasts,
+            condition: None,
+            snapshot,
+        },
+        choose_type,
+    ))
 }
 
 /// "~'s power and toughness are each equal to the number of creatures you control."
@@ -958,6 +1014,7 @@ fn adjective(word: &str, f: &mut CardFilter) -> Option<()> {
         "tapped" => f.tapped = Some(true),
         "untapped" => f.tapped = Some(false),
         "modified" => f.modified = true,
+        "diving" => f.keyword = Some(Trait::Diving.canonical()),
         "commander" | "commanders" => f.commander = true,
         "colorless" => f.color = Some('C'),
         "white" => f.color = Some('W'),
@@ -1144,6 +1201,64 @@ mod tests {
                 other: true,
                 ..mine(&["Elf", "Creature"])
             }
+        );
+    }
+
+    #[test]
+    fn who_dives_is_read_from_every_wording() {
+        let diving = |g: &Gives| assert_eq!(g.traits, ["Diving"]);
+        for (name, kind, text) in [
+            (
+                "Diluvian Gyreblade",
+                "Artifact — Equipment",
+                "When this Equipment enters, attach it to target Merfolk creature you control. That creature dives. (It can't be blocked until it deals combat damage while attacking.)\nWhenever equipped creature deals combat damage to a player, create that many 1/1 blue Merfolk creature tokens.\nEquip {2}",
+            ),
+            (
+                "Tideturner Lyrist",
+                "Creature — Merfolk Bard",
+                "Flash\nWhen this creature enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking. You may have that creature dive. (It can't attack its controller or their permanents. A diving creature can't be blocked until it deals combat damage while attacking.)",
+            ),
+        ] {
+            let o = one(name, kind, text);
+            assert_eq!(o.when, OfferWhen::Enters, "{name}");
+            let OfferDoes::Chosen { gives, lasts } = o.does else {
+                panic!("{name}")
+            };
+            diving(&gives);
+            assert_eq!(lasts, Lasts::CombatDamage);
+        }
+        let o = one(
+            "Seasoned Swordsmer",
+            "Creature — Merfolk Knight",
+            "At the beginning of combat on your turn, you may tap an untapped Merfolk you control. If you do, this creature dives. (It can't be blocked until it deals combat damage while attacking.)",
+        );
+        assert_eq!(o.when, OfferWhen::Ability);
+        let (g, to, lasts, _, snapshot) = effect_of(o);
+        diving(&g);
+        assert_eq!(
+            (to, lasts, snapshot),
+            (Targets::Source, Lasts::CombatDamage, false)
+        );
+        let (_, to, _, _, snapshot) = effect_of(one("X", "Sorcery", "Merfolk you control dive."));
+        assert!(snapshot);
+        assert_eq!(filter_of(to).types, ["Merfolk"]);
+        assert_eq!(
+            effect_of(one("X", "Creature", "When this creature enters, it dives.")).1,
+            Targets::Source
+        );
+        // Of the ones that are diving now.
+        let (.., to, lasts, _, _) = effect_of(one(
+            "X",
+            "Enchantment",
+            "Diving creatures you control have hexproof.",
+        ));
+        assert_eq!(lasts, Lasts::WhileSource);
+        assert_eq!(filter_of(to).keyword.as_deref(), Some("Diving"));
+        // Someone else's "it" is not known.
+        assert!(
+            read("X", "Enchantment", "Whenever a creature attacks, it dives.")
+                .offers
+                .is_empty()
         );
     }
 

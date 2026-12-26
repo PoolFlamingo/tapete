@@ -29,6 +29,7 @@ import {
 import { COLORS, KEYWORDS } from "../colors";
 import { COMBAT_MARKS } from "../combat-names";
 import { counterName, withTemporary } from "../counters";
+import { DiveItem } from "../diving-ui";
 import { EffectsOfItem, EffectsSubmenu, ExileUntilItem, SpellEffectItems } from "../linked/menu";
 import * as op from "../operations";
 import { pileSize } from "../piles";
@@ -262,6 +263,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 				</ContextMenuItem>
 			)}
 			<BlockItem c={c} several={several} />
+			<DiveItem c={c} />
 			<ContextMenuItem onSelect={() => op.abilityOnStack(c.id)}>
 				<Icon icon="lucide:sparkles" />
 				{t("Put ability on the stack…")}
@@ -493,6 +495,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 					<Icon icon="lucide:circle-plus" />
 					{t("Proliferate")}
 				</ContextMenuItem>
+				<DiveItem c={c} always />
 				<ContextMenuSub>
 					<ContextMenuSubTrigger>{t("Keyword counters")}</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="max-h-80 overflow-y-auto text-xs">

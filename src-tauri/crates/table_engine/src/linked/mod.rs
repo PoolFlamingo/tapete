@@ -120,6 +120,9 @@ pub enum Lasts {
     /// Until each card has skipped its controller's next untap ("doesn't untap during its
     /// controller's next untap step").
     NextUntap,
+    /// Until each card deals combat damage while attacking ("it dives"). Each one for itself, so
+    /// only for what is known card by card: a list, the source or what it is attached to.
+    CombatDamage,
     /// Until someone ends it.
     Manual,
 }
@@ -696,7 +699,8 @@ pub fn is_sound(e: &NewEffect) -> bool {
         && targets
         && condition
         && (!needs_source || e.source.is_some())
-        && !(looks_at_pt(&e.to) && g.changes_pt())
+        // A living group chosen by its power cannot change it; one taken as it is now can.
+        && (e.snapshot || !(looks_at_pt(&e.to) && g.changes_pt()))
         && g.traits.len() <= MAX_GIVEN
         && g.traits.iter().all(name)
         && g.counters.len() <= MAX_GIVEN

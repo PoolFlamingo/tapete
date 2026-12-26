@@ -47,6 +47,7 @@ fn sample_events() -> Vec<Event> {
                 until_end_of_turn: true,
             },
             random: None,
+            dealt_damage: Vec::new(),
         },
         ..last
     });
@@ -302,10 +303,21 @@ fn sample_events() -> Vec<Event> {
             change: table_engine::Change::Action {
                 action,
                 random: None,
+                dealt_damage: Vec::new(),
             },
             ..last.clone()
         });
     }
+    // v16: what was diving has dealt its combat damage.
+    events.push(Event {
+        seq: last.seq + 200,
+        change: table_engine::Change::Action {
+            action: Action::PassTurn,
+            random: None,
+            dealt_damage: vec![table_engine::CardId(1)],
+        },
+        ..last.clone()
+    });
     events
 }
 

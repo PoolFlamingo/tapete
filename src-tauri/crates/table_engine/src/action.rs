@@ -65,6 +65,7 @@
 //! | `HoldCards`, `ReleaseHold` | what a card exiles or steals while it is there (v13) |
 //! | `SetPt` | a row of the "Power / Toughness" dialog on several cards at once (v14) |
 //! | `AttackFromPile` | attacking with a pile split between several targets (v15) |
+//! | (`dealt_damage` in `Change::Action`) | what was diving has dealt its combat damage (v16) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
@@ -92,7 +93,9 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// `ReleaseHold`.
 /// 14: `SetPt` (a row of the power and toughness of several cards, as one event).
 /// 15: `AttackFromPile` (a pile that attacks several targets, as one event).
-pub const CATALOG_VERSION: u32 = 15;
+/// 16: `Lasts::CombatDamage` and `Change::Action::dealt_damage` (diving: what lasts until a
+/// creature deals combat damage while attacking).
+pub const CATALOG_VERSION: u32 = 16;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -222,6 +225,13 @@ pub enum Change {
         #[ts(optional, type = "number")]
         #[serde(alias = "azar")]
         random: Option<u64>,
+        /// The attackers whose combat ends with this event having dealt their combat damage, of
+        /// those with something that lasts until then (`Trait::Diving`, `Lasts::CombatDamage`).
+        /// 🛑 `resolve` works it out and `apply` only believes it: improving the account of a
+        /// combat must not change games already played.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[ts(as = "Option<Vec<CardId>>", optional)]
+        dealt_damage: Vec<CardId>,
     },
     #[serde(alias = "dados")]
     Dice {

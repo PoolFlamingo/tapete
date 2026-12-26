@@ -9,6 +9,7 @@
 use std::collections::BTreeSet;
 
 use super::{pt, Applied, Hold, HoldKind, Lasts, LinkedEffect, Targets};
+use crate::combat::traits::Trait;
 use crate::combat::{knows_toughness, on_battlefield};
 use crate::error::Rejection;
 use crate::ids::{CardId, PlayerId};
@@ -193,6 +194,49 @@ pub fn untapped(q: &mut Game, player: PlayerId) {
             || matches!(&e.to, Targets::Cards { cards } if !cards.is_empty())
     });
     q.linked = linked;
+}
+
+/// These attackers have dealt their combat damage: what lasted until then is over for them, and
+/// they are no longer diving.
+pub fn dealt_damage(q: &mut Game, dealt: &[CardId]) {
+    for id in dealt {
+        if let Some(c) = q.cards.get_mut(id) {
+            c.keywords
+                .retain(|k| Trait::parse(k) != Some(Trait::Diving));
+        }
+    }
+    let mut linked = std::mem::take(&mut q.linked);
+    linked.retain_mut(|e| {
+        if e.lasts != Lasts::CombatDamage {
+            return true;
+        }
+        let source = e.source.and_then(|id| q.cards.get(&id));
+        match &mut e.to {
+            Targets::Cards { cards } => {
+                cards.retain(|c| !dealt.contains(c));
+                !cards.is_empty()
+            }
+            Targets::Source => !source.is_some_and(|c| dealt.contains(&c.id)),
+            Targets::AttachedTo => !source
+                .and_then(|c| c.attached_to)
+                .is_some_and(|on| dealt.contains(&on)),
+            Targets::Group { .. } | Targets::Nobody => true,
+        }
+    });
+    q.linked = linked;
+}
+
+/// Whether something on this card ends when it deals combat damage.
+pub fn waits_for_damage(q: &Game, a: &Applied, id: CardId) -> bool {
+    let diving = |k: &String| Trait::parse(k) == Some(Trait::Diving);
+    q.cards
+        .get(&id)
+        .is_some_and(|c| c.keywords.iter().any(diving))
+        || a.of(id).iter().any(|x| {
+            q.linked
+                .iter()
+                .any(|e| e.id == x.effect && e.lasts == Lasts::CombatDamage)
+        })
 }
 
 /// The part taken from a pile of tokens is under the same effects as the pile.

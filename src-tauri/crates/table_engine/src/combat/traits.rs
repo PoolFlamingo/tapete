@@ -59,6 +59,10 @@ pub enum Trait {
     DamageByToughness,
     CantBeBlocked,
     CantBlock,
+    /// It dived: it can't be blocked until it deals combat damage while attacking. 🛑 It is a
+    /// state and not an ability (it is not lost with them) and it does not end with the turn: what
+    /// ends it is `Change::Action::dealt_damage`.
+    Diving,
     BlocksAnyNumber,
     BlocksAdditional,
     BlocksOnlyFlyers,
@@ -78,7 +82,7 @@ pub enum Protection {
     Everything,
 }
 
-const SIMPLE: [(&str, Trait); 31] = [
+const SIMPLE: [(&str, Trait); 32] = [
     ("Flying", Trait::Flying),
     ("Reach", Trait::Reach),
     ("First strike", Trait::FirstStrike),
@@ -104,6 +108,7 @@ const SIMPLE: [(&str, Trait); 31] = [
     ("Damage by toughness", Trait::DamageByToughness),
     ("Can't be blocked", Trait::CantBeBlocked),
     ("Can't block", Trait::CantBlock),
+    ("Diving", Trait::Diving),
     ("Blocks any number", Trait::BlocksAnyNumber),
     ("Blocks an additional creature", Trait::BlocksAdditional),
     ("Blocks only flyers", Trait::BlocksOnlyFlyers),

@@ -48,7 +48,7 @@ const RECORDED: [(&str, &str); 4] = [
 /// the playmat radii; the printing of a custom image), with
 /// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
 /// left out of what is compared. A different value would show as a difference.
-const ADDED: [&str; 30] = [
+const ADDED: [&str; 31] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -82,6 +82,8 @@ const ADDED: [&str; 30] = [
     "holds: [],",
     "offers: [],",
     "table_rules: [],",
+    // Catalogue 16: who has dealt its combat damage.
+    "dealt_damage: [],",
     // The printing a linked custom image shows (read in its footer), kept apart from the linked one.
     "image_printing: None,",
     // What tells a collector printing, read from Scryfall's cached cards.

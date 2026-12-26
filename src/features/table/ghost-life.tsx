@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
+import { attackersOfGhost } from "./arrow-logic";
 import { commandersOf, safeDelta } from "./commander-damage";
 import { HoldStepButton } from "./hold-step";
 import { LifeDelta } from "./life-delta";
@@ -126,11 +127,7 @@ function StatTracker({
 	const commanders = Object.entries(f.commanderDamage).filter(([, n]) => n > 0);
 	const out =
 		f.life <= 0 || poison >= poisonLimit || commanders.some(([, n]) => n >= commanderLimit);
-	const attacked = arrows.filter(
-		(x) =>
-			x.kind === "attack" &&
-			(other === null ? x.to.type === "ghost" : x.to.type === "otherGhost" && x.to.id === other),
-	).length;
+	const attacked = attackersOfGhost(arrows, cards, other);
 	return (
 		<GhostMenu f={f} other={other} others={others}>
 			<div

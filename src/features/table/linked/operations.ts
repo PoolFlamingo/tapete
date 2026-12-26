@@ -1,14 +1,18 @@
+import { toast } from "sonner";
 import type { CardId } from "@/bindings/CardId";
 import type { Gives } from "@/bindings/Gives";
 import type { HoldKind } from "@/bindings/HoldKind";
 import type { Lasts } from "@/bindings/Lasts";
 import type { NewEffect } from "@/bindings/NewEffect";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { standaloneTranslation as t } from "@/components/language-provider";
-import { useTable } from "@/stores/table-store";
+import { call } from "@/lib/ipc";
+import { NONE, useTable } from "@/stores/table-store";
 import { perform } from "../actions";
+import { DIVING, isOnlyDiving, surfacing } from "../diving";
 import { useScreen } from "../screen";
 import { actingSeat } from "../turn-control-logic";
-import { effectOf, isOnBattlefield, lastsFor, type Numbered } from "./logic";
+import { effectOf, isOnBattlefield, lastsFor, NOTHING, type Numbered } from "./logic";
 
 /**
  * **What is done with linked effects**: the menus, the dialog and the offers call these. The ones
@@ -20,6 +24,31 @@ const nameOf = (id: CardId | null) =>
 	(id !== null && useTable.getState().cards[id]?.origin?.name) || t("a card");
 
 export const link = (effect: NewEffect) => perform({ type: "link", effect });
+
+/** The cards an effect would reach now: the engine says it, with its own rules. */
+export const reachOf = (effect: NewEffect, player: PlayerId): Promise<CardId[]> =>
+	call("table_effect_reach", { effect, player }).catch(() => []);
+
+/** Makes these cards dive or brings them to the surface. */
+export async function setDiving(cards: CardId[], on: boolean) {
+	if (on) return void perform({ type: "keywordCounter", cards, keyword: DIVING, value: true });
+	const m = useTable.getState();
+	for (const a of surfacing(cards, m.cards, m.general?.linked ?? NONE)) await perform(a);
+}
+
+/**
+ * Applies an effect, offered or written by hand. One that only makes something dive is not linked
+ * to anything: the cards it reaches are put in that state, the same as from their menu.
+ */
+export async function apply(effect: NewEffect) {
+	if (effect.condition !== null || !isOnlyDiving(effect.gives, effect.lasts)) {
+		return void link(effect);
+	}
+	const cards = effect.to.type === "cards" ? effect.to.cards : await reachOf(effect, me());
+	if (cards.length === 0) return void toast.info(t("There is no card like that now."));
+	return setDiving(cards, true);
+}
+
 export const unlink = (ids: number[]) => perform({ type: "unlink", ids });
 export const pause = (id: number, value: boolean) => perform({ type: "linkPause", id, value });
 
@@ -62,7 +91,7 @@ export function giveToChosen(
 	pickCards(
 		t("Choose the cards that get it"),
 		(cards) =>
-			void link({
+			void apply({
 				source,
 				gives,
 				to: { type: "cards", cards },
@@ -96,20 +125,8 @@ export function exileUntilLeaves(cards: CardId[]) {
 }
 
 /** These cards do not untap while the source is there. */
-export function keepTapped(source: CardId) {
-	const gives: Gives = {
-		power: null,
-		toughness: null,
-		base: null,
-		traits: [],
-		counters: {},
-		losesAbilities: false,
-		noUntap: true,
-		playerEffects: [],
-		players: "mine",
-	};
-	giveToChosen(source, gives, { type: "whileSource" });
-}
+export const keepTapped = (source: CardId) =>
+	giveToChosen(source, { ...NOTHING, noUntap: true }, { type: "whileSource" });
 
 /**
  * Applies an offer of a card's text. It asks for what is missing: the creature type («of the
@@ -135,5 +152,5 @@ export function applyOffer(card: CardId, x: Numbered, type: string | null = null
 		return holdChosen(source, d.kind, d.lasts);
 	}
 	const e = effectOf(x, source, me(), type);
-	if (e) void link(e);
+	if (e) void apply(e);
 }

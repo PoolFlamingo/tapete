@@ -731,6 +731,81 @@ fn next_untap_is_skipped_once() {
     assert!(!t.p().cards[&x].tapped, "and only this one");
 }
 
+#[test]
+fn a_group_chosen_by_its_power_can_change_it_only_as_it_is_now() {
+    let mut t = table(vec![elf("Lord"), elf("Small")], vec![]);
+    let (lord, small) = (t.play("Lord"), t.play("Small"));
+    let weak = CardFilter {
+        other: true,
+        max_power: Some(1),
+        ..CardFilter::default()
+    };
+    let effect = NewEffect {
+        lasts: Lasts::EndOfTurn,
+        ..while_there(lord, plus(2, 2), group(weak))
+    };
+    let living = Action::Link {
+        effect: effect.clone(),
+    };
+    assert!(t.act(A, living).is_err());
+    t.link(
+        A,
+        NewEffect {
+            snapshot: true,
+            ..effect
+        },
+    );
+    assert_eq!(t.pt(small), (3, 3));
+}
+
+#[test]
+fn next_untap_of_a_group_is_of_the_ones_there_now() {
+    let mut t = table(
+        vec![elf("Wall")],
+        vec![elf("First"), elf("Second"), elf("Later")],
+    );
+    let w = t.play("Wall");
+    let theirs = [t.play("First"), t.play("Second")];
+    let filter = CardFilter {
+        whose: table_engine::linked::Whose::Opponents,
+        types: vec!["Creature".into()],
+        ..CardFilter::default()
+    };
+    let gives = Gives {
+        no_untap: true,
+        ..Gives::default()
+    };
+    let effect = NewEffect {
+        lasts: Lasts::NextUntap,
+        ..while_there(w, gives, group(filter))
+    };
+    // A living group cannot say who has already skipped it.
+    let living = Action::Link {
+        effect: effect.clone(),
+    };
+    assert!(t.act(A, living).is_err());
+    t.link(
+        A,
+        NewEffect {
+            snapshot: true,
+            ..effect
+        },
+    );
+    let later = t.play("Later");
+    let mut cards = theirs.to_vec();
+    cards.push(later);
+    t.ok(
+        A,
+        Action::Tap {
+            cards,
+            tapped: true,
+        },
+    );
+    t.ok(A, Action::PassTurn);
+    assert!(theirs.iter().all(|c| t.p().cards[c].tapped));
+    assert!(!t.p().cards[&later].tapped, "it was not there");
+}
+
 // ── What it holds ──
 
 fn hold(source: CardId, card: CardId, kind: HoldKind) -> Action {

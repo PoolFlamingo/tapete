@@ -505,6 +505,14 @@ repositorio. No van firmados: en Windows (SmartScreen) puede salir la pantalla a
 pedirá abrir la app con clic derecho → Abrir la primera vez. En Windows, recién
 instalada, se actualiza sola a la última versión la primera vez que se abre.
 
+Si Windows 11 dice que ha bloqueado Tapete y **no te da ningún botón para abrirla**, es el
+**Control inteligente de aplicaciones**, no SmartScreen. Bloquea los programas sin firma que Microsoft
+todavía no conoce, también si ya están instalados; no quiere decir que haya encontrado un virus. Windows
+no permite una excepción para un solo programa: la única forma de abrir Tapete ahí es desactivarlo en
+*Seguridad de Windows → Control de aplicaciones y navegador → Control inteligente de aplicaciones*. Eso
+quita esa protección a todos los programas, así que piénsalo. Con Windows al día se puede volver a
+activar, pero entonces volverá a bloquear Tapete.
+
 Desde ahí la app se actualiza sola: al abrirla (y cada pocas horas) busca una
 versión nueva, la baja sin molestar y ofrece reiniciar. Se puede apagar, o
 buscar a mano, en Ajustes → Actualizaciones. Cada actualización va firmada y la

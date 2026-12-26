@@ -493,6 +493,13 @@ PC» screen (More info → Run anyway) and macOS (Gatekeeper) will ask you to op
 right click → Open the first time. On Windows, a fresh install updates itself to
 the latest version the first time it is opened.
 
+If Windows 11 says that it has blocked Tapete and gives you **no button to open it**, that is
+**Smart App Control**, not SmartScreen. It stops unsigned programs that Microsoft does not know yet,
+also when they are already installed; it does not mean a virus was found. Windows has no exception
+for a single program: the only way to open Tapete there is to turn it off in *Windows Security → App &
+browser control → Smart App Control*. That removes this protection for every program, so weigh it up. With
+Windows up to date it can be turned on again, but then it will block Tapete again.
+
 From then on the app updates itself: when it opens (and every few hours) it
 checks for a new version, downloads it quietly and offers to restart. It can be
 turned off, or checked by hand, in Settings → Updates. Each update is signed and

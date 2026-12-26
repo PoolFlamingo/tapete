@@ -24,6 +24,7 @@ import * as op from "../operations";
 import { askNumber, useScreen } from "../screen";
 import { shortcutKeyFor } from "../shortcuts";
 import { actingSeat } from "../turn-control-logic";
+import { UntapSubmenu } from "./untap-menu";
 
 function ShortcutHint({ context, name }: { context: "library" | "table"; name: string }) {
 	const keyName = shortcutKeyFor(context, name);
@@ -304,13 +305,7 @@ export function BattlefieldMenu({
 		<ContextMenu>
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 			<ContextualContent className="w-60 text-xs">
-				{!closed && (
-					<ContextMenuItem onSelect={() => op.untapAll(player)}>
-						<Icon icon="lucide:rotate-ccw" />
-						{t("Untap all")}
-						<ShortcutHint context="table" name="Untap all" />
-					</ContextMenuItem>
-				)}
+				{!closed && <UntapSubmenu player={player} />}
 				<ContextMenuItem
 					onSelect={() => {
 						const m = useTable.getState();

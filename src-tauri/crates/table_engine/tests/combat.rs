@@ -1303,3 +1303,226 @@ fn a_pile_of_real_cards_splits_card_by_card() {
     );
     assert_eq!(ids.iter().filter(|id| grouped(id).is_none()).count(), 2);
 }
+
+// ── Diving («can't be blocked until it deals combat damage while attacking») ──
+
+fn is_diving(t: &T, id: CardId) -> bool {
+    t.p().cards[&id].keywords.iter().any(|k| k == "Diving")
+}
+
+fn confirm(t: &mut T, who: PlayerId, f: &Fight, outcome: CombatOutcome) {
+    t.ok(
+        who,
+        Action::ResolveCombat {
+            against: f.defender,
+            outcome,
+        },
+    );
+}
+
+/// A table without the combat assistance, with these cards for the first player.
+fn plain(a: Vec<TableCard>, steps: bool) -> T {
+    let mut c = config(2);
+    c.variants.steps = steps;
+    let mut t = table_with(c, vec![a, vec![]]);
+    // `table_with` always turns the assistance on: the same game, without it.
+    let mut g = t.p().clone();
+    g.variants.combat = false;
+    t.r = Log::new_card(g, UndoMode::Unlimited);
+    t
+}
+
+#[test]
+fn a_diving_creature_is_not_blocked_and_stays_so_between_turns() {
+    let mut t = table(
+        vec![creature("Fish", 3, 3, &[])],
+        vec![creature("Wall", 0, 4, &[])],
+    );
+    let (fish, wall) = (t.play("Fish"), t.play("Wall"));
+    t.keyword(fish, "Diving");
+    t.ok(A, Action::PassTurn);
+    t.ok(B, Action::PassTurn);
+    assert!(is_diving(&t, fish), "it did not attack");
+    t.attack(fish, VS_B);
+    t.block(wall, fish);
+    assert!(t.fight().warnings.contains(&CombatWarning::IllegalBlock {
+        blocker: wall,
+        attacker: fish,
+        reason: BlockProblem::Diving,
+    }));
+}
+
+#[test]
+fn it_stops_diving_when_the_combat_it_dealt_damage_in_is_confirmed() {
+    let mut t = table(
+        vec![creature("Fish", 3, 3, &[]), creature("Weak", 0, 3, &[])],
+        vec![],
+    );
+    let (fish, weak) = (t.play("Fish"), t.play("Weak"));
+    for id in [fish, weak] {
+        t.keyword(id, "Diving");
+        t.attack(id, VS_B);
+    }
+    let f = t.fight();
+    confirm(&mut t, B, &f, f.outcome.clone());
+    assert!(!is_diving(&t, fish));
+    assert!(is_diving(&t, weak), "with power 0 it dealt none");
+    // It is one event: undoing it gives both things back.
+    t.ok(A, Action::Undo { until: None });
+    assert!(is_diving(&t, fish));
+}
+
+#[test]
+fn prevented_damage_does_not_end_the_dive() {
+    let mut t = table(vec![creature("Fish", 3, 3, &[])], vec![]);
+    let fish = t.play("Fish");
+    t.keyword(fish, "Diving");
+    t.attack(fish, VS_B);
+    // The defender corrects the total to nothing.
+    let f = t.fight();
+    confirm(&mut t, B, &f, CombatOutcome::default());
+    assert!(is_diving(&t, fish));
+    // A Fog.
+    t.attack(fish, VS_B);
+    t.ok(
+        B,
+        Action::CombatEffect {
+            player: B,
+            effect: "~Prevent combat damage".into(),
+            value: true,
+        },
+    );
+    let f = t.fight();
+    confirm(&mut t, B, &f, f.outcome.clone());
+    assert!(is_diving(&t, fish));
+}
+
+#[test]
+fn whom_it_attacks_does_not_matter_but_it_has_to_attack() {
+    let walker = card("Jace", "Legendary Planeswalker — Jace", None, &[], &[]);
+    let mut t = table(
+        vec![creature("Fish", 3, 3, &[]), creature("Guard", 3, 3, &[])],
+        vec![walker, creature("Bear", 2, 2, &[])],
+    );
+    let (fish, guard) = (t.play("Fish"), t.play("Guard"));
+    let (jace, bear) = (t.play("Jace"), t.play("Bear"));
+    for id in [fish, guard] {
+        t.keyword(id, "Diving");
+    }
+    // A planeswalker without loyalty counters: nothing is taken off, but the damage is dealt.
+    t.attack(fish, Endpoint::Card(jace));
+    t.ok(A, Action::PassTurn);
+    assert!(!is_diving(&t, fish));
+    // Blocking deals combat damage, and not while attacking.
+    t.attack(bear, Endpoint::Player(A));
+    t.block(guard, bear);
+    let f = t.fight();
+    confirm(&mut t, A, &f, f.outcome.clone());
+    assert!(is_diving(&t, guard));
+    // Pointing at a creature of someone else is not an attack.
+    t.ok(B, Action::PassTurn);
+    t.attack(guard, Endpoint::Card(bear));
+    t.ok(A, Action::PassTurn);
+    assert!(is_diving(&t, guard));
+}
+
+#[test]
+fn without_the_assistance_it_ends_when_the_turn_passes_with_the_attack_drawn() {
+    let mut t = plain(vec![creature("Fish", 3, 3, &[])], false);
+    let fish = t.play("Fish");
+    t.keyword(fish, "Diving");
+    t.attack(fish, VS_B);
+    // Taking the arrow away is calling the attack off.
+    t.ok(A, Action::RemoveArrows { from: None });
+    t.ok(A, Action::PassTurn);
+    assert!(is_diving(&t, fish));
+    t.ok(B, Action::PassTurn);
+    t.attack(fish, VS_B);
+    t.ok(A, Action::PassTurn);
+    assert!(!is_diving(&t, fish));
+}
+
+#[test]
+fn with_the_phases_it_ends_on_leaving_combat_and_may_dive_again() {
+    use table_engine::model::TableStep;
+    let mut t = plain(vec![creature("Fish", 3, 3, &[])], true);
+    let fish = t.play("Fish");
+    let step = |step| Action::SetStep { step };
+    t.keyword(fish, "Diving");
+    t.ok(A, step(TableStep::Combat));
+    t.attack(fish, VS_B);
+    t.ok(A, step(TableStep::Main2));
+    assert!(!is_diving(&t, fish));
+    assert!(t.p().arrows.is_empty(), "its combat is over");
+    // Another card makes it dive afterwards: that one is for the next attack.
+    t.keyword(fish, "Diving");
+    t.ok(A, Action::PassTurn);
+    assert!(is_diving(&t, fish));
+}
+
+#[test]
+fn an_effect_until_combat_damage_ends_card_by_card() {
+    use table_engine::linked::{Amount, CardFilter, Gives, Lasts, NewEffect, Targets};
+    let mut t = plain(
+        vec![creature("Fish", 3, 3, &[]), creature("Eel", 1, 1, &[])],
+        false,
+    );
+    let (fish, eel) = (t.play("Fish"), t.play("Eel"));
+    let effect = |to: Targets, snapshot: bool| Action::Link {
+        effect: NewEffect {
+            source: Some(eel),
+            gives: Gives {
+                power: Some(Amount::fixed(1)),
+                traits: vec!["Diving".into()],
+                ..Gives::default()
+            },
+            to,
+            lasts: Lasts::CombatDamage,
+            condition: None,
+            offer: None,
+            snapshot,
+        },
+    };
+    let group = || Targets::Group {
+        filter: CardFilter {
+            types: vec!["Creature".into()],
+            ..CardFilter::default()
+        },
+        except: vec![],
+    };
+    // A living group cannot say who has already dealt it.
+    assert_eq!(t.act(A, effect(group(), false)), Err(Rejection::NotAllowed));
+    t.ok(A, effect(group(), true));
+    t.attack(fish, VS_B);
+    t.ok(A, Action::PassTurn);
+    let [e] = t.p().linked.as_slice() else {
+        panic!("{:?}", t.p().linked)
+    };
+    assert_eq!(e.to, Targets::Cards { cards: vec![eel] });
+    t.ok(B, Action::PassTurn);
+    t.attack(eel, VS_B);
+    t.ok(A, Action::PassTurn);
+    assert!(t.p().linked.is_empty());
+}
+
+#[test]
+fn an_event_without_anything_diving_says_nothing_new() {
+    let mut t = table(vec![creature("Fish", 3, 3, &[])], vec![]);
+    let fish = t.play("Fish");
+    t.attack(fish, VS_B);
+    let f = t.fight();
+    let e = table_engine::resolve::resolve(
+        t.p(),
+        &Intent {
+            actor: B,
+            action: Action::ResolveCombat {
+                against: f.defender,
+                outcome: f.outcome.clone(),
+            },
+        },
+        &mut Rng::new(1),
+        5_000,
+    )
+    .unwrap();
+    assert!(!serde_json::to_string(&e).unwrap().contains("dealtDamage"));
+}

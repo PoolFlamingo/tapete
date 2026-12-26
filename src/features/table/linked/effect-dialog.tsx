@@ -1,13 +1,11 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import type { Amount } from "@/bindings/Amount";
 import type { CardFilter } from "@/bindings/CardFilter";
 import type { CardId } from "@/bindings/CardId";
 import type { Condition } from "@/bindings/Condition";
 import type { Count } from "@/bindings/Count";
-import type { Gives } from "@/bindings/Gives";
 import type { Lasts } from "@/bindings/Lasts";
-import type { NewEffect } from "@/bindings/NewEffect";
-import type { Targets } from "@/bindings/Targets";
+import type { Whose } from "@/bindings/Whose";
+import type { Zone } from "@/bindings/Zone";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { NumberField, Row, SelectField, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
@@ -21,33 +19,38 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { useTable } from "@/stores/table-store";
-import { KEYWORDS } from "../colors";
-import { COMBAT_MARKS } from "../combat-names";
-import { typedKind } from "../counters";
+import { CARD_COUNTERS, OTHER_COUNTERS } from "../colors";
+import { effectName, PLAYER_EFFECTS, playerEffectKind } from "../combat-names";
+import { counterName } from "../counters";
 import { useScreen } from "../screen";
 import { actingSeat } from "../turn-control-logic";
+import { AbilityPicker } from "./ability-picker";
 import {
-	fixed,
-	givesNothing,
-	givesOfCounter,
-	lastsFor,
-	NO_FILTER,
-	NOTHING,
-	subtypesInPlay,
-	visibleOffers,
-} from "./logic";
+	type Draft,
+	draftOf,
+	durationsFor,
+	effectOfDraft,
+	givesOf,
+	isIncomplete,
+	lastsOf,
+	newDraft,
+	onlyNow,
+	ptOfGives,
+	withPt,
+	withTrait,
+} from "./draft";
+import { Chip, Chosen, FilterButton, FilterFields, TypePicker } from "./filter-fields";
+import { NO_FILTER, visibleOffers } from "./logic";
 import {
-	COLOR_NAMES,
 	filterText,
 	givesText,
 	LASTS_NAMES,
 	loadSubtypes,
-	typeName,
+	offerText,
 	useSubtypes,
+	WHOSE_NAMES,
 } from "./names";
 import * as op from "./operations";
 
@@ -56,86 +59,18 @@ const close = () => useScreen.getState().open(null);
 /** Sideways on a phone, with the keyboard there is only room for the field being written. */
 const HIDE_TYPING = "landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden";
 
-/** Whom it is for, as it is chosen: the usual ones by name, and the rest with a filter. */
-type To = "others" | "mine" | "opponents" | "all" | "type" | "source" | "attached" | "chosen";
+/** The width of the selects of the dialog: they line up. */
+const W = "w-48";
 
-const GROUPS: Partial<Record<To, Partial<CardFilter>>> = {
-	others: { other: true, types: ["Creature"] },
-	mine: { types: ["Creature"] },
-	opponents: { whose: "opponents", types: ["Creature"] },
-	all: { whose: "all", types: ["Creature"] },
-};
+/** The usual groups, by name; any other is «With a filter…». */
+const GROUPS: { value: string; filter: CardFilter }[] = [
+	{ value: "others", filter: { ...NO_FILTER, other: true, types: ["Creature"] } },
+	{ value: "mine", filter: { ...NO_FILTER, types: ["Creature"] } },
+	{ value: "opponents", filter: { ...NO_FILTER, whose: "opponents", types: ["Creature"] } },
+	{ value: "all", filter: { ...NO_FILTER, whose: "all", types: ["Creature"] } },
+];
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-	return (
-		<section className="flex flex-col gap-1.5">
-			<h4 className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-				{title}
-			</h4>
-			{children}
-		</section>
-	);
-}
-
-function Chip({
-	on,
-	onClick,
-	children,
-}: {
-	on: boolean;
-	onClick: () => void;
-	children: ReactNode;
-}) {
-	return (
-		<Button
-			size="sm"
-			variant={on ? "default" : "outline"}
-			aria-pressed={on}
-			onClick={onClick}
-			className="min-w-0"
-		>
-			{children}
-		</Button>
-	);
-}
-
-/** The creature types: the ones in play as buttons and, for any other, a field that searches them. */
-function TypePicker({ value, onChange }: { value: string | null; onChange: (t: string) => void }) {
-	const { t } = useLang();
-	const cards = useTable((s) => s.cards);
-	const me = useTable(actingSeat);
-	const names = useSubtypes((s) => s.names);
-	const [text, setText] = useState("");
-	const inPlay = useMemo(() => subtypesInPlay(cards, me).slice(0, 8), [cards, me]);
-	const wanted = text.trim().toLowerCase();
-	const found =
-		wanted === ""
-			? []
-			: [...names]
-					.filter(
-						([en, n]) => en.toLowerCase().startsWith(wanted) || n.toLowerCase().startsWith(wanted),
-					)
-					.slice(0, 8)
-					.map(([en]) => en);
-	const shown = [...new Set([...(value ? [value] : []), ...(wanted ? found : inPlay)])];
-	return (
-		<div className="flex flex-col gap-1.5">
-			<Input
-				value={text}
-				onChange={(e) => setText(e.target.value)}
-				placeholder={t("Search for a type…")}
-				className="h-8 text-xs"
-			/>
-			<div className="flex flex-wrap gap-1.5">
-				{shown.map((x) => (
-					<Chip key={x} on={value === x} onClick={() => onChange(x)}>
-						{typeName(x, t)}
-					</Chip>
-				))}
-			</div>
-		</div>
-	);
-}
+const CREATURES: CardFilter = { ...NO_FILTER, types: ["Creature"] };
 
 function useNames() {
 	const { lang } = useLang();
@@ -145,125 +80,346 @@ function useNames() {
 	}, [lang]);
 }
 
-/** What can be counted for «+1/+1 for each…». */
-const COUNTS: { value: string; count: Count }[] = [
-	{
-		value: "creatures",
-		count: { type: "cards", zone: "battlefield", filter: { ...NO_FILTER, types: ["Creature"] } },
-	},
-	{
-		value: "artifacts",
-		count: { type: "cards", zone: "battlefield", filter: { ...NO_FILTER, types: ["Artifact"] } },
-	},
-	{
-		value: "enchantments",
-		count: { type: "cards", zone: "battlefield", filter: { ...NO_FILTER, types: ["Enchantment"] } },
-	},
-	{
-		value: "lands",
-		count: { type: "cards", zone: "battlefield", filter: { ...NO_FILTER, types: ["Land"] } },
-	},
-	{ value: "hand", count: { type: "hand", whose: "mine" } },
-	{
-		value: "graveyard",
-		count: { type: "cards", zone: "graveyard", filter: { ...NO_FILTER, types: ["Creature"] } },
-	},
-];
+/** A counter of a card: the usual ones, the ones it already has and the rest. */
+function CounterSelect({
+	card,
+	value,
+	onChange,
+}: {
+	card: CardId;
+	value: string;
+	onChange: (kind: string) => void;
+}) {
+	const { t } = useLang();
+	const own = useTable((s) => s.cards[card]?.counters);
+	const kinds = [
+		...new Set([
+			...Object.keys(own ?? {}),
+			...CARD_COUNTERS.map((k) => k.kind),
+			...(value ? [value] : []),
+			...OTHER_COUNTERS.map((k) => k.kind),
+		]),
+	];
+	return (
+		<SelectField
+			value={value}
+			onChange={onChange}
+			width="w-36"
+			ariaLabel={t("Counters")}
+			options={kinds.map((k) => ({ value: k, label: counterName(k, t) }))}
+		/>
+	);
+}
+
+/** Power and toughness: added or set, and for each what. */
+function PtFields({
+	draft: d,
+	source,
+	onChange,
+}: {
+	draft: Draft;
+	source: CardId;
+	onChange: (d: Draft) => void;
+}) {
+	const { t } = useLang();
+	const [filterOpen, setFilterOpen] = useState(false);
+	const pt = ptOfGives(d.gives);
+	const set = (x: Partial<typeof pt>) =>
+		onChange({ ...d, gives: withPt(d.gives, { ...pt, ...x }) });
+	const pair = (key: "each" | "plus", names: [string, string]) => (
+		<>
+			{([0, 1] as const).map((i) => (
+				<span key={i} className="flex items-center gap-1.5 text-xs">
+					{i === 1 && "/"}
+					<NumberField
+						value={pt[key][i]}
+						onChange={(v) => {
+							const next: [number, number] = [...pt[key]];
+							next[i] = v ?? 0;
+							set({ [key]: next });
+						}}
+						min={-1000}
+						max={1000}
+						step={1}
+						width="w-12"
+						ariaLabel={names[i]}
+					/>
+				</span>
+			))}
+		</>
+	);
+	const per = pt.per;
+	const zone = per === null ? "once" : per.type === "cards" ? per.zone : per.type;
+	const setZone = (z: string) => {
+		const filter = per?.type === "cards" ? per.filter : CREATURES;
+		const count: Count | null =
+			z === "once"
+				? null
+				: z === "hand"
+					? { type: "hand", whose: "mine" }
+					: z === "counters"
+						? { type: "counters", kind: "+1/+1" }
+						: { type: "cards", zone: z as Zone, filter };
+		setFilterOpen(false);
+		const each = pt.each.some((n) => n !== 0) ? pt.each : ([1, 1] as [number, number]);
+		set({ per: count, ...(count ? { each } : { plus: [0, 0] }) });
+	};
+	return (
+		<>
+			<Row label={t("Power / toughness")}>
+				<SelectField
+					value={pt.base ? "base" : "add"}
+					onChange={(v) => set({ base: v === "base" })}
+					width="w-24"
+					ariaLabel={t("Power / toughness")}
+					options={[
+						{ value: "add", label: t("Adds##power") },
+						{ value: "base", label: t("Becomes##power") },
+					]}
+				/>
+				{pair("each", [t("Power"), t("Toughness")])}
+			</Row>
+			<Row label={t("For each")}>
+				<SelectField
+					value={zone}
+					onChange={setZone}
+					width={per?.type === "cards" ? "w-44" : W}
+					ariaLabel={t("For each")}
+					options={[
+						{ value: "once", label: t("Only once") },
+						{ value: "battlefield", label: t("Card on the battlefield") },
+						{ value: "graveyard", label: t("Card in the graveyard") },
+						{ value: "exile", label: t("Card in exile") },
+						{ value: "hand", label: t("Card in hand") },
+						{ value: "counters", label: t("Counter on it") },
+					]}
+				/>
+				{per?.type === "cards" && (
+					<FilterButton open={filterOpen} onClick={() => setFilterOpen(!filterOpen)} />
+				)}
+			</Row>
+			{per?.type === "hand" && (
+				<Row label={t("Whose")}>
+					<SelectField
+						value={per.whose}
+						onChange={(whose) => set({ per: { type: "hand", whose } })}
+						width={W}
+						ariaLabel={t("Whose")}
+						options={(["mine", "opponents", "all"] as Whose[]).map((w) => ({
+							value: w,
+							label: t(WHOSE_NAMES[w]),
+						}))}
+					/>
+				</Row>
+			)}
+			{per?.type === "counters" && (
+				<Row label={t("Counters")}>
+					<CounterSelect
+						card={source}
+						value={per.kind}
+						onChange={(kind) => set({ per: { type: "counters", kind } })}
+					/>
+				</Row>
+			)}
+			{per?.type === "cards" && (
+				<>
+					{filterOpen ? (
+						<FilterFields
+							filter={per.filter}
+							noPower
+							onChange={(filter) => set({ per: { ...per, filter } })}
+						/>
+					) : (
+						<p className="truncate text-right text-[11px] text-muted-foreground">
+							{filterText(per.filter, t)}
+						</p>
+					)}
+				</>
+			)}
+			{per !== null && (
+				<Row label={t("And besides, once")}>{pair("plus", [t("Power"), t("Toughness")])}</Row>
+			)}
+		</>
+	);
+}
+
+/** What it does to players: the effects on combat of the combat assistance. */
+function PlayerFields({ draft: d, onChange }: { draft: Draft; onChange: (d: Draft) => void }) {
+	const { t } = useLang();
+	const [n, setN] = useState(1);
+	const count = Math.max(1, Math.round(n));
+	const g = d.gives;
+	const set = (playerEffects: string[]) => onChange({ ...d, gives: { ...g, playerEffects } });
+	return (
+		<>
+			<Row label={t("Which players")}>
+				<SelectField
+					value={g.players}
+					onChange={(players) => onChange({ ...d, gives: { ...g, players } })}
+					width={W}
+					ariaLabel={t("Which players")}
+					options={[
+						{ value: "mine", label: t("Me##player") },
+						{ value: "opponents", label: t("My opponents") },
+						{ value: "all", label: t("Everyone") },
+					]}
+				/>
+			</Row>
+			{g.playerEffects.length > 0 && (
+				<div className="flex flex-wrap gap-1">
+					{g.playerEffects.map((e) => (
+						<Chosen key={e} onRemove={() => set(g.playerEffects.filter((x) => x !== e))}>
+							{effectName(e, t)}
+						</Chosen>
+					))}
+				</div>
+			)}
+			<div className="flex flex-wrap items-center gap-1">
+				{PLAYER_EFFECTS.filter((e) => !e.numbered && !g.playerEffects.includes(e.kind)).map((e) => (
+					<Chip key={e.kind} on={false} onClick={() => set([...g.playerEffects, e.kind])}>
+						<span className="truncate">{t(e.name)}</span>
+					</Chip>
+				))}
+				<NumberField
+					value={n}
+					onChange={(v) => setN(v ?? 1)}
+					min={1}
+					max={99}
+					step={1}
+					width="w-12"
+					ariaLabel={t("Number")}
+				/>
+				{PLAYER_EFFECTS.filter((e) => e.numbered).map((e) => {
+					const kind = playerEffectKind(e.kind, count);
+					return (
+						<Chip
+							key={e.kind}
+							on={g.playerEffects.includes(kind)}
+							onClick={() => set([...g.playerEffects.filter((x) => x !== kind), kind])}
+						>
+							<span className="truncate">{t(e.name, { n: count })}</span>
+						</Chip>
+					);
+				})}
+			</div>
+		</>
+	);
+}
+
+/** «As long as…»: what has to be met for it to be in force. */
+function ConditionFields({
+	condition: c,
+	source,
+	onChange,
+}: {
+	condition: Condition | null;
+	source: CardId;
+	onChange: (c: Condition | null) => void;
+}) {
+	const { t } = useLang();
+	const [filterOpen, setFilterOpen] = useState(false);
+	const choose = (type: string) => {
+		setFilterOpen(type === "atLeast");
+		if (type === "always") onChange(null);
+		else if (type === "atLeast") onChange({ type, n: 1, filter: CREATURES });
+		else if (type === "sourceCounters") onChange({ type, n: 1, kind: "+1/+1" });
+		else onChange({ type } as Condition);
+	};
+	const n = (value: number, set: (n: number) => void) => (
+		<NumberField
+			value={value}
+			onChange={(v) => set(Math.max(1, v ?? 1))}
+			min={1}
+			max={1000}
+			step={1}
+			width="w-12"
+			ariaLabel={t("Number")}
+		/>
+	);
+	return (
+		<>
+			<Row label={t("Only")}>
+				<SelectField
+					value={c?.type ?? "always"}
+					onChange={choose}
+					width={W}
+					ariaLabel={t("Only")}
+					options={[
+						{ value: "always", label: t("Always##condition") },
+						{ value: "sourceTapped", label: t("while it is tapped") },
+						{ value: "sourceUntapped", label: t("while it is untapped") },
+						{ value: "myTurn", label: t("on my turn") },
+						{ value: "commanderInPlay", label: t("with my commander on the battlefield") },
+						{ value: "blessing", label: t("with the city's blessing") },
+						{ value: "monarch", label: t("while I'm the monarch") },
+						{ value: "atLeast", label: t("with so many cards…") },
+						{ value: "sourceCounters", label: t("with so many counters on it…") },
+					]}
+				/>
+			</Row>
+			{c?.type === "atLeast" && (
+				<>
+					<Row label={t("At least")}>
+						{n(c.n, (v) => onChange({ ...c, n: v }))}
+						<span className="max-w-44 truncate text-xs text-muted-foreground">
+							{filterText(c.filter, t)}
+						</span>
+						<FilterButton open={filterOpen} onClick={() => setFilterOpen(!filterOpen)} />
+					</Row>
+					{filterOpen && (
+						<FilterFields filter={c.filter} onChange={(filter) => onChange({ ...c, filter })} />
+					)}
+				</>
+			)}
+			{c?.type === "sourceCounters" && (
+				<Row label={t("At least")}>
+					{n(c.n, (v) => onChange({ ...c, n: v }))}
+					<CounterSelect
+						card={source}
+						value={c.kind}
+						onChange={(kind) => onChange({ ...c, kind })}
+					/>
+				</Row>
+			)}
+		</>
+	);
+}
+
+function Line({ children }: { children: ReactNode }) {
+	return <div className="flex flex-col gap-1.5 border-t pt-2.5">{children}</div>;
+}
 
 /**
- * **Give an effect from a card**: what it gives, to whom and until when; and, apart, the condition
- * and what is counted. It is linked to the card: it goes away with it (`table_engine::linked`).
+ * **Give an effect from a card**: what it does, to whom and until when. It is linked to the card:
+ * it goes away with it (`table_engine::linked`). A row for each thing, and what a row needs opens
+ * under it, so everything the texts of the cards can do fits here (`draft.ts`): an effect the
+ * card already says can be the starting point.
  */
 export function LinkEffectDialog({ source }: { source: CardId }) {
 	const { t } = useLang();
 	useNames();
 	const c = useTable((s) => s.cards[source]);
 	const me = useTable(actingSeat) ?? 0;
-	const [p, setP] = useState(1);
-	const [r, setR] = useState(1);
-	const [traits, setTraits] = useState<string[]>([]);
-	const [counter, setCounter] = useState("");
-	const [losesAbilities, setLosesAbilities] = useState(false);
-	const [noUntap, setNoUntap] = useState(false);
-	const [asBase, setAsBase] = useState(false);
-	const [to, setTo] = useState<To>(c?.attachedTo != null ? "attached" : "others");
-	const [type, setType] = useState<string | null>(null);
-	const [lasts, setLasts] = useState<Lasts["type"]>("whileSource");
-	const [more, setMore] = useState(false);
-	const [per, setPer] = useState("no");
-	const [condition, setCondition] = useState("always");
-	const [color, setColor] = useState("any");
-	const [tokens, setTokens] = useState("any");
-	const [attacking, setAttacking] = useState(false);
+	const [d, setD] = useState<Draft>(() => newDraft(c?.attachedTo != null));
+	const [filterOpen, setFilterOpen] = useState(false);
+	const [textsOpen, setTextsOpen] = useState(false);
 	const [reach, setReach] = useState<number | null>(null);
+	const set = (x: Partial<Draft>) => setD({ ...d, ...x });
 
-	const gives = useMemo((): Gives => {
-		const count = COUNTS.find((x) => x.value === per)?.count;
-		const amount = (n: number): Amount =>
-			count && n !== 0 ? { type: "per", each: n, count, plus: 0 } : fixed(n);
-		const kind = typedKind(counter, t);
-		const extra = kind ? givesOfCounter(kind, 1) : NOTHING;
-		return {
-			...NOTHING,
-			...(asBase
-				? { base: [amount(p), amount(r)] as [Amount, Amount] }
-				: p !== 0 || r !== 0
-					? { power: amount(p), toughness: amount(r) }
-					: {}),
-			counters: extra.counters,
-			traits,
-			losesAbilities,
-			noUntap,
-		};
-	}, [p, r, per, traits, counter, losesAbilities, noUntap, asBase, t]);
-
-	const targets = useMemo((): Targets | null => {
-		if (to === "chosen") return null;
-		if (to === "source") return { type: "source" };
-		if (to === "attached") return { type: "attachedTo" };
-		const base =
-			to === "type" ? (type ? { types: [type], other: true } : null) : (GROUPS[to] ?? null);
-		if (base === null) return null;
-		const filter: CardFilter = {
-			...NO_FILTER,
-			...base,
-			color: color === "any" ? null : color,
-			token: tokens === "any" ? null : tokens === "tokens",
-			attacking,
-		};
-		return { type: "group", filter, except: [] };
-	}, [to, type, color, tokens, attacking]);
-
-	const effect = useMemo((): NewEffect | null => {
-		if (targets === null) return null;
-		const conditions: Record<string, Condition> = {
-			sourceTapped: { type: "sourceTapped" },
-			sourceUntapped: { type: "sourceUntapped" },
-			myTurn: { type: "myTurn" },
-			blessing: { type: "blessing" },
-			monarch: { type: "monarch" },
-			commanderInPlay: { type: "commanderInPlay" },
-		};
-		const until: Lasts = lasts === "untilTurnOf" ? { type: lasts, player: me } : { type: lasts };
-		return {
-			source,
-			gives,
-			to: targets,
-			lasts: lastsFor(until, me),
-			condition: conditions[condition] ?? null,
-			offer: null,
-			snapshot: false,
-		};
-	}, [targets, gives, lasts, condition, source, me]);
+	const attachedTo = c?.attachedTo ?? null;
+	const isHold = d.does === "exile" || d.does === "control";
+	const incomplete = isIncomplete(d);
+	const effect = useMemo(
+		() => (isIncomplete(d) ? null : effectOfDraft(d, source, attachedTo, me)),
+		[d, source, attachedTo, me],
+	);
 
 	// How many it reaches now: the engine says it (the same count it will do).
 	useEffect(() => {
-		if (effect === null) return setReach(null);
+		if (effect === null || effect.to.type === "nobody") return setReach(null);
 		let alive = true;
 		const id = window.setTimeout(() => {
-			call("table_effect_reach", { effect, player: me })
-				.then((ids) => alive && setReach(ids.length))
-				.catch(() => alive && setReach(null));
+			void op.reachOf(effect, me).then((ids) => alive && setReach(ids.length));
 		}, 120);
 		return () => {
 			alive = false;
@@ -275,39 +431,36 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 		if (!c) close();
 	}, [c]);
 	if (!c) return null;
-	const nothing = givesNothing(gives);
+
+	const choosesCards = isHold || (d.does === "cards" && d.to === "chosen");
 	const ok = () => {
 		close();
-		if (to === "chosen") {
-			const until: Lasts = lasts === "untilTurnOf" ? { type: lasts, player: me } : { type: lasts };
-			return op.giveToChosen(source, gives, until);
+		const lasts = lastsOf(d.lasts, me);
+		if (d.does === "exile" || d.does === "control") return op.holdChosen(source, d.does, lasts);
+		if (choosesCards) {
+			return op.giveToChosen(source, givesOf(d), lasts, null, { condition: d.condition });
 		}
-		if (effect) void op.link(effect);
+		if (effect) void op.apply(effect);
 	};
-	const options: { value: To; label: string }[] = [
-		{ value: "others", label: t("My other creatures") },
-		{ value: "mine", label: t("All my creatures") },
-		{ value: "type", label: t("The others of a type…") },
-		{ value: "opponents", label: t("My opponents' creatures") },
-		{ value: "all", label: t("Everyone's creatures") },
-		{ value: "source", label: t("Itself") },
-		...(c.attachedTo !== null || /\b(Aura|Equipment)\b/.test(c.origin?.info.kind ?? "")
-			? [{ value: "attached" as const, label: t("What it is attached to") }]
-			: []),
-		{ value: "chosen", label: t("Choose cards…") },
-	];
-	const durations: Lasts["type"][] = [
-		"whileSource",
-		...(c.tapped ? (["whileSourceTapped"] as const) : []),
-		"whileControlled",
-		"endOfTurn",
-		"untilTurnOf",
-		"manual",
-	];
-	const isGroup = targets?.type === "group";
+	const preset = GROUPS.find((g) => JSON.stringify(g.filter) === JSON.stringify(d.filter));
+	const to = d.to === "group" ? (preset?.value ?? "filter") : d.to;
+	const setTo = (v: string) => {
+		const group = GROUPS.find((g) => g.value === v);
+		setFilterOpen(v === "filter");
+		if (group) set({ to: "group", filter: group.filter });
+		else if (v === "filter") set({ to: "group" });
+		else set({ to: v as Draft["to"] });
+	};
+	const setDoes = (does: Draft["does"]) => {
+		const next = { ...d, does };
+		setD(durationsFor(next, c.tapped).includes(d.lasts) ? next : { ...next, lasts: "whileSource" });
+	};
+	const offers = visibleOffers(c);
+	const forced = onlyNow(d);
+	const attaches = attachedTo !== null || /\b(Aura|Equipment)\b/.test(c.origin?.info.kind ?? "");
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-lg" unsavedChanges={false}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader className={HIDE_TYPING}>
 					<DialogTitle>{t("Give an effect")}</DialogTitle>
 					<DialogDescription className="truncate">
@@ -315,190 +468,140 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
-					<div className="flex flex-col gap-3.5 p-1">
-						<Section title={t("What it gives")}>
-							<div className="flex flex-wrap items-center gap-1.5">
-								<span className="text-xs">{t("Power / toughness")}</span>
-								<NumberField
-									value={p}
-									onChange={(v) => setP(v ?? 0)}
-									min={-1000}
-									max={1000}
-									step={1}
-									width="w-16"
-									ariaLabel={t("Power")}
-								/>
-								<span className="text-xs">/</span>
-								<NumberField
-									value={r}
-									onChange={(v) => setR(v ?? 0)}
-									min={-1000}
-									max={1000}
-									step={1}
-									width="w-16"
-									ariaLabel={t("Toughness")}
-								/>
-							</div>
-							<div className="flex flex-wrap gap-1.5">
-								{(more ? [...KEYWORDS, ...COMBAT_MARKS] : KEYWORDS.slice(0, 17)).map((k) => (
-									<Chip
-										key={k.kind}
-										on={traits.includes(k.kind)}
-										onClick={() =>
-											setTraits((v) =>
-												v.includes(k.kind) ? v.filter((x) => x !== k.kind) : [...v, k.kind],
-											)
-										}
-									>
-										{t(k.name)}
-									</Chip>
-								))}
-							</div>
-							<Input
-								value={counter}
-								onChange={(e) => setCounter(e.target.value)}
-								maxLength={29}
-								placeholder={t("A counter with a name…")}
-								className="h-8 text-xs"
-							/>
-						</Section>
-						<Section title={t("To whom")}>
-							<div className="flex flex-wrap gap-1.5">
-								{options.map((o) => (
-									<Chip key={o.value} on={to === o.value} onClick={() => setTo(o.value)}>
-										{o.label}
-									</Chip>
-								))}
-							</div>
-							{to === "type" && <TypePicker value={type} onChange={setType} />}
-						</Section>
-						<Section title={t("Until when")}>
-							<div className="flex flex-wrap gap-1.5">
-								{durations.map((d) => (
-									<Chip key={d} on={lasts === d} onClick={() => setLasts(d)}>
-										{t(LASTS_NAMES[d])}
-									</Chip>
-								))}
-							</div>
-						</Section>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="self-start"
-							aria-expanded={more}
-							onClick={() => setMore(!more)}
-						>
-							<Icon
-								icon="lucide:chevron-right"
-								className={cn("transition-transform", more && "rotate-90")}
-							/>
-							{t("More options")}
-						</Button>
-						{more && (
-							<div className="flex flex-col gap-1.5">
-								<Row
-									label={t("Times")}
-									help={t("The power and toughness, once for each: it changes by itself.")}
+					<div className="flex flex-col gap-2.5 p-1">
+						{offers.length > 0 && (
+							<div className="flex flex-col gap-1">
+								<Button
+									size="xs"
+									variant="ghost"
+									className="self-start"
+									aria-expanded={textsOpen}
+									onClick={() => setTextsOpen(!textsOpen)}
 								>
-									<SelectField
-										value={per}
-										onChange={setPer}
-										width="w-44"
-										ariaLabel={t("Times")}
-										options={[
-											{ value: "no", label: t("Only once") },
-											{ value: "creatures", label: t("Each creature of mine") },
-											{ value: "artifacts", label: t("Each artifact of mine") },
-											{ value: "enchantments", label: t("Each enchantment of mine") },
-											{ value: "lands", label: t("Each land of mine") },
-											{ value: "hand", label: t("Each card in my hand") },
-											{ value: "graveyard", label: t("Each creature in my graveyard") },
-										]}
+									<Icon
+										icon="lucide:chevron-right"
+										className={cn("transition-transform", textsOpen && "rotate-90")}
 									/>
-								</Row>
-								<Row label={t("Only")}>
-									<SelectField
-										value={condition}
-										onChange={setCondition}
-										width="w-44"
-										ariaLabel={t("Only")}
-										options={[
-											{ value: "always", label: t("Always##condition") },
-											{ value: "sourceTapped", label: t("while it is tapped") },
-											{ value: "sourceUntapped", label: t("while it is untapped") },
-											{ value: "myTurn", label: t("on my turn") },
-											{
-												value: "commanderInPlay",
-												label: t("with my commander on the battlefield"),
-											},
-											{ value: "blessing", label: t("with the city's blessing") },
-											{ value: "monarch", label: t("while I'm the monarch") },
-										]}
-									/>
-								</Row>
-								<SwitchRow
-									label={t("They become the base power and toughness")}
-									value={asBase}
-									onChange={setAsBase}
-								/>
-								<SwitchRow
-									label={t("Loses its abilities")}
-									value={losesAbilities}
-									onChange={setLosesAbilities}
-								/>
-								<SwitchRow label={t("Doesn't untap")} value={noUntap} onChange={setNoUntap} />
-								{isGroup && (
-									<>
-										<Row label={t("Color")}>
-											<SelectField
-												value={color}
-												onChange={setColor}
-												width="w-44"
-												ariaLabel={t("Color")}
-												options={[
-													{ value: "any", label: t("Any##color") },
-													...COLOR_NAMES.map((x) => ({ value: x.kind, label: t(x.name) })),
-												]}
-											/>
-										</Row>
-										<Row label={t("Tokens")}>
-											<SelectField
-												value={tokens}
-												onChange={setTokens}
-												width="w-44"
-												ariaLabel={t("Tokens")}
-												options={[
-													{ value: "any", label: t("Tokens or not") },
-													{ value: "tokens", label: t("tokens") },
-													{ value: "cards", label: t("not tokens") },
-												]}
-											/>
-										</Row>
-										<SwitchRow
-											label={t("Only the attacking ones")}
-											value={attacking}
-											onChange={setAttacking}
-										/>
-									</>
-								)}
+									{t("Start from what its text says")}
+								</Button>
+								{textsOpen &&
+									offers.map((x) => (
+										<Button
+											key={x.i}
+											size="sm"
+											variant="outline"
+											className="h-auto min-h-7 min-w-0 justify-start py-1 text-left whitespace-normal"
+											onClick={() => {
+												setD(draftOf(x.offer));
+												setTextsOpen(false);
+												setFilterOpen(x.offer.chooseType);
+											}}
+										>
+											<Icon icon="lucide:sparkles" className="shrink-0" />
+											<span className="line-clamp-2 min-w-0">{offerText(x.offer, t)}</span>
+										</Button>
+									))}
 							</div>
 						)}
+						<Row label={t("What it does")}>
+							<SelectField
+								value={d.does}
+								onChange={setDoes}
+								width="w-60"
+								ariaLabel={t("What it does")}
+								options={[
+									{ value: "cards", label: t("Give something to cards") },
+									{ value: "players", label: t("Change combat for players") },
+									{ value: "exile", label: t("Exile cards for a while") },
+									{ value: "control", label: t("Take control of cards") },
+								]}
+							/>
+						</Row>
+						{d.does === "cards" && (
+							<>
+								<PtFields draft={d} source={source} onChange={setD} />
+								<AbilityPicker
+									gives={d.gives}
+									onChange={(gives) => set({ gives })}
+									onTrait={(kind, on) => setD(withTrait(d, kind, on))}
+								/>
+								<Line>
+									<Row label={t("To whom")}>
+										<SelectField
+											value={to}
+											onChange={setTo}
+											width={d.to === "group" ? "w-44" : W}
+											ariaLabel={t("To whom")}
+											options={[
+												{ value: "others", label: t("My other creatures") },
+												{ value: "mine", label: t("All my creatures") },
+												{ value: "opponents", label: t("My opponents' creatures") },
+												{ value: "all", label: t("Everyone's creatures") },
+												{ value: "filter", label: t("With a filter…") },
+												{ value: "source", label: t("Itself") },
+												...(attaches
+													? [{ value: "attachedTo", label: t("What it is attached to") }]
+													: []),
+												{ value: "chosen", label: t("Choose cards…") },
+											]}
+										/>
+										{d.to === "group" && (
+											<FilterButton open={filterOpen} onClick={() => setFilterOpen(!filterOpen)} />
+										)}
+									</Row>
+									{d.to === "group" && filterOpen && (
+										<FilterFields filter={d.filter} onChange={(filter) => set({ filter })} />
+									)}
+									{d.to === "group" && (
+										<SwitchRow
+											label={t("Only the ones there now")}
+											help={t("The ones that enter later don't get it, as with a spell.")}
+											value={d.snapshot || forced}
+											disabled={forced}
+											onChange={(snapshot) => set({ snapshot })}
+										/>
+									)}
+								</Line>
+							</>
+						)}
+						{d.does === "players" && <PlayerFields draft={d} onChange={setD} />}
+						<Line>
+							<Row label={t("Until when")}>
+								<SelectField
+									value={d.lasts}
+									onChange={(lasts) => set({ lasts })}
+									width={W}
+									ariaLabel={t("Until when")}
+									options={durationsFor(d, c.tapped).map((x: Lasts["type"]) => ({
+										value: x,
+										label: t(LASTS_NAMES[x]),
+									}))}
+								/>
+							</Row>
+							{!isHold && (
+								<ConditionFields
+									condition={d.condition}
+									source={source}
+									onChange={(condition) => set({ condition })}
+								/>
+							)}
+						</Line>
 					</div>
 				</DialogBody>
 				<p
-					className={cn("min-w-0 truncate text-[11px] text-muted-foreground", HIDE_TYPING)}
+					className={cn("line-clamp-2 min-w-0 text-[11px] text-muted-foreground", HIDE_TYPING)}
 					aria-live="polite"
 				>
-					{!nothing && givesText(gives, t)}
-					{targets?.type === "group" && ` → ${filterText(targets.filter, t)}`}
+					{!isHold && !incomplete && givesText(givesOf(d), t)}
+					{!incomplete && d.does === "cards" && d.to === "group" && ` → ${filterText(d.filter, t)}`}
 					{reach !== null && ` · ${t("Now: {n}", { n: reach })}`}
 				</p>
 				<DialogFooter className={HIDE_TYPING}>
 					<Button variant="outline" onClick={close}>
 						{t("Cancel")}
 					</Button>
-					<Button onClick={ok} disabled={nothing || (to !== "chosen" && effect === null)}>
-						{to === "chosen" ? t("Choose cards…") : t("Give##effect")}
+					<Button onClick={ok} disabled={!choosesCards ? effect === null : incomplete}>
+						{choosesCards ? t("Choose cards…") : t("Give##effect")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -524,8 +627,7 @@ export function ChooseTypeDialog({ card, offer }: { card: CardId; offer: number 
 					<DialogDescription className="truncate">{c?.origin?.name}</DialogDescription>
 				</DialogHeader>
 				<TypePicker
-					value={null}
-					onChange={(type) => {
+					onPick={(type) => {
 						close();
 						op.applyOffer(card, x, type);
 					}}

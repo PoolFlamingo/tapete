@@ -42,17 +42,43 @@ export function endpointOwner(
 	return cards[e.id]?.controller ?? null;
 }
 
-/** How many **attack** arrows (from anyone) point at this player or their cards. */
-export function attackersOf(
+type Attacker = Pick<CardView, "controller" | "amount">;
+
+/**
+ * How many creatures attack whatever `isTarget` accepts: a pile of tokens is one card with one
+ * arrow, and it counts for all of its tokens.
+ */
+function attackersAt(
 	arrows: readonly Arrow[],
-	cards: Record<CardId, Pick<CardView, "controller"> | undefined>,
-	player: PlayerId,
+	cards: Record<CardId, Attacker | undefined>,
+	isTarget: (e: Endpoint) => boolean,
 ): number {
 	let n = 0;
 	for (const f of arrows) {
-		if (f.kind === "attack" && endpointOwner(f.to, cards) === player) n++;
+		if (f.kind !== "attack" || !isTarget(f.to)) continue;
+		n += f.from.type === "card" ? Math.max(1, cards[f.from.id]?.amount ?? 1) : 1;
 	}
 	return n;
+}
+
+/** How many creatures (anyone's) attack this player or their cards. */
+export function attackersOf(
+	arrows: readonly Arrow[],
+	cards: Record<CardId, Attacker | undefined>,
+	player: PlayerId,
+): number {
+	return attackersAt(arrows, cards, (e) => endpointOwner(e, cards) === player);
+}
+
+/** How many creatures attack a ghost: the first one (`null`) or one of the others. */
+export function attackersOfGhost(
+	arrows: readonly Arrow[],
+	cards: Record<CardId, Attacker | undefined>,
+	other: number | null,
+): number {
+	return attackersAt(arrows, cards, (e) =>
+		other === null ? e.type === "ghost" : e.type === "otherGhost" && e.id === other,
+	);
 }
 
 /** A valid id for an SVG `<marker>` derived from a color (each color, its own head). */

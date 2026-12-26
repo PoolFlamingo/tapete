@@ -1,4 +1,11 @@
-import { CARD_COUNTERS, KEYWORDS, OTHER_COUNTERS, PLAYER_COUNTERS, PT_COUNTERS } from "./colors";
+import {
+	CARD_COUNTERS,
+	KEYWORDS,
+	OTHER_COUNTERS,
+	OTHER_KEYWORDS,
+	PLAYER_COUNTERS,
+	PT_COUNTERS,
+} from "./colors";
 import { traitName } from "./combat-names";
 
 /**
@@ -38,7 +45,9 @@ export function manaOf(kind: string): string | null {
 }
 
 const KNOWN = new Map(
-	[...CARD_COUNTERS, ...MANA_COUNTERS, ...OTHER_COUNTERS, ...KEYWORDS].map((c) => [c.kind, c.name]),
+	[...CARD_COUNTERS, ...MANA_COUNTERS, ...OTHER_COUNTERS, ...KEYWORDS, ...OTHER_KEYWORDS].map(
+		(c) => [c.kind, c.name],
+	),
 );
 
 /**

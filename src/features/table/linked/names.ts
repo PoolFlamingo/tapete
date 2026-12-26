@@ -48,6 +48,7 @@ export const CARD_TYPES: { kind: string; name: string }[] = [
 	{ kind: "Enchantment", name: markForTranslation("Enchantments") },
 	{ kind: "Land", name: markForTranslation("Lands") },
 	{ kind: "Planeswalker", name: markForTranslation("Planeswalkers") },
+	{ kind: "Battle", name: markForTranslation("Battles") },
 ];
 
 export function typeName(kind: string, t: T): string {
@@ -124,7 +125,8 @@ function countText(a: Extract<Amount, { type: "per" }>, t: T): string {
 /** The number with its sign, or what it is multiplied by. */
 function amountText(a: Amount | null): string {
 	if (a === null) return "+0";
-	return signed(a.type === "fixed" ? a.n : a.each);
+	if (a.type === "fixed") return signed(a.n);
+	return a.plus === 0 ? signed(a.each) : `${a.plus}${signed(a.each)}`;
 }
 
 export function givesText(g: Gives, t: T): string {
@@ -157,6 +159,7 @@ export const LASTS_NAMES: Record<Lasts["type"], string> = {
 	endOfTurn: markForTranslation("Until end of turn"),
 	untilTurnOf: markForTranslation("Until my next turn"),
 	nextUntap: markForTranslation("During its next untap"),
+	combatDamage: markForTranslation("Until it deals combat damage"),
 	manual: markForTranslation("Until I remove it"),
 };
 

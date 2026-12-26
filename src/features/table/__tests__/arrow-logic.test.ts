@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Arrow } from "@/bindings/Arrow";
-import { arrowheadId, attackersOf, endpointOwner, entryFrom } from "../arrow-logic";
+import {
+	arrowheadId,
+	attackersOf,
+	attackersOfGhost,
+	endpointOwner,
+	entryFrom,
+} from "../arrow-logic";
 
 const cards = { 7: { controller: 1 }, 8: { controller: 2 } } as never;
 const arrow = (a: Arrow["to"], kind: Arrow["kind"] = "attack"): Arrow => ({
@@ -26,6 +32,22 @@ describe("arrows with several players", () => {
 		expect(attackersOf(fs, cards, 1)).toBe(2);
 		expect(attackersOf(fs, cards, 2)).toBe(1);
 		expect(attackersOf(fs, cards, 0)).toBe(0);
+	});
+	it("a pile of tokens counts for all of them, against a player or a ghost", () => {
+		const piled = { ...(cards as object), 4: { controller: 0, amount: 5 } } as never;
+		const pile = (to: Arrow["to"]): Arrow => ({ ...arrow(to), from: { type: "card", id: 4 } });
+		const fs = [
+			arrow({ type: "ghost" }),
+			pile({ type: "ghost" }),
+			arrow({ type: "otherGhost", id: 0 }),
+			pile({ type: "otherGhost", id: 1 }),
+			pile({ type: "player", id: 1 }),
+			arrow({ type: "card", id: 7 }),
+		];
+		expect(attackersOfGhost(fs, piled, null)).toBe(6);
+		expect(attackersOfGhost(fs, piled, 0)).toBe(1);
+		expect(attackersOfGhost(fs, piled, 1)).toBe(5);
+		expect(attackersOf(fs, piled, 1)).toBe(6);
 	});
 	it("each color has an arrowhead id that is valid for SVG", () => {
 		expect(arrowheadId("#e11d48")).toBe("arrowhead-e11d48");
