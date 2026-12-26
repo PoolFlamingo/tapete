@@ -513,6 +513,9 @@ no permite una excepción para un solo programa: la única forma de abrir Tapete
 quita esa protección a todos los programas, así que piénsalo. Con Windows al día se puede volver a
 activar, pero entonces volverá a bloquear Tapete.
 
+**Política de firma de código:** Tapete ha pedido a SignPath Foundation la firma gratuita de sus instaladores de
+Windows; véase la [política de firma](docs/code-signing-policy.md) (en inglés).
+
 Desde ahí la app se actualiza sola: al abrirla (y cada pocas horas) busca una
 versión nueva, la baja sin molestar y ofrece reiniciar. Se puede apagar, o
 buscar a mano, en Ajustes → Actualizaciones. Cada actualización va firmada y la

@@ -500,6 +500,9 @@ for a single program: the only way to open Tapete there is to turn it off in *Wi
 browser control → Smart App Control*. That removes this protection for every program, so weigh it up. With
 Windows up to date it can be turned on again, but then it will block Tapete again.
 
+**Code signing policy:** Tapete has applied to the SignPath Foundation for free code signing of its Windows installers; see the
+[code signing policy](docs/code-signing-policy.md).
+
 From then on the app updates itself: when it opens (and every few hours) it
 checks for a new version, downloads it quietly and offers to restart. It can be
 turned off, or checked by hand, in Settings → Updates. Each update is signed and
