@@ -510,8 +510,9 @@ Si Windows 11 dice que ha bloqueado Tapete y **no te da ningún botón para abri
 todavía no conoce, también si ya están instalados; no quiere decir que haya encontrado un virus. Windows
 no permite una excepción para un solo programa: la única forma de abrir Tapete ahí es desactivarlo en
 *Seguridad de Windows → Control de aplicaciones y navegador → Control inteligente de aplicaciones*. Eso
-quita esa protección a todos los programas, así que piénsalo. Con Windows al día se puede volver a
-activar, pero entonces volverá a bloquear Tapete.
+quita esa protección a todos los programas, así que piénsalo; el antivirus de Windows sigue funcionando. Con
+Windows al día se puede volver a activar, pero entonces volverá a bloquear Tapete. Si prefieres no tocarlo,
+tienes Tapete para Android y para Linux.
 
 Desde ahí la app se actualiza sola: al abrirla (y cada pocas horas) busca una
 versión nueva, la baja sin molestar y ofrece reiniciar. Se puede apagar, o

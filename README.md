@@ -497,8 +497,9 @@ If Windows 11 says that it has blocked Tapete and gives you **no button to open 
 **Smart App Control**, not SmartScreen. It stops unsigned programs that Microsoft does not know yet,
 also when they are already installed; it does not mean a virus was found. Windows has no exception
 for a single program: the only way to open Tapete there is to turn it off in *Windows Security → App &
-browser control → Smart App Control*. That removes this protection for every program, so weigh it up. With
-Windows up to date it can be turned on again, but then it will block Tapete again.
+browser control → Smart App Control*. That removes this protection for every program, so weigh it up; Windows'
+antivirus keeps working. With Windows up to date it can be turned on again, but then it will block Tapete again.
+If you would rather leave it on, Tapete is also available for Android and Linux.
 
 From then on the app updates itself: when it opens (and every few hours) it
 checks for a new version, downloads it quietly and offers to restart. It can be
