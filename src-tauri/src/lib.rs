@@ -44,6 +44,7 @@ pub mod tls;
 pub mod transfer;
 pub mod tray;
 pub mod updater;
+pub mod usage;
 pub mod webkit_env;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -237,6 +238,9 @@ pub fn run() {
             commands::system::app_exit,
             commands::system::app_close_seen,
             commands::system::support_open,
+            commands::system::usage_start,
+            commands::system::usage_count,
+            commands::system::usage_count_set,
             commands::system::app_fullscreen,
             commands::system::app_share_text,
             commands::updater::update_status,

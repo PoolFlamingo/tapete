@@ -105,5 +105,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Acest desktop nu afișează pictograme în zona de notificare, așa că închiderea ferestrei închide Tapete.",
 	"About": "Despre",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete este gratuit și nu are reclame. Dacă vrei să îl ajuți să meargă mai departe, există mai multe moduri.",
-	"Support Tapete": "Susține Tapete"
+	"Support Tapete": "Susține Tapete",
+	"Count this device": "Numără acest dispozitiv",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "La deschidere, Tapete își anunță serverul cu un cod aleatoriu: sistemul, versiunea, programul de instalare, limba și dacă folosești Prieteni. Serverul adaugă țara. Nu conține numele tău și nici pachetele tale, iar dezactivarea îl șterge de pe server."
 }

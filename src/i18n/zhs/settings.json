@@ -101,5 +101,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "此桌面环境不显示托盘图标，因此关闭窗口会退出 Tapete。",
 	"About": "关于",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete 免费且没有广告。如果你想帮助它继续发展，有多种方式。",
-	"Support Tapete": "支持 Tapete"
+	"Support Tapete": "支持 Tapete",
+	"Count this device": "统计此设备",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "打开时，Tapete 会用一个随机代码告知其服务器：系统、版本、安装程序、语言以及是否使用好友功能。服务器会加上国家/地区。不包含你的名字或套牌，关闭后会从服务器删除。"
 }

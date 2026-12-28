@@ -104,5 +104,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "This desktop doesn't show tray icons, so closing the window closes Tapete.",
 	"About": "About",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete is free and has no ads. If you want to help it keep going, there are several ways.",
-	"Support Tapete": "Support Tapete"
+	"Support Tapete": "Support Tapete",
+	"Count this device": "Count this device",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server."
 }

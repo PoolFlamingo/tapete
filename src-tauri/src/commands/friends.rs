@@ -44,6 +44,7 @@ pub fn friends_state(state: State<'_, AppState>) -> FriendsState {
 pub async fn friends_enable(app: AppHandle) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
     settings::set(&st.db, ACTIVE, "1")?;
+    st.usage.changed();
     // With the app closed, the system shows the notifications (D4b): the permission is asked now,
     // on accepting to use the server, and not before.
     crate::android::request_notification_permission(&app);
@@ -81,6 +82,7 @@ pub async fn friends_disable(
         presence::forget_told(&st).await;
     }
     settings::set(&st.db, ACTIVE, "0")?;
+    st.usage.changed();
     // Closes `/events`; the listener sees it is no longer active and stops.
     st.friends.cut_off.notify_waiters();
     if let Err(e) = crate::android::friend_notifications(&app, None) {

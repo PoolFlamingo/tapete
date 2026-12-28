@@ -101,5 +101,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "이 데스크톱은 트레이 아이콘을 표시하지 않아서, 창을 닫으면 Tapete가 종료돼요.",
 	"About": "앱 정보",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete는 무료이고 광고가 없어요. 계속 이어 갈 수 있도록 돕는 방법이 여러 가지 있어요.",
-	"Support Tapete": "Tapete 응원하기"
+	"Support Tapete": "Tapete 응원하기",
+	"Count this device": "이 기기를 집계에 포함",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Tapete를 열면 무작위 코드와 함께 시스템, 버전, 설치 프로그램, 언어, 친구 기능 사용 여부를 서버에 알립니다. 서버는 국가를 추가합니다. 이름이나 덱은 포함되지 않으며, 끄면 서버에서 삭제됩니다."
 }

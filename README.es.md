@@ -87,7 +87,7 @@ diseñadas incluidas):
 - **Amigos y mensajes (opcional):** añade amigos con un código, un enlace o un
   QR, escríbeles e invítalos a tu partida con un toque. Los mensajes van
   cifrados de punta a punta: el servidor de Tapete solo los pasa y no puede
-  leerlos. No se manda nada hasta que lo aceptas en «Amigos», y puedes dejarlo
+  leerlos. Nada de esto se manda hasta que lo aceptas en «Amigos», y puedes dejarlo
   y pedir que se borre todo del servidor cuando quieras.
 - **Formatos:** Commander (daño e impuesto de comandante), 60 cartas, Limitado
   o libre; equipos con vida compartida o no, Dos Cabezas, Archienemigo y
@@ -575,6 +575,10 @@ corregir una traducción, enseñársela a tu grupo o hacer una donación.
 
 Las donaciones son solo para mantener el servidor y seguir mejorando la app. No desbloquean nada: todo el
 mundo tiene la misma app.
+
+Para saber cuánta gente la usa, la app avisa a su servidor al abrirse, con un código al azar que no es tu nombre
+ni el de tu ordenador: el sistema, la versión, el tipo de instalador, el idioma y si usas Amigos; el servidor añade
+el país. Se puede apagar en Ajustes > Acerca de, y entonces se borra del servidor.
 
 ---
 

@@ -7,7 +7,7 @@ import { call } from "@/lib/ipc";
 import { useFriends } from "@/stores/friends-store";
 
 /**
- * **Consent before anything else** (plan D0): the app does not talk to the Tapete server until the
+ * **Consent before anything else** (plan D0): nothing of Friends goes to the Tapete server until the
  * person reads what is sent and accepts. Without accepting, everything else in the app stays the
  * same.
  */

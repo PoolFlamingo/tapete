@@ -134,6 +134,9 @@ export interface Commands {
 	app_exit: { args: Record<string, never>; result: null };
 	app_close_seen: { args: Record<string, never>; result: null };
 	support_open: { args: Record<string, never>; result: null };
+	usage_start: { args: { language: string }; result: null };
+	usage_count: { args: Record<string, never>; result: boolean };
+	usage_count_set: { args: { enabled: boolean }; result: null };
 	app_icon: { args: { colors: IconColorsHex }; result: null };
 	tray_set: { args: { texts: TrayTexts | null }; result: null };
 	tray_hide: { args: Record<string, never>; result: boolean };

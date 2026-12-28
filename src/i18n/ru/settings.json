@@ -106,5 +106,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Этот рабочий стол не показывает значки в трее, поэтому при закрытии окна Tapete закрывается.",
 	"About": "О программе",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete бесплатен и не содержит рекламы. Если вы хотите помочь проекту, есть несколько способов.",
-	"Support Tapete": "Поддержать Tapete"
+	"Support Tapete": "Поддержать Tapete",
+	"Count this device": "Учитывать это устройство",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "При открытии Tapete сообщает своему серверу со случайным кодом: систему, версию, установщик, язык и пользуетесь ли вы разделом «Друзья». Сервер добавляет страну. Ни имени, ни колод там нет, а при отключении запись удаляется с сервера."
 }

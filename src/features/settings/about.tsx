@@ -1,12 +1,15 @@
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { call } from "@/lib/ipc";
 
 /**
  * **About**: the way to “Support Tapete”. It only opens the server's page, which says how to help (and
- * whether there are donations): the app asks nothing and never brings it up by itself.
+ * whether there are donations): the app asks nothing and never brings it up by itself. And the switch
+ * of the record of devices that open the app (`usage.rs`).
  */
 export function AboutSettings() {
 	const { t, message } = useLang();
@@ -31,6 +34,52 @@ export function AboutSettings() {
 					{t("Support Tapete")}
 				</Button>
 			</div>
+			<UsageCount />
+		</div>
+	);
+}
+
+/** Tells Rust that the app is open, and in which language, for that record. */
+export function UsageStart() {
+	const { lang } = useLang();
+	useEffect(() => {
+		void call("usage_start", { language: lang }).catch(() => {});
+	}, [lang]);
+	return null;
+}
+
+function UsageCount() {
+	const { t, message } = useLang();
+	const id = useId();
+	const [enabled, setEnabled] = useState<boolean | null>(null);
+	useEffect(() => {
+		call("usage_count", {})
+			.then(setEnabled)
+			.catch(() => {});
+	}, []);
+	const change = (v: boolean) => {
+		setEnabled(v);
+		call("usage_count_set", { enabled: v }).catch((e) => {
+			setEnabled(!v);
+			toast.error(message(e));
+		});
+	};
+	return (
+		<div className="flex items-center justify-between gap-2.5">
+			<label htmlFor={id} className="flex min-w-0 flex-col gap-0.5 text-xs">
+				<span>{t("Count this device")}</span>
+				<span className="text-muted-foreground">
+					{t(
+						"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.",
+					)}
+				</span>
+			</label>
+			<Switch
+				id={id}
+				checked={enabled ?? true}
+				disabled={enabled === null}
+				onCheckedChange={change}
+			/>
 		</div>
 	);
 }

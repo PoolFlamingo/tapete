@@ -86,7 +86,7 @@ included):
 - **Friends and messages (optional):** add friends with a code, a link or a QR,
   chat with them and invite them to your game with one tap. Messages are
   end-to-end encrypted: the Tapete server only passes them on and cannot read
-  them. Nothing is sent until you accept it in «Friends», and you can leave and
+  them. None of this is sent until you accept it in «Friends», and you can leave and
   have everything deleted from the server at any time.
 - **Formats:** Commander (commander damage and tax), 60 cards, Limited or free
   play; teams with shared life or not, Two-Headed Giant, Archenemy and
@@ -559,6 +559,10 @@ correcting a translation, showing it to your group or making a donation.
 
 Donations are only for keeping the server running and improving the app. They don't unlock anything:
 everyone gets the same app.
+
+To know how many people use it, the app tells its server when it opens, with a random code that is neither your
+name nor your computer's: the system, the version, the kind of installer, the language and whether you use Friends;
+the server adds the country. You can turn it off in Settings > About, and then it is deleted from the server.
 
 ---
 

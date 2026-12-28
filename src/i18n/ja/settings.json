@@ -101,5 +101,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "このデスクトップ環境はトレイアイコンを表示しないため、ウィンドウを閉じると Tapete も終了します。",
 	"About": "このアプリについて",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapeteは無料で、広告もありません。開発の継続を応援する方法はいくつかあります。",
-	"Support Tapete": "Tapeteを応援"
+	"Support Tapete": "Tapeteを応援",
+	"Count this device": "このデバイスを集計に含める",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "起動時に、Tapeteはランダムなコードとともに、システム、バージョン、インストーラー、言語、フレンド機能の使用有無をサーバーに知らせます。サーバーは国を追加します。名前やデッキは含まれず、オフにするとサーバーから削除されます。"
 }

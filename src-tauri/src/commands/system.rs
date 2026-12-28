@@ -64,6 +64,27 @@ pub fn support_open(app: tauri::AppHandle) -> AppResult<()> {
         .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
 }
 
+/// The screen is up, in this language: the device is told to the server (`usage.rs`), and again when
+/// the language changes.
+#[tauri::command]
+pub fn usage_start(app: tauri::AppHandle, language: String) {
+    crate::usage::start(app, language);
+}
+
+/// Whether this device is counted when it opens the app.
+#[tauri::command]
+pub fn usage_count(state: tauri::State<'_, crate::state::AppState>) -> AppResult<bool> {
+    crate::usage::is_enabled(&state.db)
+}
+
+#[tauri::command]
+pub fn usage_count_set(
+    state: tauri::State<'_, crate::state::AppState>,
+    enabled: bool,
+) -> AppResult<()> {
+    crate::usage::set_enabled(&state, enabled)
+}
+
 fn support_url() -> String {
     format!("{}/support", crate::friends::client::base())
 }

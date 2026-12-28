@@ -12,7 +12,7 @@
 //! - `notifications.rs`: the system notification with the app open; `background.rs`, with the app
 //!   closed (Android, WorkManager).
 //!
-//! 🛑 **Nothing goes out to the server without consent** (D0): until the person enters
+//! 🛑 **Nothing of Friends goes out to the server without consent** (D0; `usage.rs` is apart): until the person enters
 //! "Friends" and accepts (`friends_enable`), the app does not call it; on leaving
 //! (`friends_disable`) it stops doing so and can ask for its key to be deleted. The identity is the
 //! networking one (iroh): there is no other key to keep.

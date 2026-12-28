@@ -104,5 +104,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Dieser Desktop zeigt keine Symbole im Infobereich an, daher wird Tapete beim Schließen des Fensters beendet.",
 	"About": "Über Tapete",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete ist kostenlos und werbefrei. Wenn du helfen möchtest, dass es weitergeht, gibt es mehrere Möglichkeiten.",
-	"Support Tapete": "Tapete unterstützen"
+	"Support Tapete": "Tapete unterstützen",
+	"Count this device": "Dieses Gerät mitzählen",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Beim Öffnen meldet sich Tapete mit einem Zufallscode bei seinem Server: System, Version, Installer, Sprache und ob du Freunde nutzt. Der Server ergänzt das Land. Weder dein Name noch deine Decks werden gesendet, und beim Ausschalten wird es vom Server gelöscht."
 }

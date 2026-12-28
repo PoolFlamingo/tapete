@@ -105,5 +105,7 @@
 	"This desktop doesn't show tray icons, so closing the window closes Tapete.": "Ce bureau n'affiche pas d'icônes dans la zone de notification : fermer la fenêtre ferme donc Tapete.",
 	"About": "À propos",
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete est gratuit et sans publicité. Si vous voulez l'aider à continuer, il y a plusieurs façons de le faire.",
-	"Support Tapete": "Soutenir Tapete"
+	"Support Tapete": "Soutenir Tapete",
+	"Count this device": "Compter cet appareil",
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "À l'ouverture, Tapete prévient son serveur avec un code aléatoire : le système, la version, l'installateur, la langue et si vous utilisez Amis. Le serveur ajoute le pays. Ni votre nom ni vos decks ne sont envoyés, et le désactiver l'efface du serveur."
 }

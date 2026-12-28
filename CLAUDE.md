@@ -804,6 +804,11 @@ lacks a string gets the English one.
   `/support` of the server in the browser, 🛑 never a donation platform's address, with nothing about the person, and the
   app never brings it up by itself. 🛑 Donating unlocks nothing. Whether there are donations is said by the server (its
   `/admin/support`, off by default).
+- **The devices that open the app** (Pablo, 2026-12-28; `usage.rs`, `/api/v1/device`): with Friends on or off, so that the server's panel
+  knows them. A random identifier made up only for this (`usage.id`), told at every startup and as soon as something changes
+  (`Usage::changed`: language, Friends). 🛑 **No name** (Pablo decided on anonymous; the automatic one is the computer's) and never through
+  `friends/client.rs`: the signature would join the device with the person. Another field means changing the server's privacy page.
+  On by default, switch in Settings > About (`usage.count`), which also deletes it from the server; a debug build only tells with `TAPETE_SERVER`.
 - **Leaving with things half done asks.** Exiting (or closing the window without a tray)
   (`features/shell/confirm-close.tsx`, `onCloseRequested`) saves the deck and,
   if there is a long job, an update downloading, the card being designed
@@ -1040,7 +1045,7 @@ lacks a string gets the English one.
   `adb logcat` (`FATAL`, `NoSuchMethodException`, `ComponentDiscovery`).
 - **Friends and messages** (Pablo, 2026-11-09; plan `plans/20261109 - tapete/`, Phase D): the Tapete server
   (`/home/estigio/Projects/Nextjs/tapete`, Next.js + SurrealDB; its contract in `docs/api.md`) only stores
-  public keys, friendships and **encrypted** messages: it never sees the text. Nothing is called without accepting first
+  public keys, friendships and **encrypted** messages: it never sees the text. Nothing of Friends is called without accepting first
   (`friends.active`, `features/friends/consent.tsx`). Rust in `src-tauri/src/friends/`: `signature.rs` (every
   request signed with the node's ed25519 key: `TAPETE-v1`, method, path, time, nonce and SHA-256 of the body),
   `encryption.rs` (X25519 taken from the same seed with HKDF, `info` `tapete/cifrado/v1`; `crypto_box`, format

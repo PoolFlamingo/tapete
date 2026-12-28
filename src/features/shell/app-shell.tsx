@@ -17,6 +17,7 @@ import { FriendsButton } from "@/features/friends/friends-button";
 import { FriendNoticeTexts, FriendsDialog } from "@/features/friends/friends-dialog";
 import { useIncomingLinks } from "@/features/friends/links";
 import { useOpenDeckFile } from "@/features/library/open-deck-file";
+import { UsageStart } from "@/features/settings/about";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { GameListsDialogs } from "@/features/table/lists/game-lists";
 import { TransferDialogs } from "@/features/transfer/transfer-dialogs";
@@ -173,6 +174,7 @@ export function AppShell({
 			<SettingsDialog open={settings} onOpenChange={setSettingsOpen} />
 			<FriendsDialog />
 			<FriendNoticeTexts />
+			<UsageStart />
 			<Tutorial />
 			<TransferDialogs />
 			<GameListsDialogs />
