@@ -551,6 +551,17 @@ your decks (`.tapdeck`) before trying one.
 
 ---
 
+## Support Tapete
+
+Tapete is free and has no ads, and it will stay that way. If you find it useful, there are
+[several ways to help it keep going](https://tapete.zodhub.app/support): saying what goes wrong,
+correcting a translation, showing it to your group or making a donation.
+
+Donations are only for keeping the server running and improving the app. They don't unlock anything:
+everyone gets the same app.
+
+---
+
 ## For developers
 
 Tauri 2 + Rust + React/TypeScript.

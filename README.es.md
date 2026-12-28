@@ -567,6 +567,17 @@ biblioteca: exporta tus decks (`.tapdeck`) antes de probar uno.
 
 ---
 
+## Apoyar Tapete
+
+Tapete es gratis y no tiene anuncios, y va a seguir así. Si te sirve, hay
+[varias formas de ayudar a que siga adelante](https://tapete.zodhub.app/es/support): contar lo que falla,
+corregir una traducción, enseñársela a tu grupo o hacer una donación.
+
+Las donaciones son solo para mantener el servidor y seguir mejorando la app. No desbloquean nada: todo el
+mundo tiene la misma app.
+
+---
+
 ## Para desarrollar
 
 Tauri 2 + Rust + React/TypeScript.
