@@ -27,13 +27,13 @@ import { tokenQuery } from "./token-query";
 
 /** The quick tokens (`capturas/playgroup/75`): looked up on Scryfall by name. */
 const QUICK_TOKENS = ["Treasure", "Food", "Clue", "Blood", "Map", "Powerstone"];
-/** The helper ones: dungeons, blessing, day and night, the Ring… */
+/** The helper ones, by their exact name on Scryfall: dungeons, blessing, day and night, the Ring… */
 const HELP = [
 	"Lost Mine of Phandelver",
 	"Dungeon of the Mad Mage",
 	"Tomb of Annihilation",
 	"Undercity",
-	"The City's Blessing",
+	"City's Blessing",
 	"Day // Night",
 	"The Ring",
 	"The Monarch",
@@ -124,7 +124,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 		setBusy(true);
 		try {
 			const base = tokenQuery(text);
-			const query = tokens ? `${base} (t:token OR t:emblem OR t:dungeon)` : base;
+			const query = tokens ? `${base} (t:token OR t:emblem OR t:dungeon OR t:card)` : base;
 			const r = await call("card_search", { q: query, lang: null, highresOnly: false });
 			setResults(r);
 			setNoResults(r.length === 0);

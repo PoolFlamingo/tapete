@@ -711,6 +711,11 @@ lacks a string gets the English one.
   `scryfall/auto_tokens.rs` gets the tokens from the English printings
   (`all_parts` is only complete there); “Detect tokens” in the list
   panel (`tokens-dialog`).
+- 🛑 **Tokens and helper cards are looked for like any other card** (Pablo, 2026-12-30: the variants of a Food came out empty and
+  The Ring did not come with Frodo). Scryfall hides them unless asked: every query by name is built with `scryfall/query.rs`
+  (`EXTRAS`, `exact_name`, `typed`), never by hand. What a deck needs besides its cards (tokens, The Ring, The Monarch, dungeons,
+  emblems, Day // Night…) comes from `all_parts` through `auto_tokens::is_helper`. «Is it a card of the deck?» is decided only by
+  `tapete_core::model::is_game_piece`. And a failed search is never shown as «there are none», nor a list cut in silence.
 - **Identify from a photo** (Pablo, 2026-11-21; plan `plans/20261121 - identificar-por-foto/`): **real**
   cards from a photo, with their printing, like ManaBox. “Identify from a photo” button in Search (opens the
   card details) and in “Add card” (to the deck, with `at`/`slot`). Pure engine in `tapete-core::photo` (`detect`: the

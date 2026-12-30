@@ -83,7 +83,7 @@ function Content({ id }: { id: string }) {
 		setPrintings(null);
 		// The ones in its language. Without them (or without network) the details are still valid: it
 		// is only a list.
-		call("card_prints", { name: name, lang: language, highresOnly: false })
+		call("card_prints", { name: name, lang: language, highresOnly: false, like: id })
 			.then((r) => isCurrent && setPrintings(r.filter((c) => !c.source)))
 			.catch(() => isCurrent && setPrintings([]));
 		return () => {

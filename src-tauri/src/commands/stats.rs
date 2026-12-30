@@ -26,7 +26,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use table_engine::list::GameList;
 use tapete_core::design::own_card::{is_blank, produced_mana};
-use tapete_core::model::{CardMarker, CardSource, DeckCard, SetAside};
+use tapete_core::model::{is_game_piece, CardMarker, CardSource, DeckCard, SetAside};
 use tapete_core::stats::power::{report, BracketReport};
 use tapete_core::stats::{
     deduce, stats, stats_with_combos, CardCount, DeckKind, DeckStats, ImagePrice, PriceFrom,
@@ -784,21 +784,11 @@ fn inputs(cards: &[&DeckCard], data: &CardsData, commanders: &HashSet<String>) -
         .copied()
         .filter(|c| !matches!(c.source, CardSource::Blank))
         .map(|c| {
-            let is_token = matches!(c.source, CardSource::Token { .. });
             let card_data = scryfall_id_of(c).and_then(|id| data.cards.get(id));
             // A custom one linked to a token is also a token.
-            let is_token = is_token
-                || card_data.is_some_and(|s| {
-                    s.type_line
-                        .as_deref()
-                        .is_some_and(|t| t.starts_with("Token"))
-                })
-                // And one linked to (or brought from) another source, by its type.
-                || (matches!(&c.source, CardSource::Custom { external: Some(_), .. })
-                    && c.meta
-                        .type_line
-                        .as_deref()
-                        .is_some_and(|t| t.starts_with("Token")));
+            let is_token = c.is_game_piece()
+                || card_data
+                    .is_some_and(|s| is_game_piece(Some(&s.layout), s.type_line.as_deref()));
             match card_data {
                 Some(s) => StatInput {
                     image_price: image_price(c, data),
@@ -850,7 +840,7 @@ fn own_input(c: &DeckCard) -> StatInput {
         power: front.and_then(|f| f.power.clone()),
         toughness: front.and_then(|f| f.toughness.clone()),
         rarity: Some(d.rarity.clone()),
-        is_token: d.is_token(),
+        is_token: d.is_token() || c.is_game_piece(),
         unreleased: true,
         ..StatInput::default()
     }

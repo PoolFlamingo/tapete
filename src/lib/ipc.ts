@@ -209,7 +209,8 @@ export interface Commands {
 		result: CardSummary[];
 	};
 	card_prints: {
-		args: { name: string; lang: string | null; highresOnly: boolean };
+		/** `like`: the Scryfall id of one of them; those of the same card come first. */
+		args: { name: string; lang: string | null; highresOnly: boolean; like: string | null };
 		result: CardSummary[];
 	};
 	search_cards_page: { args: { filters: CardFilters; page: number }; result: CardPage };

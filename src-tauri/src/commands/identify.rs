@@ -19,6 +19,7 @@ use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::ScryCard;
 use crate::scryfall::price_basis::{self, Currency};
+use crate::scryfall::query::EXTRAS;
 use crate::scryfall::resolve::meta_of;
 use crate::scryfall::{names, tokens};
 use crate::state::AppState;
@@ -30,10 +31,6 @@ const MAX_CANDIDATES: usize = 12;
 /// How many the search for what was typed in the dialog brings at most («waste» →
 /// all those with it in the name): four Scryfall pages.
 const MAX_TYPED: usize = 700;
-/// What is added to each search: tokens (Scryfall does not give them without
-/// `include:extras`), but not the art cards (art series) or the
-/// Jumpstart pack covers.
-const EXTRAS: &str = "include:extras -layout:art_series -layout:front_card";
 
 /// How sure the proposed card is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

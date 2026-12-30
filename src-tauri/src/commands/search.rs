@@ -10,6 +10,7 @@ use crate::commands::cards::{register_thumbnail, summarize, CardSummary};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{CardFace, Prices, ScryCard};
+use crate::scryfall::query::{exact_name, typed, EXTRAS};
 use crate::state::AppState;
 
 /// What the chosen colors mean.
@@ -145,10 +146,13 @@ fn build_query(f: &CardFilters) -> String {
     let text = f.text.trim();
     if !text.is_empty() {
         parts.push(if f.exact {
-            format!("!\"{}\"", text.replace('"', ""))
+            exact_name(text)
         } else {
-            text.to_string()
+            typed(text)
         });
+        // Looking for something by its name finds tokens and helper cards too; only with filters
+        // (all the red ones), they would be noise.
+        parts.push(EXTRAS.to_string());
     }
     parts.extend(color_filter(&f.colors, f.color_mode));
     if let Some(kind) = f.kind.as_deref().map(only_alphanumeric) {
@@ -510,10 +514,15 @@ mod tests {
     fn text_goes_as_is_and_exact_in_quotes() {
         let mut f = filters();
         f.text = " t:dragon c:r ".into();
-        assert_eq!(build_query(&f), "t:dragon c:r");
+        assert_eq!(build_query(&f), format!("t:dragon c:r {EXTRAS}"));
         f.text = "Sol \"Ring".into();
         f.exact = true;
-        assert_eq!(build_query(&f), "!\"Sol Ring\"");
+        assert_eq!(build_query(&f), format!("!\"Sol Ring\" {EXTRAS}"));
+        // The filters are for both, not only for the last one.
+        f.text = "goblin or elf".into();
+        f.exact = false;
+        f.colors = vec!["r".into()];
+        assert_eq!(build_query(&f), format!("(goblin or elf) {EXTRAS} c>=r"));
     }
 
     #[test]
@@ -567,7 +576,9 @@ mod tests {
         };
         assert_eq!(
             build_query(&f),
-            "bolt c>=r t:instant (r:common or r:rare) f:modern cmc<=2 e:MH3 lang:es"
+            format!(
+                "bolt {EXTRAS} c>=r t:instant (r:common or r:rare) f:modern cmc<=2 e:MH3 lang:es"
+            )
         );
     }
 

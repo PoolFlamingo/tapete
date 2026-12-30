@@ -295,6 +295,43 @@ impl DeckCard {
             _ => None,
         }
     }
+
+    /// Is it a game piece (`is_game_piece`) and not a card of the main deck? Whatever its source:
+    /// a token added by itself, a custom image linked to one or a designed one.
+    pub fn is_game_piece(&self) -> bool {
+        match &self.source {
+            CardSource::Token { .. } => return true,
+            // The other sources (Cockatrice) only have tokens.
+            CardSource::Custom {
+                external: Some(_), ..
+            } => return true,
+            CardSource::Blank => return false,
+            CardSource::Custom { .. } | CardSource::Scryfall { .. } => {}
+        }
+        is_game_piece(self.meta.layout.as_deref(), self.meta.type_line.as_deref())
+            || self.design.as_ref().is_some_and(|d| d.card.is_token())
+    }
+}
+
+/// **What goes with a deck without being one of its cards**: tokens, emblems, dungeons and the
+/// helper cards (The Ring, The Monarch, City's Blessing, Day // Night, Energy Reserve…, whose type
+/// is just "Card"). They do not count towards the size, the statistics or the exported list, and
+/// at the table they go with the tokens. The only place that decides it: each area used to have
+/// its own rule and they did not agree.
+pub fn is_game_piece(layout: Option<&str>, type_line: Option<&str>) -> bool {
+    if layout.is_some_and(|l| l.contains("token") || l == "emblem") {
+        return true;
+    }
+    type_line.is_some_and(|t| {
+        let t = t.to_lowercase();
+        let front = t.split(" // ").next().unwrap_or(&t).trim();
+        front.starts_with("token")
+            || t.contains(" token")
+            || front.starts_with("ficha")
+            || front.starts_with("emblem")
+            || front.starts_with("dungeon")
+            || front == "card"
+    })
 }
 
 /// The fixed marks of a deck card.
@@ -714,6 +751,30 @@ mod tests {
             mark,
             own_data: None,
         }
+    }
+
+    #[test]
+    fn game_pieces_are_not_cards_of_the_deck() {
+        for (layout, kind) in [
+            ("token", "Token Creature — Goblin"),
+            ("double_faced_token", "Emblem // Card"),
+            ("double_faced_token", "Dungeon — Undercity // Card"),
+            ("emblem", "Emblem — Ajani"),
+            ("normal", "Dungeon"),
+            ("normal", "Card"),
+            ("token", "Card // Card"),
+            ("", "Ficha de criatura — Trasgo"),
+        ] {
+            assert!(is_game_piece(Some(layout), Some(kind)), "{layout} {kind}");
+        }
+        for (layout, kind) in [
+            ("normal", "Legendary Artifact"),
+            ("transform", "Creature — Human // Creature — Werewolf"),
+            ("saga", "Enchantment — Saga"),
+        ] {
+            assert!(!is_game_piece(Some(layout), Some(kind)), "{layout} {kind}");
+        }
+        assert!(!is_game_piece(None, None));
     }
 
     #[test]

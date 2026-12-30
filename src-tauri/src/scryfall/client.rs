@@ -35,8 +35,6 @@ use crate::error::{http_status_error, network_error, AppError, AppResult, ErrorC
 const API: &str = "https://api.scryfall.com";
 const MAX_RETRIES: u32 = 3;
 const CONCURRENT_DOWNLOADS: usize = 6;
-/// Cap on results when following the pages of a search.
-const SEARCH_CAP: usize = 175;
 /// How long a search is remembered.
 const SEARCH_TTL: Duration = Duration::from_secs(60 * 60);
 
@@ -52,7 +50,7 @@ pub trait CardApi: Send + Sync {
         lang: &str,
     ) -> impl Future<Output = AppResult<Option<ScryCard>>> + Send;
     /// Search with the Scryfall syntax; `prints` = all printings
-    /// (`unique=prints&include_multilingual=true`). Follows the pages up to a cap.
+    /// (`unique=prints&include_multilingual=true`). Follows the pages (175 each) up to `limit`.
     fn search(
         &self,
         q: &str,
@@ -190,8 +188,7 @@ impl Scryfall {
     }
 
     /// Search in any language but one per card (not all its printings): `include_multilingual=true`
-    /// without `unique=prints`. Without the cap of `search`: it follows as many pages as needed up
-    /// to `limit`.
+    /// without `unique=prints`. It follows as many pages as needed up to `limit`.
     pub async fn search_multilingual(&self, q: &str, limit: usize) -> AppResult<Vec<ScryCard>> {
         self.search_pages(q, &[("include_multilingual", "true")], limit)
             .await
@@ -337,7 +334,7 @@ impl CardApi for Scryfall {
         } else {
             &[]
         };
-        self.search_pages(q, extra, limit.min(SEARCH_CAP)).await
+        self.search_pages(q, extra, limit).await
     }
 
     async fn download(&self, url: &str) -> AppResult<Vec<u8>> {
@@ -404,5 +401,9 @@ mod tests {
         let prints = s.search("!\"Sol Ring\" lang:es", true, 20).await.unwrap();
         assert!(prints.iter().all(|c| c.lang == "es"));
         assert!(!s.autocomplete("sol ri").await.unwrap().is_empty());
+        // Tokens have printings too, and a set is not cut at the first page.
+        let q = crate::commands::cards::printings_query("Food", &Some("en".into()), false);
+        assert!(s.search(&q, true, 500).await.unwrap().len() > 50);
+        assert!(s.search("e:ltr", false, 1_000).await.unwrap().len() > 200);
     }
 }

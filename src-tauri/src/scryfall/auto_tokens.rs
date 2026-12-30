@@ -1,5 +1,10 @@
-//! **The tokens some cards create** (`all_parts` with `component == "token"`), for "Add tokens
+//! **The tokens some cards create, and the helper cards they need** (`all_parts`), for "Add tokens
 //! automatically" when resolving the list and for "Detect tokens" in an already made deck.
+//!
+//! Scryfall marks as `component == "token"` only what is a token in the rules. The rest of what a
+//! deck needs on the table comes as `combo_piece`, mixed with real cards (Frodo gives Sam and The
+//! Ring): The Ring, The Monarch, the Initiative and the dungeons, City's Blessing, Day // Night,
+//! emblems, energy, radiation… They are told apart by their type (`is_helper`).
 //!
 //! Scryfall only gives complete `all_parts` in the **English** printing: in translated ones it
 //! comes empty or partial (2026-10-19: *Printlifter Ooze* in German, French, Italian or Japanese
@@ -9,7 +14,7 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tapete_core::model::DeckCard;
+use tapete_core::model::{is_game_piece, DeckCard};
 
 use super::client::CardApi;
 use super::models::{Identifier, ScryCard};
@@ -33,11 +38,39 @@ fn check(cancelled: &AtomicBool) -> AppResult<()> {
     }
 }
 
-fn token_parts(c: &ScryCard) -> impl Iterator<Item = &str> {
-    c.all_parts
-        .iter()
-        .filter(|p| p.component == "token" && p.id != c.id)
-        .map(|p| p.id.as_str())
+/// Is it a helper card that is used while playing? Those that only remind of a rule or stand for a
+/// card kept face down or apart, no: the card itself is what is on the table.
+fn is_helper(name: &str, type_line: &str) -> bool {
+    const REMINDERS: [&str; 3] = ["On an Adventure", "Foretell", "Plot"];
+    is_game_piece(None, Some(type_line))
+        && !type_line.to_lowercase().contains("token")
+        && !REMINDERS.contains(&name)
+        && !name.contains("Checklist")
+}
+
+/// What has to be asked for of a card: its tokens and its helper cards.
+struct Part {
+    id: String,
+    created_by: String,
+    /// A part saved in the cache before its type was read: it is only known whether it goes in when
+    /// the card arrives.
+    doubtful: bool,
+}
+
+fn parts_of(c: &ScryCard) -> impl Iterator<Item = Part> + '_ {
+    c.all_parts.iter().filter(|p| p.id != c.id).filter_map(|p| {
+        let doubtful = match (p.component.as_str(), p.type_line.as_deref()) {
+            ("token", _) => false,
+            ("combo_piece", Some(t)) if is_helper(&p.name, t) => false,
+            ("combo_piece", None) => true,
+            _ => return None,
+        };
+        Some(Part {
+            id: p.id.clone(),
+            created_by: c.name.clone(),
+            doubtful,
+        })
+    })
 }
 
 /// What makes two tokens "the same" even if they are from different sets: their Oracle text (or,
@@ -63,14 +96,10 @@ pub async fn tokens_of<A: CardApi>(
     mut progress: impl FnMut(u32, u32) + Send,
 ) -> AppResult<Vec<FoundToken>> {
     // 1. The ids of the tokens, with who creates them.
-    let mut ids: Vec<(String, String)> = Vec::new();
+    let mut ids: Vec<Part> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    let mut record = |c: &ScryCard, ids: &mut Vec<(String, String)>| {
-        for id in token_parts(c) {
-            if seen.insert(id.to_string()) {
-                ids.push((id.to_string(), c.name.clone()));
-            }
-        }
+    let mut record = |c: &ScryCard, ids: &mut Vec<Part>| {
+        ids.extend(parts_of(c).filter(|p| seen.insert(p.id.clone())));
     };
     let mut english: Vec<String> = Vec::new();
     let mut requested: HashSet<String> = HashSet::new();
@@ -105,35 +134,41 @@ pub async fn tokens_of<A: CardApi>(
     // 2. The tokens, in the requested order; one per distinct token.
     let mut tokens: Vec<FoundToken> = Vec::new();
     let mut keys: HashSet<String> = HashSet::new();
-    for batch in ids.chunks(BATCH) {
+    let mut asked = 0;
+    while asked < ids.len() {
         check(cancelled)?;
-        let to_request: Vec<Identifier> = batch
+        let end = ids.len().min(asked + BATCH);
+        let to_request: Vec<Identifier> = ids[asked..end]
             .iter()
-            .map(|(id, _)| Identifier::Id { id: id.clone() })
+            .map(|p| Identifier::Id { id: p.id.clone() })
             .collect();
         let r = api.collection(&to_request).await?;
-        for (id, creator) in batch {
-            if let Some(t) = r.data.iter().find(|t| &t.id == id) {
-                if keys.insert(token_key(t)) {
-                    tokens.push(FoundToken {
-                        token: t.clone(),
-                        created_by: creator.clone(),
-                    });
+        // The rooms of a dungeon create tokens as well (a Skeleton, The Atropal).
+        let mut from_dungeons: Vec<Part> = Vec::new();
+        for p in &ids[asked..end] {
+            let Some(t) = r.data.iter().find(|t| t.id == p.id) else {
+                continue;
+            };
+            let kind = t.type_line.as_deref().unwrap_or("");
+            if p.doubtful && !is_helper(&t.name, kind) {
+                continue;
+            }
+            if keys.insert(token_key(t)) {
+                if kind.starts_with("Dungeon") {
+                    record(t, &mut from_dungeons);
                 }
+                tokens.push(FoundToken {
+                    token: t.clone(),
+                    created_by: p.created_by.clone(),
+                });
             }
         }
+        ids.extend(from_dungeons);
+        asked = end;
         made += 1;
         progress(made.min(total), total);
     }
     Ok(tokens)
-}
-
-/// Is it a token (by its type line, in English or in Spanish)?
-fn is_token(type_line: Option<&str>) -> bool {
-    type_line.is_some_and(|t| {
-        let t = t.to_lowercase();
-        t.contains("token") || t.contains("ficha")
-    })
 }
 
 /// **The tokens missing from an already made deck**: those its cards create (Scryfall or linked
@@ -180,12 +215,12 @@ pub async fn missing_from_deck<A: CardApi>(
     let existing_ids: HashSet<&str> = ids.iter().map(String::as_str).collect();
     let existing_keys: HashSet<String> = cards
         .iter()
-        .filter(|c| c.layout.contains("token") || is_token(c.type_line.as_deref()))
+        .filter(|c| is_game_piece(Some(&c.layout), c.type_line.as_deref()))
         .map(token_key)
         .collect();
     let existing_names: HashSet<String> = deck
         .iter()
-        .filter(|c| is_token(c.meta.type_line.as_deref()))
+        .filter(|c| c.is_game_piece())
         .map(|c| c.meta.name.to_lowercase())
         .collect();
 
@@ -251,6 +286,111 @@ mod tests {
         let no = AtomicBool::new(false);
         let f = tokens_of(&api, &cards, &no, |_, _| {}).await.unwrap();
         assert_eq!(f.len(), 1);
+    }
+
+    /// A card and what it brings, as Scryfall gives it.
+    fn with_helpers() -> crate::scryfall::resolve::tests::Fake {
+        let mut api = fake();
+        for v in [
+            json!({"id": "frodo", "name": "Frodo, Adventurous Hobbit", "lang": "en", "set": "ltc",
+                "collector_number": "2", "layout": "normal", "all_parts": [
+                {"id": "sam", "component": "combo_piece", "name": "Sam, Loyal Attendant",
+                 "type_line": "Legendary Creature — Halfling Peasant"},
+                {"id": "ring", "component": "combo_piece",
+                 "name": "The Ring // The Ring Tempts You", "type_line": "Emblem // Card"}]}),
+            json!({"id": "ring", "oracle_id": "o-ring", "name": "The Ring // The Ring Tempts You",
+                "lang": "en", "set": "tltr", "collector_number": "H13",
+                "layout": "double_faced_token", "type_line": "Emblem // Card"}),
+            json!({"id": "sam", "name": "Sam, Loyal Attendant", "lang": "en", "set": "ltc",
+                "collector_number": "7", "layout": "normal",
+                "type_line": "Legendary Creature — Halfling Peasant"}),
+            json!({"id": "giant", "name": "Bonecrusher Giant", "lang": "en", "set": "eld",
+                "collector_number": "115", "layout": "adventure", "all_parts": [
+                {"id": "adventure", "component": "combo_piece", "name": "On an Adventure",
+                 "type_line": "Card"},
+                {"id": "monarch", "component": "combo_piece", "name": "The Monarch",
+                 "type_line": "Card"},
+                {"id": "undercity", "component": "combo_piece",
+                 "name": "Undercity // The Initiative", "type_line": "Dungeon — Undercity // Card"}]}),
+            json!({"id": "adventure", "name": "On an Adventure", "lang": "en", "layout": "token",
+                "type_line": "Card"}),
+            json!({"id": "monarch", "name": "The Monarch", "lang": "en", "layout": "token",
+                "type_line": "Card"}),
+            json!({"id": "undercity", "name": "Undercity // The Initiative", "lang": "en",
+                "layout": "double_faced_token", "type_line": "Dungeon — Undercity // Card",
+                "all_parts": [
+                {"id": "skeleton", "component": "token", "name": "Skeleton",
+                 "type_line": "Token Creature — Skeleton"},
+                {"id": "giant", "component": "combo_piece", "name": "Bonecrusher Giant",
+                 "type_line": "Creature — Giant"}]}),
+            json!({"id": "skeleton", "name": "Skeleton", "lang": "en", "layout": "token",
+                "type_line": "Token Creature — Skeleton"}),
+        ] {
+            api.cards.push(sample_card(v));
+        }
+        api
+    }
+
+    async fn found(api: &crate::scryfall::resolve::tests::Fake, id: &str) -> Vec<String> {
+        let card = api.cards.iter().find(|c| c.id == id).cloned().unwrap();
+        let no = AtomicBool::new(false);
+        let f = tokens_of(api, &[card], &no, |_, _| {}).await.unwrap();
+        f.into_iter().map(|f| f.token.id).collect()
+    }
+
+    #[tokio::test]
+    async fn the_ring_comes_with_frodo_but_sam_does_not() {
+        assert_eq!(found(&with_helpers(), "frodo").await, ["ring"]);
+    }
+
+    #[tokio::test]
+    async fn a_part_cached_without_its_type_is_looked_at_when_it_arrives() {
+        let mut api = with_helpers();
+        for c in &mut api.cards {
+            for p in &mut c.all_parts {
+                p.type_line = None;
+            }
+        }
+        assert_eq!(found(&api, "frodo").await, ["ring"]);
+    }
+
+    #[tokio::test]
+    async fn helpers_with_the_tokens_of_a_dungeon_and_without_reminders() {
+        let f = found(&with_helpers(), "giant").await;
+        assert_eq!(f, ["monarch", "undercity", "skeleton"]);
+    }
+
+    /// Against the real Scryfall: `cargo test -- --ignored helpers_live`.
+    #[tokio::test]
+    #[ignore]
+    async fn helpers_live() {
+        let api = crate::scryfall::client::Scryfall::new().unwrap();
+        for (name, expected) in [
+            (
+                "Frodo, Adventurous Hobbit",
+                &["The Ring // The Ring Tempts You"][..],
+            ),
+            ("Palace Jailer", &["The Monarch"]),
+            ("Wayward Swordtooth", &["City's Blessing"]),
+            ("Tovolar, Dire Overlord", &["Day // Night"]),
+            (
+                "Teferi, Hero of Dominaria",
+                &["Teferi, Hero of Dominaria Emblem"],
+            ),
+            (
+                "White Plume Adventurer",
+                &["Undercity // The Initiative", "Treasure", "Skeleton"],
+            ),
+            ("Bonecrusher Giant", &[]),
+            ("Command Tower", &[]),
+        ] {
+            let id = Identifier::Name { name: name.into() };
+            let card = api.collection(&[id]).await.unwrap().data;
+            let no = AtomicBool::new(false);
+            let f = tokens_of(&api, &card, &no, |_, _| {}).await.unwrap();
+            let names: Vec<&str> = f.iter().map(|f| f.token.name.as_str()).collect();
+            assert_eq!(names, expected, "{name}");
+        }
     }
 
     fn card_in_deck(source: tapete_core::model::CardSource, name: &str, kind: &str) -> DeckCard {

@@ -93,6 +93,7 @@ function Content({
 						name: text,
 						lang: languageForRust(lang),
 						highresOnly: highRes,
+						like: null,
 					})
 				: await call("card_search", {
 						q: query,
@@ -102,9 +103,9 @@ function Content({
 			setResults(r);
 			if (r.length === 1) setChosen(r[0]);
 		} catch (e) {
-			setResults([]);
-			const code = (e as { code?: string }).code;
-			if (code !== "NotFound") toast.error(message(e));
+			const none = (e as { code?: string }).code === "NotFound";
+			setResults(none ? [] : null);
+			if (!none) toast.error(message(e));
 		} finally {
 			setSearching(false);
 		}

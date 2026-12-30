@@ -8,7 +8,7 @@
 //!    `lang_fallback` ("↩ EN").
 //! 3. Image policy: "with image" discards `missing`/`placeholder`; "high resolution only" requires
 //!    `highres_image`.
-//! 4. Tokens (optional): the `all_parts` with `component == "token"`.
+//! 4. Tokens (optional): those the cards create and the helper cards they use (`auto_tokens`).
 //! 5. Images: the PNG of each face to the blob store, 6 at a time.
 
 use std::collections::{HashMap, HashSet};
@@ -25,6 +25,7 @@ use ts_rs::TS;
 use super::auto_tokens::tokens_of;
 use super::client::CardApi;
 use super::models::{Identifier, ScryCard};
+use super::query;
 use crate::error::{AppError, AppResult, ErrorCode};
 
 const BATCH: usize = 75;
@@ -201,7 +202,7 @@ async fn in_language<A: CardApi>(api: &A, c: &ScryCard, lang: &str) -> AppResult
             return Ok(Some(x));
         }
     }
-    let q = format!("!\"{}\" lang:{}", c.name.replace('"', ""), lang);
+    let q = format!("{} lang:{lang}", query::printings_of(c));
     let printings = api.search(&q, true, 60).await?;
     Ok(printings
         .iter()
@@ -224,8 +225,7 @@ async fn by_policy<A: CardApi>(
     if meets(&c) {
         return Ok(Some(c));
     }
-    let q = format!("!\"{}\"", c.name.replace('"', ""));
-    let printings = api.search(&q, true, 100).await?;
+    let printings = api.search(&query::printings_of(&c), true, 100).await?;
     let same_language = |x: &&ScryCard| x.lang == c.lang;
     Ok(printings
         .iter()

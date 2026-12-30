@@ -77,27 +77,6 @@ pub struct TableDeck {
     pub back: ImageRef,
 }
 
-/// Whether a card of the deck is not part of the main deck but a token (those marked as
-/// "copy" go separately, in `table_sections`): tokens and emblems, dungeons (they come
-/// out with the card that activates them, they are not drawn: they do not even count
-/// towards the size) and custom cards, including those designed as a token, with their
-/// variants.
-fn is_token(c: &DeckCard) -> bool {
-    let token_kind = c.meta.type_line.as_deref().is_some_and(|t| {
-        let t = t.to_lowercase();
-        t.starts_with("token")
-            || t.contains(" token")
-            || t.starts_with("emblem")
-            || t.starts_with("dungeon")
-    });
-    let designed = c.design.as_ref().is_some_and(|d| d.card.is_token());
-    match &c.source {
-        CardSource::Token { .. } => true,
-        CardSource::Custom { external, .. } => external.is_some() || token_kind || designed,
-        _ => token_kind || designed,
-    }
-}
-
 fn layout_of(c: &DeckCard) -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     if let Some(l) = &c.meta.layout {
@@ -113,6 +92,10 @@ fn layout_of(c: &DeckCard) -> Vec<String> {
 /// sideboard (marked or in the written list) are left out: what is played is the list and
 /// nothing else (Pablo, 2026-12-09); of the variants, one (as in `counted`); blank slots,
 /// out.
+///
+/// Tokens, emblems, dungeons and helper cards (`DeckCard::is_game_piece`) go separately, like
+/// those marked as "copy": they come out with the card that creates them, they are not drawn and
+/// do not even count towards the size.
 pub fn table_sections<'a>(
     deck: &'a Deck,
     list: Option<&GameList>,
@@ -135,39 +118,40 @@ pub fn table_sections<'a>(
         }
         let layouts = layout_of(c);
         let list_section = section_of(&sections, &c.meta.name);
-        let s =
-            if is_token(c) || list_section == Section::Tokens || c.mark == Some(CardMarker::Copies)
-            {
-                TableSection::Token
-            } else if layouts.iter().any(|l| l == "planar" || l == "phenomenon") {
-                TableSection::Plane
-            } else if layouts.iter().any(|l| l == "scheme") {
-                TableSection::Scheme
-            } else if let Some((commanders, cards)) = &chosen {
-                if commanders.contains(c.id.as_str()) {
-                    TableSection::Commander
-                } else if cards.contains(c.id.as_str()) {
-                    // The companion keeps going separately, as without a list.
-                    if list_section == Section::Companion {
-                        TableSection::Companion
-                    } else {
-                        TableSection::Deck
-                    }
+        let s = if c.is_game_piece()
+            || list_section == Section::Tokens
+            || c.mark == Some(CardMarker::Copies)
+        {
+            TableSection::Token
+        } else if layouts.iter().any(|l| l == "planar" || l == "phenomenon") {
+            TableSection::Plane
+        } else if layouts.iter().any(|l| l == "scheme") {
+            TableSection::Scheme
+        } else if let Some((commanders, cards)) = &chosen {
+            if commanders.contains(c.id.as_str()) {
+                TableSection::Commander
+            } else if cards.contains(c.id.as_str()) {
+                // The companion keeps going separately, as without a list.
+                if list_section == Section::Companion {
+                    TableSection::Companion
                 } else {
-                    continue;
+                    TableSection::Deck
                 }
             } else {
-                match c.mark {
-                    Some(CardMarker::Optional | CardMarker::Sideboard) => continue,
-                    Some(CardMarker::Variant) if !count.contains(c.id.as_str()) => continue,
-                    _ => match list_section {
-                        Section::Main | Section::Tokens => TableSection::Deck,
-                        Section::Commander => TableSection::Commander,
-                        Section::Companion => TableSection::Companion,
-                        Section::Sideboard | Section::Maybeboard => continue,
-                    },
-                }
-            };
+                continue;
+            }
+        } else {
+            match c.mark {
+                Some(CardMarker::Optional | CardMarker::Sideboard) => continue,
+                Some(CardMarker::Variant) if !count.contains(c.id.as_str()) => continue,
+                _ => match list_section {
+                    Section::Main | Section::Tokens => TableSection::Deck,
+                    Section::Commander => TableSection::Commander,
+                    Section::Companion => TableSection::Companion,
+                    Section::Sideboard | Section::Maybeboard => continue,
+                },
+            }
+        };
         out.push((c, s));
     }
     out
@@ -181,7 +165,7 @@ pub fn list_candidates(deck: &Deck) -> Vec<&DeckCard> {
         .iter()
         .filter(|c| !matches!(c.source, CardSource::Blank))
         .filter(|c| {
-            !is_token(c)
+            !c.is_game_piece()
                 && section_of(&sections, &c.meta.name) != Section::Tokens
                 && c.mark != Some(CardMarker::Copies)
         })

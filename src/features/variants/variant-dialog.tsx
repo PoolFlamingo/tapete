@@ -14,6 +14,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { scryfallIdOf } from "@/features/design/groups";
 import { cardById } from "@/features/preview/card-actions";
 import { ScrollRootContext } from "@/features/preview/visibility";
 import { searchUrl } from "@/lib/image-url";
@@ -50,6 +51,15 @@ function replaceCard(previous: DeckCard, created: DeckCard): DeckCard {
 	};
 }
 
+/**
+ * The copies “all” reaches. A card, by its name; a token, by its printing: a deck may have several
+ * different ones called the same (a 1/1 Spirit with flying and a 4/5 one).
+ */
+export function isSameCard(a: DeckCard, b: DeckCard): boolean {
+	if (a.meta.name !== b.meta.name) return false;
+	return b.source.kind !== "token" || scryfallIdOf(a) === scryfallIdOf(b);
+}
+
 function Content({ card }: { card: DeckCard }) {
 	const { t, message } = useLang();
 	const [lang, setLang] = useState(card.meta.lang ?? "any");
@@ -60,23 +70,30 @@ function Content({ card }: { card: DeckCard }) {
 	const [applying, setApplying] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const name = card.meta.name;
-	const copies = useDeck((s) => s.deck?.cards.filter((c) => c.meta.name === name).length ?? 0);
+	const scryfallId = scryfallIdOf(card);
+	const copies = useDeck((s) => s.deck?.cards.filter((c) => isSameCard(c, card)).length ?? 0);
 
 	useEffect(() => {
 		let isCurrent = true;
 		setLoading(true);
-		call("card_prints", { name: name, lang: languageForRust(lang), highresOnly: highRes })
+		call("card_prints", {
+			name: name,
+			lang: languageForRust(lang),
+			highresOnly: highRes,
+			like: scryfallId,
+		})
 			.then((r) => isCurrent && setList(r))
 			.catch((e) => {
 				if (!isCurrent) return;
-				setList([]);
-				if ((e as { code?: string }).code !== "NotFound") toast.error(message(e));
+				// Without network it is not known whether there are any: “no printings” would be a lie.
+				setList(null);
+				toast.error(message(e));
 			})
 			.finally(() => isCurrent && setLoading(false));
 		return () => {
 			isCurrent = false;
 		};
-	}, [name, lang, highRes, message]);
+	}, [name, scryfallId, lang, highRes, message]);
 
 	const apply = async (all: boolean) => {
 		if (!chosen) return;
@@ -87,7 +104,7 @@ function Content({ card }: { card: DeckCard }) {
 				.getState()
 				.setCards((cs) =>
 					cs.map((c) =>
-						c.id === card.id || (all && c.meta.name === name) ? replaceCard(c, created) : c,
+						c.id === card.id || (all && isSameCard(c, card)) ? replaceCard(c, created) : c,
 					),
 				);
 			useUi

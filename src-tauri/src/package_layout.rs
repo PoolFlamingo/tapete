@@ -63,18 +63,6 @@ fn numbered(i: usize, digits: usize, name: &str) -> String {
     }
 }
 
-fn is_token(c: &DeckCard) -> bool {
-    c.design.as_ref().is_some_and(|d| d.card.is_token())
-        || c.meta
-            .layout
-            .as_deref()
-            .is_some_and(|l| l.contains("token") || l == "emblem")
-        || c.meta
-            .type_line
-            .as_deref()
-            .is_some_and(|t| t.starts_with("Token") || t.starts_with("Emblem"))
-}
-
 fn own_emblems(d: &CardDesign) -> impl Iterator<Item = &str> {
     std::iter::once(&d.emblem)
         .chain(
@@ -104,7 +92,7 @@ pub fn paths(deck: &Deck, collections: &[Collection]) -> Vec<(String, String)> {
         p.add(&b.blob, "backs", "Deck back");
     }
     for (name, c) in &cards {
-        let folder = if is_token(c) { "tokens" } else { "cards" };
+        let folder = if c.is_game_piece() { "tokens" } else { "cards" };
         if let Some(f) = &c.front {
             p.add(&f.blob, folder, name);
         }

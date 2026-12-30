@@ -81,8 +81,9 @@ function Content() {
 			.then((r) => isCurrent && setCards(r))
 			.catch((e) => {
 				if (!isCurrent) return;
-				setCards([]);
-				if ((e as { code?: string }).code !== "NotFound") toast.error(message(e));
+				const none = (e as { code?: string }).code === "NotFound";
+				setCards(none ? [] : null);
+				if (!none) toast.error(message(e));
 			})
 			.finally(() => isCurrent && setLoading(false));
 		return () => {

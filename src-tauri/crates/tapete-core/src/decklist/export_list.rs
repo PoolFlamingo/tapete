@@ -165,24 +165,9 @@ fn merge(deck: &Deck) -> Vec<TextLine> {
     out
 }
 
-/// Tokens and blank slots are not cards of the main deck.
+/// Tokens (and emblems, dungeons, helper cards) and blank slots are not cards of the main deck.
 fn goes_in_list(c: &DeckCard) -> bool {
-    match &c.source {
-        CardSource::Token { .. } | CardSource::Blank => false,
-        // A custom one linked to a token from another source (Cockatrice) is a token; the other
-        // custom ones, by their type if they have one.
-        CardSource::Custom { external, .. } => {
-            external.is_none() && !is_token(c.meta.type_line.as_deref())
-        }
-        CardSource::Scryfall { .. } => !is_token(c.meta.type_line.as_deref()),
-    }
-}
-
-fn is_token(card_type: Option<&str>) -> bool {
-    card_type.is_some_and(|t| {
-        let t = t.to_lowercase();
-        t.starts_with("token") || t.contains(" token") || t.starts_with("emblem")
-    })
+    !matches!(c.source, CardSource::Blank) && !c.is_game_piece()
 }
 
 /// The section of each name according to the written list (the first time it appears).

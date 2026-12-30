@@ -4,7 +4,9 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tapete_core::decklist::ParsedDecklist;
-use tapete_core::model::{BackSpec, CardEdits, CardSource, DeckCard, FaceImage, ImageOrigin};
+use tapete_core::model::{
+    is_game_piece, BackSpec, CardEdits, CardSource, DeckCard, FaceImage, ImageOrigin,
+};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
@@ -12,6 +14,7 @@ use crate::archidekt;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{ScryCard, SetInfo};
+use crate::scryfall::query::{exact_name, sort_exact, typed, EXTRAS};
 use crate::scryfall::resolve::{
     self, ResolveOptions, ResolveProgress, ResolveResult, ResolveStore,
 };
@@ -222,22 +225,24 @@ fn language_filter(lang: &Option<String>) -> String {
     }
 }
 
-fn escape_quotes(name: &str) -> String {
-    name.replace('"', "")
-}
-
 /// The `card_search` query.
 fn search_query(q: &str, lang: &Option<String>, highres_only: bool) -> String {
-    let mut query = format!("{}{}", q.trim(), language_filter(lang));
+    let mut query = format!("{}{} {EXTRAS}", typed(q), language_filter(lang));
     if highres_only {
         query.push_str(" is:hires");
     }
     query
 }
 
+/// How many printings of a card are brought at most: six Scryfall pages (Forest has more than 800
+/// only in English).
+const MAX_PRINTINGS: usize = 1_050;
+/// How many cards of a set: all of them (Secret Lair has more than 2000).
+const MAX_SET: usize = 3_500;
+
 /// The `card_prints` query: all printings of an exact name.
 pub(crate) fn printings_query(name: &str, lang: &Option<String>, highres_only: bool) -> String {
-    let mut q = format!("!\"{}\"{}", escape_quotes(name), language_filter(lang));
+    let mut q = format!("{}{} {EXTRAS}", exact_name(name), language_filter(lang));
     if highres_only {
         q.push_str(" is:hires");
     }
@@ -248,17 +253,21 @@ pub(crate) fn printings_query(name: &str, lang: &Option<String>, highres_only: b
 /// letters (and digits in the code), so that no other query slips in.
 fn set_query(code: &str, type_filter: Option<String>) -> String {
     let code: String = code.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-    let mut q = format!("e:{code}");
     // It is cleaned before checking whether it is empty: «-» cannot leave a dangling `t:`.
     let kind = type_filter.map(|t| {
         t.chars()
             .filter(|c| c.is_ascii_alphabetic())
             .collect::<String>()
     });
-    if let Some(t) = kind.filter(|t| !t.is_empty()) {
-        q.push_str(&format!(" t:{t}"));
+    match kind.filter(|t| !t.is_empty()) {
+        // The tokens of a set are in one of their own (`ltr` → `tltr`), with its emblems and
+        // helper cards.
+        Some(t) if t == "token" => {
+            format!("(e:{code} or e:t{code}) (t:token or t:emblem or t:dungeon or t:card) {EXTRAS}")
+        }
+        Some(t) => format!("e:{code} t:{t}"),
+        None => format!("e:{code}"),
     }
-    q
 }
 
 #[tauri::command]
@@ -278,7 +287,15 @@ pub async fn card_search(
     highres_only: bool,
 ) -> AppResult<Vec<CardSummary>> {
     let query = search_query(&q, &lang, highres_only);
-    let r = state.scryfall.search(&query, lang.is_some(), 50).await?;
+    let mut r = state.scryfall.search(&query, lang.is_some(), 50).await?;
+    // An exact name: before those that only have a face called that.
+    if let Some(name) = q
+        .trim()
+        .strip_prefix("!\"")
+        .and_then(|n| n.strip_suffix('"'))
+    {
+        sort_exact(&mut r, name, None);
+    }
     let mut v = summarize(&state, r);
     // The tokens Scryfall does not have (English only and without asking for high
     // resolution: the Cockatrice ones are not). Placed after, unless it is called
@@ -304,28 +321,37 @@ fn merge_externals(v: &mut Vec<CardSummary>, externals: Vec<CardSummary>, q: &st
     v.extend(behind);
 }
 
-/// All printings of a card (variant picker).
+/// All printings of a card (variant picker). With `like` (the Scryfall id of one of them), first
+/// those of the same card: many different tokens are called the same (Spirit).
 #[tauri::command]
 pub async fn card_prints(
     state: State<'_, AppState>,
     name: String,
     lang: Option<String>,
     highres_only: bool,
+    like: Option<String>,
 ) -> AppResult<Vec<CardSummary>> {
     let q = printings_query(&name, &lang, highres_only);
-    // No results in Scryfall (a token it does not have) is not an error.
-    let r = state
-        .scryfall
-        .search(&q, true, 175)
-        .await
-        .unwrap_or_default();
+    // Without results (a token Scryfall does not have) the list comes empty. A failure is told
+    // below: silenced, no network looked like a card without printings.
+    let (mut r, failure) = match state.scryfall.search(&q, true, MAX_PRINTINGS).await {
+        Ok(r) => (r, None),
+        Err(e) => (Vec::new(), Some(e)),
+    };
+    let same = like
+        .and_then(|id| cache::read(&state.db, &id).ok().flatten())
+        .and_then(|(c, _)| c.oracle_id);
+    sort_exact(&mut r, &name, same.as_deref());
     let mut v = summarize(&state, r);
     if lang.as_deref().is_none_or(|l| l == "en") && !highres_only {
         let externals =
             crate::sources::search_cockatrice(&state, std::slice::from_ref(&name), true).await;
         v.extend(externals);
     }
-    Ok(v)
+    match failure {
+        Some(e) if v.is_empty() => Err(e),
+        _ => Ok(v),
+    }
 }
 
 /// Brings a card from another source as a deck card (a custom one with its image
@@ -451,7 +477,7 @@ pub(crate) async fn fetch_card<A: CardApi>(
     };
     Ok(DeckCard {
         id: uuid::Uuid::new_v4().to_string(),
-        source: if c.layout == "token" || c.layout == "double_faced_token" {
+        source: if is_game_piece(Some(&c.layout), c.type_line.as_deref()) {
             CardSource::Token {
                 scryfall_id: c.id.clone(),
             }
@@ -484,7 +510,7 @@ pub async fn set_cards(
     type_filter: Option<String>,
 ) -> AppResult<Vec<CardSummary>> {
     let q = set_query(&code, type_filter);
-    let r = state.scryfall.search(&q, false, 175).await?;
+    let r = state.scryfall.search(&q, false, MAX_SET).await?;
     Ok(summarize(&state, r))
 }
 
@@ -605,20 +631,32 @@ mod tests {
 
     #[test]
     fn search_trims_and_adds_language_and_hires() {
-        assert_eq!(search_query("  goblin  ", &None, false), "goblin");
+        assert_eq!(
+            search_query("  goblin  ", &None, false),
+            format!("goblin {EXTRAS}")
+        );
         assert_eq!(
             search_query("t:goblin", &Some("es".into()), true),
-            "t:goblin lang:es is:hires"
+            format!("t:goblin lang:es {EXTRAS} is:hires")
+        );
+        // The language is for both, not only for the last one.
+        assert_eq!(
+            search_query("goblin or elf", &Some("es".into()), false),
+            format!("(goblin or elf) lang:es {EXTRAS}")
         );
     }
 
     #[test]
     fn printings_ask_exact_name_without_stray_quotes() {
-        assert_eq!(printings_query("Sol Ring", &None, false), "!\"Sol Ring\"");
+        // With the extras: without them, Scryfall has no printing of a Food.
+        assert_eq!(
+            printings_query("Food", &Some("en".into()), false),
+            format!("!\"Food\" lang:en {EXTRAS}")
+        );
         // Quotes in the name would close the query too early.
         assert_eq!(
             printings_query("Kongming, \"Sleeping Dragon\"", &Some("any".into()), true),
-            "!\"Kongming, Sleeping Dragon\" is:hires"
+            format!("!\"Kongming, Sleeping Dragon\" {EXTRAS} is:hires")
         );
     }
 
@@ -633,6 +671,10 @@ mod tests {
         assert_eq!(
             set_query("neo", Some("creature or t:land".into())),
             "e:neo t:creatureortland"
+        );
+        assert_eq!(
+            set_query("ltr", Some("token".into())),
+            format!("(e:ltr or e:tltr) (t:token or t:emblem or t:dungeon or t:card) {EXTRAS}")
         );
         // An empty type, or one left empty after cleaning it, does not filter.
         assert_eq!(set_query("neo", Some(String::new())), "e:neo");
@@ -773,8 +815,17 @@ mod tests {
                 "card_faces":[{"name":"Goblin","image_uris":{"png":"https://img/t2a.png"}},
                               {"name":"Elf","image_uris":{"png":"https://img/t2b.png"}}]}),
             ),
+            sample_card(json!({"id":"t3","name":"Ajani Emblem","layout":"emblem",
+                "type_line":"Emblem — Ajani","image_uris":{"png":"https://img/t3.png"}})),
+            // Dungeons (and some helper cards) have the layout of a normal card.
+            sample_card(
+                json!({"id":"t4","name":"Tomb of Annihilation","layout":"normal",
+                "type_line":"Dungeon","image_uris":{"png":"https://img/t4.png"}}),
+            ),
+            sample_card(json!({"id":"t5","name":"Experience","layout":"normal",
+                "type_line":"Card","image_uris":{"png":"https://img/t5.png"}})),
         ]);
-        for id in ["t1", "t2"] {
+        for id in ["t1", "t2", "t3", "t4", "t5"] {
             let c = fetch_card(&a, &s, id).await.unwrap();
             assert_eq!(
                 c.source,

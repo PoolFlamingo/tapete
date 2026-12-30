@@ -52,6 +52,10 @@ pub struct RelatedPart {
     pub component: String,
     #[serde(default)]
     pub name: String,
+    /// `None` = saved in the cache before the app read it: what it is is only known by asking for
+    /// the card.
+    #[serde(default)]
+    pub type_line: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
