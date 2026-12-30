@@ -59,7 +59,10 @@ use ts_rs::TS;
 /// them (`AttackerView::count`).
 /// 21: catalogue v16 (diving: `Lasts::CombatDamage` and `Change::Action::dealt_damage`, which an
 /// earlier copy would not apply).
-pub const PROTOCOL: u32 = 21;
+/// 22: the helper cards of a deck (tokens, The Ring, dungeons…) go to the tokens section when a
+/// game starts, by `tapete_core::model::is_game_piece` (`setup.rs`): a peer that still split them
+/// by the old rule would start a different game.
+pub const PROTOCOL: u32 = 22;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
