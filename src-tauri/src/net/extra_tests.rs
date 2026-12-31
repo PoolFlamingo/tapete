@@ -321,6 +321,11 @@ async fn a_reopened_app_returns_and_its_first_plays_count() {
         act(&p.guests[0].table, Action::Draw { n: 1 }).unwrap();
     }
     all_equal(&p).await;
+    // Closing the app ends its join: left alive it would reconnect on its own and take the
+    // place of the reopened one, again and again.
+    if let Some(old) = p.guests[0].connection.take() {
+        old.task.abort();
+    }
     p.host_state.cut_off(PlayerId(1));
     let reopened = MemoryTable::default();
     let link = join_game(
