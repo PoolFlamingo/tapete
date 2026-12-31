@@ -167,6 +167,15 @@ export function Board({ deckId }: { deckId: string | null }) {
 		useScreen.getState().setGhostSideEnd(ghostSideEnd);
 		return () => useScreen.getState().setGhostSideEnd(0);
 	}, [ghostSideEnd]);
+	const handHeight = base.hand.h;
+	const fieldHeight = base.battlefield.h;
+	useEffect(
+		() => useScreen.getState().setBoardRoom(handHeight, fieldHeight),
+		[handHeight, fieldHeight],
+	);
+	// What to tap goes in the ghosts' life line, which leaves the names of their cards in sight; with
+	// a finger its buttons are taller than that line, and it goes under their side.
+	const hintTop = !side || ghostSideEnd > 0 ? 56 : isTouch ? side.y + side.h + 8 : side.y;
 	// With zoom, `battlefield` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
 	const layout = useMemo(() => withView(base, view), [base, view]);
 	const layoutRef = useRef(layout);
@@ -662,7 +671,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 						/>
 					)}
 					{mode?.kind === "block" && (
-						<div className="absolute top-14 left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow">
+						<div
+							style={{ top: hintTop }}
+							className="absolute left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow"
+						>
 							{t(
 								ghostDefending(useTable.getState(), mode.attacker) === null
 									? "Tap your creatures that block {name}"
@@ -679,7 +691,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 						</div>
 					)}
 					{mode?.kind === "pick" && (
-						<div className="absolute top-14 left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow">
+						<div
+							style={{ top: hintTop }}
+							className="absolute left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow"
+						>
 							<span className="min-w-0">{mode.text}</span>
 							{!mode.one && (
 								<Button
@@ -701,7 +716,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 						</div>
 					)}
 					{mode && mode.kind !== "block" && mode.kind !== "pick" && (
-						<div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground shadow">
+						<div
+							style={{ top: hintTop }}
+							className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground shadow"
+						>
 							{mode.kind === "arrow" && mode.arrow === "block"
 								? t("Choose the attacker to block: on its board or in the combat panel")
 								: mode.kind === "attach"

@@ -52,9 +52,16 @@ const SEEN_WHOLE = 4;
 export const startsFolded = (groups: readonly AttackGroup[]): boolean =>
 	groups.length > 1 && groups.reduce((n, g) => n + g.attackers.length, 0) > SEEN_WHOLE;
 
-/** Why this creature attacks, if it is one of a ghost's attack that waits. */
-export const reasonOf = (g: TurnView, card: CardId): GhostAttack["why"] | null =>
-	g?.turn.ghosts?.attacks.find((a) => a.card === card)?.why ?? null;
+/**
+ * Why this creature attacks, if it is one of a ghost's attack that waits and nobody blocks it yet.
+ * It is what the ghost thought before the blocks: next to one it would contradict it («nothing of
+ * yours can block it»).
+ */
+export const reasonOf = (
+	g: TurnView,
+	{ card, blockers }: Pick<AttackerView, "card" | "blockers">,
+): GhostAttack["why"] | null =>
+	blockers.length > 0 ? null : (g?.turn.ghosts?.attacks.find((a) => a.card === card)?.why ?? null);
 
 export const clashesOf = (g: TurnView): readonly GhostClash[] => g?.turn.ghosts?.clashes ?? [];
 

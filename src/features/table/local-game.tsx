@@ -64,6 +64,20 @@ const WHOLE_DECK = "*";
 const requiresList = (l: DeckGameLists | undefined, s: LocalSettings) =>
 	s.format === "commander" && playedCount(l, s.unidentified) > 100;
 
+/** What the dialog opens with: the factory settings and what the app remembers of the last game. */
+function startingSettings(format: Format): LocalSettings {
+	const { phases, drawAtStart, combat, sharedTax, unidentified } = useUi.getState().table;
+	return {
+		...DEFAULT_LOCAL_SETTINGS,
+		format,
+		steps: phases,
+		drawAtStart,
+		combat,
+		sharedTax,
+		unidentified,
+	};
+}
+
 /**
  * **Local game** (Phase G): 2 to 10 players on this same machine, each with a
  * deck from the library. Whoever is viewing is whoever plays: the table's player
@@ -88,14 +102,7 @@ export function LocalGameDialog({
 }) {
 	const { t, message: errorMessage } = useLang();
 	const deckName = useDeckName();
-	const [settings, setSettings] = useState<LocalSettings>(() => ({
-		...DEFAULT_LOCAL_SETTINGS,
-		steps: useUi.getState().table.phases,
-		drawAtStart: useUi.getState().table.drawAtStart,
-		combat: useUi.getState().table.combat,
-		sharedTax: useUi.getState().table.sharedTax,
-		unidentified: useUi.getState().table.unidentified,
-	}));
+	const [settings, setSettings] = useState<LocalSettings>(() => startingSettings(initialFormat));
 	const narrow = useNarrow();
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
@@ -112,14 +119,9 @@ export function LocalGameDialog({
 			{ name: `${t("Player")} 2`, deckId: d, team: null },
 		]);
 	}, [isOpen, initialDeck, decks, t]);
+	// The settings too: «Leave without saving» forgets the teams, not only the names.
 	useEffect(() => {
-		if (isOpen) {
-			setSettings((a) =>
-				a.format === initialFormat
-					? a
-					: { ...a, format: initialFormat, startingLife: null, mulligan: null },
-			);
-		}
+		if (isOpen) setSettings(startingSettings(initialFormat));
 	}, [isOpen, initialFormat]);
 
 	// The lists of each chosen deck are read (once per deck).

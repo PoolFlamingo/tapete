@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { AttackerView } from "@/bindings/AttackerView";
 import type { CardId } from "@/bindings/CardId";
 import type { CombatWarning } from "@/bindings/CombatWarning";
@@ -68,7 +68,8 @@ export function CombatPanel() {
 	const me = useTable((s) => s.me);
 	const mobile = useMobileTable();
 	const [sheet, setSheet] = useState(false);
-	// The ghosts have attacked and the turn waits: it opens by itself, and «Respond» puts it aside.
+	// The ghosts have attacked and the turn waits: it opens by itself, and «Respond» puts it aside
+	// (like the arrow of its header in any combat, to see what is under it).
 	const attacked = useTable((s) => isAttackWaiting(s.general));
 	const [aside, setAside] = useState(false);
 	// A local game on one device: whoever holds it confirms every combat.
@@ -86,7 +87,9 @@ export function CombatPanel() {
 
 	const all = [...confirm, ...watch];
 	useEffect(() => {
-		if (all.length === 0) setSheet(false);
+		if (all.length > 0) return;
+		setSheet(false);
+		setAside(false);
 	}, [all.length]);
 	// «Block with…» asks to tap my creatures: on the phone the sheet must get out of the way.
 	const choosingBlockers = useScreen((s) => s.mode?.kind === "block");
@@ -118,19 +121,27 @@ export function CombatPanel() {
 	const { horizontal } = useFormFactor();
 	// And after the ghosts' side, whose creatures it would cover.
 	const ghostSideEnd = useScreen((s) => s.ghostSideEnd);
-	const place = ghostSideEnd
-		? { left: ghostSideEnd + 8, maxWidth: `calc(100% - ${ghostSideEnd + 20}px)` }
-		: undefined;
+	// Over the hand, whatever it measures, and under the ghosts' side: neither the panel nor «My
+	// turn» cover the cards of either.
+	const room = useScreen((s) => s.boardRoom);
+	const place = {
+		...(ghostSideEnd && {
+			left: ghostSideEnd + 8,
+			maxWidth: `calc(100% - ${ghostSideEnd + 20}px)`,
+		}),
+		bottom: room.hand + (mobile ? 22 : 8),
+	};
 	// Without the combat assistance there are no fights, but here also wait what the linked effects
 	// leave to decide: the deaths (the one that gave the +1/+1 is gone), what can come back from
 	// exile and what a card offers when it enters.
 	const fighting = enabled && all.length > 0;
-	const cardsOf = all.map((f) => (
+	const cardsOf = all.map((f, i) => (
 		<FightCard
 			key={sideKey(f.defender)}
 			fight={f}
 			canConfirm={confirm.includes(f)}
 			onRespond={respond}
+			onFold={mobile || i > 0 ? undefined : () => setAside(true)}
 		/>
 	));
 	return (
@@ -138,15 +149,13 @@ export function CombatPanel() {
 			className={cn(
 				"pointer-events-none absolute z-[7000] flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-1.5",
 				mobile && horizontal ? "left-32" : "left-3",
-				// Over the hand, which is taller on a computer.
-				mobile ? "bottom-28" : "bottom-40",
 			)}
 			style={place}
 		>
 			<OfferNotice />
 			<ReleasedPrompt />
 			{fighting &&
-				(mobile || (attacked && aside) ? (
+				(mobile || aside ? (
 					<>
 						<button
 							type="button"
@@ -174,7 +183,8 @@ export function CombatPanel() {
 				) : (
 					<ScrollArea
 						className="pointer-events-auto w-[26rem] max-w-full rounded-xl"
-						viewportClassName="max-h-[55vh]"
+						viewportClassName="max-h-[min(55vh,var(--panel-room))]"
+						style={{ "--panel-room": `${Math.max(160, room.field - 16)}px` } as CSSProperties}
 					>
 						<div className="flex flex-col gap-1.5 p-1">{cardsOf}</div>
 					</ScrollArea>
@@ -255,11 +265,14 @@ function FightCard({
 	fight,
 	canConfirm,
 	onRespond,
+	onFold,
 }: {
 	fight: Fight;
 	canConfirm: boolean;
 	/** The ghosts' attack, which waits for the answer: puts the panel aside to play with the table. */
 	onRespond?: () => void;
+	/** On a computer, leaves the panel in one line. */
+	onFold?: () => void;
 }) {
 	const { t } = useLang();
 	const me = useTable((s) => s.me);
@@ -328,6 +341,19 @@ function FightCard({
 							name: useTable.getState().players[fight.confirmer]?.name ?? "?",
 						})}
 					</span>
+				)}
+				{onFold && (
+					<WithTooltip content={t("Collapse {panel}", { panel: t("Combat") })}>
+						<Button
+							size="icon"
+							variant="ghost"
+							className="-my-1 size-6 shrink-0"
+							aria-label={t("Collapse {panel}", { panel: t("Combat") })}
+							onClick={onFold}
+						>
+							<Icon icon="lucide:chevron-down" className="size-3.5" />
+						</Button>
+					</WithTooltip>
 				)}
 			</header>
 			<ul className={groups.length > 1 ? "flex flex-col gap-1.5" : ATTACKER_ROWS}>
@@ -454,7 +480,7 @@ function AttackerRow({
 	const { t } = useLang();
 	const cards = useTable((s) => s.cards);
 	const mode = useScreen((s) => s.mode);
-	const reason = useTable((s) => reasonOf(s.general, a.card));
+	const reason = useTable((s) => reasonOf(s.general, a));
 	const blocks =
 		answer?.filter((b) => b.attacker === a.card && a.blockers.includes(b.blocker)) ?? [];
 	const notes = fight.warnings

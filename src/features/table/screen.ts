@@ -164,6 +164,12 @@ type ScreenState = {
 	/** On a phone sideways, where the ghosts' side ends, in px (0 if there is none): the notices go after it. */
 	ghostSideEnd: number;
 	setGhostSideEnd: (px: number) => void;
+	/**
+	 * The heights of the hand's strip and of my battlefield, in px: what floats at the bottom goes
+	 * over the first and no higher than the second.
+	 */
+	boardRoom: { hand: number; field: number };
+	setBoardRoom: (hand: number, field: number) => void;
 	/** The ghost's card (by name) being pointed at, to see it large. */
 	ghost: string | null;
 	/** The card that is not on the table (a token to create) being read large, and on which side. */
@@ -217,6 +223,8 @@ export const useScreen = create<ScreenState>((set) => ({
 	watchGhost: (watchedGhost) => set({ watchedGhost }),
 	ghostSideEnd: 0,
 	setGhostSideEnd: (ghostSideEnd) => set({ ghostSideEnd }),
+	boardRoom: { hand: 0, field: 0 },
+	setBoardRoom: (hand, field) => set({ boardRoom: { hand, field } }),
 	ghost: null,
 	loose: null,
 	highlightedArrow: null,

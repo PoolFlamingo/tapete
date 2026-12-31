@@ -55,8 +55,12 @@ describe("the ghosts' attack", () => {
 		expect(isAttackWaiting(null)).toBe(false);
 		expect(isAttackWaiting(general())).toBe(false);
 		expect(isAttackWaiting(general({ waiting: true }))).toBe(true);
-		expect(reasonOf(general({ waiting: true }), 11)).toBe("safe");
-		expect(reasonOf(general({ waiting: true }), 99)).toBeNull();
+		expect(reasonOf(general({ waiting: true }), attacker(11, 2))).toBe("safe");
+		expect(reasonOf(general({ waiting: true }), attacker(99, 2))).toBeNull();
+	});
+	it("stops saying why once it is blocked", () => {
+		const blocked = { card: 10, blockers: [5] };
+		expect(reasonOf(general({ waiting: true }), blocked)).toBeNull();
 	});
 
 	it("groups the attackers by ghost, folded only when they are many", () => {

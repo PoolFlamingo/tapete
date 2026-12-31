@@ -48,6 +48,7 @@ export function SectionTabs({
 	));
 	return (
 		<Tabs
+			data-wrap-labels
 			value={current ?? ""}
 			onValueChange={setChosen}
 			className={inDialog ? "min-h-0 flex-1" : undefined}

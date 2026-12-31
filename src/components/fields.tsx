@@ -91,7 +91,8 @@ export function FieldSection({
  * A label with its control on the right. `help` goes in a tooltip (on touch, in the “ⓘ”
  * next to it: `WithHelp`). `stackOnMobile`: on a phone the label goes above the control (at
  * 411 px the two do not fit on one line). With a finger, in all of them, a long label wraps
- * instead of being cut off with “…”. Nothing changes on desktop.
+ * instead of being cut off with “…”; on desktop, only inside something with `data-wrap-labels`
+ * (a narrow column, like the settings of «Play»).
  */
 export function Row({
 	label,
@@ -112,7 +113,7 @@ export function Row({
 		<label
 			htmlFor={htmlFor}
 			className={cn(
-				"min-w-0 flex-1 truncate text-xs text-foreground/90 [[data-touch]_&]:whitespace-normal",
+				"min-w-0 flex-1 truncate text-xs text-foreground/90 [[data-touch]_&]:whitespace-normal [[data-wrap-labels]_&]:whitespace-normal",
 			)}
 		>
 			{label}
