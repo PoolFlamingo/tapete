@@ -4,10 +4,11 @@
 mod common;
 
 use common::*;
-use table_engine::action::{Action, Destination, DestinationZone, Intent, Position};
+use table_engine::action::{Action, Destination, DestinationZone, Intent, Position, TokenSource};
 use table_engine::combat::propose;
 use table_engine::linked::{
-    self, Amount, CardFilter, Condition, Count, Gives, HoldKind, Lasts, NewEffect, Targets, Whose,
+    self, Amount, CardFilter, Condition, Count, EffectOffer, Gives, HoldKind, Lasts, NewEffect,
+    OfferDoes, OfferWhen, Targets, Whose,
 };
 use table_engine::model::{ArrowKind, Endpoint, Game, Zone, ZoneRef};
 use table_engine::setup::{initialize, Config, TableCard, TableSection};
@@ -1072,4 +1073,162 @@ fn the_view_says_what_each_card_has_and_from_whom() {
     t.ok(A, Action::LinkPause { id: e, value: true });
     let v = view(t.p(), Viewer::Player(B));
     assert!(!v.general.linked[0].active);
+}
+
+// ── Paired creatures (Soulbond, catalogue 17) ──
+
+/// A creature with Soulbond that gives +N/+N to both.
+fn bonded(name: &str, n: i32) -> TableCard {
+    let mut c = card(name, "Creature — Human Soldier", Some(("2", "2")));
+    c.origin.info.offers = vec![EffectOffer {
+        text: "As long as this creature is paired…".into(),
+        face: 0,
+        when: OfferWhen::Enters,
+        does: OfferDoes::Effect {
+            gives: Gives {
+                power: Some(Amount::fixed(n)),
+                toughness: Some(Amount::fixed(n)),
+                ..Gives::default()
+            },
+            to: Targets::Pair,
+            lasts: Lasts::WhileSource,
+            condition: None,
+            snapshot: false,
+        },
+        choose_type: false,
+    }];
+    c
+}
+
+fn pair(card: CardId, with: CardId) -> Action {
+    Action::Pair { card, with }
+}
+
+#[test]
+fn a_pair_gets_what_either_gives_and_loses_it_when_one_leaves() {
+    let mut t = table(
+        vec![bonded("Soul", 2), bonded("Mate", 1), elf("Third")],
+        vec![],
+    );
+    let (soul, mate, third) = (t.play("Soul"), t.play("Mate"), t.play("Third"));
+    assert_eq!(t.pt(soul), (2, 2), "alone it gets nothing");
+    t.ok(A, pair(soul, mate));
+    assert_eq!(linked::pairs::partner(t.p(), mate), Some(soul));
+    // What each of the two gives reaches both.
+    assert_eq!((t.pt(soul), t.pt(mate)), ((5, 5), (5, 5)));
+    // Only one partner, never itself.
+    assert_eq!(t.act(A, pair(soul, third)), Err(Rejection::NotAllowed));
+    assert_eq!(t.act(A, pair(third, third)), Err(Rejection::NotAllowed));
+    t.send(mate, Zone::Graveyard);
+    assert!(t.p().pairs.is_empty() && t.p().linked.is_empty());
+    assert_eq!(t.pt(soul), (2, 2));
+    // It comes back: it is another object, not paired until someone says so.
+    t.send(mate, Zone::Battlefield);
+    assert_eq!(linked::pairs::partner(t.p(), soul), None);
+    t.ok(A, pair(soul, third));
+    assert_eq!(t.pt(third), (3, 3));
+    t.ok(A, Action::Unpair { card: third });
+    assert_eq!((t.pt(soul), t.pt(third)), ((2, 2), (1, 1)));
+    assert_eq!(
+        t.act(A, Action::Unpair { card: third }),
+        Err(Rejection::NotFound)
+    );
+}
+
+#[test]
+fn a_pair_ends_when_control_changes_or_one_is_not_a_creature_or_phases_out() {
+    let forest = || card("Forest", "Land — Forest", None);
+    let mut t = table(vec![bonded("Soul", 1), elf("Mate"), forest()], vec![]);
+    let (soul, mate, land) = (t.play("Soul"), t.play("Mate"), t.play("Forest"));
+    assert_eq!(t.act(A, pair(soul, land)), Err(Rejection::NotAllowed));
+    t.ok(A, pair(soul, mate));
+    t.ok(
+        B,
+        Action::TakeControl {
+            cards: vec![mate],
+            until_end_of_turn: true,
+        },
+    );
+    assert!(t.p().pairs.is_empty());
+    assert_eq!(t.act(A, pair(soul, mate)), Err(Rejection::NotAllowed));
+    // An animated land is a creature while it is one.
+    let fixed = |value| Action::SetPt {
+        cards: vec![land],
+        row: table_engine::action::PtRow::Fixed,
+        value,
+    };
+    t.ok(A, fixed(Some((3, 3))));
+    t.ok(A, pair(soul, land));
+    assert_eq!(t.p().pairs, vec![(soul, land)]);
+    t.ok(A, fixed(None));
+    assert!(t.p().pairs.is_empty() && t.p().linked.is_empty());
+}
+
+#[test]
+fn the_toughness_a_pair_gave_is_missed() {
+    let mut t = table(vec![bonded("Soul", 2), elf("Mate")], vec![]);
+    let (soul, mate) = (t.play("Soul"), t.play("Mate"));
+    t.ok(A, pair(soul, mate));
+    t.ok(
+        A,
+        Action::Counter {
+            cards: vec![mate],
+            kind: "-1/-1".into(),
+            delta: 2,
+        },
+    );
+    assert!(t.p().combat_deaths.is_empty());
+    t.send(soul, Zone::Exile);
+    assert_eq!(t.p().combat_deaths, vec![mate]);
+}
+
+#[test]
+fn undoing_a_pair_undoes_all_of_it() {
+    let mut t = table(vec![bonded("Soul", 2), elf("Mate")], vec![]);
+    let (soul, mate) = (t.play("Soul"), t.play("Mate"));
+    t.ok(A, pair(soul, mate));
+    t.ok(A, Action::Undo { until: None });
+    assert!(t.p().pairs.is_empty() && t.p().linked.is_empty());
+}
+
+#[test]
+fn online_only_ones_own_creatures_are_paired() {
+    let mut t = online(vec![bonded("Soul", 2), elf("Mate")], vec![elf("Theirs")]);
+    let (soul, mate, theirs) = (t.play("Soul"), t.play("Mate"), t.play("Theirs"));
+    assert_eq!(t.act(B, pair(soul, mate)), Err(Rejection::NotPermitted));
+    assert!(t.act(A, pair(soul, theirs)).is_err());
+    t.ok(A, pair(soul, mate));
+    // Everyone sees it.
+    for v in [Viewer::Player(B), Viewer::Spectator] {
+        assert_eq!(view(t.p(), v).general.pairs, vec![(soul, mate)]);
+    }
+}
+
+#[test]
+fn of_a_pile_of_tokens_one_is_paired() {
+    let mut t = table(vec![bonded("Soul", 2)], vec![]);
+    let soul = t.play("Soul");
+    t.ok(
+        A,
+        Action::CreateToken {
+            from: TokenSource::Free {
+                name: "Elf".into(),
+                power: Some("1".into()),
+                toughness: Some("1".into()),
+                colors: vec!['G'],
+            },
+            amount: 4,
+            pile: true,
+            pos: None,
+        },
+    );
+    let pile = t.p().cards.values().find(|c| c.amount == 4).unwrap().id;
+    t.ok(A, pair(soul, pile));
+    let one = linked::pairs::partner(t.p(), soul).unwrap();
+    assert_ne!(one, pile);
+    assert_eq!(
+        (t.p().cards[&pile].amount, t.p().cards[&one].amount),
+        (3, 1)
+    );
+    assert_eq!((t.pt(pile), t.pt(one)), ((1, 1), (3, 3)));
 }

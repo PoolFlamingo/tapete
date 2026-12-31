@@ -1,4 +1,6 @@
 import type { Format } from "@/bindings/Format";
+import type { MulliganMode } from "@/bindings/MulliganMode";
+import type { Options } from "@/bindings/Options";
 import type { TableConfig } from "@/bindings/TableConfig";
 import type { TablePlayer } from "@/bindings/TablePlayer";
 import type { Team } from "@/bindings/Team";
@@ -26,6 +28,10 @@ export type LocalSeat = {
 
 export type LocalSettings = {
 	format: Format;
+	/** Everyone's life at the start, or `null` for that of the format (and of Two-Headed Giant). */
+	startingLife: number | null;
+	/** The mulligan, or `null` for that of the format. */
+	mulligan: MulliganMode | null;
 	mode: LocalTeamMode;
 	friendlyFire: boolean;
 	sharedLife: boolean;
@@ -66,6 +72,8 @@ export function playsMatches(f: Format): boolean {
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	format: "commander",
+	startingLife: null,
+	mulligan: null,
 	mode: "none",
 	friendlyFire: false,
 	sharedLife: false,
@@ -159,6 +167,17 @@ export function teamsOf(
 		}));
 }
 
+/** The options of the game: those of the format, with what has been changed. */
+export function localOptions(a: LocalSettings, players: number): Options {
+	const factory = factoryOptions(a.format, players, variantsFrom(a, players).teams);
+	return {
+		...factory,
+		startingLife: a.startingLife ?? factory.startingLife,
+		mulligan: a.mulligan ?? factory.mulligan,
+		assists: { ...factory.assists, drawAtStart: a.drawAtStart },
+	};
+}
+
 /** The local game's `TableConfig`. */
 export function buildConfig(
 	seats: LocalSeat[],
@@ -167,8 +186,7 @@ export function buildConfig(
 	heroes?: string,
 ): TableConfig {
 	const variants = variantsFrom(a, seats.length);
-	const factory = factoryOptions(a.format, seats.length, variants.teams);
-	const options = { ...factory, assists: { ...factory.assists, drawAtStart: a.drawAtStart } };
+	const options = localOptions(a, seats.length);
 	const byTeams = a.mode === "teams";
 	const archenemySide = variants.archenemy;
 	const players: TablePlayer[] = seats.map((s, i) => ({

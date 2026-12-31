@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { NetRole } from "@/bindings/NetRole";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
 import { useNet } from "@/stores/net-store";
 import { boardOf, type Table, useTable } from "@/stores/table-store";
 import { STEP_NAMES } from "./event-texts";
+import { isAttackWaiting } from "./ghosts/attack";
 import * as op from "./operations";
 import { canMoveStep, currentStep, nextStep, STEPS } from "./steps";
 
@@ -154,6 +156,24 @@ export function TurnRing() {
 	);
 }
 
+/** «They attack you»: the ghosts have attacked and the turn waits for the answer (`Turn.ghosts`). */
+export function AttackChip({ compact = false }: { compact?: boolean }) {
+	const { t } = useLang();
+	const waiting = useTable((s) => isAttackWaiting(s.general));
+	if (!waiting) return null;
+	return (
+		<span
+			className={cn(
+				"flex min-w-0 items-center gap-1 bg-rose-600 font-semibold whitespace-nowrap text-white",
+				compact ? "self-start rounded-sm px-1 text-[10px]" : "rounded-md px-1.5 py-0.5 text-xs",
+			)}
+		>
+			<Icon icon="game-icons:crossed-swords" className={compact ? "size-3" : "size-3.5"} />
+			<span className="min-w-0 truncate">{t("The ghosts attack")}</span>
+		</span>
+	);
+}
+
 /**
  * **The phases strip** (only in games created with «Phases»): the five steps of the turn, the
  * current one marked. Whoever has the turn moves it by tapping a step; the others only see it.
@@ -163,7 +183,9 @@ export function StepStrip({ compact = false }: { compact?: boolean }) {
 	const { t } = useLang();
 	const step = useTable((s) => currentStep(s));
 	const mine = useTable((s) => canMoveStep(s));
-	if (step === null) return null;
+	const attack = useTable((s) => isAttackWaiting(s.general));
+	// While the ghosts attack, `AttackChip` takes its place: the turn is already over.
+	if (step === null || attack) return null;
 	if (compact) {
 		const next = nextStep(step);
 		return (

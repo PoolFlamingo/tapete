@@ -23,7 +23,7 @@ export type Draft = {
 	/** To cards, to players, or holding cards (exiled or taken) while it lasts. */
 	does: "cards" | "players" | HoldKind;
 	gives: Gives;
-	to: "group" | "source" | "attachedTo" | "chosen";
+	to: "group" | "source" | "attachedTo" | "pair" | "chosen";
 	filter: CardFilter;
 	lasts: Lasts["type"];
 	condition: Condition | null;
@@ -124,6 +124,7 @@ export function effectOfDraft(
 	let to: Targets;
 	if (d.does === "players") to = { type: "nobody" };
 	else if (d.to === "group") to = { type: "group", filter: d.filter, except: [] };
+	else if (d.to === "pair" && d.lasts !== "nextUntap") to = { type: "pair" };
 	else {
 		const card = d.to === "source" ? source : attachedTo;
 		if (d.lasts === "nextUntap") {

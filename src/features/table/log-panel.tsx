@@ -11,6 +11,7 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { localeOf } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/stores/chat-store";
+import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
@@ -24,6 +25,7 @@ import { NotesPanel } from "./notes";
 import { PANEL_WIDTH, type TablePanel, useScreen } from "./screen";
 import { useGhostCardHover } from "./sparring/ghost-preview";
 import { useMobileTable } from "./table-format";
+import { undoableLines } from "./undo-logic";
 
 const ICONS: Record<EventCategory, string> = {
 	move: "lucide:move",
@@ -151,15 +153,17 @@ function PanelTabs({ panel, withClose }: { panel: TablePanel; withClose: boolean
 /**
  * **The game log**: each event in one phrase with its icon and time, the latest
  * on top. Hovering over a card's name shows it large; "To the stack" (the last
- * plays to the battlefield) and "Undo up to here" (in solitaire) appear when
- * hovering over the line.
+ * plays to the battlefield) and "Undo up to here" (online, on what is
+ * mine since the last play of somebody else) appear when hovering over the line.
  */
 function LogList() {
 	const { t, lang } = useLang();
 	const log = useTable((s) => s.log);
 	const cards = useTable((s) => s.cards);
 	const players = useTable((s) => s.players);
-	const isSolo = useTable((s) => s.seats.length === 1);
+	const me = useTable((s) => s.me);
+	const online = useNet((s) => s.role !== null);
+	const canUndo = useMemo(() => undoableLines(log, me, online), [log, me, online]);
 	const replaying = useReplay((s) => s.isActive !== null);
 	const seats = useTable(useShallow((s) => s.seats));
 	const filter = useScreen((s) => s.logFilter);
@@ -186,7 +190,7 @@ function LogList() {
 						i,
 						text: eventText(
 							ev,
-							{ cards: cards, players: players },
+							{ cards: cards, players: players, general: useTable.getState().general },
 							t,
 							true,
 							ms === null ? undefined : formatDuration(ms),
@@ -265,7 +269,7 @@ function LogList() {
 											{t("To stack")}
 										</Button>
 									)}
-									{isSolo && !replaying && ev.change.type !== "restore" && (
+									{!replaying && canUndo.has(Number(ev.seq)) && (
 										<WithTooltip content={t("Undo to here")}>
 											<Button
 												size="icon-sm"

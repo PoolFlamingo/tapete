@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::ghosts::GhostRules;
 use crate::ids::PlayerId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -49,6 +50,13 @@ pub struct Variants {
     /// whole game; off by default. `skip_serializing_if`, so earlier games keep their fingerprint.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shared_tax: bool,
+    /// Solo: every ghost has a battlefield that grows with the turns and blocks (`ghosts`),
+    /// apart from the sparring. It turns on `combat`, whose account it uses. Chosen when the
+    /// game is created and fixed for the whole game; `None`, they are life counters as always.
+    /// Catalogue 18: `skip_serializing_if`, so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ghosts: Option<GhostRules>,
 }
 
 impl Variants {

@@ -24,6 +24,7 @@ use super::{
     damage_power, knows_power, on_battlefield, traits_of, CombatOutcome, CommanderHit, Hit,
 };
 use crate::format::TeamMode;
+use crate::ghosts;
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{self, pt, Applied};
 use crate::model::{ArrowKind, Card, Endpoint, Game};
@@ -249,7 +250,10 @@ fn defends(p: &Game, blocker: &Card, defender: Endpoint, attacker_side: PlayerId
                     && p.team_of(j) == p.team_of(blocker.controller))
         }
         Endpoint::Card(_) => blocker.controller != attacker_side,
-        Endpoint::Ghost | Endpoint::OtherGhost(_) => false,
+        // Only the creatures of a ghost that fights: the others are just a life.
+        Endpoint::Ghost | Endpoint::OtherGhost(_) => {
+            ghosts::seat_of(p, defender) == Some(blocker.controller)
+        }
     }
 }
 
@@ -489,6 +493,19 @@ struct Effects {
 }
 
 impl Effects {
+    fn read(p: &Game) -> Effects {
+        Effects {
+            applied: linked::applied(p),
+            by_player: p
+                .players
+                .iter()
+                .map(|j| j.id)
+                .chain(ghosts::seats(p))
+                .map(|j| (j, player_effects(p, j)))
+                .collect(),
+        }
+    }
+
     fn of(&self, j: PlayerId) -> &[(PlayerEffect, Option<Filter>)] {
         self.by_player.get(&j).map_or(&[], Vec::as_slice)
     }
@@ -663,14 +680,7 @@ fn every_fight(p: &Game) -> Vec<(Fight, Dealt)> {
         return Vec::new();
     }
     let (blocks, strangers) = blocks(p, &attacks);
-    let fx = Effects {
-        applied: linked::applied(p),
-        by_player: p
-            .players
-            .iter()
-            .map(|j| (j.id, player_effects(p, j.id)))
-            .collect(),
-    };
+    let fx = Effects::read(p);
 
     // The modifiers that look at every attacker of a player, whoever they attack.
     let mut bonus: BTreeMap<CardId, (i32, i32)> = BTreeMap::new();
@@ -1211,7 +1221,7 @@ fn modified(
         Recipient::Defender(_) => None,
     };
     // A ghost is always an opponent.
-    let to_opponent = owner.is_none_or(|j| p.opponents(src.controller).contains(&j));
+    let to_opponent = owner.is_none_or(|j| p.is_opponent(src.controller, j));
     let mut n = amount;
     for (e, filter) in fx.of(src.controller) {
         if let PlayerEffect::DamageBonus(x) = e {
@@ -1248,6 +1258,74 @@ fn modified(
         Recipient::Defender(_) | Recipient::Permanent(_) => {}
     }
     n
+}
+
+/// **One against one**, without drawing any arrow: what a ghost looks at to decide its attacks
+/// (`ghosts::attack`). It is the account of `fight`, with the effects of the table read once.
+pub struct Duels<'a> {
+    p: &'a Game,
+    fx: Effects,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Duel {
+    pub attacker_dies: bool,
+    pub blocker_dies: bool,
+    /// The life and the poison that reach whoever is attacked.
+    pub through: i32,
+}
+
+impl<'a> Duels<'a> {
+    pub fn new(p: &'a Game) -> Self {
+        Duels {
+            p,
+            fx: Effects::read(p),
+        }
+    }
+
+    pub fn applied(&self) -> &Applied {
+        &self.fx.applied
+    }
+
+    pub fn has(&self, id: CardId, t: &Trait) -> bool {
+        self.p
+            .cards
+            .get(&id)
+            .is_some_and(|c| traits_of(self.p, c, &self.fx.applied).contains(t))
+    }
+
+    /// Whether the rules let it block that attacker (alone or with another one: menace is not
+    /// looked at). That it is untapped is asked by whoever calls.
+    pub fn can_block(&self, blocker: CardId, attacker: CardId) -> bool {
+        let (Some(b), Some(a)) = (self.p.cards.get(&blocker), self.p.cards.get(&attacker)) else {
+            return false;
+        };
+        let b = Fighter::new(self.p, &self.fx, b, false);
+        let a = Fighter::new(self.p, &self.fx, a, true);
+        block_problem(self.p, &self.fx, &b, &a, 1).is_none()
+    }
+
+    /// `attacker` against `defender` with that blocker, or with none.
+    pub fn fight(&self, attacker: CardId, blocker: Option<CardId>, defender: Endpoint) -> Duel {
+        let attack = Attack {
+            card: attacker,
+            target: defender,
+            defender,
+            confirmer: PlayerId(0),
+        };
+        let blocks: Vec<(CardId, CardId)> = blocker.map(|b| (b, attacker)).into_iter().collect();
+        let (f, _) = fight(self.p, &self.fx, &[&attack], &blocks, &BTreeMap::new());
+        Duel {
+            attacker_dies: f.outcome.dies.contains(&attacker),
+            blocker_dies: blocker.is_some_and(|b| f.outcome.dies.contains(&b)),
+            through: f
+                .outcome
+                .hits
+                .iter()
+                .map(|h| h.life + h.poison + h.commander.iter().map(|c| c.damage).sum::<i32>())
+                .sum(),
+        }
+    }
 }
 
 #[derive(Debug, Default)]

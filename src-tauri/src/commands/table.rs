@@ -27,6 +27,7 @@ use crate::store::missing_cards::{self, MissingLine};
 use crate::table::dice::{self, DiceLook, DiceLookView};
 use crate::table::images;
 use crate::table::matches::MatchView;
+use crate::table::pace::Pace;
 use crate::table::playmat::{self, Playmat, PlaymatLook, PlaymatSource};
 use crate::table::replay::ReplayView;
 use crate::table::saved_game::{self, SavedGameSummary};
@@ -207,6 +208,27 @@ pub struct Progress {
     pub decks: u32,
 }
 
+/// What a job calls for each prepared card: it tells the screen, but not every time (`Pace`).
+fn tell_progress(app: &AppHandle, p: Progress) -> impl Fn(u32, u32) + Sync {
+    let app = app.clone();
+    let pace = Pace::starting_now();
+    move |done_count: u32, total: u32| {
+        if !pace.is_due(done_count, total) {
+            return;
+        }
+        let _ = app.emit(
+            "table://progress",
+            TableProgressEvent {
+                job_id: p.job_id,
+                deck: p.deck,
+                decks: p.decks,
+                done_count,
+                total,
+            },
+        );
+    }
+}
+
 /// Prepares a deck for the table (with its list and its playmat), emitting
 /// `table://progress`.
 pub async fn prepare_deck(
@@ -219,19 +241,7 @@ pub async fn prepare_deck(
     unidentified: Unidentified,
 ) -> AppResult<table_engine::setup::TableDeck> {
     let deck = crate::store::decks::open(&state.db, deck_id)?;
-    let app2 = app.clone();
-    let progress = move |done_count: u32, total: u32| {
-        let _ = app2.emit(
-            "table://progress",
-            TableProgressEvent {
-                job_id: p.job_id,
-                deck: p.deck,
-                decks: p.decks,
-                done_count,
-                total,
-            },
-        );
-    };
+    let progress = tell_progress(app, p);
     let list = playable_list(state, &deck, list, format, unidentified).await?;
     let mut m = table_deck(
         state,
@@ -359,19 +369,14 @@ async fn resume(app: &AppHandle, state: &AppState, job_id: u32) -> AppResult<()>
             let Ok(deck) = crate::store::decks::open(&state.db, &j.deck_id) else {
                 continue;
             };
-            let app2 = app.clone();
-            let progress = move |done_count: u32, total: u32| {
-                let _ = app2.emit(
-                    "table://progress",
-                    TableProgressEvent {
-                        job_id,
-                        deck: i as u32,
-                        decks: n,
-                        done_count,
-                        total,
-                    },
-                );
-            };
+            let progress = tell_progress(
+                app,
+                Progress {
+                    job_id,
+                    deck: i as u32,
+                    decks: n,
+                },
+            );
             // The list may have been deleted later: it only changes which images are prepared.
             let list = match &j.list {
                 Some(id) => game_lists::one(&state.db, &j.deck_id, id)?,

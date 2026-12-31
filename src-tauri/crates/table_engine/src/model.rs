@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::format::{Format, Options, Variants};
+use crate::ghosts::{self, FacedTurn, GhostBoard, GhostsStep};
 use crate::ids::{CardId, PlayerId, TeamId};
 use crate::linked::{EffectOffer, Hold, LinkedEffect};
 use crate::sparring::SparringState;
@@ -89,6 +90,14 @@ pub struct Game {
     /// What each card holds while it is there: exiled or stolen cards. Catalogue 13.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub holds: Vec<Hold>,
+    /// The creatures paired with each other (Soulbond, `linked::pairs`). Catalogue 17: empty is
+    /// not written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pairs: Vec<(CardId, CardId)>,
+    /// What each turn of the ghosts that fight has brought, for the summary. Catalogue 18: empty
+    /// is not written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub faced: Vec<FacedTurn>,
 }
 
 impl Game {
@@ -98,6 +107,25 @@ impl Game {
 
     pub fn player_mut(&mut self, id: PlayerId) -> Option<&mut Player> {
         self.players.iter_mut().find(|j| j.id == id)
+    }
+
+    /// Whether that seat has a battlefield, a graveyard and an exile: a player, or a ghost that
+    /// fights (`ghosts`). 🛑 `player` says no for a ghost, on purpose: everything a player has and
+    /// does asks for one; only where a card goes asks for this.
+    pub fn has_seat(&self, j: PlayerId) -> bool {
+        self.player(j).is_some() || self.is_ghost_seat(j)
+    }
+
+    pub fn is_ghost_seat(&self, j: PlayerId) -> bool {
+        ghosts::seats(self).any(|s| s == j)
+    }
+
+    /// Whether `other` is an opponent of `j`, also a ghost that fights: they are everyone's.
+    pub fn is_opponent(&self, j: PlayerId, other: PlayerId) -> bool {
+        if self.is_ghost_seat(j) || self.is_ghost_seat(other) {
+            return j != other;
+        }
+        self.opponents(j).contains(&other)
     }
 
     pub fn zone(&self, z: &ZoneRef) -> &[CardId] {
@@ -474,6 +502,12 @@ pub struct CardInfo {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub table_rules: Vec<String>,
+    /// What its text says of the creature it is paired with (Soulbond), in English as the card
+    /// says it: only to read it on both, since half of them give an ability in quotes that the
+    /// table does not play. Catalogue 17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pair_text: Option<String>,
 }
 
 impl CardInfo {
@@ -725,6 +759,11 @@ pub struct GhostLife {
     #[serde(default, skip_serializing_if = "is_zero")]
     #[serde(alias = "veneno")]
     pub poison: i32,
+    /// Its battlefield, its lands and its hand, if the ghosts fight (`Variants.ghosts`).
+    /// Catalogue 18: without it nothing is written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub board: Option<GhostBoard>,
 }
 
 fn is_zero(n: &i32) -> bool {
@@ -857,6 +896,11 @@ pub struct Turn {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<(PlayerId, PlayerId)>>", optional)]
     pub next_controllers: Vec<(PlayerId, PlayerId)>,
+    /// The ghosts that fight have attacked and the player answers: the turn has not passed yet
+    /// (their creatures are still tapped) and the next `PassTurn` starts it. Catalogue v18.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ghosts: Option<GhostsStep>,
 }
 
 impl Turn {

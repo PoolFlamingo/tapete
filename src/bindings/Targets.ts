@@ -5,4 +5,4 @@ import type { CardId } from "./CardId";
 /**
  * Whom an effect reaches.
  */
-export type Targets = { "type": "cards", cards: Array<CardId>, } | { "type": "group", filter: CardFilter, except: Array<CardId>, } | { "type": "attachedTo" } | { "type": "source" } | { "type": "nobody" };
+export type Targets = { "type": "cards", cards: Array<CardId>, } | { "type": "group", filter: CardFilter, except: Array<CardId>, } | { "type": "attachedTo" } | { "type": "source" } | { "type": "pair" } | { "type": "nobody" };

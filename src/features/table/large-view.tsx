@@ -9,7 +9,9 @@ import { useUi } from "@/stores/ui-store";
 import { CardImage, visibleFace } from "./card-image";
 import { counterName, isTemporary } from "./counters";
 import { closeEnlarged, enlargedWidth, useCloseOnOutsideTap } from "./enlarge";
-import { LinkedBreakdown } from "./linked/badges";
+import { seatName } from "./ghosts/logic";
+import { LinkedBreakdown, PairLine } from "./linked/badges";
+import { partnerOf } from "./linked/pairs";
 import { MobileEnlargedCard } from "./mobile-enlarged-card";
 import { ptOf } from "./pt";
 import { PANEL_WIDTH, useScreen } from "./screen";
@@ -36,6 +38,7 @@ export function LargeView() {
 	const mobile = useMobileTable();
 	const panel = useUi((s) => s.table.statusPanel);
 	const combat = useTable((s) => s.variants?.combat === true);
+	const paired = useTable((s) => s.over !== null && partnerOf(s.general?.pairs, s.over) !== null);
 	useCloseOnOutsideTap(isTouch && id !== null, closeEnlarged);
 	const sidePanel = useScreen((s) => s.panel !== null) && !mobile;
 	// Where the pointer is: the side is decided with the last known position when
@@ -76,6 +79,7 @@ export function LargeView() {
 			pt?.changed ||
 			c.keywords.length > 0 ||
 			(c.linked?.length ?? 0) > 0 ||
+			paired ||
 			own.length > 0 ||
 			c.labels.length > 0 ||
 			c.controller !== c.owner ||
@@ -131,6 +135,7 @@ export function LargeView() {
 				</div>
 			)}
 			{c.linked && c.linked.length > 0 && <LinkedBreakdown linked={c.linked} />}
+			<PairLine id={c.id} />
 			{own.length > 0 && (
 				<span className="flex flex-wrap items-center gap-x-1.5 text-white/80">
 					<Icon icon="game-icons:crossed-swords" className="size-3" />
@@ -165,15 +170,15 @@ export function LargeView() {
 				<span className="flex items-center gap-1 text-amber-300">
 					<Icon icon="lucide:clock" className="size-3" />
 					{t("Returns to {who} at end of turn", {
-						who: players[c.returnTo]?.name ?? "",
+						who: seatName(useTable.getState(), c.returnTo, t),
 					})}
 				</span>
 			)}
 			{c.controller !== c.owner && (
 				<span className="text-rose-300">
 					{t("Controlled by {who}; owned by {owner}", {
-						who: players[c.controller]?.name ?? "",
-						owner: players[c.owner]?.name ?? "",
+						who: seatName(useTable.getState(), c.controller, t),
+						owner: seatName(useTable.getState(), c.owner, t),
 					})}
 				</span>
 			)}
@@ -190,6 +195,7 @@ export function LargeView() {
 							image={images[i] ?? images[0]}
 							width={488}
 							name={c.origin?.name}
+							card={c}
 							className="bg-transparent object-contain"
 						/>
 					)}
@@ -246,7 +252,7 @@ export function LargeView() {
 							)}
 							style={{ width: width, height: height }}
 						>
-							<CardImage image={image} width={488} name={c.origin?.name} />
+							<CardImage image={image} width={488} name={c.origin?.name} card={c} />
 						</div>
 					))}
 				</div>

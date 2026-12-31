@@ -162,6 +162,18 @@ pub fn started_with_combat(
     )
 }
 
+/// A solo game where the ghosts fight, with that many more than the first one.
+pub fn started_with_ghosts(extra: u8) -> (Log, Rng) {
+    let mut c = config(1);
+    c.extra_ghosts = Some(extra);
+    c.variants.ghosts = Some(table_engine::ghosts::GhostRules::default());
+    started_with(
+        initialize("p".into(), c, 1234, 1_000).unwrap(),
+        1,
+        table_engine::UndoMode::Unlimited,
+    )
+}
+
 /// A game where everyone plays two commanders (Yusri and Sam), except the last player, who has
 /// one; `shared_tax`: the variant of the same name.
 pub fn started_with_two_commanders(players: usize, shared_tax: bool) -> (Log, Rng) {
@@ -294,7 +306,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(74) {
+    let action = match random.below(78) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -626,6 +638,14 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
                 random.below(3) as u32,
             )],
             tap: random.coin(),
+        },
+        // Catalogue 17: the paired creatures.
+        74..=76 => Action::Pair {
+            card: of_zone(p, random, battlefield),
+            with: of_zone(p, random, battlefield),
+        },
+        77 => Action::Unpair {
+            card: of_zone(p, random, battlefield),
         },
         51 => Action::StopShowing {
             cards: vec![of_zone(p, random, hand)],

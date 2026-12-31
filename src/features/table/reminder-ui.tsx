@@ -177,7 +177,7 @@ export function ReminderToasts() {
 					className="pointer-events-auto rounded-full shadow-lg"
 					onClick={() => {
 						useReminders.getState().clear();
-						void op.passTurnNow();
+						void op.passAfterReminders();
 					}}
 				>
 					{t("Pass anyway")}

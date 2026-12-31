@@ -6,6 +6,7 @@ import {
 	type Braking,
 	braking,
 	brakingAngle,
+	brakingSteps,
 	isGameNotStarted,
 	type Sector,
 	SPIN_SPEED,
@@ -62,6 +63,31 @@ const newSpin = (sectors: Sector[]): Spin => ({
 export function angleOf(g: Spin, now: number): number {
 	if (g.stop) return brakingAngle(g.stop.braked, now - g.stop.starter);
 	return g.still ? 0 : (SPIN_SPEED * (now - g.start)) / 1000;
+}
+
+const turned = (degrees: number) => `rotate(${degrees}deg)`;
+
+/**
+ * Sets the wheel in motion and returns how to stop it. 🛑 The browser's animation moves it, outside
+ * the main thread: that one is busy while the table is being set up (a whole view arrives, the board
+ * is mounted), and a wheel moved from there stood still with it. It follows the same clock as
+ * `angleOf`, so going from spinning to braking does not jump even if it is launched late.
+ */
+export function moveWheel(wheel: HTMLElement, g: Spin): () => void {
+	const braked = g.stop?.braked;
+	wheel.style.transform = turned(braked ? braked.target : 0);
+	if (g.still || braked?.ms === 0) return () => {};
+	const motion = braked
+		? wheel.animate(
+				brakingSteps(braked).map((a) => ({ transform: turned(a) })),
+				{ duration: braked.ms },
+			)
+		: wheel.animate([{ transform: turned(0) }, { transform: turned(360) }], {
+				duration: 360_000 / SPIN_SPEED,
+				iterations: Number.POSITIVE_INFINITY,
+			});
+	motion.startTime = g.stop ? g.stop.starter : g.start;
+	return () => motion.cancel();
 }
 
 const isEnabled = () => useUi.getState().table.startingRoulette;

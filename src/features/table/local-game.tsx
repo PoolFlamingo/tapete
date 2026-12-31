@@ -13,7 +13,6 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -29,10 +28,13 @@ import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "./colors";
 import { start } from "./connection";
 import {
-	GameSettings,
+	GameAssists,
+	GameRules,
+	LifeAndMulligan,
 	SortableRow,
 	StartingPlayerRow,
 	TeamSelector,
+	TeamSettings,
 	TeamsWarning,
 } from "./game-settings";
 import { GameListDialog } from "./lists/game-list-dialog";
@@ -42,6 +44,7 @@ import {
 	DEFAULT_LOCAL_SETTINGS,
 	type LocalSeat,
 	type LocalSettings,
+	localOptions,
 	MAX_PLAYERS,
 	orderAfterMove,
 	randomOrder,
@@ -50,6 +53,7 @@ import {
 	teamsProblem,
 } from "./local-config";
 import { seatButtons } from "./seat-buttons";
+import { SectionTabs } from "./section-tabs";
 import { playedCount } from "./unidentified";
 import { MissingCardsNote } from "./unidentified-switch";
 
@@ -70,12 +74,15 @@ export function LocalGameDialog({
 	onClose,
 	decks,
 	initialDeck,
+	initialFormat,
 	hasSaved: hasSavedGame = false,
 }: {
 	isOpen: boolean;
 	onClose: () => void;
 	decks: DeckSummary[];
 	initialDeck: string | null;
+	/** The format of that deck. */
+	initialFormat: Format;
 	/** There is a game halfway: starting another loses it, so we ask. */
 	hasSaved?: boolean;
 }) {
@@ -105,6 +112,15 @@ export function LocalGameDialog({
 			{ name: `${t("Player")} 2`, deckId: d, team: null },
 		]);
 	}, [isOpen, initialDeck, decks, t]);
+	useEffect(() => {
+		if (isOpen) {
+			setSettings((a) =>
+				a.format === initialFormat
+					? a
+					: { ...a, format: initialFormat, startingLife: null, mulligan: null },
+			);
+		}
+	}, [isOpen, initialFormat]);
 
 	// The lists of each chosen deck are read (once per deck).
 	useEffect(() => {
@@ -170,6 +186,7 @@ export function LocalGameDialog({
 	const complete =
 		seats.length >= 2 && seats.every((a) => a.deckId && a.name.trim() && !noList(a)) && !problem;
 	const format = settings.format;
+	const options = localOptions(settings, seats.length);
 	const teamName = (n: number) => t("Team {n}", { n });
 	const seatName = (i: number) => seats[i]?.name.trim() || `${t("Player")} ${i + 1}`;
 	const byTeams = settings.mode === "teams";
@@ -209,189 +226,225 @@ export function LocalGameDialog({
 						)}
 					</DialogDescription>
 				</DialogHeader>
-				{/* Everything in between scrolls: the buttons, always in view. */}
-				<DialogBody>
-					<div className="flex flex-col gap-2.5">
-						<Row label={t("Format")}>
-							<SelectField<Format>
-								value={format}
-								onChange={(f) => changeSettings({ format: f })}
-								options={[
-									{ value: "commander", label: "Commander" },
-									{ value: "constructed", label: t("60 cards") },
-									{ value: "limited", label: t("Limited") },
-									{ value: "free", label: t("Free") },
-								]}
-							/>
-						</Row>
-						<GameSettings
-							settings={settings}
-							onChange={changeSettings}
-							format={format}
-							seats={seats.length}
-							seatName={seatName}
-						/>
-						<div>
-							<DndContext sensors={sensors} onDragEnd={onRelease}>
-								<div className="flex flex-col gap-1.5 p-1">
-									{seats.map((a, i) => (
-										<SortableRow
-											key={i}
-											i={i}
-											label={t("Move {player}", {
-												player: a.name.trim() || `${t("Player")} ${i + 1}`,
-											})}
-											onMove={seatButtons(seats.length, i, reorder)}
-										>
-											<span
-												className="size-3 shrink-0 rounded-full"
-												style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }}
-											/>
-											<Input
-												value={a.name}
-												onChange={(e) => change(i, { name: e.target.value })}
-												className={cn("h-7 text-xs", narrow ? "min-w-0 flex-1" : "w-36")}
-												aria-label={t("Name")}
-											/>
-											{narrow && removeButton(i)}
-											<SelectField<string>
-												value={a.deckId}
-												onChange={(v) => change(i, { deckId: v, list: undefined })}
-												width={narrow ? "w-full" : "min-w-[8rem] flex-1"}
-												options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
-											/>
-											{(lists[a.deckId]?.lists.length ?? 0) > 0 ||
-											requiresList(lists[a.deckId], settings) ? (
-												<SeatGameList
-													list={lists[a.deckId]}
-													count={playedCount(lists[a.deckId], settings.unidentified)}
-													value={a.list}
-													required={requiresList(lists[a.deckId], settings)}
-													onChange={(list) => change(i, { list: list })}
-													onEdit={() =>
-														setEditing({
-															seat: i,
-															list: lists[a.deckId]?.lists.find((l) => l.id === a.list) ?? null,
-														})
-													}
-												/>
-											) : null}
-											{byTeams && (
-												<TeamSelector
-													team={a.team}
-													onChange={(team) => change(i, { team: team })}
-												/>
-											)}
-											{!narrow && removeButton(i)}
-										</SortableRow>
-									))}
-								</div>
-							</DndContext>
-						</div>
-						<StartingPlayerRow
-							settings={settings}
-							onChange={changeSettings}
-							seats={seats.length}
-							seatName={seatName}
-						/>
-						<p className="text-xs text-muted-foreground">
-							{t("Play goes by seat, from top to bottom: drag the players to change the order.")}
-						</p>
-						<div className="flex gap-2">
-							<Button
-								size="sm"
-								variant="outline"
-								disabled={seats.length >= MAX_PLAYERS}
-								onClick={() =>
-									setSeats((x) => [
-										...x,
-										{
-											name: `${t("Player")} ${x.length + 1}`,
-											deckId: x[x.length - 1]?.deckId ?? decks[0]?.id ?? "",
-											team: null,
-										},
-									])
-								}
-							>
-								<Icon icon="lucide:plus" className="size-3.5" />
-								{t("Add player")}
-							</Button>
-							<Button
-								size="sm"
-								variant="outline"
-								onClick={() => reorder(randomOrder(seats.length))}
-							>
-								<Icon icon="lucide:shuffle" className="size-3.5" />
-								{t("Shuffle the seats")}
-							</Button>
-						</div>
-						{seats.some(noList) && (
-							<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
-								<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
-								{t(
-									"{players}: their deck has more than 100 cards and Commander is played with 100. Make a list with the commander and 99 more.",
-									{
-										players: seats
-											.map((a, i) => (noList(a) ? seatName(i) : null))
-											.filter(Boolean)
-											.join(", "),
-									},
-								)}
-							</p>
-						)}
-						{editing && seats[editing.seat] && (
-							<GameListDialog
-								isOpen
-								onClose={() => setEditing(null)}
-								deckId={seats[editing.seat]?.deckId ?? ""}
-								format={format}
-								list={editing.list}
-								onSaved={(l) => {
-									const deck = seats[editing.seat]?.deckId ?? "";
-									setLists((x) => {
-										const current = x[deck];
-										return current
-											? {
+				{/* The tabs and the buttons, always in view: what is in between scrolls. */}
+				<SectionTabs
+					inDialog
+					sections={[
+						{
+							id: "players",
+							label: t("Players"),
+							content: (
+								<>
+									{" "}
+									<div>
+										<DndContext sensors={sensors} onDragEnd={onRelease}>
+											<div className="flex flex-col gap-1.5 p-1">
+												{seats.map((a, i) => (
+													<SortableRow
+														key={i}
+														i={i}
+														label={t("Move {player}", {
+															player: a.name.trim() || `${t("Player")} ${i + 1}`,
+														})}
+														onMove={seatButtons(seats.length, i, reorder)}
+													>
+														<span
+															className="size-3 shrink-0 rounded-full"
+															style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }}
+														/>
+														<Input
+															value={a.name}
+															onChange={(e) => change(i, { name: e.target.value })}
+															className={cn("h-7 text-xs", narrow ? "min-w-0 flex-1" : "w-36")}
+															aria-label={t("Name")}
+														/>
+														{narrow && removeButton(i)}
+														<SelectField<string>
+															value={a.deckId}
+															onChange={(v) => change(i, { deckId: v, list: undefined })}
+															width={narrow ? "w-full" : "min-w-[8rem] flex-1"}
+															options={decks.map((d) => ({ value: d.id, label: deckName(d.name) }))}
+														/>
+														{(lists[a.deckId]?.lists.length ?? 0) > 0 ||
+														requiresList(lists[a.deckId], settings) ? (
+															<SeatGameList
+																list={lists[a.deckId]}
+																count={playedCount(lists[a.deckId], settings.unidentified)}
+																value={a.list}
+																required={requiresList(lists[a.deckId], settings)}
+																onChange={(list) => change(i, { list: list })}
+																onEdit={() =>
+																	setEditing({
+																		seat: i,
+																		list:
+																			lists[a.deckId]?.lists.find((l) => l.id === a.list) ?? null,
+																	})
+																}
+															/>
+														) : null}
+														{byTeams && (
+															<TeamSelector
+																team={a.team}
+																onChange={(team) => change(i, { team: team })}
+															/>
+														)}
+														{!narrow && removeButton(i)}
+													</SortableRow>
+												))}
+											</div>
+										</DndContext>
+									</div>
+									<p className="text-xs text-muted-foreground">
+										{t(
+											"Play goes by seat, from top to bottom: drag the players to change the order.",
+										)}
+									</p>
+									<div className="flex gap-2">
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={seats.length >= MAX_PLAYERS}
+											onClick={() =>
+												setSeats((x) => [
 													...x,
-													[deck]: {
-														...current,
-														lists: [...current.lists.filter((y) => y.id !== l.id), l].sort((a, b) =>
-															a.name.localeCompare(b.name),
-														),
+													{
+														name: `${t("Player")} ${x.length + 1}`,
+														deckId: x[x.length - 1]?.deckId ?? decks[0]?.id ?? "",
+														team: null,
 													},
-												}
-											: x;
-									});
-									change(editing.seat, { list: l.id });
-								}}
-								onRemoved={(id) => {
-									const deck = seats[editing.seat]?.deckId ?? "";
-									setLists((x) => {
-										const current = x[deck];
-										return current
-											? {
-													...x,
-													[deck]: { ...current, lists: current.lists.filter((y) => y.id !== id) },
-												}
-											: x;
-									});
-									setSeats((a) => a.map((y) => (y.list === id ? { ...y, list: undefined } : y)));
-								}}
-							/>
-						)}
-						<MissingCardsNote
-							experimental={[...new Set(seats.map((a) => a.deckId))].flatMap(
-								(id) => lists[id]?.experimental ?? [],
-							)}
-							names={[...new Set(seats.map((a) => a.deckId))].flatMap(
-								(id) => lists[id]?.missing ?? [],
-							)}
-							played={settings.unidentified}
-							onAllow={() => changeSettings({ unidentified: true })}
-						/>
-						<TeamsWarning seats={seats} mode={settings.mode} />
-					</div>
-				</DialogBody>
+												])
+											}
+										>
+											<Icon icon="lucide:plus" className="size-3.5" />
+											{t("Add player")}
+										</Button>
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => reorder(randomOrder(seats.length))}
+										>
+											<Icon icon="lucide:shuffle" className="size-3.5" />
+											{t("Shuffle the seats")}
+										</Button>
+									</div>
+									{seats.some(noList) && (
+										<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
+											<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
+											{t(
+												"{players}: their deck has more than 100 cards and Commander is played with 100. Make a list with the commander and 99 more.",
+												{
+													players: seats
+														.map((a, i) => (noList(a) ? seatName(i) : null))
+														.filter(Boolean)
+														.join(", "),
+												},
+											)}
+										</p>
+									)}
+									<MissingCardsNote
+										experimental={[...new Set(seats.map((a) => a.deckId))].flatMap(
+											(id) => lists[id]?.experimental ?? [],
+										)}
+										names={[...new Set(seats.map((a) => a.deckId))].flatMap(
+											(id) => lists[id]?.missing ?? [],
+										)}
+										played={settings.unidentified}
+										onAllow={() => changeSettings({ unidentified: true })}
+									/>
+									<TeamSettings
+										settings={settings}
+										onChange={changeSettings}
+										seats={seats.length}
+										seatName={seatName}
+									/>
+									<TeamsWarning seats={seats} mode={settings.mode} />
+									<StartingPlayerRow
+										settings={settings}
+										onChange={changeSettings}
+										seats={seats.length}
+										seatName={seatName}
+									/>
+								</>
+							),
+						},
+						{
+							id: "game",
+							label: t("Game##settings"),
+							content: (
+								<>
+									{" "}
+									<Row label={t("Format")}>
+										<SelectField<Format>
+											value={format}
+											// What was set for another format does not hold for this one.
+											onChange={(f) =>
+												changeSettings({ format: f, startingLife: null, mulligan: null })
+											}
+											options={[
+												{ value: "commander", label: "Commander" },
+												{ value: "constructed", label: t("60 cards") },
+												{ value: "limited", label: t("Limited") },
+												{ value: "free", label: t("Free") },
+											]}
+										/>
+									</Row>
+									<LifeAndMulligan
+										life={options.startingLife}
+										onLife={(v) => changeSettings({ startingLife: v })}
+										mulligan={options.mulligan}
+										onMulligan={(m) => changeSettings({ mulligan: m })}
+									/>
+									<GameRules settings={settings} onChange={changeSettings} format={format} />
+								</>
+							),
+						},
+						{
+							id: "assists",
+							label: t("Assists"),
+							content: <GameAssists settings={settings} onChange={changeSettings} />,
+						},
+					]}
+				/>
+				{editing && seats[editing.seat] && (
+					<GameListDialog
+						isOpen
+						onClose={() => setEditing(null)}
+						deckId={seats[editing.seat]?.deckId ?? ""}
+						format={format}
+						list={editing.list}
+						onSaved={(l) => {
+							const deck = seats[editing.seat]?.deckId ?? "";
+							setLists((x) => {
+								const current = x[deck];
+								return current
+									? {
+											...x,
+											[deck]: {
+												...current,
+												lists: [...current.lists.filter((y) => y.id !== l.id), l].sort((a, b) =>
+													a.name.localeCompare(b.name),
+												),
+											},
+										}
+									: x;
+							});
+							change(editing.seat, { list: l.id });
+						}}
+						onRemoved={(id) => {
+							const deck = seats[editing.seat]?.deckId ?? "";
+							setLists((x) => {
+								const current = x[deck];
+								return current
+									? {
+											...x,
+											[deck]: { ...current, lists: current.lists.filter((y) => y.id !== id) },
+										}
+									: x;
+							});
+							setSeats((a) => a.map((y) => (y.list === id ? { ...y, list: undefined } : y)));
+						}}
+					/>
+				)}
 				<DialogFooter>
 					{/* With a finger there is no tooltip: why "Start" is disabled is read here. */}
 					{!complete && whyNot && (

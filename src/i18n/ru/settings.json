@@ -108,5 +108,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete бесплатен и не содержит рекламы. Если вы хотите помочь проекту, есть несколько способов.",
 	"Support Tapete": "Поддержать Tapete",
 	"Count this device": "Учитывать это устройство",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "При открытии Tapete сообщает своему серверу со случайным кодом: систему, версию, установщик, язык и пользуетесь ли вы разделом «Друзья». Сервер добавляет страну. Ни имени, ни колод там нет, а при отключении запись удаляется с сервера."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "При открытии Tapete сообщает своему серверу со случайным кодом: систему, версию, установщик, язык и пользуетесь ли вы разделом «Друзья». Сервер добавляет страну. Ни имени, ни колод там нет, а при отключении запись удаляется с сервера.",
+	"Help and suggestions": "Помощь и предложения",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "Что-то не работает, чего-то не хватает или нужна помощь? Напишите тому, кто делает Tapete.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "Расскажите, что не работает, чего не хватает или что не получается сделать. Это читает тот, кто делает Tapete.",
+	"What is it about?": "О чём речь?",
+	"A suggestion": "Предложение",
+	"Something is wrong": "Что-то не работает",
+	"I need help": "Нужна помощь",
+	"Your email": "Ваш email",
+	"Only to answer you.": "Только чтобы ответить вам.",
+	"That email doesn't look right.": "Похоже, в адресе ошибка.",
+	"Your message": "Ваше сообщение",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "Вместе с ним отправляются версия Tapete, ваша система и язык; сервер добавляет страну. В течение 90 дней он также хранит ваш IP-адрес и случайный код этого устройства — только для защиты от злоупотреблений.",
+	"Message sent. If it needs an answer, it will come to {email}.": "Сообщение отправлено. Если понадобится ответ, он придёт на {email}.",
+	"You've sent several messages today: try again tomorrow.": "Вы уже отправили сегодня несколько сообщений: попробуйте завтра."
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useLang } from "@/components/language-provider";
+import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui-store";
 
 /** Below this, the table stutters. */
@@ -30,20 +32,30 @@ function useEverySecond(active: boolean, onMeasure: (fps: number) => void) {
 }
 
 /**
- * **Frame counter** (Settings > Table), in a corner: how many frames the web
- * view paints per second. To see whether the table runs smoothly with many cards
- * or at high quality.
+ * **Frame counter** (Settings > Table): how many frames the web view paints per second. To see
+ * whether the table runs smoothly with many cards or at high quality. It is in the bar of the app,
+ * on every screen, so that it covers nothing and is seen as soon as it is turned on (in a corner of
+ * the table it was lost over the cards of the hand). On the phone, whose table has no bar, it
+ * floats over everything (`floating`): on the left edge or, sideways, in the top corner, which the
+ * seat bar leaves free.
  */
-export function FpsCounter() {
+export function FpsCounter({ floating = false }: { floating?: boolean }) {
 	const active = useUi((s) => s.table.fps);
 	const [fps, setFps] = useState(0);
 	useEverySecond(active, setFps);
 	if (!active) return null;
-	return (
-		<span className="pointer-events-none absolute bottom-1 left-1 z-[9000] rounded bg-black/70 px-1.5 font-mono text-[10px] text-lime-300 tabular-nums">
-			{fps} fps
+	const counter = (
+		<span
+			className={cn(
+				"pointer-events-none shrink-0 rounded-md bg-black/80 px-2 py-1 font-mono text-xs font-semibold text-lime-300 tabular-nums",
+				floating &&
+					"fixed top-1/3 left-0 z-[9999] rounded-l-none landscape:top-0 landscape:rounded-tr-none",
+			)}
+		>
+			{fps || "–"} fps
 		</span>
 	);
+	return floating ? createPortal(counter, document.body) : counter;
 }
 
 /**

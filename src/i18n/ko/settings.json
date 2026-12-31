@@ -103,5 +103,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete는 무료이고 광고가 없어요. 계속 이어 갈 수 있도록 돕는 방법이 여러 가지 있어요.",
 	"Support Tapete": "Tapete 응원하기",
 	"Count this device": "이 기기를 집계에 포함",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Tapete를 열면 무작위 코드와 함께 시스템, 버전, 설치 프로그램, 언어, 친구 기능 사용 여부를 서버에 알립니다. 서버는 국가를 추가합니다. 이름이나 덱은 포함되지 않으며, 끄면 서버에서 삭제됩니다."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Tapete를 열면 무작위 코드와 함께 시스템, 버전, 설치 프로그램, 언어, 친구 기능 사용 여부를 서버에 알립니다. 서버는 국가를 추가합니다. 이름이나 덱은 포함되지 않으며, 끄면 서버에서 삭제됩니다.",
+	"Help and suggestions": "도움말 및 제안",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "문제가 있거나, 아쉬운 점이 있거나, 도움이 필요한가요? Tapete를 만드는 사람에게 알려 주세요.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "무엇이 잘못됐는지, 무엇이 아쉬운지, 무엇을 하는 방법을 모르겠는지 적어 주세요. Tapete를 만드는 사람이 읽어요.",
+	"What is it about?": "어떤 내용인가요?",
+	"A suggestion": "제안",
+	"Something is wrong": "문제가 있어요",
+	"I need help": "도움이 필요해요",
+	"Your email": "이메일",
+	"Only to answer you.": "답장하는 데만 써요.",
+	"That email doesn't look right.": "이메일 주소가 올바르지 않은 것 같아요.",
+	"Your message": "메시지",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "Tapete 버전, 시스템, 언어가 함께 전송되고 서버가 국가를 추가해요. 악용을 막기 위해서만 IP 주소와 이 기기의 무작위 코드도 90일 동안 보관해요.",
+	"Message sent. If it needs an answer, it will come to {email}.": "메시지를 보냈어요. 답장이 필요하면 {email}(으)로 보내 드려요.",
+	"You've sent several messages today: try again tomorrow.": "오늘 이미 여러 메시지를 보냈어요. 내일 다시 해 보세요."
 }

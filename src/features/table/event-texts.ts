@@ -9,6 +9,8 @@ import { markForTranslation } from "@/components/language-provider";
 import type { Table } from "@/stores/table-store";
 import { effectName } from "./combat-names";
 import { logName } from "./counters";
+import { fightingGhosts, seatName } from "./ghosts/logic";
+import { ghostTurnsText } from "./ghosts/texts";
 import { givesText, targetsText } from "./linked/names";
 import { ghostName } from "./mobile/life-logic";
 import { logLine } from "./sparring/texts";
@@ -122,6 +124,10 @@ export const PHRASES: Record<Action["type"], string> = {
 	linkTargets: markForTranslation("{who} changes which cards an effect reaches"),
 	linkPause: markForTranslation("{who} pauses an effect"),
 	unlink: markForTranslation("{who} ends an effect"),
+	ghostBlocks: markForTranslation("{ghost} doesn't block"),
+	ghostMana: markForTranslation("{who} corrects the lands and rocks of {ghost}"),
+	pair: markForTranslation("{who} pairs {card} with {other}"),
+	unpair: markForTranslation("{who} unpairs {card}"),
 	holdCards: markForTranslation("{who} exiles {cards} until {card} leaves"),
 	releaseHold: markForTranslation("{who} gives back what a card was holding"),
 	extraTurn: markForTranslation("{player} will take an extra turn"),
@@ -245,27 +251,20 @@ export const STEP_NAMES: Record<TableStep, string> = {
 	end: markForTranslation("End##step"),
 };
 
+/** What the names come from; `general`, for the ghosts that fight. */
+type Named = Pick<Table, "cards" | "players"> & Partial<Pick<Table, "general">>;
+
 /** The phrase of an event (view of whoever is looking now), with who came to the surface with it. */
-export function eventText(
-	ev: Event,
-	m: Pick<Table, "cards" | "players">,
-	t: T,
-	markup = false,
-	time?: string,
-): string {
+export function eventText(ev: Event, m: Named, t: T, markup = false, time?: string): string {
 	const text = phraseOf(ev, m, t, markup, time);
 	const dealt = ev.change.type === "action" ? (ev.change.dealtDamage ?? []) : [];
+	const ghosts = ev.change.type === "action" ? ghostTurnsText(ev.change.ghosts, m, t) : "";
+	if (ghosts) return `${text} · ${ghosts}`;
 	if (dealt.length === 0) return text;
 	return `${text} · ${t("combat damage dealt by {cards}", { cards: cardNames(m, dealt, t, markup) })}`;
 }
 
-function phraseOf(
-	ev: Event,
-	m: Pick<Table, "cards" | "players">,
-	t: T,
-	markup: boolean,
-	time?: string,
-): string {
+function phraseOf(ev: Event, m: Named, t: T, markup: boolean, time?: string): string {
 	const who = ev.actor.type === "player" ? (m.players[ev.actor.id]?.name ?? "?") : t("The table");
 	const c = ev.change;
 	switch (c.type) {
@@ -387,6 +386,19 @@ function phraseOf(
 			what: what.join(", "),
 		});
 	}
+	if (a.type === "ghostBlocks" || a.type === "ghostMana") {
+		const others = m.general?.extraGhosts?.length ?? (a.ghost.type === "otherGhost" ? 1 : 0);
+		const ghost = ghostName(t, a.ghost.type === "otherGhost" ? a.ghost.id : null, others);
+		const blocks = c.ghosts?.type === "blocks" ? c.ghosts.blocks : [];
+		if (blocks.length === 0) return t(PHRASES[a.type], { who, ghost });
+		const what = blocks.map((b) =>
+			t("{source} blocks {target}", {
+				source: cardName(m, b.blocker, t, markup),
+				target: cardName(m, b.attacker, t, markup),
+			}),
+		);
+		return `${ghost}: ${what.join(", ")}`;
+	}
 	if (a.type === "resolveCombat") return combatLine(a, who, m, t);
 	if (a.type === "link") {
 		const e = a.effect;
@@ -398,6 +410,13 @@ function phraseOf(
 					card: cardName(m, e.source, t, markup),
 					what,
 				});
+	}
+	if (a.type === "pair") {
+		return t(PHRASES.pair, {
+			who,
+			card: cardName(m, a.card, t, markup),
+			other: cardName(m, a.with, t, markup),
+		});
 	}
 	if (a.type === "linkPause" && !a.value) return t("{who} resumes an effect", { who });
 	if (a.type === "holdCards") {
@@ -450,11 +469,15 @@ function phraseOf(
 	}
 	if (a.type === "createToken") vars.n = a.amount;
 	if (a.type === "chat") vars.text = a.text;
-	if (a.type === "giveControl") vars.player = m.players[a.to]?.name ?? "?";
+	if (a.type === "giveControl") vars.player = seatName(m, a.to, t);
 	if (a.type === "takeControl" && a.untilEndOfTurn) {
 		return t("{who} takes control of {cards} until end of turn", vars);
 	}
 	if (a.type === "eliminate") vars.player = m.players[a.player]?.name ?? "?";
+	// The ghosts had attacked: this second pass only starts the player's turn.
+	if (a.type === "passTurn" && !c.ghosts && fightingGhosts(m.general).length > 0) {
+		return t("{who} starts their turn", { who });
+	}
 	if (a.type === "passTurn" && time) {
 		return t("{who} passes the turn after {time}", { who: who, time: time });
 	}
@@ -469,7 +492,7 @@ function phraseOf(
 function combatLine(
 	a: Extract<Action, { type: "resolveCombat" }>,
 	who: string,
-	m: Pick<Table, "cards" | "players">,
+	m: Named,
 	t: T,
 ): string {
 	const parts: string[] = [];
@@ -485,7 +508,7 @@ function combatLine(
 		if (h.poison > 0) parts.push(t("{name} gets {n} poison counters", { name: name, n: h.poison }));
 	}
 	for (const [j, n] of a.outcome.gains) {
-		parts.push(t("{name} gains {n} life", { name: m.players[j]?.name ?? "?", n: n }));
+		parts.push(t("{name} gains {n} life", { name: seatName(m, j, t), n: n }));
 	}
 	return parts.length === 0
 		? t(PHRASES.resolveCombat, { who: who })

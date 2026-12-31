@@ -21,17 +21,19 @@ import { Input } from "@/components/ui/input";
 import { call } from "@/lib/ipc";
 import { useDeckName } from "@/lib/use-deck-name";
 import { friendName, useFriends } from "@/stores/friends-store";
-import { useJob } from "@/stores/job-store";
 import { useNet } from "@/stores/net-store";
 import { useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "../colors";
 import {
-	GameSettings,
+	GameAssists,
+	GameRules,
 	SortableRow,
 	StartingPlayerRow,
 	TeamSelector,
+	TeamSettings,
 	TeamsWarning,
 } from "../game-settings";
+import { useTableBusy } from "../job-progress";
 import {
 	applyOrder,
 	buildConfig,
@@ -46,6 +48,7 @@ import {
 } from "../local-config";
 import { HOST_ID, sameOrder, seatedIds, syncSeats } from "../room-config";
 import { seatButtons } from "../seat-buttons";
+import { SectionTabs } from "../section-tabs";
 import { copyText, shareText, useCanShare } from "../share";
 import { cleanDirectCode } from "./code";
 import { InviteFriends } from "./invite-friends";
@@ -143,7 +146,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 	const invitedFriend = useFriends((s) => s.state?.friends.find((a) => a.key === s.inviteTo));
 	const autoJoined = useRef(false);
 	const [role, setRole] = useState<RoomRole>("player");
-	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
+	const working = useTableBusy();
 	const [busy, setBusy] = useState(false);
 	const noDeck = !prepare.deckId || prepare.withoutList;
 
@@ -154,7 +157,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 	};
 	const clean = cleanDirectCode(code);
 	const isCodeValid = /^(TP1|PB1)-/.test(clean) && clean.length > 8;
-	const canJoin = isCodeValid && !(role === "player" && noDeck) && !busy && !job;
+	const canJoin = isCodeValid && !(role === "player" && noDeck) && !busy && !working;
 	const join = async () => {
 		if (!canJoin) return;
 		autoJoined.current = true;
@@ -171,7 +174,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 	};
 
 	// Only once: join by the invitation or create to invite, as soon as the deck is ready.
-	const ready = prepare.ready && !busy && !job;
+	const ready = prepare.ready && !busy && !working;
 	useEffect(() => {
 		if (autoJoined.current || !ready || noDeck) return;
 		if (fromInvite && isCodeValid) {
@@ -212,8 +215,8 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 								})
 							: t("Choose a deck in the list first.")}
 					</p>
-					<Button className="mt-auto" disabled={noDeck || busy || !!job} onClick={create}>
-						{busy && !job ? (
+					<Button className="mt-auto" disabled={noDeck || busy || working} onClick={create}>
+						{busy && !working ? (
 							<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
 						) : (
 							<Icon icon="lucide:play" className="size-4" />
@@ -256,7 +259,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 						]}
 					/>
 					<Button className="mt-auto" disabled={!canJoin} onClick={join}>
-						{job || busy ? (
+						{working || busy ? (
 							<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
 						) : (
 							<Icon icon="lucide:plug" className="size-4" />
@@ -275,7 +278,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const netRole = useNet((s) => s.role);
 	const code = useNet((s) => s.code);
 	const room = useNet((s) => s.room);
-	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
+	const working = useTableBusy();
 	const [copied, setCopied] = useState<"code" | "link" | null>(null);
 	const isHost = netRole === "host";
 	// The host only says which deck they are seen with (it is prepared on start); a
@@ -358,6 +361,8 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const problem = teamsProblem(seats, settings.mode);
 	const byTeams = settings.mode === "teams";
 
+	const changeSettings = (c: Partial<LocalSettings>) => setSettings((a) => ({ ...a, ...c }));
+
 	const start = () => {
 		const config = buildConfig(
 			seats,
@@ -380,8 +385,9 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const withDeck = room.filter((j) => j.role === "player" && j.deck).length;
 	const seatedNow = new Set(ids);
 	const apart = room.filter((j) => !seatedNow.has(j.id));
-	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-2.5">
+	/** The code, who is there and with which deck. */
+	const people = (
+		<>
 			{isHost && code && (
 				<div className="flex flex-col gap-1.5">
 					<span className="text-xs font-medium landscape:[[data-form-factor=phone]_&]:sr-only">
@@ -418,172 +424,209 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 					</div>
 				</div>
 			)}
-			<DialogBody>
-				<div className="flex flex-col gap-2.5 p-1">
-					{isHost && code && <InviteFriends code={code} />}
-					<RoomChoice
-						prepare={prepare}
-						plays={netRole !== "spectator"}
-						playsMissing={isHost ? settings.unidentified : null}
-						onAllow={() => setSettings((a) => ({ ...a, unidentified: true }))}
-						toName={changeNickname}
-						apply={applyDeck}
-					/>
-					<div className="flex flex-col gap-1.5">
-						<span className="text-xs font-medium">{t("In the lobby")}</span>
-						{isHost ? (
-							<DndContext sensors={sensors} onDragEnd={onRelease}>
-								<ul className="flex flex-col gap-1">
-									{ids.map((id, i) => {
-										const row = room.find((j) => j.id === id);
-										const detail = deckName(
-											id === HOST_ID ? (prepare.deckName ?? "") : (row?.deck ?? ""),
-										);
-										const content = (
-											<>
-												<span
-													className="size-2.5 shrink-0 rounded-full"
-													style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }}
-												/>
-												<span className="truncate text-xs font-medium">{nameOf(id)}</span>
-												{id === HOST_ID && (
-													<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />
-												)}
-												<span className="ml-auto truncate text-[11px] text-muted-foreground">
-													{detail}
-												</span>
-												{byTeams && (
-													<TeamSelector
-														team={teams[id] ?? null}
-														onChange={(e) => setTeams((x) => ({ ...x, [id]: e }))}
-													/>
-												)}
-											</>
-										);
-										return id === HOST_ID ? (
-											<li
-												key={id}
-												className="flex items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5 pl-9"
-											>
-												{content}
-											</li>
-										) : (
-											<li key={id}>
-												<SortableRow
-													i={i}
-													label={t("Move {player}", { player: nameOf(id) })}
-													onMove={seatButtons(ids.length, i, reorder, 1)}
-												>
-													<div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">
-														{content}
-													</div>
-												</SortableRow>
-											</li>
-										);
-									})}
-								</ul>
-							</DndContext>
-						) : (
-							<ul className="flex flex-col gap-1">
-								{room.map((j, i) => (
-									<RoomRow
-										key={`${i}-${j.nickname}`}
-										name={j.nickname || t("Player")}
-										detail={
-											j.role === "spectator"
-												? t("Watching")
-												: j.deck
-													? deckName(j.deck)
-													: t("Preparing their deck…")
-										}
-										color={j.role === "player" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
-										// The host goes first.
-										icon={
-											i === 0 ? (
-												<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />
-											) : j.role === "spectator" ? (
-												<Icon icon="lucide:eye" className="size-3.5" />
-											) : null
-										}
-									/>
-								))}
-							</ul>
-						)}
-						{isHost && apart.length > 0 && (
-							<ul className="flex flex-col gap-1">
-								{apart.map((j) => (
-									<RoomRow
-										key={j.id}
-										name={j.nickname || t("Player")}
-										detail={
-											j.role === "spectator"
-												? t("Watching")
-												: j.deck
-													? deckName(j.deck)
-													: t("Preparing their deck…")
-										}
-										color={null}
-										icon={
-											j.role === "spectator" ? (
-												<Icon icon="lucide:eye" className="size-3.5" />
-											) : null
-										}
-									/>
-								))}
-							</ul>
-						)}
-						{room.length <= 1 && (
-							<p className="p-2.5 text-center text-xs text-muted-foreground">
-								{t("Nobody has arrived yet.")}
-							</p>
-						)}
-					</div>
-					{isHost && (
-						<>
-							{ids.length > 2 && (
-								<div className="flex items-center gap-2">
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => reorder([0, ...randomOrder(ids.length - 1).map((i) => i + 1)])}
+			{isHost && code && <InviteFriends code={code} />}
+			<RoomChoice
+				prepare={prepare}
+				plays={netRole !== "spectator"}
+				playsMissing={isHost ? settings.unidentified : null}
+				onAllow={() => setSettings((a) => ({ ...a, unidentified: true }))}
+				toName={changeNickname}
+				apply={applyDeck}
+			/>
+			<div className="flex flex-col gap-1.5">
+				<span className="text-xs font-medium">{t("In the lobby")}</span>
+				{isHost ? (
+					<DndContext sensors={sensors} onDragEnd={onRelease}>
+						<ul className="flex flex-col gap-1">
+							{ids.map((id, i) => {
+								const row = room.find((j) => j.id === id);
+								const detail = deckName(
+									id === HOST_ID ? (prepare.deckName ?? "") : (row?.deck ?? ""),
+								);
+								const content = (
+									<>
+										<span
+											className="size-2.5 shrink-0 rounded-full"
+											style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }}
+										/>
+										<span className="truncate text-xs font-medium">{nameOf(id)}</span>
+										{id === HOST_ID && (
+											<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />
+										)}
+										<span className="ml-auto truncate text-[11px] text-muted-foreground">
+											{detail}
+										</span>
+										{byTeams && (
+											<TeamSelector
+												team={teams[id] ?? null}
+												onChange={(e) => setTeams((x) => ({ ...x, [id]: e }))}
+											/>
+										)}
+									</>
+								);
+								return id === HOST_ID ? (
+									<li
+										key={id}
+										className="flex items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5 pl-9"
 									>
-										<Icon icon="lucide:shuffle" className="size-3.5" />
-										{t("Shuffle the seats")}
-									</Button>
-									<span className="text-[11px] text-muted-foreground">
-										{t("You, the host, keep the first seat.")}
-									</span>
-								</div>
-							)}
-							<GameSettings
-								settings={settings}
-								onChange={(c) => setSettings((a) => ({ ...a, ...c }))}
-								format={prepare.format}
-								seats={ids.length}
-								seatName={seatName}
+										{content}
+									</li>
+								) : (
+									<li key={id}>
+										<SortableRow
+											i={i}
+											label={t("Move {player}", { player: nameOf(id) })}
+											onMove={seatButtons(ids.length, i, reorder, 1)}
+										>
+											<div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">
+												{content}
+											</div>
+										</SortableRow>
+									</li>
+								);
+							})}
+						</ul>
+					</DndContext>
+				) : (
+					<ul className="flex flex-col gap-1">
+						{room.map((j, i) => (
+							<RoomRow
+								key={`${i}-${j.nickname}`}
+								name={j.nickname || t("Player")}
+								detail={
+									j.role === "spectator"
+										? t("Watching")
+										: j.deck
+											? deckName(j.deck)
+											: t("Preparing their deck…")
+								}
+								color={j.role === "player" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
+								// The host goes first.
+								icon={
+									i === 0 ? (
+										<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />
+									) : j.role === "spectator" ? (
+										<Icon icon="lucide:eye" className="size-3.5" />
+									) : null
+								}
 							/>
-							<StartingPlayerRow
-								settings={settings}
-								onChange={(c) => setSettings((a) => ({ ...a, ...c }))}
-								seats={ids.length}
-								seatName={seatName}
+						))}
+					</ul>
+				)}
+				{isHost && apart.length > 0 && (
+					<ul className="flex flex-col gap-1">
+						{apart.map((j) => (
+							<RoomRow
+								key={j.id}
+								name={j.nickname || t("Player")}
+								detail={
+									j.role === "spectator"
+										? t("Watching")
+										: j.deck
+											? deckName(j.deck)
+											: t("Preparing their deck…")
+								}
+								color={null}
+								icon={
+									j.role === "spectator" ? <Icon icon="lucide:eye" className="size-3.5" /> : null
+								}
 							/>
-							<SwitchRow
-								label={t("Protect other players' battlefields")}
-								help={t(
-									"On the battlefield you only touch what you control; take someone else's with “Take control”. Graveyard, exile and stack stay open.",
-								)}
-								value={protectedBattlefield}
-								onChange={setProtectedBattlefield}
-							/>
-							<TeamsWarning seats={seats} mode={settings.mode} />
-						</>
-					)}
-				</div>
-			</DialogBody>
+						))}
+					</ul>
+				)}
+				{room.length <= 1 && (
+					<p className="p-2.5 text-center text-xs text-muted-foreground">
+						{t("Nobody has arrived yet.")}
+					</p>
+				)}
+			</div>
+		</>
+	);
+	return (
+		<div className="flex min-h-0 flex-1 flex-col gap-2.5">
+			{isHost ? (
+				<SectionTabs
+					inDialog
+					sections={[
+						{
+							id: "players",
+							label: t("Players"),
+							content: (
+								<>
+									{people}
+									{ids.length > 2 && (
+										<div className="flex items-center gap-2">
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() =>
+													reorder([0, ...randomOrder(ids.length - 1).map((i) => i + 1)])
+												}
+											>
+												<Icon icon="lucide:shuffle" className="size-3.5" />
+												{t("Shuffle the seats")}
+											</Button>
+											<span className="text-[11px] text-muted-foreground">
+												{t("You, the host, keep the first seat.")}
+											</span>
+										</div>
+									)}
+									<TeamSettings
+										settings={settings}
+										onChange={changeSettings}
+										seats={ids.length}
+										seatName={seatName}
+									/>
+									<StartingPlayerRow
+										settings={settings}
+										onChange={changeSettings}
+										seats={ids.length}
+										seatName={seatName}
+									/>
+								</>
+							),
+						},
+						{
+							id: "game",
+							label: t("Game##settings"),
+							content: (
+								<>
+									<GameRules
+										settings={settings}
+										onChange={changeSettings}
+										format={prepare.format}
+									/>
+									<SwitchRow
+										label={t("Protect other players' battlefields")}
+										help={t(
+											"On the battlefield you only touch what you control; take someone else's with “Take control”. Graveyard, exile and stack stay open.",
+										)}
+										value={protectedBattlefield}
+										onChange={setProtectedBattlefield}
+									/>
+								</>
+							),
+						},
+						{
+							id: "assists",
+							label: t("Assists"),
+							content: <GameAssists settings={settings} onChange={changeSettings} />,
+						},
+					]}
+				/>
+			) : (
+				<DialogBody>
+					<div className="flex flex-col gap-2.5 p-1">{people}</div>
+				</DialogBody>
+			)}
 			{/* On the phone sideways, notice and buttons in one row: height is for the settings. */}
 			<div className="flex flex-col gap-2.5 landscape:[[data-form-factor=phone]_&]:flex-row landscape:[[data-form-factor=phone]_&]:items-center">
-				{isHost ? (
+				{isHost && problem ? (
+					// Here and not among the settings: it says why it cannot start from any tab.
+					<div className="min-w-0 flex-1">
+						<TeamsWarning seats={seats} mode={settings.mode} />
+					</div>
+				) : isHost ? (
 					<p className="min-w-0 flex-1 text-[11px] text-muted-foreground">
 						{t(
 							"Whoever hasn't sent their deck when the game starts is left out; spectators keep watching.",
@@ -602,10 +645,10 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 					</Button>
 					{isHost && (
 						<Button
-							disabled={!prepare.deckId || prepare.withoutList || !!job || problem !== null}
+							disabled={!prepare.deckId || prepare.withoutList || working || problem !== null}
 							onClick={start}
 						>
-							{job ? (
+							{working ? (
 								<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
 							) : (
 								<Icon icon="lucide:play" className="size-4" />

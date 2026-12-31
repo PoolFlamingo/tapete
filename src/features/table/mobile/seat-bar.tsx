@@ -9,6 +9,7 @@ import { boardOf, NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { attackersOf } from "../arrow-logic";
 import { useExitTransition } from "../exit-transition";
+import { GHOST_ATTRIBUTE } from "../ghost-life";
 import { LifeDeltaOf } from "../life-delta";
 import { useScreen } from "../screen";
 import { chooseGhost, choosePlayer } from "../targeting";
@@ -41,7 +42,9 @@ export function SeatBar() {
 	const first = useTable((s) => s.general?.turn.first ?? null);
 	const ghost = useTable((s) => s.general?.ghost ?? null);
 	const others = useTable((s) => s.general?.extraGhosts ?? NONE);
-	const showGhost = useUi((s) => s.table.ghost);
+	const showGhost = useUi((s) => s.table.ghost) || ghost?.board != null;
+	const folded = useUi((s) => s.table.ghostsFolded);
+	const watched = useScreen((s) => s.watchedGhost);
 	const [follow, setFollow] = useFollowSetting();
 	const teams = useTable((s) => s.general?.teams);
 	const online = useNet((s) => s.role !== null);
@@ -208,9 +211,24 @@ export function SeatBar() {
 										type="button"
 										aria-label={ghostName(t, other, others.length)}
 										onClick={() => {
-											if (!chooseGhost(t, other)) useScreen.getState().setLayer("life");
+											if (chooseGhost(t, other)) return;
+											const screen = useScreen.getState();
+											// One that fights: first its creatures; again, its life.
+											if (f.board && (folded || watched !== i)) {
+												screen.watchGhost(i);
+												useUi.getState().setTableSettings({ ghostsFolded: false });
+											} else screen.setLayer("life");
 										}}
-										className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs"
+										data-attack-ghost={other === null ? "" : String(other)}
+										// One whose side is not shown: the arrows from and to it end here.
+										{...(f.board && !folded && watched !== i
+											? { [GHOST_ATTRIBUTE]: other === null ? "" : String(other) }
+											: {})}
+										aria-pressed={f.board ? !folded && watched === i : undefined}
+										className={cn(
+											"flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs",
+											f.board && !folded && watched === i && "bg-white/20",
+										)}
 									>
 										<Icon icon="game-icons:ghost" className="size-3.5 shrink-0 opacity-80" />
 										<span className="flex min-w-0 flex-1 flex-col leading-tight">

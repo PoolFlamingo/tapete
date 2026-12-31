@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::ids::CardId;
+use crate::ids::{CardId, PlayerId};
 
 pub mod cards;
 mod reactions;
@@ -98,6 +98,18 @@ pub struct SparringReaction {
     #[serde(alias = "porQue")]
     pub reason: Explanation,
     pub base: Vec<Explanation>,
+    /// The seat of the ghost that reacts, if the ghosts fight, and the mana it pays: the one it
+    /// kept in its turn (`GhostBoard::free_mana`). Catalogue 18: without them nothing is written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub seat: Option<PlayerId>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[ts(as = "Option<u8>", optional)]
+    pub paid: u8,
+}
+
+fn is_zero(n: &u8) -> bool {
+    *n == 0
 }
 
 /// The card the ghost reacts with.

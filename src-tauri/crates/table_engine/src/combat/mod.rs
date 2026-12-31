@@ -25,7 +25,7 @@ use crate::linked::Applied;
 use crate::model::{Card, Endpoint, Game};
 use traits::{traits_of_strings, Trait};
 
-pub use propose::{dealt_damage, fight_of, propose, CombatView, CombatWarning, Fight};
+pub use propose::{dealt_damage, fight_of, propose, CombatView, CombatWarning, Duels, Fight};
 
 /// What a confirmed combat changes (`Action::ResolveCombat`). The proposal of `propose`, or
 /// the one the defender corrected.

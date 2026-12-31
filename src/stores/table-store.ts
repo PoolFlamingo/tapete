@@ -12,7 +12,9 @@ import type { Variants } from "@/bindings/Variants";
 import type { ViewPatch } from "@/bindings/ViewPatch";
 import type { ZoneRef } from "@/bindings/ZoneRef";
 import type { ZoneView } from "@/bindings/ZoneView";
+import { standaloneTranslation } from "@/components/language-provider";
 import { announce, announceCards, arrivedInHand, untappedIn } from "@/features/table/effects";
+import { withCreatureName } from "@/features/table/ghosts/creatures";
 import { resetLifeHistory } from "@/features/table/life-history";
 import { useReplay } from "@/stores/replay-store";
 import { useOriginals, withOriginals } from "./originals-store";
@@ -59,11 +61,15 @@ export const EMPTY_TABLE: Table = {
 	general: null,
 };
 
+/** A card as this screen shows it: its original, or the name of a ghost's creature translated. */
+const seen = (c: CardView, originals: Parameters<typeof withOriginals>[1]): CardView =>
+	withCreatureName(withOriginals(c, originals), standaloneTranslation);
+
 /** The whole table from a view. */
 export function fromView(v: TableView): Table {
 	const cards: Record<number, CardView> = {};
 	const originals = useOriginals.getState();
-	for (const c of v.cards) cards[c.id] = withOriginals(c, originals);
+	for (const c of v.cards) cards[c.id] = seen(c, originals);
 	const zones: Record<string, ZoneView> = {};
 	for (const z of v.zones) zones[zoneKey(z.zone)] = z;
 	const players: Record<number, PlayerView> = {};
@@ -94,7 +100,7 @@ export function withPatch(m: Table, p: ViewPatch): Table | null {
 		cards = { ...m.cards };
 		for (const id of p.removed) delete cards[id];
 		const originals = useOriginals.getState();
-		for (const c of p.cards) cards[c.id] = withOriginals(c, originals);
+		for (const c of p.cards) cards[c.id] = seen(c, originals);
 	}
 	let zones = m.zones;
 	if (p.zones.length > 0) {

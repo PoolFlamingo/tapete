@@ -19,6 +19,7 @@ import type { CardSourceKind } from "@/bindings/CardSourceKind";
 import type { CardSummary } from "@/bindings/CardSummary";
 import type { CatalogTheme } from "@/bindings/CatalogTheme";
 import type { Collection } from "@/bindings/Collection";
+import type { ContactMessage } from "@/bindings/ContactMessage";
 import type { Currency } from "@/bindings/Currency";
 import type { Deck } from "@/bindings/Deck";
 import type { DeckCard } from "@/bindings/DeckCard";
@@ -134,6 +135,7 @@ export interface Commands {
 	app_exit: { args: Record<string, never>; result: null };
 	app_close_seen: { args: Record<string, never>; result: null };
 	support_open: { args: Record<string, never>; result: null };
+	contact_send: { args: { message: ContactMessage }; result: null };
 	usage_start: { args: { language: string }; result: null };
 	usage_count: { args: Record<string, never>; result: boolean };
 	usage_count_set: { args: { enabled: boolean }; result: null };

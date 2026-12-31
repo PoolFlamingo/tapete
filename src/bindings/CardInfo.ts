@@ -64,4 +64,10 @@ offers?: Array<EffectOffer>,
  * The kinds of rule it puts on the whole table that nobody applies but the players
  * (`cost`, `forbids`, `landDrop`, `handSize`, `entersTapped`, `replaces`): only to remind of it.
  */
-tableRules?: Array<string>, };
+tableRules?: Array<string>, 
+/**
+ * What its text says of the creature it is paired with (Soulbond), in English as the card
+ * says it: only to read it on both, since half of them give an ability in quotes that the
+ * table does not play. Catalogue 17.
+ */
+pairText?: string, };

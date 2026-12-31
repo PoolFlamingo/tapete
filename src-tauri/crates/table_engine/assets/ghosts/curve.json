@@ -1,0 +1,11 @@
+{
+	"source": "EDHREC average decks of ten commanders (src/features/library/sample-lists.ts)",
+	"decks": 10,
+	"average": {
+		"lands": 35,
+		"rocks": 5,
+		"manaCreatures": 2,
+		"creatures": [1, 5, 6, 5, 2, 1, 1],
+		"other": 36
+	}
+}

@@ -210,8 +210,8 @@ single interface that changes with the form factor, never separate screens; the 
   A card that is not on the table (a token to create, no `CardId`) goes through `useLooseEnlarge` (`table/loose-view.tsx`;
   with a finger, holding it, because a tap creates it).
   The table bar on the phone uses `MOBILE_BUTTON` (36 px, compact on purpose); the mulligan
-  in landscape goes in one row (`cardInRow`); “Play” on the phone keeps in view format,
-  list and four buttons in a row, and the rest (name included) goes to the “Game options” sheet
+  in landscape goes in one row (`cardInRow`); “Play” on the phone keeps in view the mode, format,
+  list and one button, and the rest (name included) goes to the “Game options” sheet
   (`table/mobile-entry.tsx`). Battlefield cards go in a
   zoomable layer (`table/gestures.ts::withView`): never convert positions with `layout.battlefield` by
   hand; `touch-action: none` only on the board. A tooltip with information uses
@@ -330,7 +330,8 @@ lacks a string gets the English one.
   a copy, `Err` changes nothing) → `view`/`patch` per viewer (of a
   hidden zone only the number). `log.rs` undoes with `Change::Restore`
   (the whole game), redoes by re-resolving intents and replays with snapshots
-  every 50. 🛑 `Action`/`Change` are never changed or removed: a new variant
+  every 50. Online each one undoes and redoes only their own, as many as they want until somebody else plays; 🛑 what is left to redo
+  comes from the events (`log.rs::asked`), so it survives saving, resuming and changing host. 🛑 `Action`/`Change` are never changed or removed: a new variant
   = bump `CATALOG_VERSION` and write `tests/catalogo/v<N>.json` (the one exception was 4.1.2: catalogue 9 is
   catalogue 8 under English names, and what versions 1 to 8 wrote is still read through aliases).
   The app: `src-tauri/src/table/` (`setup.rs` from the deck to the table, with the
@@ -424,7 +425,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 22 (the helper cards of a deck go to the tokens section when a game starts, by `is_game_piece` in `table_engine::setup`: a peer that splits them by the old rule starts a different game); before 21 (catalogue v16: diving, `Lasts::CombatDamage` and `Change::Action.dealt_damage`; Pablo, 2026-12-26: see «Diving» below), before 20 (catalogue v15: `AttackFromPile`, a pile split between several targets in one event, `dialogs/pile-attack.tsx`; Pablo, 2026-12-25), before 19 (catalogue v14: `SetPt`, a row of the power and toughness of all the chosen cards in one event, `dialogs/pt-dialog.tsx`; the screen no longer sends `Pt`; Pablo, 2026-12-25), before 18 (what a group gives in power and toughness only reaches what can have it, `filter::can_have_pt`, and the cards it leaves out are in the event, `resolve::left_out`: an earlier copy would count a kindred Equipment and its games would split; Pablo, 2026-12-24), before 17 (the experimental cards, `CardInfo.experimental`; Pablo, 2026-12-23; the catalogue does not change), before 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 24 (catalogue v18: the ghosts that fight, `GhostBlocks`, `GhostMana`, `Change::Action.ghosts`; Pablo, 2026-12-31: see «Ghosts that fight» below); before 23 (catalogue v17: `Pair`/`Unpair`, `Game.pairs` and `Targets::Pair`; Pablo, 2026-12-31: see «Paired creatures» below); before 22 (the helper cards of a deck go to the tokens section when a game starts, by `is_game_piece` in `table_engine::setup`: a peer that splits them by the old rule starts a different game); before 21 (catalogue v16: diving, `Lasts::CombatDamage` and `Change::Action.dealt_damage`; Pablo, 2026-12-26: see «Diving» below), before 20 (catalogue v15: `AttackFromPile`, a pile split between several targets in one event, `dialogs/pile-attack.tsx`; Pablo, 2026-12-25), before 19 (catalogue v14: `SetPt`, a row of the power and toughness of all the chosen cards in one event, `dialogs/pt-dialog.tsx`; the screen no longer sends `Pt`; Pablo, 2026-12-25), before 18 (what a group gives in power and toughness only reaches what can have it, `filter::can_have_pt`, and the cards it leaves out are in the event, `resolve::left_out`: an earlier copy would count a kindred Equipment and its games would split; Pablo, 2026-12-24), before 17 (the experimental cards, `CardInfo.experimental`; Pablo, 2026-12-23; the catalogue does not change), before 16 (catalogue v13: the linked effects, `CardInfo.offers`; Pablo, 2026-12-21: see «Linked effects» below), before 15 (the shared commander tax, `Variants.shared_tax`, and the unidentified cards, `CardInfo.unidentified`; the catalogue does not change), before 14 (catalogue v12: the combat assistance, `ArrowKind::Block`, `ResolveCombat`, `CombatEffect` and the combat traits of `CardInfo`; Pablo, 2026-12-13: see «Combat assistance» below), before 13 (catalogue v11: `PileLands` and `ControlTurn`; Pablo, 2026-12-12: see «Controlling another player's turn» below), before 12 (no sideboard, changing deck between games; Pablo, 2026-12-09), before 11 (optional phases, reminders and proliferate, catalogue v10; Pablo, 2026-12-06: see «Optional phases» below), before 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -441,8 +442,12 @@ lacks a string gets the English one.
   `deep_link.rs` (`tauri-plugin-deep-link` + single-instance, the latter only without
   `TAPETE_PERFIL`; `rust-ini` pinned to 0.21.1 in `Cargo.lock`); the link only
   fills in “Join with a code”, joining is pressed by the person.
+  **The menu of «Play» follows the mode** (Pablo, 2026-12-31): Solo, Local or Online on top (`table/entry-mode.tsx`, `table.entryMode`), one main
+  button, and the options of that mode in tabs (`table/section-tabs.tsx`: Game, Opponents, Assists; Players instead of Opponents in the local game
+  and the waiting room). 🛑 A new option goes only in the tab of the modes where it means something (`sections` in `entry.tsx`; `GameRules`,
+  `GameAssists`, `TeamSettings` in `game-settings.tsx`), never loose nor in all of them. In a local game, life and mulligan `null` = the format's.
   **Several players** (Phase G; Pablo, 2026-10-27): from 1 to 10 in a local
-  game (“Local game…”, `local-game.tsx` + `local-config.ts`: who is
+  game (“Local”, `local-game.tsx` + `local-config.ts`: who is
   being viewed is who plays, `table_view_as`) or online. Screen-only
   layouts (`board-layout.ts::distribute`: single, split, focus, grid,
   teams; `mini-board.tsx` thumbnails sampled at 10/s by `slow-store.ts`;
@@ -458,7 +463,7 @@ lacks a string gets the English one.
   `features/table/{death,damage-source}.tsx` and `net/absentees.tsx`.
   **More ghosts** (Pablo, 2026-11-05): in solo play, up to 9 imagined rivals
   (`Game.extra_ghosts`, catalogue v6, `PROTOCOL` 7), each with their life, poison and commander
-  damage; only markers: 🛑 sparring does not read them, they bring no more reactions. On the phone, with
+  damage; only markers: 🛑 sparring does not read them, they bring no more reactions (with creatures of their own: «Ghosts that fight» below). On the phone, with
   several, small chips (they would cover the battlefield). Card badges with symbol and text, at the top and
   stacked (`badges.tsx`); on a card ≤ 96 px, only the symbol (container query).
   **Playmat mid-game and settings at the table** (Pablo, 2026-11-24): `Action::ChangePlaymat` (catalogue v8,
@@ -544,6 +549,25 @@ lacks a string gets the English one.
   takes. A state of the card (keyword counter `Diving`), never a `~` one. 🛑 Who has dealt damage is worked out by `resolve::dealt_damage` and travels in the event
   (`dealt_damage`); `apply` only obeys. It is looked at when confirming the combat, leaving the Combat step and passing the turn with attack arrows, so it also
   works without the assistance or the phases; power 0, prevented damage and blocking do not count, and an arrow taken off by hand is asked (`diving-ui.tsx`).
+  **Paired creatures** (Soulbond; Pablo, 2026-12-31; catalogue v17, `PROTOCOL` 23): `table_engine::linked::pairs` and, on screen, `linked/pairs.ts`. The pair is of
+  the table (`Game.pairs`), 🛑 not of the effect: some cards only say «the creature it's paired with» and two creatures may be paired by hand. What either text gives to
+  both is a linked effect with `Targets::Pair`, born in the same event as the pair and gone with it; `pairs::settle` undoes it as soon as one is not a creature there,
+  phases out or changes control. It is offered when either enters (`pairsOfferedBy`), never done by itself: the rules say «you may».
+  **Ghosts that fight** (Pablo, 2026-12-31; plan `plans/20261231 - fantasmas-en-combate/`; catalogue v18, `PROTOCOL` 24): rivals that
+  grow, block and attack, to see whether a deck holds: a switch in the «Opponents» tab of the solo game (`Variants.ghosts`, `table.ghostsFight`, off by default, with its strength
+  `GhostPressure`), 🛑 apart from the sparring (one does not turn on the other; with both, a reaction is paid with the mana of a ghost, `SparringReaction.seat`/`.paid`). It turns on the combat assistance, which does the arithmetic. Engine in
+  `table_engine::ghosts`: each ghost has a seat of its own from `FIRST_GHOST_SEAT` (200) with real cards on the battlefield, so everything a player does to a card
+  works on them (destroy, exile, steal, an effect); 🛑 that seat is **not** in `Game.players`, so a name is always asked for with `ghosts/logic.ts::seatName`. A ghost's turn goes inside `PassTurn`
+  (`resolve` decides it, `Change::Action.ghosts` carries it, `apply` only obeys): at most one land per turn, never more lands than turns, what it draws without replacement from a deck by kinds
+  (`assets/ghosts/curve.json`, measured on the ten sample decks by `scripts/ghost-curve.py`), and creatures only with the mana it has. 🛑 Its hand and library never reach the screen by kinds.
+  It blocks **when asked** («Does it block?» in the combat panel, `GhostBlocks`; `ghosts/policy.rs`, with the reason of each block), so there is time for an instant before and after, and its blocks are arrows
+  like any other. 🛑 The zones of a ghost that is removed stay, empty: a patch cannot say that a zone is gone. Screen in `features/table/ghosts/`: their side is a band over the board (`band.ts`, pure and tested; it folds; on the
+  phone one ghost at a time, the one of the seat bar), and the creatures are painted (`ghost-face.tsx`), without an image or network.
+  **They attack** in that same `PassTurn` (`ghosts/attack.rs`: whom, by a weighted draw; with what, with the reason of each one) the player, their planeswalkers and each other (`GhostClash`, already decided in the event;
+  `GhostRules.hurt_each_other` = whether it takes life). 🛑 If anybody attacks the player the turn stops in `Turn.ghosts` and the player answers with what the table already has (block, exile them, a Fog, a creature with flash);
+  the **second** `PassTurn` («My turn») starts their turn. No new action: undo, save and replay know nothing about ghosts. On screen, `ghosts/attack.ts` (pure) and `attack-panel.tsx` («All the attackers…», «Respond»), and
+  before passing, what the engine would forget is asked (`questionBeforePass`: damage not confirmed, deaths not buried). The end shows `PressureSummary`: 🛑 what happened, never a percentage or a forecast. The strengths are
+  pinned in `tests/ghosts.rs` (against whoever does nothing, defeat on turn 9 to 12 with the middle one; never before 7 with nine ghosts).
   **«Untap…»** (Pablo, 2026-12-26; `menus/untap-menu.tsx`): by kind, by creature type or everything; `U` is still everything. By kind it is a card's effect, not
   the untap step, so «doesn't untap» does not stop it.
   **Shared commander tax** (Pablo, 2026-12-21; `PROTOCOL` 15): a deck takes **as many commanders as wanted** (partner, a background, the four Ninja
@@ -580,6 +604,9 @@ lacks a string gets the English one.
   new game event and undoing back to the beginning leaves the same). Without a draw (`MatchView.starter`: chosen by hand or lost) there is
   no roulette, nor in solo play, nor with `startingRoulette` off (Settings > Game table); that is why the host sends `FromHost::Match` also in a single game if it was chosen. The turn: `turn.tsx`
   (`TurnChip` in the bar, `TurnNotice` on advancing, `TurnRing` on the board), flag in `player-marks.tsx`. “Your turn” only online.
+  🛑 **The roulette never waits for the app** (Pablo, 2026-12-31): while it turns, every image of the game is being prepared. The wheel is a layer of its own moved by
+  the browser's animations (`moveWheel`, never per frame from React and without blur or shadows on top), the images are made in a rayon pool that leaves two cores free
+  (`table/setup.rs`), Rust tells at most ten progress notices per second (`table/pace.rs`) and the screen reads them only in `job-progress.tsx`, never in the whole «Play» screen.
   **Notes** (Pablo, 2026-10-29): `Action::{AddNote,EditNote,RemoveNote}`
   (catalogue v3, `tests/catalogo/v3.json`) and `NoteOnCard`/`AttachNote` (v4: a
   note attached to a battlefield card, `Note.card`; it detaches by itself if the card
@@ -809,6 +836,10 @@ lacks a string gets the English one.
   `/support` of the server in the browser, 🛑 never a donation platform's address, with nothing about the person, and the
   app never brings it up by itself. 🛑 Donating unlocks nothing. Whether there are donations is said by the server (its
   `/admin/support`, off by default).
+- **Help and suggestions** (Pablo, 2026-12-31; `contact.rs`, `features/settings/contact-dialog.tsx`, `POST /api/v1/contact`; the web has the same in
+  `/contact` and the server's panel reads it in `/admin/contact`): Settings > «About». The email is required. With it goes a random code made up only
+  for this (`contact.device`), 🛑 never `usage.id` nor the Friends key, which would then say whose they are: that is why it is not signed. 🛑 Whoever is
+  blocked is never told, here either: the server answers them the same.
 - **The devices that open the app** (Pablo, 2026-12-28; `usage.rs`, `/api/v1/device`): with Friends on or off, so that the server's panel
   knows them. A random identifier made up only for this (`usage.id`), told at every startup and as soon as something changes
   (`Usage::changed`: language, Friends). 🛑 **No name** (Pablo decided on anonymous; the automatic one is the computer's) and never through
@@ -1116,6 +1147,11 @@ lacks a string gets the English one.
   carries on without the `android-aarch64` entry.
 
 ## Way of working
+
+- 🛑 **Everything works in every situation, unless there is a justified reason** (Pablo, 2026-12-31): alone, local or online,
+  host or guest, desktop or phone, a new game or one resumed, after undoing or reconnecting. A control that is shown works; when it
+  does not, it is made to work, never hidden to cover the hole. A real exception (hidden information, what is somebody else's, what
+  the system cannot do) is written down with its reason, in the code and here or in the wiki, and the screen does not offer it.
 
 Programming and tests are done on the cloud machine (with WebKitGTK
 installed to compile the app crate), it is synced to

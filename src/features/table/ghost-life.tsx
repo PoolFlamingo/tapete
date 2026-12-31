@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import type { Action } from "@/bindings/Action";
+import type { GhostBoard } from "@/bindings/GhostBoard";
 import type { GhostLife as GhostLifeData } from "@/bindings/GhostLife";
 import { ContextualContent } from "@/components/contextual-content";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { TapHelp } from "@/components/tap-help";
+import { Button } from "@/components/ui/button";
 import {
 	ContextMenu,
 	ContextMenuItem,
@@ -16,11 +18,13 @@ import {
 } from "@/components/ui/context-menu";
 
 import { cn } from "@/lib/utils";
-import { NONE, useTable } from "@/stores/table-store";
+import { countIn, NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
-import { perform } from "./actions";
+import { perform, zoneOf } from "./actions";
 import { attackersOfGhost } from "./arrow-logic";
 import { commandersOf, safeDelta } from "./commander-damage";
+import { isGhostOut } from "./ghosts/attack";
+import { endpointOf } from "./ghosts/logic";
 import { HoldStepButton } from "./hold-step";
 import { LifeDelta } from "./life-delta";
 import { ghostName } from "./mobile/life-logic";
@@ -45,13 +49,17 @@ const MAX_GHOSTS = 9;
  * reactions.
  */
 export function GhostLifePanel() {
+	const { t } = useLang();
 	const f = useTable((s) => s.general?.ghost ?? null);
 	const others = useTable((s) => s.general?.extraGhosts ?? NONE);
 	const show = useUi((s) => s.table.ghost);
 	// On mobile it goes a bit lower (top right is "Pass turn") and is smaller.
 	const mobile = useMobileTable();
-	if (!f?.visible || !show) return null;
+	// With battlefields of their own they are here when their side is folded, whatever that setting says.
+	const fights = f?.board != null;
+	if (!f?.visible || !(show || fights)) return null;
 	const top = mobile ? 52 : 56;
+	const theirs = fights ? others.length + 1 : 0;
 	return (
 		<div
 			// With `wrap-reverse` the cross axis is reversed: `items-start` sticks them to the right.
@@ -64,6 +72,17 @@ export function GhostLifePanel() {
 				maxHeight: `calc(100% - ${top + BOTTOM_HEIGHT}px)`,
 			}}
 		>
+			{theirs > 0 && (
+				<Button
+					size="xs"
+					variant="secondary"
+					className="pointer-events-auto rounded-full shadow-lg"
+					onClick={() => useUi.getState().setTableSettings({ ghostsFolded: false })}
+				>
+					<Icon icon="lucide:chevron-down" />
+					{t("See their side")}
+				</Button>
+			)}
 			<StatTracker f={f} other={null} others={others.length} />
 			{others.map((x, i) => (
 				// They are identified by their place: when one is removed, those behind take over its place.
@@ -83,14 +102,20 @@ const BOTTOM_HEIGHT = 165;
  * It turns red when it would be out (life, poison or a commander); who wins is
  * decided by the person.
  */
-function StatTracker({
+export function StatTracker({
 	f,
 	other,
 	others,
+	inSide = false,
+	narrow = false,
 }: {
 	f: GhostLifeData;
 	other: number | null;
 	others: number;
+	/** On the ghosts' side (`ghosts/ghost-side.tsx`), which already is the target of the arrows. */
+	inSide?: boolean;
+	/** Without − and +: the wheel, the menu or, on a phone, the life screen. */
+	narrow?: boolean;
 }) {
 	const { t } = useLang();
 	const isTargeting = useScreen((s) => s.mode?.kind === "arrow");
@@ -105,7 +130,7 @@ function StatTracker({
 	const mobile = useMobileTable();
 	// On mobile, with several, a small chip: otherwise they would cover the battlefield. Tapping
 	// it opens the life screen, where each one is with its counts (and holding it, its menu).
-	const compact = mobile && others > 0;
+	const compact = narrow || (mobile && others > 0);
 	const [pending, setPending] = useState(0);
 	const timer = useRef<number | null>(null);
 	const accumulated = useRef(0);
@@ -125,16 +150,28 @@ function StatTracker({
 
 	const poison = f.poison ?? 0;
 	const commanders = Object.entries(f.commanderDamage).filter(([, n]) => n > 0);
-	const out =
-		f.life <= 0 || poison >= poisonLimit || commanders.some(([, n]) => n >= commanderLimit);
+	const out = isGhostOut(f, { poisonLimit, commanderDamageLimit: commanderLimit });
 	const attacked = attackersOfGhost(arrows, cards, other);
 	return (
 		<GhostMenu f={f} other={other} others={others}>
 			<div
-				{...{ [GHOST_ATTRIBUTE]: other === null ? "" : String(other) }}
+				{...(inSide
+					? {}
+					: {
+							[GHOST_ATTRIBUTE]: other === null ? "" : String(other),
+							// Dropping my creatures here attacks this ghost (`targeting.ts::attackGhostAt`).
+							"data-attack-ghost": other === null ? "" : String(other),
+						})}
 				className={cn(
-					"pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/60 text-white shadow-lg backdrop-blur-md",
-					compact ? "min-h-8 px-2 py-0.5" : mobile ? "px-1.5 py-0" : "px-2 py-1",
+					"pointer-events-auto flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/60 text-white shadow-lg",
+					!inSide && "backdrop-blur-md",
+					inSide
+						? "h-7 px-2 py-0"
+						: compact
+							? "min-h-8 px-2 py-0.5"
+							: mobile
+								? "px-1.5 py-0"
+								: "px-2 py-1",
 					isTargeting && "cursor-crosshair ring-2 ring-primary",
 					!isTargeting && out && "ring-2 ring-rose-500",
 				)}
@@ -145,7 +182,7 @@ function StatTracker({
 						e.stopPropagation();
 					}
 				}}
-				onClick={compact ? () => useScreen.getState().setLayer("life") : undefined}
+				onClick={compact && mobile ? () => useScreen.getState().setLayer("life") : undefined}
 				onWheel={(e) => add(e.deltaY < 0 ? 1 : -1)}
 				data-tutorial={other === null ? "table-ghost" : undefined}
 			>
@@ -155,7 +192,7 @@ function StatTracker({
 				) : (
 					<span className="text-[10px] opacity-70">{ghostName(t, other, others)}</span>
 				)}
-				{compact && (
+				{compact && others > 0 && (
 					<span aria-hidden="true" className="text-[10px] opacity-70 tabular-nums">
 						{other === null ? 1 : other + 2}
 					</span>
@@ -244,7 +281,55 @@ function poisonAction(other: number | null, delta: number): Action {
 		: { type: "otherGhostPoison", ghost: other, delta };
 }
 
-function GhostMenu({
+/** Of a ghost that fights: its lands and rocks by hand, and where its dead creatures are. */
+function FightingItems({ other, board }: { other: number | null; board: GhostBoard }) {
+	const { t } = useLang();
+	const graveyard = useTable((s) => countIn(s, zoneOf(board.seat, "graveyard")));
+	const exile = useTable((s) => countIn(s, zoneOf(board.seat, "exile")));
+	const mana = (lands: number, rocks: number) =>
+		perform({ type: "ghostMana", ghost: endpointOf(other), lands, rocks });
+	const see = (zone: "graveyard" | "exile") =>
+		useScreen.getState().open({ kind: "zone", player: board.seat, zone });
+	return (
+		<>
+			<ContextMenuSeparator />
+			<ContextMenuSub>
+				<ContextMenuSubTrigger>
+					<Icon icon="game-icons:forest" />
+					{t("Its lands and mana rocks")}
+				</ContextMenuSubTrigger>
+				<ContextMenuSubContent className="text-xs">
+					<ContextMenuItem onSelect={() => mana(1, 0)}>
+						<Icon icon="lucide:plus" />
+						{t("One more land")}
+					</ContextMenuItem>
+					<ContextMenuItem disabled={board.lands === 0} onSelect={() => mana(-1, 0)}>
+						<Icon icon="lucide:minus" />
+						{t("One less land")}
+					</ContextMenuItem>
+					<ContextMenuItem onSelect={() => mana(0, 1)}>
+						<Icon icon="lucide:plus" />
+						{t("One more mana rock")}
+					</ContextMenuItem>
+					<ContextMenuItem disabled={board.rocks === 0} onSelect={() => mana(0, -1)}>
+						<Icon icon="lucide:minus" />
+						{t("One less mana rock")}
+					</ContextMenuItem>
+				</ContextMenuSubContent>
+			</ContextMenuSub>
+			<ContextMenuItem disabled={graveyard === 0} onSelect={() => see("graveyard")}>
+				<Icon icon="game-icons:tombstone" />
+				{t("See its graveyard ({n})##ghost", { n: graveyard })}
+			</ContextMenuItem>
+			<ContextMenuItem disabled={exile === 0} onSelect={() => see("exile")}>
+				<Icon icon="game-icons:portal" />
+				{t("See its exile ({n})##ghost", { n: exile })}
+			</ContextMenuItem>
+		</>
+	);
+}
+
+export function GhostMenu({
 	f,
 	other,
 	others,
@@ -331,6 +416,7 @@ function GhostMenu({
 						</ContextMenuSubContent>
 					</ContextMenuSub>
 				)}
+				{f.board && <FightingItems other={other} board={f.board} />}
 				<ContextMenuSeparator />
 				<ContextMenuItem
 					disabled={others + 1 >= MAX_GHOSTS}

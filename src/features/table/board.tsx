@@ -53,6 +53,9 @@ import {
 	withView,
 } from "./gestures";
 import { GhostLifePanel } from "./ghost-life";
+import { withGhostSide } from "./ghosts/band";
+import { GhostSideLayer, useGhostsOnBoard } from "./ghosts/ghost-side";
+import { FIRST_GHOST_SEAT } from "./ghosts/logic";
 import { dropInHand, slotAt, sortHand, useHandOrder } from "./hand-order";
 import { HandSortMenu } from "./hand-sort-menu";
 import { useLibraryEffects } from "./library-effects";
@@ -69,7 +72,16 @@ import { keyOf, shortcutFor } from "./shortcuts";
 import { cardImageWidth, HAND_3D, type PressHandler, TableCardView } from "./table-card";
 import { useMobileTable } from "./table-format";
 import { LooseNotes } from "./table-notes";
-import { attackPlayer, attackTargetAt, blockTargetAt, blockWith, chooseCard } from "./targeting";
+import {
+	attackGhost,
+	attackGhostAt,
+	attackPlayer,
+	attackTargetAt,
+	blockTargetAt,
+	blockWith,
+	chooseCard,
+	ghostDefending,
+} from "./targeting";
 import { actingSeat } from "./turn-control-logic";
 import { ZONE_ICONS, ZONE_NAME_MIN_WIDTH, ZONE_SLOT } from "./zone-icons";
 
@@ -102,8 +114,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 	const sizePercent = useUi((s) => s.table.cardSize);
 	const playmat = useTable((s) => s.players[me]?.playmat ?? null);
 	const mode = useScreen((s) => s.mode);
-	const { touch: isTouch } = useFormFactor();
+	const { touch: isTouch, horizontal } = useFormFactor();
 	const mobile = useMobileTable();
+	const barHidden = useUi((s) => s.table.barHidden);
+	const ghosts = useGhostsOnBoard();
 	const seatBar = useScreen((s) => (mobile ? s.seatBarWidth : 0));
 	const [selectionBox, setSelectionBox] = useState<Rect | null>(null);
 	// The battlefield's zoom and pan (only with two fingers), and whether a gesture is in progress.
@@ -138,9 +152,21 @@ export function Board({ deckId }: { deckId: string | null }) {
 	}, []);
 
 	const base = useMemo(
-		() => layoutBoard(size.w, size.h, sizePercent, mobile, seatBar),
-		[size.w, size.h, sizePercent, mobile, seatBar],
+		() =>
+			withGhostSide(layoutBoard(size.w, size.h, sizePercent, mobile, seatBar), ghosts, {
+				mobile,
+				horizontal,
+				// Under the table bar, or the tab that brings it back.
+				top: barHidden ? 18 : mobile ? 48 : isTouch ? 70 : 52,
+			}),
+		[size.w, size.h, sizePercent, mobile, seatBar, ghosts, horizontal, barHidden, isTouch],
 	);
+	const side = base.ghosts?.rect;
+	const ghostSideEnd = mobile && horizontal && side ? side.x + side.w : 0;
+	useEffect(() => {
+		useScreen.getState().setGhostSideEnd(ghostSideEnd);
+		return () => useScreen.getState().setGhostSideEnd(0);
+	}, [ghostSideEnd]);
 	// With zoom, `battlefield` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
 	const layout = useMemo(() => withView(base, view), [base, view]);
 	const layoutRef = useRef(layout);
@@ -270,7 +296,11 @@ export function Board({ deckId }: { deckId: string | null }) {
 				? [c.id, ...m.selection.filter((x) => x !== c.id)]
 				: [c.id];
 			if (!m.selection.includes(c.id)) m.select([c.id]);
-			const onBattlefield = c.zone.type === "owned" && c.zone.zone === "battlefield";
+			// A ghost's creature is on its own side: it is carried like a card from another zone.
+			const onBattlefield =
+				c.zone.type === "owned" &&
+				c.zone.zone === "battlefield" &&
+				c.zone.player < FIRST_GHOST_SEAT;
 			const p0 = point(e);
 			const kind = e.pointerType;
 			// The pen has "hover" and native double click (`table-card.tsx`): it behaves like the mouse.
@@ -410,6 +440,8 @@ export function Board({ deckId }: { deckId: string | null }) {
 				// The cards stay where they were.
 				const attacked = attackTargetAt(ev.clientX, ev.clientY);
 				if (attacked !== null && attackPlayer([...ids, ...together], attacked, t)) return;
+				const ghost = attackGhostAt(ev.clientX, ev.clientY);
+				if (ghost && attackGhost([...ids, ...together], ghost.other)) return;
 				// Dropped on an attacker's row of the combat panel: they block it.
 				const blocked = blockTargetAt(ev.clientX, ev.clientY);
 				if (blocked !== null && blockWith([...ids, ...together], blocked)) return;
@@ -595,7 +627,11 @@ export function Board({ deckId }: { deckId: string | null }) {
 					)}
 					<HandLayer disp={layout} onPress={onPress} onDoubleClick={onDoubleClick} />
 					<Zones disp={layout} onPress={onPress} />
-					<GhostLifePanel />
+					{base.ghosts ? (
+						<GhostSideLayer side={base.ghosts} onPress={onPress} onDoubleClick={onDoubleClick} />
+					) : (
+						<GhostLifePanel />
+					)}
 					<LooseNotes />
 					<Clipped crop={clipId} z={8500}>
 						<LiveGhosts disp={layout} />
@@ -627,9 +663,12 @@ export function Board({ deckId }: { deckId: string | null }) {
 					)}
 					{mode?.kind === "block" && (
 						<div className="absolute top-14 left-1/2 z-[7100] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-1 pr-1 pl-3 text-xs text-primary-foreground shadow">
-							{t("Tap your creatures that block {name}", {
-								name: useTable.getState().cards[mode.attacker]?.origin?.name ?? "?",
-							})}
+							{t(
+								ghostDefending(useTable.getState(), mode.attacker) === null
+									? "Tap your creatures that block {name}"
+									: "Tap the ghost's creatures that block {name}",
+								{ name: useTable.getState().cards[mode.attacker]?.origin?.name ?? "?" },
+							)}
 							<Button
 								size="xs"
 								variant="secondary"
@@ -1526,7 +1565,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 						}}
 					>
 						<Lifted en3d={in3d}>
-							<CardImage image={visibleFace(c)} width={cardImageWidth(w, quality)} />
+							<CardImage image={visibleFace(c)} width={cardImageWidth(w, quality)} card={c} />
 						</Lifted>
 					</div>
 				);
@@ -1558,7 +1597,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 						}}
 					>
 						<Lifted en3d={in3d}>
-							<CardImage image={visibleFace(c)} width={width} />
+							<CardImage image={visibleFace(c)} width={width} card={c} />
 						</Lifted>
 					</div>
 				);

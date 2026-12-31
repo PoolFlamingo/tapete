@@ -23,6 +23,7 @@ import { useUi } from "@/stores/ui-store";
 import { perform } from "./actions";
 import { PLAYER_COUNTERS } from "./colors";
 import { safeDelta } from "./commander-damage";
+import { isAttackWaiting } from "./ghosts/attack";
 import { HoldStepButton } from "./hold-step";
 import { LifeDelta, lifeTone, useLifeDelta } from "./life-delta";
 import { LifeHistory } from "./life-history-view";
@@ -71,6 +72,7 @@ export function PlayerLife({
 	// And whoever's turn is controlled by someone else online does not pass it.
 	const taken = useTable(turnTakenFromMe);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
+	const attackWaiting = useTable((s) => isAttackWaiting(s.general));
 	const team = useTable((s) =>
 		j?.team != null ? s.general?.teams.find((e) => e.id === j.team) : undefined,
 	);
@@ -191,7 +193,7 @@ export function PlayerLife({
 						className="rounded-full shadow-lg"
 						data-tutorial="table-pass"
 					>
-						{t("Pass turn")}
+						{attackWaiting ? t("My turn") : t("Pass turn")}
 					</Button>
 				)}
 				<PlayerMenu player={player} foreign={isOthers}>

@@ -1,6 +1,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { Format } from "@/bindings/Format";
-import { Row, SelectField, SwitchRow } from "@/components/fields";
+import type { MulliganMode } from "@/bindings/MulliganMode";
+import { NumberField, Row, SelectField, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -30,16 +31,18 @@ import { UnidentifiedSwitch } from "./unidentified-switch";
 /** What a seat is called in the choice lists (name, or "Player n"). */
 export type SeatNamer = (i: number) => string;
 
-export function GameSettings({
-	settings,
-	onChange,
-	format,
-	seats,
-	seatName,
-}: {
+type Settings = {
 	settings: LocalSettings;
 	onChange: (c: Partial<LocalSettings>) => void;
-	format: Format;
+};
+
+/** The «Players» tab, below the seats: how team play works. */
+export function TeamSettings({
+	settings,
+	onChange,
+	seats,
+	seatName,
+}: Settings & {
 	/** How many seats there are. */
 	seats: number;
 	seatName: SeatNamer;
@@ -48,19 +51,6 @@ export function GameSettings({
 	const byTeams = settings.mode === "teams";
 	return (
 		<>
-			{playsMatches(format) && (
-				<Row label={t("Games")}>
-					<SelectField<string>
-						value={String(settings.bestOf)}
-						onChange={(v) => onChange({ bestOf: Number(v) as BestOf })}
-						options={[
-							{ value: "1", label: t("Single game") },
-							{ value: "3", label: t("Best of 3") },
-							{ value: "5", label: t("Best of 5") },
-						]}
-					/>
-				</Row>
-			)}
 			<Row
 				label={t("Teams")}
 				help={t(
@@ -117,45 +107,6 @@ export function GameSettings({
 					onChange={(teammateHand) => onChange({ teammateHand: teammateHand })}
 				/>
 			)}
-			<SwitchRow
-				label={t("Planechase")}
-				help={t(
-					"A shared deck with the planes of the decks, the active plane on the table and the planar die.",
-				)}
-				value={settings.planechase}
-				onChange={(planechase) => onChange({ planechase })}
-			/>
-			<PhasesSwitch value={settings.steps} onChange={(steps) => onChange({ steps })} />
-			<CombatSwitch value={settings.combat} onChange={(combat) => onChange({ combat })} />
-			{format === "commander" && (
-				<SharedTaxSwitch
-					value={settings.sharedTax}
-					onChange={(sharedTax) => onChange({ sharedTax })}
-				/>
-			)}
-			<UnidentifiedSwitch
-				value={settings.unidentified}
-				onChange={(unidentified) => onChange({ unidentified })}
-			/>
-			<SwitchRow
-				label={t("Draw at the start of the turn")}
-				help={t(
-					"Each player draws a card by themselves when their turn starts. Off, a «Draw» button appears for a few seconds instead.",
-				)}
-				value={settings.drawAtStart}
-				onChange={(drawAtStart) => {
-					useUi.getState().setTableSettings({ drawAtStart });
-					onChange({ drawAtStart });
-				}}
-			/>
-			<SwitchRow
-				label={t("Change deck between games")}
-				help={t(
-					"When a game ends, each player can choose another deck or list for the next one. The others are told.",
-				)}
-				value={settings.deckChange}
-				onChange={(deckChange) => onChange({ deckChange })}
-			/>
 			{settings.mode === "archenemy" && (
 				<p className="text-xs text-muted-foreground">
 					{t(
@@ -168,6 +119,110 @@ export function GameSettings({
 					{t("Teams are the pairs in order: 1 and 2, 3 and 4…")}
 				</p>
 			)}
+		</>
+	);
+}
+
+/** The «Game» tab: what is played and with which rules. */
+export function GameRules({ settings, onChange, format }: Settings & { format: Format }) {
+	const { t } = useLang();
+	return (
+		<>
+			{playsMatches(format) && (
+				<Row label={t("Games")}>
+					<SelectField<string>
+						value={String(settings.bestOf)}
+						onChange={(v) => onChange({ bestOf: Number(v) as BestOf })}
+						options={[
+							{ value: "1", label: t("Single game") },
+							{ value: "3", label: t("Best of 3") },
+							{ value: "5", label: t("Best of 5") },
+						]}
+					/>
+				</Row>
+			)}
+			<SwitchRow
+				label={t("Planechase")}
+				help={t(
+					"A shared deck with the planes of the decks, the active plane on the table and the planar die.",
+				)}
+				value={settings.planechase}
+				onChange={(planechase) => onChange({ planechase })}
+			/>
+			{format === "commander" && (
+				<SharedTaxSwitch
+					value={settings.sharedTax}
+					onChange={(sharedTax) => onChange({ sharedTax })}
+				/>
+			)}
+			<UnidentifiedSwitch
+				value={settings.unidentified}
+				onChange={(unidentified) => onChange({ unidentified })}
+			/>
+			<SwitchRow
+				label={t("Change deck between games")}
+				help={t(
+					"When a game ends, each player can choose another deck or list for the next one. The others are told.",
+				)}
+				value={settings.deckChange}
+				onChange={(deckChange) => onChange({ deckChange })}
+			/>
+		</>
+	);
+}
+
+/** The «Assists» tab: what the table does for the players. */
+export function GameAssists({ settings, onChange }: Settings) {
+	const { t } = useLang();
+	return (
+		<>
+			<SwitchRow
+				label={t("Draw at the start of the turn")}
+				help={t(
+					"Each player draws a card by themselves when their turn starts. Off, a «Draw» button appears for a few seconds instead.",
+				)}
+				value={settings.drawAtStart}
+				onChange={(drawAtStart) => {
+					useUi.getState().setTableSettings({ drawAtStart });
+					onChange({ drawAtStart });
+				}}
+			/>
+			<PhasesSwitch value={settings.steps} onChange={(steps) => onChange({ steps })} />
+			<CombatSwitch value={settings.combat} onChange={(combat) => onChange({ combat })} />
+		</>
+	);
+}
+
+/** The starting life and the mulligan. */
+export function LifeAndMulligan({
+	life,
+	onLife,
+	mulligan,
+	onMulligan,
+}: {
+	life: number;
+	onLife: (v: number | null) => void;
+	mulligan: MulliganMode;
+	onMulligan: (m: MulliganMode) => void;
+}) {
+	const { t } = useLang();
+	return (
+		<>
+			<Row label={t("Life##plural")}>
+				<NumberField value={life} onChange={onLife} min={1} max={999} step={1} />
+			</Row>
+			<Row label={t("Mulligan")}>
+				<SelectField<MulliganMode>
+					value={mulligan}
+					onChange={onMulligan}
+					options={[
+						{ value: "london", label: t("London") },
+						{ value: "londonFirstFree", label: t("London, first one free") },
+						{ value: "friendly", label: t("Friendly") },
+						{ value: "free", label: t("Free") },
+					]}
+				/>
+			</Row>
 		</>
 	);
 }

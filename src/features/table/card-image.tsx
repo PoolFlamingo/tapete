@@ -1,8 +1,11 @@
 import { useState } from "react";
+import type { CardView } from "@/bindings/CardView";
 import type { ImageRef } from "@/bindings/ImageRef";
 import { Icon } from "@/components/icon";
 import { type TableWidth, tableUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
+import { isGhostCreature } from "./ghosts/creatures";
+import { GhostFace } from "./ghosts/ghost-face";
 
 export { visibleFace } from "./faces";
 
@@ -28,16 +31,22 @@ export function CardImage({
 	image,
 	width,
 	name,
+	card,
 	className,
 }: {
 	image: ImageRef;
 	width: TableWidth;
 	name?: string;
+	/** The card it is a face of: a creature of a ghost has no image, and is painted from it. */
+	card?: CardView;
 	className?: string;
 }) {
 	const url = tableUrl(image, width);
 	// The URL that could not be loaded: in its place, the back (never a gap).
 	const [failedUrl, setFailedUrl] = useState<string | null>(null);
+	if (!url && card && !card.faceDown && isGhostCreature(card)) {
+		return <GhostFace c={card} className={className} />;
+	}
 	if (!url || failedUrl === url) {
 		return (
 			<div className={cn("relative size-full", className)}>

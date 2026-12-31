@@ -77,6 +77,9 @@ export function eventSound(
 		case "playFaceDown":
 			return "play";
 		case "passTurn":
+			// The ghosts attack: it is not my turn yet.
+			if (c.ghosts?.type === "turn" && c.ghosts.attacks?.length) return "turn";
+			return me !== null && active === me ? "yourTurn" : "turn";
 		case "skipTurn":
 			return me !== null && active === me ? "yourTurn" : "turn";
 		case "chat":

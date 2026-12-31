@@ -8,6 +8,7 @@ pub mod images;
 pub mod linked_text;
 pub mod matches;
 pub mod originals;
+pub mod pace;
 pub mod playmat;
 pub mod replay;
 pub mod saved_game;

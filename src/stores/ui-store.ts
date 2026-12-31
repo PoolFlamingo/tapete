@@ -2,6 +2,7 @@ import "@/lib/storage-keys";
 import { create } from "zustand";
 import type { ImagePolicy } from "@/bindings/ImagePolicy";
 import type { Intensity } from "@/bindings/Intensity";
+import type { Pressure } from "@/bindings/Pressure";
 import type { BoardLayoutConfig } from "@/features/table/board-layout";
 import type { Intensity3d } from "@/features/table/depth";
 import { DEFAULT_FACTORY_MAT, type FactoryMat } from "@/features/table/factory-mats";
@@ -39,6 +40,9 @@ type Preferences = {
  * 2D or the best the machine can handle.
  */
 export type DiceLevel = "auto" | "3d" | "css" | "2d";
+
+/** What «Play» prepares: a solo game, one of several people on this device or one online. */
+export type EntryMode = "solo" | "local" | "online";
 
 /** The game table settings (Settings > Table). */
 export type TablePreferences = {
@@ -86,6 +90,14 @@ export type TablePreferences = {
 	ghost: boolean;
 	/** How many imagined opponents a solo game starts with. */
 	ghostOpponents: number;
+	/** The last choice of «Ghosts that fight» in a solo game (`Variants.ghosts`); off by default. */
+	ghostsFight: boolean;
+	/** How strong the ghosts that fight are (`GhostRules.pressure`). */
+	ghostPressure: Pressure;
+	/** With several ghosts that fight, whether they take life off each other. */
+	ghostsHurt: boolean;
+	/** The ghosts' side of the table, folded: only their life is seen. */
+	ghostsFolded: boolean;
 	/** Online: send the cursor and the dragged card, and see the others'. */
 	liveMovement: boolean;
 	/** On a phone, switch to watching the player whose turn it is («Focus the active player»). */
@@ -98,6 +110,8 @@ export type TablePreferences = {
 	startingRoulette: boolean;
 	/** The «Wait!» button that appears when another player casts or puts an ability on the stack. */
 	waitButton: boolean;
+	/** The last mode chosen in «Play» (`features/table/entry-mode.tsx`). */
+	entryMode: EntryMode;
 	/** The last choice of «Phases» (a step indicator) when creating a game; the game fixes it. */
 	phases: boolean;
 	/** The last choice of «Combat assistance» when creating a game (`Variants.combat`); off by default. */
@@ -149,12 +163,17 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	offerBonus: true,
 	ghost: true,
 	ghostOpponents: 1,
+	ghostsFight: false,
+	ghostPressure: "realistic",
+	ghostsHurt: true,
+	ghostsFolded: false,
 	liveMovement: true,
 	followTurnLocal: true,
 	followTurnDesktop: false,
 	barHidden: false,
 	startingRoulette: true,
 	waitButton: true,
+	entryMode: "solo",
 	phases: false,
 	combat: false,
 	sharedTax: false,

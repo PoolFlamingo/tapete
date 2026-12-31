@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 import type { GameSummary } from "@/bindings/GameSummary";
+import type { PressureSummary } from "@/bindings/PressureSummary";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,39 @@ export function useSummary(): GameSummary | null {
 		};
 	}, [end]);
 	return r;
+}
+
+/**
+ * What the ghosts that fight did: a simulated pressure, not a forecast. It says what happened, never
+ * a percentage or a grade.
+ */
+function Pressure({ p }: { p: PressureSummary }) {
+	const { t } = useLang();
+	const rows: [string, string | number][] = [
+		[t("Turns in which they attacked you"), p.attacks],
+		[t("Life lost"), p.taken],
+		[t("Damage that didn't reach you"), p.stopped],
+		[t("Ghosts out of the game"), t("{n} of {total}", { n: p.out, total: p.ghosts })],
+	];
+	return (
+		<div className="flex w-full flex-col gap-0.5 rounded-lg border bg-background/40 p-2 text-left text-xs">
+			<span className="flex items-center gap-1.5 text-muted-foreground">
+				<Icon icon="game-icons:ghost" className="size-3.5 shrink-0" />
+				{t("Against the ghosts (simulated pressure)")}
+			</span>
+			{rows.map(([label, value]) => (
+				<span key={label} className="flex items-baseline justify-between gap-2">
+					<span className="min-w-0">{label}</span>
+					<b className="shrink-0 tabular-nums">{value}</b>
+				</span>
+			))}
+			{p.heldSince !== null && (
+				<span className="text-primary">
+					{t("You have held since turn {n}: no life lost from then on.", { n: p.heldSince })}
+				</span>
+			)}
+		</div>
+	);
 }
 
 /**
@@ -160,6 +194,7 @@ export function GameOver() {
 								})}
 							</p>
 						)}
+						{summary?.pressure && <Pressure p={summary.pressure} />}
 						{state && (
 							<div className="flex w-full flex-col gap-1 rounded-lg border bg-background/40 p-2 text-xs">
 								<span className="text-muted-foreground">

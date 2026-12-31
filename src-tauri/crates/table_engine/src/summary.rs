@@ -12,7 +12,7 @@ use ts_rs::TS;
 use crate::action::{Actor, Change};
 use crate::ids::{PlayerId, TeamId};
 use crate::log::Log;
-use crate::model::{Game, WinMethod};
+use crate::model::{ArrowKind, Endpoint, Game, WinMethod};
 use crate::Action;
 
 /// Where a player ended up.
@@ -54,6 +54,58 @@ pub struct GameSummary {
     #[ts(type = "number")]
     #[serde(alias = "terminadaMs")]
     pub finished_ms: u64,
+    /// In solo play with the ghosts that fight: how the deck held up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pressure: Option<PressureSummary>,
+}
+
+/// What the ghosts that fight have done to the player (`Game::faced`). It is a simulated
+/// pressure, not a forecast.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PressureSummary {
+    /// The life lost in the combats with them.
+    pub taken: i32,
+    /// The damage that was coming and did not arrive: blocked, removed or prevented.
+    pub stopped: i32,
+    /// The turns in which they attacked the player.
+    pub attacks: u32,
+    /// The turn since which no life has been lost, if it has been so for at least three.
+    pub held_since: Option<u32>,
+    /// The ghosts left out of the game, and how many there are.
+    pub out: u32,
+    pub ghosts: u32,
+}
+
+/// In how many turns in a row no life has to be lost to say that the deck holds.
+const HOLDS: usize = 3;
+
+fn pressure(p: &Game) -> Option<PressureSummary> {
+    p.variants.ghosts?;
+    // An attack that is still being answered does not count as stopped.
+    let pending = p.turn.ghosts.is_some()
+        && p.arrows
+            .iter()
+            .any(|f| f.kind == ArrowKind::Attack && matches!(f.to, Endpoint::Player(_)));
+    let closed = p.faced.len() - usize::from(pending).min(p.faced.len());
+    let faced = p.faced.get(..closed).unwrap_or(&[]);
+    let first = faced.iter().position(|f| f.coming > 0);
+    let after_the_last = faced.iter().rposition(|f| f.taken > 0).map(|i| i + 1);
+    let since = first.map(|i| after_the_last.unwrap_or(i));
+    let all: Vec<_> = crate::ghosts::all(p).map(|(_, g)| g).collect();
+    Some(PressureSummary {
+        taken: faced.iter().map(|f| f.taken).sum(),
+        stopped: faced.iter().map(|f| (f.coming - f.taken).max(0)).sum(),
+        attacks: faced.iter().filter(|f| f.coming > 0).count() as u32,
+        held_since: since
+            .filter(|i| faced.len() - i >= HOLDS)
+            .and_then(|i| faced.get(i))
+            .map(|f| f.turn),
+        out: all.iter().filter(|g| crate::ghosts::is_out(p, g)).count() as u32,
+        ghosts: all.len() as u32,
+    })
 }
 
 /// Counts the game as it is in the log (finished or not: without a result, those still
@@ -163,6 +215,7 @@ pub fn summarize(r: &Log) -> GameSummary {
         duration_ms: finished_ms.saturating_sub(started_ms),
         started_ms,
         finished_ms,
+        pressure: pressure(p),
     }
 }
 

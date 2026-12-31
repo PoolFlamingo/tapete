@@ -2,11 +2,13 @@ import type { AppliedEffect } from "@/bindings/AppliedEffect";
 import type { CardId } from "@/bindings/CardId";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useTable } from "@/stores/table-store";
 import { counterName } from "../counters";
 import { linkedSum } from "./logic";
 import { appliedText } from "./names";
+import { partnerOf } from "./pairs";
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
@@ -47,6 +49,61 @@ export function LinkedCounters({ linked }: { linked: readonly AppliedEffect[] })
 			{r.text}
 		</span>
 	));
+}
+
+/** Who a creature is paired with and what that means, as the cards say it. */
+function usePair(id: CardId | null): { mate: string; says: string[] } | null {
+	const { t } = useLang();
+	const mate = useTable((s) => (id === null ? null : partnerOf(s.general?.pairs, id)));
+	const card = useTable((s) => (id === null ? undefined : s.cards[id]));
+	const other = useTable((s) => (mate === null ? undefined : s.cards[mate]));
+	if (mate === null) return null;
+	return {
+		mate: other?.origin?.name ?? t("a card"),
+		says: [card, other].flatMap((c) => c?.origin?.info.pairText ?? []),
+	};
+}
+
+/** The badge of a paired creature: with whom, and the text of the one that pairs them. */
+export function PairBadge({ id }: { id: CardId }) {
+	const { t } = useLang();
+	const pair = usePair(id);
+	if (!pair) return null;
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				<span className="pointer-events-auto flex size-4 items-center justify-center rounded-full bg-emerald-950/90 text-emerald-300 shadow ring-1 ring-emerald-400/80">
+					<Icon icon="game-icons:linked-rings" className="size-3" />
+				</span>
+			</TooltipTrigger>
+			<TooltipContent className="max-w-60 text-xs">
+				<p className="font-semibold">{t("Paired with {card}", { card: pair.mate })}</p>
+				{pair.says.map((s) => (
+					<p key={s}>{s}</p>
+				))}
+			</TooltipContent>
+		</Tooltip>
+	);
+}
+
+/** The same, for the enlarged card (with a finger there is no pointing at the badge). */
+export function PairLine({ id }: { id: CardId }) {
+	const { t } = useLang();
+	const pair = usePair(id);
+	if (!pair) return null;
+	return (
+		<div className="flex items-start gap-1 border-t border-white/10 pt-1">
+			<Icon icon="game-icons:linked-rings" className="mt-0.5 size-3 shrink-0 text-emerald-300" />
+			<span className="min-w-0">
+				<b>{t("Paired with {card}", { card: pair.mate })}</b>
+				{pair.says.map((s) => (
+					<span key={s} className="block text-white/70">
+						{s}
+					</span>
+				))}
+			</span>
+		</div>
+	);
 }
 
 /** What each effect gives to a card and where it comes from, for the enlarged card. */

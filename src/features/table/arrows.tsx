@@ -12,7 +12,10 @@ import {
 	entryFrom,
 } from "./arrow-logic";
 import { type BoardLayout, posToPx } from "./board-layout";
+import type { FieldSpot } from "./field-spots";
 import { GHOST_ATTRIBUTE } from "./ghost-life";
+import { ghostSpots } from "./ghosts/band";
+import { fightingGhosts } from "./ghosts/logic";
 import { useScreen } from "./screen";
 
 /** A fallback color for an arrow of someone who is no longer there. */
@@ -74,10 +77,14 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		if (stage) {
 			for (const ghostNode of document.querySelectorAll(`[${GHOST_ATTRIBUTE}]`)) {
 				const r = ghostNode.getBoundingClientRect();
-				// At the bottom edge, in the center.
+				// At the bottom edge, in the center; if it is scrolled out of the seat bar, at its edge.
+				const list = ghostNode
+					.closest("[data-radix-scroll-area-viewport]")
+					?.getBoundingClientRect();
+				const y = list ? Math.min(Math.max(r.bottom, list.top), list.bottom) : r.bottom;
 				measured[ghostNode.getAttribute(GHOST_ATTRIBUTE) ?? ""] = {
 					x: r.left + r.width / 2 - stage.left,
-					y: r.bottom - stage.top + 4,
+					y: y - stage.top + 4,
 				};
 			}
 		}
@@ -92,6 +99,17 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		setLife(top(me));
 		setViewedLife(viewing !== me ? top(viewing) : null);
 	}, [me, viewing, layout, arrows]);
+	// The ghosts' creatures are on this same board, on their side.
+	const zones = useTable((s) => s.zones);
+	const general = useTable((s) => s.general);
+	const theirs = useMemo(() => {
+		const all = new Map<number, FieldSpot>();
+		for (const c of layout.ghosts?.columns ?? []) {
+			const ids = zones[`${c.seat}:battlefield`]?.cards ?? NONE;
+			for (const [id, p] of ghostSpots(c, ids, cards).spots) all.set(id, p);
+		}
+		return all;
+	}, [layout.ghosts, zones, cards]);
 	const colors = useMemo(
 		() => [...new Set(arrows.map((f) => players[f.ofPlayer]?.color ?? ARROW_COLOR))],
 		[arrows, players],
@@ -104,6 +122,13 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		const p = entryFrom(frame.w, frame.h, surrounding[j]);
 		return { x: frame.x + p.x, y: frame.y + p.y };
 	};
+	const fighting = fightingGhosts(general);
+	const ghostPoint = (key: string) => {
+		const f = ghosts[key];
+		return f
+			? { ...f, here: true }
+			: { x: frame.x + frame.w - 80, y: frame.y + Math.min(30, frame.h / 2), here: true };
+	};
 	/** The point of an end and whether it is on this board (or is my life) or outside. */
 	const point = (
 		e: (typeof arrows)[number]["from"],
@@ -111,16 +136,18 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		if (e.type === "card") {
 			const c = cards[e.id];
 			if (!c?.pos) return null;
+			const onTheirSide = theirs.get(c.id);
+			if (onTheirSide) return { x: onTheirSide.x, y: onTheirSide.y, here: true };
+			// The creature of a ghost whose side is not shown: where that ghost is.
+			const f = fighting.find((g) => g.board.seat === c.controller);
+			if (f) return ghostPoint(f.other === null ? "" : String(f.other));
 			// A card on someone else's table: the arrow comes in from that table's side.
 			if (c.controller === viewing) return { ...posToPx(layout.battlefield, c.pos), here: true };
 			return { ...start(c.controller), here: false };
 		}
 		// The ghost: its counter (or at the top, where it is placed, if it is hidden).
 		if (e.type === "ghost" || e.type === "otherGhost") {
-			const f = ghosts[e.type === "ghost" ? "" : String(e.id)];
-			return f
-				? { ...f, here: true }
-				: { x: frame.x + frame.w - 80, y: frame.y + Math.min(30, frame.h / 2), here: true };
+			return ghostPoint(e.type === "ghost" ? "" : String(e.id));
 		}
 		// Me: my life counter. The one of this board (if I am viewing someone else's): its
 		// counter or, without one, top center. Someone else: from their table's side.

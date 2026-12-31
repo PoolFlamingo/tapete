@@ -131,7 +131,12 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> })
 										)}
 										{...enlargeHandlers(id)}
 									>
-										<CardImage image={visibleFace(c, true)} width={244} name={c.origin?.name} />
+										<CardImage
+											image={visibleFace(c, true)}
+											width={244}
+											name={c.origin?.name}
+											card={c}
+										/>
 									</div>
 									<div className="flex justify-center gap-1">
 										<Button

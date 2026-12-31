@@ -89,6 +89,11 @@ export function fightsFor(
 	return { confirm, watch };
 }
 
+/** Whether that creature is attacking in any of the combats. */
+export function isAttacking(fights: readonly Fight[], card: CardId): boolean {
+	return fights.some((f) => f.attackers.some((a) => a.card === card));
+}
+
 /** Who attacks and who blocks, so that a corrected total starts again when it changes. */
 export function fightSignature(f: Fight): string {
 	return f.attackers

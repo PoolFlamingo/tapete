@@ -9,8 +9,10 @@ import { NONE, useTable } from "@/stores/table-store";
 import { useBumps } from "./card-fx";
 import { LABEL_COLORS } from "./colors";
 import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
-import { LinkedCounters } from "./linked/badges";
+import { seatName } from "./ghosts/logic";
+import { LinkedCounters, PairBadge } from "./linked/badges";
 import { linkedSum } from "./linked/logic";
+import { partnerOf } from "./linked/pairs";
 import { pileSize } from "./piles";
 import { ptOf } from "./pt";
 
@@ -40,6 +42,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	const doesNotUntap = c.doesNotUntap || sum.noUntap;
 	const stolen = c.controller !== c.owner;
 	const isCopy = c.isToken && c.copyOf !== null;
+	const paired = useTable((s) => partnerOf(s.general?.pairs, c.id) !== null);
 	const notes = useTable(
 		useShallow((s) => (s.general?.notes ?? NONE).filter((n) => n.card === c.id)),
 	);
@@ -104,6 +107,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 				c.returnTo !== null ||
 				doesNotUntap ||
 				c.phasedOut ||
+				paired ||
 				notes.length > 0) && (
 				// The two top corners, in a layer that measures the same as the card: `@max-…`
 				// removes the text on a small card and `cqw` splits the width so that those on
@@ -129,14 +133,14 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 							)}
 						</div>
 					)}
-					{(c.returnTo !== null || doesNotUntap || c.phasedOut || notes.length > 0) && (
+					{(c.returnTo !== null || doesNotUntap || c.phasedOut || paired || notes.length > 0) && (
 						// On the right, what lasts on the card: borrowed control, that it does not
-						// untap, that it is phased out, and its notes.
+						// untap, that it is paired or phased out, and its notes.
 						<div className="absolute top-0.5 right-0.5 flex max-w-[45cqw] flex-col items-end gap-0.5">
 							{c.returnTo !== null && (
 								<StatusLabel
 									icon="lucide:clock"
-									text={players[c.returnTo]?.name ?? ""}
+									text={seatName(useTable.getState(), c.returnTo, t)}
 									className="bg-black/80 text-amber-300 ring-1 ring-amber-300/80"
 								/>
 							)}
@@ -144,6 +148,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 								{doesNotUntap && (
 									<StatusBadge icon="game-icons:padlock" help={t("Doesn't untap")} />
 								)}
+								{paired && <PairBadge id={c.id} />}
 								{c.phasedOut && <StatusBadge icon="game-icons:portal" help={t("Phase out")} />}
 								{notes.length > 0 && (
 									<Tooltip>

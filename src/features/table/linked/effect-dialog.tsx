@@ -53,6 +53,7 @@ import {
 	WHOSE_NAMES,
 } from "./names";
 import * as op from "./operations";
+import { partnerOf } from "./pairs";
 
 const close = () => useScreen.getState().open(null);
 
@@ -407,6 +408,7 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 	const set = (x: Partial<Draft>) => setD({ ...d, ...x });
 
 	const attachedTo = c?.attachedTo ?? null;
+	const paired = useTable((s) => partnerOf(s.general?.pairs, source) !== null);
 	const isHold = d.does === "exile" || d.does === "control";
 	const incomplete = isIncomplete(d);
 	const effect = useMemo(
@@ -542,6 +544,7 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 												...(attaches
 													? [{ value: "attachedTo", label: t("What it is attached to") }]
 													: []),
+												...(paired ? [{ value: "pair", label: t("The pair") }] : []),
 												{ value: "chosen", label: t("Choose cards…") },
 											]}
 										/>

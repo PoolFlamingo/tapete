@@ -8,6 +8,7 @@ import { useTable } from "@/stores/table-store";
 import { perform } from "./actions";
 import { endpointOwner } from "./arrow-logic";
 import { alreadyTapped, creaturesOf, toTapOnAttack } from "./combat-logic";
+import { endpointOf, seatOfEndpoint } from "./ghosts/logic";
 import { isOnBattlefield } from "./linked/logic";
 import * as op from "./operations";
 import { attackersOf, isAttackable } from "./pile-attack";
@@ -96,6 +97,17 @@ export async function splitAttack(pile: CardId, parts: [Endpoint, number][], t: 
 	if (done && assisted) warnTapped(alreadyTapped([pile], m.cards), m.cards, t);
 }
 
+/** The seat of the ghost that fights and is attacked by this creature: its creatures block it. */
+export function ghostDefending(
+	m: Pick<ReturnType<typeof useTable.getState>, "general">,
+	attacker: CardId,
+): PlayerId | null {
+	const f = (m.general?.arrows ?? []).find(
+		(x) => x.kind === "attack" && x.from.type === "card" && x.from.id === attacker,
+	);
+	return f ? seatOfEndpoint(m.general, f.to) : null;
+}
+
 /** A block from each of my creatures to the attacker (the engine checks that it attacks). */
 async function addBlock(blocker: CardId, attacker: CardId) {
 	// Tapping the same creature twice does not draw the same block twice.
@@ -129,16 +141,23 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 	// Choosing blockers goes on until «Done»: each creature of mine blocks the attacker.
 	if (mode.kind === "block") {
 		const m = useTable.getState();
-		const me = m.me;
+		// Against a ghost, whoever plays also chooses for it.
+		const me = ghostDefending(m, mode.attacker) ?? m.me;
 		if (me !== null && c.id !== mode.attacker && creaturesOf([c.id], m.cards, me).length > 0) {
 			void addBlock(c.id, mode.attacker);
 		} else {
-			toast.warning(t("Choose one of your creatures on the battlefield to block with."));
+			toast.warning(
+				t(
+					me === m.me
+						? "Choose one of your creatures on the battlefield to block with."
+						: "Choose one of the ghost's creatures to block with.",
+				),
+			);
 		}
 		return true;
 	}
 	if (mode.kind === "pick") {
-		if (!isOnBattlefield(c) || c.id === mode.not) {
+		if (!isOnBattlefield(c) || c.id === mode.not || mode.only?.includes(c.id) === false) {
 			toast.warning(t("Choose another card of the battlefield."));
 			return true;
 		}
@@ -181,7 +200,8 @@ export function chooseGhost(_t: Translate, other: number | null = null): boolean
 	screen.setMode(null);
 	// Blocking is done against a creature, never against a player or ghost.
 	if (mode.arrow === "block") return true;
-	void addArrows(mode, other === null ? { type: "ghost" } : { type: "otherGhost", id: other });
+	showGhost(other);
+	void addArrows(mode, endpointOf(other));
 	return true;
 }
 
@@ -239,6 +259,32 @@ export function attackPlayer(ids: readonly number[], player: PlayerId, t: Transl
 	warnFriendlyFire(m.cards[first], player, t, mode);
 	void addArrows(mode, { type: "player", id: player }, t);
 	return true;
+}
+
+/** The same, dropped on a ghost: on its side of the table or on its life. */
+export function attackGhost(ids: readonly number[], other: number | null): boolean {
+	const m = useTable.getState();
+	if (m.me === null) return false;
+	const [first, ...rest] = creaturesOf(ids, m.cards, m.me);
+	if (first === undefined) return false;
+	showGhost(other);
+	void addArrows(
+		{ kind: "arrow", source: first, arrow: "attack", others: rest },
+		endpointOf(other),
+	);
+	return true;
+}
+
+/** On a phone, which shows one ghost at a time: the one attacked, whose blocks are next. */
+const showGhost = (other: number | null) => useScreen.getState().watchGhost((other ?? -1) + 1);
+
+/** The ghost under a point, if any (`other`: its place, `null` for the first one). */
+export function attackGhostAt(x: number, y: number): { other: number | null } | null {
+	for (const el of document.elementsFromPoint(x, y)) {
+		const v = (el as HTMLElement).dataset?.attackGhost;
+		if (v !== undefined) return { other: v === "" ? null : Number(v) };
+	}
+	return null;
 }
 
 /**

@@ -12,10 +12,12 @@
 //!
 //! - `filter`: which cards a group is.
 //! - `amount`: a number, fixed or counted ("for each artifact you control").
+//! - `pairs`: the creatures paired with each other (Soulbond).
 //! - `settle`: after each event, what is over goes away.
 
 pub mod amount;
 pub mod filter;
+pub mod pairs;
 pub mod settle;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -98,6 +100,9 @@ pub enum Targets {
     AttachedTo,
     /// The source itself.
     Source,
+    /// The source and the creature it is paired with (`pairs`, Soulbond), while they are.
+    /// Catalogue 17.
+    Pair,
     /// No card: only the effects on players.
     Nobody,
 }
@@ -439,7 +444,9 @@ pub fn is_active(p: &Game, e: &LinkedEffect) -> bool {
         return false;
     }
     // One that lasts by itself (until end of turn…) no longer needs its source.
-    if e.lasts.needs_source() || matches!(e.to, Targets::AttachedTo | Targets::Source) {
+    if e.lasts.needs_source()
+        || matches!(e.to, Targets::AttachedTo | Targets::Source | Targets::Pair)
+    {
         let Some(c) = e.source.and_then(|id| p.cards.get(&id)) else {
             return false;
         };
@@ -476,6 +483,13 @@ fn reached(p: &Game, e: &LinkedEffect, first: &Applied) -> Vec<CardId> {
             .filter(there)
             .collect(),
         Targets::Source => e.source.into_iter().filter(there).collect(),
+        Targets::Pair => e
+            .source
+            .and_then(|id| pairs::partner(p, id).map(|other| [id, other]))
+            .into_iter()
+            .flatten()
+            .filter(there)
+            .collect(),
         Targets::Nobody => Vec::new(),
     }
 }
@@ -674,7 +688,7 @@ pub fn is_sound(e: &NewEffect) -> bool {
         .chain(g.base.iter().flat_map(|(a, b)| [a, b]))
         .all(Amount::is_sound);
     let needs_source = e.lasts.needs_source()
-        || matches!(e.to, Targets::AttachedTo | Targets::Source)
+        || matches!(e.to, Targets::AttachedTo | Targets::Source | Targets::Pair)
         || matches!(
             e.condition,
             Some(
@@ -686,7 +700,7 @@ pub fn is_sound(e: &NewEffect) -> bool {
     let targets = match &e.to {
         Targets::Cards { cards } => !cards.is_empty() && cards.len() <= MAX_TARGETS,
         Targets::Group { filter, except } => filter.is_sound() && except.len() <= MAX_TARGETS,
-        Targets::AttachedTo | Targets::Source => true,
+        Targets::AttachedTo | Targets::Source | Targets::Pair => true,
         Targets::Nobody => !g.player_effects.is_empty(),
     };
     let condition = match &e.condition {

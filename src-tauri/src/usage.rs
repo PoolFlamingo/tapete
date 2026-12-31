@@ -90,13 +90,19 @@ fn stored(db: &Db, key: &str) -> AppResult<Option<String>> {
     Ok(settings::get(db, key)?.filter(|v| !v.is_empty()))
 }
 
-fn id(db: &Db) -> AppResult<String> {
-    if let Some(id) = stored(db, ID)? {
+/// The random identifier kept under `key`, made up the first time.
+pub fn random_id(db: &Db, key: &str) -> AppResult<String> {
+    if let Some(id) = stored(db, key)? {
         return Ok(id);
     }
     let id = uuid::Uuid::new_v4().to_string();
-    settings::set(db, ID, &id)?;
+    settings::set(db, key, &id)?;
     Ok(id)
+}
+
+/// This computer's or phone's system, as the server accepts it.
+pub fn this_system() -> Option<String> {
+    system(sysinfo::System::name(), sysinfo::System::os_version())
 }
 
 /// «Windows 11», «Linux Mint 22.3»: the name and at most two numbers, without the build.
@@ -182,10 +188,10 @@ async fn tell(
         return Ok(());
     }
     let report = Report {
-        id: id(db)?,
+        id: random_id(db, ID)?,
         platform: client::platform(),
         version: env!("CARGO_PKG_VERSION"),
-        system: system(sysinfo::System::name(), sysinfo::System::os_version()),
+        system: this_system(),
         language: language.to_string(),
         package: package(),
         friends,

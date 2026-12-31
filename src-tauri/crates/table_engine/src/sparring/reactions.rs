@@ -17,6 +17,11 @@
 //! with 500 simulated games per intensity). They are starting numbers to tune by
 //! playing, not measured.
 //!
+//! With the ghosts that fight (`ghosts`) the mana is not a guess: whoever reacts is the one that
+//! kept the most in its turn, it pays with that and one without mana does nothing. A wipe takes
+//! the creatures of everybody, so it is rarer if they have more to lose, and none comes in a turn
+//! in which they attack.
+//!
 //! The ghost's limits: in round N it has N mana (except the free cards); it respects
 //! hexproof and shroud (it looks for another target or waits; sacrifices and wipes do
 //! not target); it does not destroy what is indestructible (it does exile it); among
@@ -31,6 +36,7 @@ use super::threat::{indestructible, protected, toughness, types, weight};
 use super::{Explanation, Intensity, PhantomCard, ReactionKind, SparringReaction};
 use crate::action::{Action, Actor, Change, Event};
 use crate::combat::traits::Trait;
+use crate::ghosts;
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{self, Applied};
 use crate::model::{Card, Game, SharedZone, Zone, ZoneRef};
@@ -52,6 +58,8 @@ const BASE_CAST: f64 = 0.072;
 const BASE_PASS: f64 = 0.052;
 /// No occasion triggers with more than this.
 const CAP: f64 = 0.9;
+/// A wipe when the ghosts have more creatures than the player.
+const LOSES_MORE: f64 = 0.25;
 
 /// How much each reaction weighs when something arrives (removal, bounce, sacrifice).
 const ENTER_SPREAD: [(ReactionKind, u32); 3] = [
@@ -227,7 +235,21 @@ pub fn react(
     if s.reactions.iter().filter(|r| r.round == round).count() >= cap {
         return None;
     }
+    // With a battlefield of their own, they answer with the mana they kept.
+    let (ghost, mana) = if after.variants.ghosts.is_some() {
+        let (seat, n) = ghosts::all(after)
+            .filter(|(_, g)| !ghosts::is_out(after, g))
+            .filter_map(|(_, g)| g.board.as_ref())
+            .map(|b| (b.seat, b.free_mana()))
+            // On a tie, the first one.
+            .min_by_key(|(seat, n)| (std::cmp::Reverse(*n), seat.0))?;
+        (Some(seat), u32::from(n))
+    } else {
+        (None, round)
+    };
     let mut ctx = Context {
+        ghost,
+        mana,
         p: after,
         applied: linked::applied(after),
         player: j,
@@ -237,6 +259,11 @@ pub fn react(
         random,
     };
     if matches!(action, Action::PassTurn) {
+        // Whoever attacks does not wipe their own attack, and when it ends the turn had already
+        // passed.
+        if before.turn.ghosts.is_some() || after.turn.ghosts.is_some() {
+            return None;
+        }
         return ctx.wipe();
     }
     let (cast, entered) = moved(before, after, j);
@@ -256,6 +283,10 @@ pub fn react(
 
 struct Context<'a> {
     p: &'a Game,
+    /// The ghost that reacts, if they fight.
+    ghost: Option<PlayerId>,
+    /// What it can pay.
+    mana: u32,
     /// What the linked effects give (nothing in the games it was calibrated with).
     applied: Applied,
     player: PlayerId,
@@ -304,11 +335,11 @@ impl Context<'_> {
             .map_or(0.0, |c| weight(&c.origin.info, &c.origin.name, c.is_token))
     }
 
-    /// The ghost cards of this kind that it can pay for this round.
+    /// The ghost cards of this kind that it can pay for.
     fn payable(&self, kind: ReactionKind) -> Vec<&'static GhostCard> {
         all()
             .iter()
-            .filter(|c| c.kind == kind && c.can_pay(self.round))
+            .filter(|c| c.kind == kind && c.can_pay(self.mana))
             .collect()
     }
 
@@ -389,6 +420,8 @@ impl Context<'_> {
             exiles: f.exiles,
             reason: explanation(type_key(kind), &reason),
             base,
+            seat: self.ghost,
+            paid: self.ghost.map_or(0, |_| f.costs().min(99) as u8),
         }
     }
 
@@ -484,7 +517,14 @@ impl Context<'_> {
         if all.is_empty() {
             return None;
         }
-        let multiplier = per_creature(all.len());
+        let mut multiplier = per_creature(all.len());
+        // The ghosts' creatures go too.
+        let theirs: Vec<CardId> = ghosts::seats(self.p)
+            .flat_map(|j| creatures(self.p, j))
+            .collect();
+        if theirs.len() > all.len() {
+            multiplier *= LOSES_MORE;
+        }
         let pace = per_round(&WIPE_PACE, self.round);
         let prob = (BASE_PASS * pace * factor(self.intensity) * multiplier).min(CAP);
         if !skips(self.random, prob) {
@@ -497,6 +537,7 @@ impl Context<'_> {
         let mut by_hand = 0usize;
         let target: Vec<CardId> = all
             .iter()
+            .chain(&theirs)
             .copied()
             .filter(|id| {
                 let Some(c) = self.p.cards.get(id) else {

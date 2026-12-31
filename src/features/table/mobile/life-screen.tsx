@@ -58,7 +58,7 @@ function LifeContent() {
 	const players = useTable((s) => s.players);
 	const ghost = useTable((s) => s.general?.ghost ?? null);
 	const others = useTable((s) => s.general?.extraGhosts ?? NONE);
-	const showGhost = useUi((s) => s.table.ghost);
+	const showGhost = useUi((s) => s.table.ghost) || ghost?.board != null;
 	const teams = useTable((s) => s.general?.teams);
 	const cards = useTable((s) => s.cards);
 	const viewing = useTable(boardOf);

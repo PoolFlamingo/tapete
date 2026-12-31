@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CardId } from "@/bindings/CardId";
+import type { CardOrigin } from "@/bindings/CardOrigin";
 import type { CardRules } from "@/bindings/CardRules";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { NumberField, Row, SwitchRow } from "@/components/fields";
@@ -35,6 +36,7 @@ import {
 	typedKind,
 	withTemporary,
 } from "../counters";
+import { isGhostCreature } from "../ghosts/creatures";
 import { givesOfCounter } from "../linked/logic";
 import { link, pickSource } from "../linked/operations";
 import { type TableDialog, useScreen } from "../screen";
@@ -539,6 +541,20 @@ export function LabelDialog({ card }: { card: CardId }) {
 	);
 }
 
+/** What a ghost's creature is, in the interface language: Rust only has it in English. */
+function ghostText({ name, info }: CardOrigin, t: (s: string) => string) {
+	const traits = (info.combatTraits?.[0] ?? []).map((x) => counterName(x, t));
+	return {
+		name,
+		cost: null,
+		kind: `${t("Creature")} — ${name}`,
+		text: (info.mana?.length ? [...traits, t("Makes mana##creature")] : traits).join("\n"),
+		power: info.power,
+		toughness: info.toughness,
+		loyalty: null,
+	};
+}
+
 /** "Inspect": the card in large and its rules text. */
 export function InspectDialog() {
 	const { t, message: errorMessage } = useLang();
@@ -553,6 +569,7 @@ export function InspectDialog() {
 			.catch((e) => toast.error(errorMessage(e)));
 	}, [id, errorMessage]);
 	if (id === null || !c) return null;
+	const own = c.origin && isGhostCreature(c) ? ghostText(c.origin, t) : null;
 	return (
 		<Dialog open onOpenChange={(o) => !o && useTable.getState().inspect(null)}>
 			<AdaptiveDialog className="sm:max-w-3xl">
@@ -563,13 +580,13 @@ export function InspectDialog() {
 					<div className="flex shrink-0 gap-2.5">
 						{(c.origin?.faces ?? [visibleFace(c)]).map((face, i) => (
 							<div key={i} className="h-[350px] w-[250px] overflow-hidden rounded-card">
-								<CardImage image={face} width={488} name={c.origin?.name} />
+								<CardImage image={face} width={488} name={c.origin?.name} card={c} />
 							</div>
 						))}
 					</div>
 					<ScrollArea className="min-h-0 flex-1" viewportClassName="max-h-[350px]">
 						<div className="flex flex-col gap-2.5 p-1 text-xs select-text">
-							{rules?.faces.map((f) => (
+							{(own ? [own] : (rules?.faces ?? [])).map((f) => (
 								<div key={f.name} className="flex flex-col gap-1">
 									<div className="flex justify-between font-semibold">
 										<span>{f.name}</span>

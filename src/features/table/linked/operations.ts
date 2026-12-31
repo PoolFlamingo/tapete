@@ -13,6 +13,7 @@ import { DIVING, isOnlyDiving, surfacing } from "../diving";
 import { useScreen } from "../screen";
 import { actingSeat } from "../turn-control-logic";
 import { effectOf, isOnBattlefield, lastsFor, NOTHING, type Numbered } from "./logic";
+import { matesOf } from "./pairs";
 
 /**
  * **What is done with linked effects**: the menus, the dialog and the offers call these. The ones
@@ -104,6 +105,28 @@ export function giveToChosen(
 		null,
 	);
 }
+
+/** Pairs two creatures (Soulbond); without the second one, it is chosen on the table. */
+export function pair(card: CardId, mate: CardId | null = null) {
+	const m = useTable.getState();
+	const mates = matesOf(card, m.cards, m.general?.pairs, me());
+	const [only] = mates;
+	if (only === undefined) return void toast.info(t("You have no other unpaired creature."));
+	const run = (other: CardId) => void perform({ type: "pair", card, with: other });
+	if (mate !== null && mates.includes(mate)) return run(mate);
+	if (mates.length === 1) return run(only);
+	useScreen.getState().setMode({
+		kind: "pick",
+		text: t("Choose who {card} is paired with", { card: nameOf(card) }),
+		picked: [],
+		one: true,
+		not: card,
+		only: mates,
+		run: ([other]) => other !== undefined && run(other),
+	});
+}
+
+export const unpair = (card: CardId) => perform({ type: "unpair", card });
 
 /** Exiles or takes control of what is chosen, for as long as it lasts. */
 export function holdChosen(source: CardId | null, kind: HoldKind, lasts: Lasts) {

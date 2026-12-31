@@ -15,7 +15,7 @@ use rayon::prelude::*;
 use regex::Regex;
 use table_engine::list::{commander_by_text, unlimited_by_text, GameList, ListCard};
 use table_engine::model::{CardInfo, CardOrigin, ImageRef};
-use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck};
+use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck, TableSection};
 use tapete_core::design::model::CardData;
 use tapete_core::design::named_card::write_large_name;
 use tapete_core::design::own_card::produced_mana;
@@ -33,7 +33,7 @@ use super::unidentified::{
     self, is_unidentified, missing_of, only_if_allowed, section_at_table, Unidentified,
 };
 use crate::design::paint::{collections_by_id, effective_of, fingerprint_of, paint};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{Identifier, ScryCard};
@@ -209,6 +209,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         combat_effect: combat.effect,
         offers: linked.offers,
         table_rules: linked.table_rules,
+        pair_text: linked.pair_text,
         experimental: false,
     }
 }
@@ -421,6 +422,7 @@ fn design_info(d: &CardData) -> CardInfo {
         combat_effect: combat.effect,
         offers: linked.offers,
         table_rules: linked.table_rules,
+        pair_text: linked.pair_text,
     }
 }
 
@@ -598,6 +600,12 @@ impl Context<'_> {
     }
 }
 
+/// The threads that prepare the images, out of `cores`: two are left for the screen, which is
+/// showing the roulette meanwhile (with all of them taken, whatever moves stutters).
+fn threads_for(cores: usize) -> usize {
+    cores.saturating_sub(2).max(1)
+}
+
 /// The table deck of a library deck. `progress(done, total)`
 /// is called for each prepared card.
 pub async fn table_deck<A: CardApi>(
@@ -644,21 +652,26 @@ pub async fn table_deck<A: CardApi>(
     images::shrink_in_advance(state, &back);
     let total = sections.len() as u32;
     let done_count = AtomicU32::new(0);
-    let cards: Vec<AppResult<TableCard>> = sections
-        .par_iter()
-        .map(|(c, section)| {
-            let origin = ctx.origin(c, &back)?;
-            for face in &origin.faces {
-                images::shrink_in_advance(state, face);
-            }
-            progress(done_count.fetch_add(1, Ordering::Relaxed) + 1, total);
-            Ok(TableCard {
-                deck_card: c.id.clone(),
-                section: *section,
-                origin,
-            })
+    let prepare = |(c, section): &(&DeckCard, TableSection)| -> AppResult<TableCard> {
+        let origin = ctx.origin(c, &back)?;
+        for face in &origin.faces {
+            images::shrink_in_advance(state, face);
+        }
+        progress(done_count.fetch_add(1, Ordering::Relaxed) + 1, total);
+        Ok(TableCard {
+            deck_card: c.id.clone(),
+            section: *section,
+            origin,
         })
-        .collect();
+    };
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads_for(
+            std::thread::available_parallelism().map_or(4, |n| n.get()),
+        ))
+        .build()
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
+    let cards: Vec<AppResult<TableCard>> =
+        pool.install(|| sections.par_iter().map(prepare).collect());
     Ok(TableDeck {
         name: deck.name.clone(),
         cards: cards.into_iter().collect::<AppResult<_>>()?,

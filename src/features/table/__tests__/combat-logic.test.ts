@@ -9,6 +9,7 @@ import {
 	fightSignature,
 	fightsFor,
 	hasTrait,
+	isAttacking,
 	myDeaths,
 	receivedBy,
 	toTapOnAttack,
@@ -186,5 +187,15 @@ describe("deathsOf", () => {
 	it("with toughness 0 the whole pile dies, and one alone goes to the graveyard", () => {
 		expect(deathsOf([7], { 7: pile(3, 0) })).toEqual({ whole: [7], fromPile: [] });
 		expect(deathsOf([7], { 7: pile(1, 2) })).toEqual({ whole: [7], fromPile: [] });
+	});
+});
+
+describe("isAttacking", () => {
+	it("says when choosing blockers for a creature no longer makes sense", () => {
+		const attacker = { card: 7, blockers: [], count: 1 } as never;
+		expect(isAttacking([fight({}), fight({ attackers: [attacker] })], 7)).toBe(true);
+		expect(isAttacking([fight({ attackers: [attacker] })], 8)).toBe(false);
+		// Confirmed or undone: there is no combat left.
+		expect(isAttacking([], 7)).toBe(false);
 	});
 });

@@ -104,6 +104,8 @@ export type TargetingMode =
 			one: boolean;
 			/** The one that cannot be chosen (the source itself). */
 			not: CardId | null;
+			/** Only these can be chosen, and they are marked. */
+			only?: CardId[];
 			run: (cards: CardId[]) => void;
 	  };
 
@@ -156,6 +158,12 @@ type ScreenState = {
 	 * (the one responding outside their turn). Switching players covers it again.
 	 */
 	shownHand: PlayerId | null;
+	/** On a phone, which ghost's creatures are seen (0: the first one). */
+	watchedGhost: number;
+	watchGhost: (i: number) => void;
+	/** On a phone sideways, where the ghosts' side ends, in px (0 if there is none): the notices go after it. */
+	ghostSideEnd: number;
+	setGhostSideEnd: (px: number) => void;
 	/** The ghost's card (by name) being pointed at, to see it large. */
 	ghost: string | null;
 	/** The card that is not on the table (a token to create) being read large, and on which side. */
@@ -205,6 +213,10 @@ export const useScreen = create<ScreenState>((set) => ({
 	setLogFilter: (logFilter) => set({ logFilter }),
 	layer: null,
 	shownHand: null,
+	watchedGhost: 0,
+	watchGhost: (watchedGhost) => set({ watchedGhost }),
+	ghostSideEnd: 0,
+	setGhostSideEnd: (ghostSideEnd) => set({ ghostSideEnd }),
 	ghost: null,
 	loose: null,
 	highlightedArrow: null,

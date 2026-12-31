@@ -218,6 +218,7 @@ export const TableCardView = memo(function TableCardView({
 								image={visibleFace(c)}
 								width={width}
 								name={known ? c.origin?.name : undefined}
+								card={c}
 							/>
 							{over}
 							{c.zone.type === "owned" && c.zone.zone === "battlefield" && <LinkedMark id={id} />}

@@ -13,6 +13,7 @@ use ts_rs::TS;
 
 use crate::error::Rejection;
 use crate::format::{Format, Options, TeamMode, Variants, ARCHENEMY_LIFE};
+use crate::ghosts;
 use crate::ids::{CardId, PlayerId, TeamId};
 use crate::list::GameList;
 use crate::model::{
@@ -248,10 +249,14 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             return Err(Rejection::NotFound);
         }
     }
+    let mut variants = config.variants.clone();
+    // The ghosts only fight in solo play, and with the account of the combat assistance.
+    variants.ghosts = variants.ghosts.filter(|_| n == 1);
+    variants.combat |= variants.ghosts.is_some();
     let mut p = Game {
         id,
         format: config.format,
-        variants: config.variants.clone(),
+        variants,
         options: options.clone(),
         players: Vec::new(),
         teams,
@@ -268,6 +273,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             step: None,
             controller: None,
             next_controllers: Vec::new(),
+            ghosts: None,
         },
         arrows: Vec::new(),
         markers: Vec::new(),
@@ -279,6 +285,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             commander_damage: BTreeMap::new(),
             visible: true,
             poison: 0,
+            board: None,
         }),
         extra_ghosts: if n == 1 {
             let count = usize::from(config.extra_ghosts.unwrap_or(0));
@@ -288,6 +295,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
                     commander_damage: BTreeMap::new(),
                     visible: true,
                     poison: 0,
+                    board: None,
                 };
                 count.min(MAX_GHOSTS - 1)
             ]
@@ -302,6 +310,8 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
         combat_deaths: Vec::new(),
         linked: Vec::new(),
         holds: Vec::new(),
+        pairs: Vec::new(),
+        faced: Vec::new(),
     };
     let mut planes: Vec<CardId> = Vec::new();
     for (i, j) in config.players.iter().enumerate() {
@@ -418,6 +428,19 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             .entry(ZoneRef::from(me, Zone::Hand))
             .or_default()
             .extend(drawn);
+    }
+    // After every other draw, so that the same seed deals the same game with them or without.
+    if p.variants.ghosts.is_some() {
+        let seed = random.next_u64() as u32;
+        for (i, g) in p.ghost.iter_mut().chain(&mut p.extra_ghosts).enumerate() {
+            let seat = PlayerId(ghosts::FIRST_GHOST_SEAT + i as u8);
+            let own = if i == 0 {
+                seed
+            } else {
+                ghosts::seed_for(seed, seat)
+            };
+            g.board = Some(ghosts::GhostBoard::new_seat(seat, own));
+        }
     }
     Ok(p)
 }

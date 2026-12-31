@@ -179,6 +179,24 @@ struct ServerError {
     params: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
+/// What the server refuses, as the screen gets it: with its code, or with the HTTP status if it does
+/// not come from Tapete (a proxy in between).
+pub(crate) fn server_error(status: reqwest::StatusCode, body: &[u8]) -> AppError {
+    let Ok(e) = serde_json::from_slice::<ServerError>(body) else {
+        return error::http_status_error(status);
+    };
+    tracing::info!(code = %e.code, status = status.as_u16(), "server: it says no");
+    let mut err = AppError::new(ErrorCode::Server).with("code", e.code);
+    for (k, v) in e.params {
+        let v = match v {
+            serde_json::Value::String(s) => s,
+            other => other.to_string(),
+        };
+        err = err.with(&k, v);
+    }
+    err
+}
+
 // ── The client ─────────────────────────────────────────────────────────────
 
 pub struct FriendsClient {
@@ -295,21 +313,7 @@ impl FriendsClient {
                     .with("detail", e)
             });
         }
-        match serde_json::from_slice::<ServerError>(&bytes) {
-            Ok(e) => {
-                tracing::info!(code = %e.code, status = current_state.as_u16(), "friends: the server says no");
-                let mut err = AppError::new(ErrorCode::Server).with("code", e.code);
-                for (k, v) in e.params {
-                    let v = match v {
-                        serde_json::Value::String(s) => s,
-                        other => other.to_string(),
-                    };
-                    err = err.with(&k, v);
-                }
-                Err(err)
-            }
-            Err(_) => Err(error::http_status_error(current_state)),
-        }
+        Err(server_error(current_state, &bytes))
     }
 
     pub async fn hello(&self, key: &SecretKey, h: &Hello<'_>) -> AppResult<HelloResponse> {

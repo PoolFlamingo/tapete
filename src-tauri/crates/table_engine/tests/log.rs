@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use table_engine::action::{Action, Intent};
+use table_engine::action::{Action, Change, Intent};
 use table_engine::format::MulliganMode;
 use table_engine::model::{Zone, ZoneRef};
 use table_engine::{fingerprint, Log, PlayerId, Rejection, Rng, UndoMode};
@@ -121,17 +121,24 @@ fn multiplayer_only_own_last() {
     );
     r.process(&undo_it(1), &mut random, 4).unwrap();
     assert_eq!(r.game().player(PlayerId(1)).unwrap().life, 40);
+    // Nobody has done anything since: it is redone, but only by whoever undid it.
+    let redo_it = |j: u8| Intent {
+        actor: PlayerId(j),
+        action: Action::Redo,
+    };
     assert_eq!(
-        r.process(
-            &Intent {
-                actor: PlayerId(1),
-                action: Action::Redo
-            },
-            &mut random,
-            5
-        )
-        .err(),
+        r.process(&redo_it(0), &mut random, 5).err(),
         Some(Rejection::NotAllowed)
+    );
+    r.process(&redo_it(1), &mut random, 6).unwrap();
+    assert_eq!(r.game().player(PlayerId(1)).unwrap().life, 41);
+    // Someone else plays: what was undone can no longer come back.
+    r.process(&undo_it(1), &mut random, 7).unwrap();
+    r.process(&draw(0), &mut random, 8).unwrap();
+    assert_eq!(
+        r.process(&redo_it(1), &mut random, 9).err(),
+        Some(Rejection::NotAllowed),
+        "the table is another one"
     );
 }
 
@@ -352,4 +359,139 @@ fn undoing_mine_keeps_what_others_said() {
     assert!(in_effect.contains(&chat), "the chat is still in the log");
     assert!(r.in_undone(chat), "but its moment no longer exists");
     assert!(!r.in_undone(chat - 2));
+}
+
+fn life(j: u8, delta: i32) -> Intent {
+    Intent {
+        actor: PlayerId(j),
+        action: Action::Life {
+            player: PlayerId(j),
+            delta,
+        },
+    }
+}
+
+fn ask(j: u8, action: Action) -> Intent {
+    Intent {
+        actor: PlayerId(j),
+        action,
+    }
+}
+
+const UNDO: Action = Action::Undo { until: None };
+
+#[test]
+fn multiplayer_undoes_and_redoes_all_of_mine_in_a_row() {
+    let (mut r, mut random) = started(2, UndoMode::OwnLast);
+    let lives = |r: &Log| [0, 1].map(|j| r.game().player(PlayerId(j)).unwrap().life);
+    r.process(&life(1, -1), &mut random, 1).unwrap();
+    for _ in 0..3 {
+        r.process(&life(0, -1), &mut random, 2).unwrap();
+    }
+    for _ in 0..3 {
+        r.process(&ask(0, UNDO), &mut random, 3).unwrap();
+    }
+    assert_eq!(lives(&r), [40, 39]);
+    assert!(
+        r.process(&ask(0, UNDO), &mut random, 4).is_err(),
+        "the next one is someone else's"
+    );
+    // A chat in the middle changes nothing.
+    r.process(&ask(1, Action::Chat { text: "ok".into() }), &mut random, 5)
+        .unwrap();
+    for _ in 0..3 {
+        r.process(&ask(0, Action::Redo), &mut random, 6).unwrap();
+    }
+    assert_eq!(lives(&r), [37, 39]);
+    assert!(r.process(&ask(0, Action::Redo), &mut random, 7).is_err());
+    // With mine undone, the other one's is again the last that counts.
+    for _ in 0..3 {
+        r.process(&ask(0, UNDO), &mut random, 8).unwrap();
+    }
+    r.process(&ask(1, UNDO), &mut random, 9).unwrap();
+    assert_eq!(lives(&r), [40, 40]);
+    // They come back in order: first theirs, which was undone last.
+    assert!(r.process(&ask(0, Action::Redo), &mut random, 10).is_err());
+    r.process(&ask(1, Action::Redo), &mut random, 11).unwrap();
+    r.process(&ask(0, Action::Redo), &mut random, 12).unwrap();
+    assert_eq!(lives(&r), [39, 39]);
+}
+
+#[test]
+fn multiplayer_undoes_up_to_a_line_only_over_mine() {
+    let (mut r, mut random) = started(2, UndoMode::OwnLast);
+    r.process(&life(1, -1), &mut random, 1).unwrap();
+    let theirs = r.game().seq;
+    for _ in 0..3 {
+        r.process(&life(0, -1), &mut random, 2).unwrap();
+    }
+    let up_to = |k: u64| ask(0, Action::Undo { until: Some(k) });
+    assert!(r.process(&up_to(theirs), &mut random, 3).is_err());
+    r.process(&up_to(theirs + 1), &mut random, 4).unwrap();
+    assert_eq!(r.game().player(PlayerId(0)).unwrap().life, 40);
+    assert_eq!(r.game().player(PlayerId(1)).unwrap().life, 39);
+}
+
+/// What was undone is known by whoever has the events: the guest who carries on as host and the
+/// game that is saved and resumed.
+#[test]
+fn redo_survives_saving_and_changing_host() {
+    for mode in [UndoMode::Unlimited, UndoMode::OwnLast] {
+        let (mut r, mut random) = started(1, mode);
+        let mut guest = Log::new_card(r.game().clone(), mode);
+        let from = r.events.len();
+        r.process(
+            &ask(
+                0,
+                Action::RollDice {
+                    dice: vec![(20, 2), (6, 1)],
+                },
+            ),
+            &mut random,
+            1,
+        )
+        .unwrap();
+        r.process(
+            &ask(
+                0,
+                Action::Coin {
+                    count: 3,
+                    until_lost: false,
+                    thumbs: 1,
+                },
+            ),
+            &mut random,
+            1,
+        )
+        .unwrap();
+        r.process(&life(0, -2), &mut random, 1).unwrap();
+        r.process(&life(0, -5), &mut random, 2).unwrap();
+        for _ in 0..4 {
+            r.process(&ask(0, UNDO), &mut random, 3).unwrap();
+        }
+        for ev in r.events[from..].iter().cloned() {
+            guest.receive(ev).unwrap();
+        }
+        let saved = Log::rebuild(r.initial.clone(), r.events.clone(), mode).unwrap();
+        for mut other in [r, guest, saved] {
+            let mut redo = || {
+                other
+                    .process(&ask(0, Action::Redo), &mut random, 4)
+                    .unwrap()
+                    .event
+                    .change
+            };
+            assert!(
+                matches!(redo(), Change::Dice { rolls, .. } if rolls.iter().map(|r| r.faces).eq([20, 20, 6]))
+            );
+            assert!(
+                matches!(redo(), Change::Coins { coin_flips, until_lost: false, .. }
+                    if coin_flips.len() == 3 && coin_flips.iter().all(|c| c.len() == 2))
+            );
+            redo();
+            redo();
+            assert_eq!(other.game().player(PlayerId(0)).unwrap().life, 33);
+            assert!(!other.can_redo());
+        }
+    }
 }

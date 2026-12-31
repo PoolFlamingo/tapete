@@ -2,6 +2,7 @@
 import type { CardId } from "./CardId";
 import type { Explanation } from "./Explanation";
 import type { PhantomCard } from "./PhantomCard";
+import type { PlayerId } from "./PlayerId";
 import type { ReactionKind } from "./ReactionKind";
 
 /**
@@ -15,4 +16,9 @@ id: number, kind: ReactionKind, target: Array<CardId>, card: PhantomCard,
 /**
  * What is removed goes to exile and not to the graveyard ("Farewell").
  */
-exiles: boolean, reason: Explanation, base: Array<Explanation>, };
+exiles: boolean, reason: Explanation, base: Array<Explanation>, 
+/**
+ * The seat of the ghost that reacts, if the ghosts fight, and the mana it pays: the one it
+ * kept in its turn (`GhostBoard::free_mana`). Catalogue 18: without them nothing is written.
+ */
+seat?: PlayerId, paid?: number, };

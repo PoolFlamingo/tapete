@@ -28,6 +28,7 @@ pub mod death;
 pub mod error;
 pub mod fingerprint;
 pub mod format;
+pub mod ghosts;
 pub mod ids;
 pub mod legacy;
 pub mod linked;

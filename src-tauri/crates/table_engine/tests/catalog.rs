@@ -7,6 +7,10 @@ mod common;
 
 use common::*;
 use table_engine::action::{Action, Event, Intent, PtRow};
+use table_engine::ghosts::{
+    AttackReason, BlockReason, GhostAttack, GhostBlock, GhostClash, GhostCreature, GhostTurn,
+    GhostsDo, Kinds,
+};
 use table_engine::linked::{
     Amount, CardFilter, Condition, Count, Gives, HoldKind, Lasts, NewEffect, Targets, Whose,
 };
@@ -48,6 +52,7 @@ fn sample_events() -> Vec<Event> {
             },
             random: None,
             dealt_damage: Vec::new(),
+            ghosts: None,
         },
         ..last
     });
@@ -304,6 +309,147 @@ fn sample_events() -> Vec<Event> {
                 action,
                 random: None,
                 dealt_damage: Vec::new(),
+                ghosts: None,
+            },
+            ..last.clone()
+        });
+    }
+    // v17: the paired creatures.
+    for (k, action) in [
+        Action::Pair {
+            card: table_engine::CardId(1),
+            with: table_engine::CardId(2),
+        },
+        Action::Unpair {
+            card: table_engine::CardId(1),
+        },
+        Action::Link {
+            effect: NewEffect {
+                source: Some(table_engine::CardId(1)),
+                gives: Gives {
+                    traits: vec!["Haste".into()],
+                    ..Gives::default()
+                },
+                to: Targets::Pair,
+                lasts: Lasts::WhileSource,
+                condition: None,
+                offer: Some(0),
+                snapshot: false,
+            },
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        events.push(Event {
+            seq: last.seq + 201 + k as u64,
+            change: table_engine::Change::Action {
+                action,
+                random: None,
+                dealt_damage: Vec::new(),
+                ghosts: None,
+            },
+            ..last.clone()
+        });
+    }
+    // v18: the ghosts that fight.
+    let kinds = Kinds {
+        lands: 2,
+        rocks: 1,
+        mana_creatures: 1,
+        creatures: [1, 0, 1, 0, 0, 0, 1],
+        other: 1,
+    };
+    let creature = |name: &str| GhostCreature {
+        name: name.into(),
+        cost: 1,
+        power: 1,
+        toughness: 1,
+        color: (name == "Elf").then_some('G'),
+        keyword: (name == "Faerie").then(|| "Flying".into()),
+        mana: name == "Elf",
+    };
+    let turn = |seat: u8, out: bool| GhostTurn {
+        seat: PlayerId(seat),
+        out,
+        land: true,
+        rocks: 1,
+        spent: 3,
+        hand: kinds,
+        library: kinds,
+        creatures: vec![creature("Elf"), creature("Faerie")],
+        tapped: vec![table_engine::CardId(1)],
+    };
+    let block = |why: BlockReason| GhostBlock {
+        blocker: table_engine::CardId(1),
+        attacker: table_engine::CardId(2),
+        why,
+    };
+    for (k, (action, ghosts)) in [
+        (
+            Action::PassTurn,
+            Some(GhostsDo::Turn {
+                turns: vec![turn(200, false), turn(201, true)],
+                attacks: [
+                    AttackReason::Open,
+                    AttackReason::Safe,
+                    AttackReason::Trades,
+                    AttackReason::Swarm,
+                    AttackReason::Lethal,
+                ]
+                .map(|why| GhostAttack {
+                    card: table_engine::CardId(1),
+                    to: table_engine::model::Endpoint::Player(PlayerId(0)),
+                    damage: 2,
+                    why,
+                })
+                .to_vec(),
+                clashes: vec![GhostClash {
+                    from: PlayerId(200),
+                    to: PlayerId(201),
+                    with: vec![table_engine::CardId(2)],
+                    damage: 3,
+                    hurts: true,
+                }],
+                tapped: vec![table_engine::CardId(1)],
+            }),
+        ),
+        (
+            Action::GhostBlocks {
+                ghost: table_engine::model::Endpoint::Ghost,
+            },
+            Some(GhostsDo::Blocks {
+                blocks: [
+                    BlockReason::Forced,
+                    BlockReason::Wins,
+                    BlockReason::Trades,
+                    BlockReason::Gang,
+                    BlockReason::Holds,
+                    BlockReason::Chump,
+                ]
+                .map(block)
+                .to_vec(),
+            }),
+        ),
+        (
+            Action::GhostMana {
+                ghost: table_engine::model::Endpoint::OtherGhost(1),
+                lands: -1,
+                rocks: 0,
+            },
+            None,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        events.push(Event {
+            seq: last.seq + 301 + k as u64,
+            change: table_engine::Change::Action {
+                action,
+                random: None,
+                dealt_damage: Vec::new(),
+                ghosts: ghosts.map(Box::new),
             },
             ..last.clone()
         });
@@ -315,6 +461,7 @@ fn sample_events() -> Vec<Event> {
             action: Action::PassTurn,
             random: None,
             dealt_damage: vec![table_engine::CardId(1)],
+            ghosts: None,
         },
         ..last.clone()
     });

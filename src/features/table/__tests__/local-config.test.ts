@@ -35,6 +35,25 @@ describe("buildConfig", () => {
 		expect(shared({ sharedTax: true })).toBe(true);
 		expect(shared({ sharedTax: true, format: "constructed" })).toBe(false);
 	});
+	it("life and mulligan are those of the format until they are changed", () => {
+		const options = (a: Partial<LocalSettings>) =>
+			buildConfig([seat(1), seat(2)], { ...DEFAULT_LOCAL_SETTINGS, ...a }, name).options;
+		expect(options({})).toMatchObject({ startingLife: 40, mulligan: "londonFirstFree" });
+		expect(options({ format: "constructed" })).toMatchObject({
+			startingLife: 20,
+			mulligan: "london",
+		});
+		expect(options({ mode: "twoHeaded" })?.startingLife).toBe(30);
+		expect(options({ startingLife: 25, mulligan: "free" })).toMatchObject({
+			startingLife: 25,
+			mulligan: "free",
+		});
+	});
+	it("a team that shares its life starts with the one chosen", () => {
+		const s = { ...DEFAULT_LOCAL_SETTINGS, mode: "teams" as const, sharedLife: true };
+		const c = buildConfig([seat(1, 0), seat(2, 0)], { ...s, startingLife: 60 }, name);
+		expect(c.teams[0]?.sharedLife).toBe(60);
+	});
 	it("without teams sends none", () => {
 		const c = buildConfig([seat(1), seat(2, 0)], DEFAULT_LOCAL_SETTINGS, name);
 		expect(c.variants.teams).toEqual({ type: "none" });

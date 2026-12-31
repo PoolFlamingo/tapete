@@ -1,0 +1,63 @@
+import type { GhostAttack } from "@/bindings/GhostAttack";
+import type { GhostClash } from "@/bindings/GhostClash";
+import type { GhostsDo } from "@/bindings/GhostsDo";
+import type { GhostTurn } from "@/bindings/GhostTurn";
+import type { Table } from "@/stores/table-store";
+import { creatureName } from "./creatures";
+import { FIRST_GHOST_SEAT, seatName } from "./logic";
+
+type T = (source: string, vars?: Record<string, string | number>) => string;
+type Seats = Pick<Table, "players"> & Partial<Pick<Table, "general" | "cards">>;
+
+/** What a ghost played in its turn, or `null` if nothing. */
+function played(g: GhostTurn, t: T): string | null {
+	if (g.out) return t("it is out of the game");
+	const what = g.land ? [t("a land")] : [];
+	if (g.rocks > 0) what.push(t("a mana rock"));
+	for (const c of g.creatures) what.push(`${creatureName(c.name, t)} ${c.power}/${c.toughness}`);
+	return what.length > 0 ? what.join(", ") : null;
+}
+
+/** «Ghost 2 attacks Ghost 3: 4 damage»: what they do to each other. */
+export function clashText(c: GhostClash, m: Seats, t: T): string {
+	const vars = { from: seatName(m, c.from, t), to: seatName(m, c.to, t), n: c.damage };
+	return c.hurts && c.damage > 0
+		? t("{from} attacks {to}: {n} damage", vars)
+		: t("{from} attacks {to}", vars);
+}
+
+/** «Ghost 1 attacks you: Wolf, Bear», one per ghost and target. */
+function attackTexts(attacks: readonly GhostAttack[], m: Seats, t: T): string[] {
+	const name = (id: number) => m.cards?.[id]?.origin?.name ?? t("a card");
+	const groups = new Map<string, { from: string; to: string; who: string[] }>();
+	for (const a of attacks) {
+		// Its creature may be dead by now, so its owner; one that was given to it, its controller.
+		const c = m.cards?.[a.card];
+		const seat = c && c.owner < FIRST_GHOST_SEAT ? c.controller : (c?.owner ?? FIRST_GHOST_SEAT);
+		const from = seatName(m, seat, t);
+		const to =
+			a.to.type === "card" ? name(a.to.id) : a.to.type === "player" ? seatName(m, a.to.id, t) : "?";
+		const g = groups.get(`${from}\n${to}`) ?? { from, to, who: [] };
+		g.who.push(name(a.card));
+		groups.set(`${from}\n${to}`, g);
+	}
+	return [...groups.values()].map((g) =>
+		t("{from} attacks {to} with {cards}", { from: g.from, to: g.to, cards: g.who.join(", ") }),
+	);
+}
+
+/**
+ * What the ghosts that fight did when the turn passed: «Ghost 1: a land, Wolf 3/3 · Ghost 1 attacks
+ * Ana with Bear · Ghost 2 attacks Ghost 3: 4 damage».
+ */
+export function ghostTurnsText(g: GhostsDo | undefined, m: Seats, t: T): string {
+	if (g?.type !== "turn") return "";
+	return [
+		...g.turns.flatMap((x) => {
+			const what = played(x, t);
+			return what === null ? [] : [`${seatName(m, x.seat, t)}: ${what}`];
+		}),
+		...attackTexts(g.attacks ?? [], m, t),
+		...(g.clashes ?? []).map((c) => clashText(c, m, t)),
+	].join(" · ");
+}

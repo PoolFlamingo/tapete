@@ -15,9 +15,13 @@ use crate::action::{
     Event, ExileMode, MoveStyle, PlanarFace, Position, PtRow, ResolveMode, Side, TokenSource,
 };
 use crate::error::Rejection;
+use crate::ghosts::{
+    self, FacedTurn, GhostAttack, GhostBlock, GhostBoard, GhostClash, GhostTurn, GhostsDo,
+    GhostsStep,
+};
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{
-    self, settle, HeldCard, Hold, HoldKind, Lasts, LinkedEffect, NewEffect, Targets,
+    self, settle, HeldCard, Hold, HoldKind, Lasts, LinkedEffect, NewEffect, OfferDoes, Targets,
 };
 use crate::model::{
     Arrow, ArrowKind, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef,
@@ -40,7 +44,7 @@ pub const MAX_MARKERS: usize = 200;
 pub const MAX_NOTE_LENGTH: usize = 200;
 /// Notes per player.
 pub const MAX_NOTES: usize = 30;
-const MAX_DELTA: i32 = 1_000_000;
+pub(crate) const MAX_DELTA: i32 = 1_000_000;
 const MAX_TEXT_LENGTH: usize = 200;
 
 /// What changed with an event: the screen only receives that (`view.rs`).
@@ -137,6 +141,8 @@ fn differences(a: &Game, a_has: &linked::Applied, b: &Game, b_has: &linked::Appl
         || a.combat_deaths != b.combat_deaths
         || a.linked != b.linked
         || a.holds != b.holds
+        || a.pairs != b.pairs
+        || a.faced != b.faced
         // Whether each effect counts now (`GeneralView.linked`) depends on the rest of the table.
         || a.linked
             .iter()
@@ -162,6 +168,8 @@ fn differences(a: &Game, a_has: &linked::Applied, b: &Game, b_has: &linked::Appl
 }
 
 struct Ctx {
+    /// What the ghosts that fight do with this action (`Change::Action::ghosts`).
+    ghosts: Option<GhostsDo>,
     actor: Option<PlayerId>,
     t_ms: u64,
     random: Option<Rng>,
@@ -183,8 +191,13 @@ fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
             action,
             random,
             dealt_damage,
+            ghosts,
         } => {
+            if ghosts.as_ref().is_some_and(|g| !g.is_sound()) {
+                return Err(Rejection::Limit);
+            }
             let mut ctx = Ctx {
+                ghosts: ghosts.as_deref().cloned(),
                 actor: ev.actor.player(),
                 t_ms: ev.t_ms,
                 random: random.map(Rng::new),
@@ -234,6 +247,11 @@ fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
                 return Err(Rejection::NotFound);
             }
             let round = q.turn.round;
+            // A ghost that fights pays for it with the mana it had left.
+            if let Some(seat) = reaction.seat {
+                let b = board_at(q, seat)?;
+                b.spent = b.spent.saturating_add(reaction.paid);
+            }
             q.sparring.reactions.push(LoggedReaction {
                 round,
                 reaction: reaction.clone(),
@@ -305,6 +323,11 @@ fn note_text(text: &str) -> Result<String, Rejection> {
 
 fn player_exists(q: &Game, j: PlayerId) -> Result<(), Rejection> {
     q.player(j).map(|_| ()).ok_or(Rejection::NotFound)
+}
+
+/// Like `player_exists`, also for a ghost that fights: where a card may be put.
+fn seat_exists(q: &Game, j: PlayerId) -> Result<(), Rejection> {
+    q.has_seat(j).then_some(()).ok_or(Rejection::NotFound)
 }
 
 fn check_delta(d: i32) -> Result<i32, Rejection> {
@@ -436,7 +459,7 @@ enum Spot {
 /// Moves a card to `a`, with everything that happens when changing zones.
 fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rejection> {
     let c = card(q, id)?.clone();
-    if a.player().is_some_and(|j| q.player(j).is_none()) {
+    if a.player().is_some_and(|j| !q.has_seat(j)) {
         return Err(Rejection::NotFound);
     }
     let (from_side, _) = take(q, id)?;
@@ -478,6 +501,24 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rej
         q.arrows.retain(|f| !touches_card(f, id));
         q.combat_deaths.retain(|x| *x != id);
         return Ok(());
+    }
+    // A ghost has neither hand nor library of cards: only how many of each kind.
+    if let ZoneRef::Owned { player, zone } = a {
+        let kept = matches!(zone, Zone::Battlefield | Zone::Graveyard | Zone::Exile);
+        if !kept && q.is_ghost_seat(player) {
+            if let Some(b) = ghost_at(q, player).and_then(|g| g.board.as_mut()) {
+                let kinds = if zone == Zone::Hand {
+                    &mut b.hand
+                } else {
+                    &mut b.library
+                };
+                kinds.put_back(&c.origin.info);
+            }
+            q.cards.remove(&id);
+            q.arrows.retain(|f| !touches_card(f, id));
+            q.combat_deaths.retain(|x| *x != id);
+            return Ok(());
+        }
     }
     if a.is_battlefield() {
         let Some(new_card) = a.player() else {
@@ -547,6 +588,12 @@ fn move_to_battlefield_of(q: &mut Game, id: CardId, new_card: PlayerId) -> Resul
     let before = on_battlefield(q, id)?;
     if before == new_card {
         return Ok(());
+    }
+    // It leaves the combat (506.4). Only with the ghosts that fight: games already played keep
+    // their arrows as they were.
+    if q.variants.ghosts.is_some() {
+        q.arrows
+            .retain(|f| f.kind == ArrowKind::Target || !touches_card(f, id));
     }
     let c = card(q, id)?;
     let (pos, face_down) = (c.pos, c.face_down);
@@ -705,6 +752,11 @@ fn set_pt(c: &mut Card, row: PtRow, value: Option<(i32, i32)>) {
 
 fn life(q: &mut Game, j: PlayerId, delta: i32) -> Result<(), Rejection> {
     let delta = check_delta(delta)?;
+    // The lifelink of a ghost's creature.
+    if let Some(g) = ghost_at(q, j) {
+        g.life = g.life.saturating_add(delta);
+        return Ok(());
+    }
     let team = q.team_of(j);
     if let Some(e) = team.and_then(|e| q.teams.iter_mut().find(|x| x.id == e)) {
         if let Some(v) = e.shared_life.as_mut() {
@@ -817,10 +869,8 @@ fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
     Ok(())
 }
 
-fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
-    if q.mulligan.is_some() {
-        return Err(Rejection::NotAllowed);
-    }
+/// The end of the player's turn: what lasted until now is over.
+fn turn_ends(q: &mut Game) -> Result<(), Rejection> {
     // What was stolen "until end of turn" goes back (if whoever had it is still at the table).
     let borrowed: Vec<(CardId, PlayerId)> = q
         .cards
@@ -828,7 +878,7 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
         .filter_map(|c| c.return_to.map(|j| (c.id, j)))
         .collect();
     for (id, j) in borrowed {
-        if q.player(j).is_some() && on_battlefield(q, id).is_ok() {
+        if q.has_seat(j) && on_battlefield(q, id).is_ok() {
             move_to_battlefield_of(q, id, j)?;
         }
         card_mut(q, id)?.return_to = None;
@@ -846,6 +896,48 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
     q.notes.retain(|n| !n.temporary);
     q.arrows.clear();
     q.combat_deaths.clear();
+    Ok(())
+}
+
+/// The player's turn ends and the ghosts play their cards. Returns the cards that were there
+/// before: the creatures among them can attack. `ghosts::turn` uses it on a copy to decide the
+/// attack, so that it sees exactly what there will be.
+pub(crate) fn ghosts_play(
+    q: &mut Game,
+    turns: &[GhostTurn],
+) -> Result<BTreeSet<CardId>, Rejection> {
+    turn_ends(q)?;
+    let since_before = q.cards.keys().copied().collect();
+    for t in turns {
+        ghost_turn(q, t)?;
+    }
+    Ok(since_before)
+}
+
+fn pass_turn(q: &mut Game, t_ms: u64, ghosts: Option<GhostsDo>) -> Result<(), Rejection> {
+    if q.mulligan.is_some() {
+        return Err(Rejection::NotAllowed);
+    }
+    match ghosts {
+        Some(GhostsDo::Turn {
+            turns,
+            attacks,
+            clashes,
+            tapped,
+        }) => {
+            // They play once per turn: the second time it is only the player's that starts.
+            if q.turn.ghosts.is_some() {
+                return Err(Rejection::NotAllowed);
+            }
+            ghosts_play(q, &turns)?;
+            ghosts_attack(q, attacks, clashes, &tapped)?;
+            if q.turn.ghosts.is_some() {
+                return Ok(());
+            }
+        }
+        _ => turn_ends(q)?,
+    }
+    q.turn.ghosts = None;
     let (next, lap) = if q.turn.extra.is_empty() {
         next_seat(q, q.turn.active).ok_or(Rejection::NotAllowed)?
     } else {
@@ -859,6 +951,178 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
     q.turn.since_ms = t_ms;
     q.turn.planar_rolls = 0;
     start_turn(q, next)
+}
+
+/// The attack of the ghosts, as the event says it (`ghosts::attack` decided it). With somebody
+/// attacking the player, the turn waits (`Turn::ghosts`).
+fn ghosts_attack(
+    q: &mut Game,
+    attacks: Vec<GhostAttack>,
+    clashes: Vec<GhostClash>,
+    tapped: &[CardId],
+) -> Result<(), Rejection> {
+    for id in tapped {
+        if !q.is_ghost_seat(on_battlefield(q, *id)?) {
+            return Err(Rejection::NotPermitted);
+        }
+        card_mut(q, *id)?.tapped = true;
+    }
+    for c in &clashes {
+        board_at(q, c.from)?;
+        let damage = check_delta(c.damage)?.max(0);
+        let g = ghost_at(q, c.to).ok_or(Rejection::NotFound)?;
+        if c.hurts {
+            g.life = g.life.saturating_sub(damage);
+        }
+    }
+    let me = q.turn.active;
+    let mut coming = 0i32;
+    for a in &attacks {
+        if !q.is_ghost_seat(on_battlefield(q, a.card)?) {
+            return Err(Rejection::NotPermitted);
+        }
+        match a.to {
+            Endpoint::Player(j) => {
+                player_exists(q, j)?;
+                coming = coming.saturating_add(check_delta(a.damage)?.max(0));
+            }
+            Endpoint::Card(c) => {
+                on_battlefield(q, c)?;
+            }
+            Endpoint::Ghost | Endpoint::OtherGhost(_) => return Err(Rejection::NotPermitted),
+        }
+        q.arrows.push(Arrow {
+            from: Endpoint::Card(a.card),
+            to: a.to,
+            kind: ArrowKind::Attack,
+            // The player corrects it like their own: no one else is at the table.
+            of_player: me,
+        });
+    }
+    for g in q.ghost.iter_mut().chain(&mut q.extra_ghosts) {
+        if let Some(b) = g.board.as_mut() {
+            b.hurt = 0;
+        }
+    }
+    if q.faced.len() < MAX_FACED {
+        q.faced.push(FacedTurn {
+            turn: q.turn.number,
+            coming,
+            taken: 0,
+        });
+    }
+    if !attacks.is_empty() {
+        if q.variants.steps {
+            q.turn.step = Some(TableStep::End);
+        }
+        q.turn.ghosts = Some(GhostsStep { attacks, clashes });
+    }
+    Ok(())
+}
+
+/// The ghost that sits there, if it fights.
+fn ghost_at(q: &mut Game, seat: PlayerId) -> Option<&mut GhostLife> {
+    q.ghost
+        .iter_mut()
+        .chain(&mut q.extra_ghosts)
+        .find(|g| g.board.as_ref().is_some_and(|b| b.seat == seat))
+}
+
+fn board_at(q: &mut Game, seat: PlayerId) -> Result<&mut GhostBoard, Rejection> {
+    ghost_at(q, seat)
+        .and_then(|g| g.board.as_mut())
+        .ok_or(Rejection::NotFound)
+}
+
+/// The turn of a ghost that fights, as the event says it (`ghosts::turn` decided it).
+fn ghost_turn(q: &mut Game, t: &GhostTurn) -> Result<(), Rejection> {
+    board_at(q, t.seat)?;
+    if t.out {
+        return ghost_leaves(q, t.seat);
+    }
+    settle::turn_starts(q, t.seat, move_to_battlefield_of)?;
+    untap_battlefield(q, t.seat);
+    settle::untapped(q, t.seat);
+    for id in &t.tapped {
+        // What is no longer there taps for nothing.
+        if let Some(c) = q.cards.get_mut(id).filter(|c| c.controller == t.seat) {
+            c.tapped = true;
+        }
+    }
+    let b = board_at(q, t.seat)?;
+    b.turns = b.turns.saturating_add(1);
+    b.lands = b
+        .lands
+        .saturating_add(u8::from(t.land))
+        .min(ghosts::MAX_KIND);
+    b.rocks = b.rocks.saturating_add(t.rocks).min(ghosts::MAX_KIND);
+    b.spent = t.spent;
+    b.hand = t.hand;
+    b.library = t.library;
+    for c in &t.creatures {
+        let id = new_id(q)?;
+        let origin = ghosts::creatures::origin(c);
+        enter_from_outside(q, Card::is_new(id, t.seat, origin), t.seat, None)?;
+    }
+    Ok(())
+}
+
+/// A ghost that is out or is removed: what it owned leaves the game with it, and what it had of
+/// others goes back to them.
+fn ghost_leaves(q: &mut Game, seat: PlayerId) -> Result<(), Rejection> {
+    for id in q.zone(&ZoneRef::from(seat, Zone::Battlefield)).to_vec() {
+        let owner = card(q, id)?.owner;
+        if owner != seat && q.has_seat(owner) {
+            move_to_battlefield_of(q, id, owner)?;
+        }
+    }
+    let gone: BTreeSet<CardId> = q
+        .cards
+        .values()
+        .filter(|c| c.owner == seat || c.controller == seat)
+        .map(|c| c.id)
+        .collect();
+    for id in &gone {
+        release_from_battlefield(q, *id);
+        q.cards.remove(id);
+    }
+    // Its zones stay, empty: a patch only says what a zone has, never that there is no zone.
+    for v in q.zones.values_mut() {
+        v.retain(|id| !gone.contains(id));
+    }
+    Ok(())
+}
+
+/// `Action::GhostBlocks`: the blocks the event brings, instead of the ones it had.
+fn ghost_blocks(
+    q: &mut Game,
+    me: PlayerId,
+    ghost: Endpoint,
+    blocks: &[GhostBlock],
+) -> Result<(), Rejection> {
+    let seat = ghosts::seat_of(q, ghost).ok_or(Rejection::NotFound)?;
+    for b in blocks {
+        on_battlefield(q, b.attacker)?;
+        if on_battlefield(q, b.blocker)? != seat {
+            return Err(Rejection::NotPermitted);
+        }
+    }
+    let theirs = q.zone(&ZoneRef::from(seat, Zone::Battlefield)).to_vec();
+    q.arrows.retain(|f| {
+        f.kind != ArrowKind::Block || !matches!(f.from, Endpoint::Card(c) if theirs.contains(&c))
+    });
+    if q.arrows.len() + blocks.len() > MAX_ARROWS {
+        return Err(Rejection::Limit);
+    }
+    for b in blocks {
+        q.arrows.push(Arrow {
+            from: Endpoint::Card(b.blocker),
+            to: Endpoint::Card(b.attacker),
+            kind: ArrowKind::Block,
+            of_player: me,
+        });
+    }
+    Ok(())
 }
 
 fn free_origin(
@@ -903,6 +1167,17 @@ fn create_token(
     c.is_token = true;
     c.amount = amount;
     c.copy_of = copy_of;
+    enter_from_outside(q, c, j, pos)
+}
+
+/// Puts on `j`'s battlefield a card that was not in the game.
+fn enter_from_outside(
+    q: &mut Game,
+    c: Card,
+    j: PlayerId,
+    pos: Option<Pos>,
+) -> Result<CardId, Rejection> {
+    let id = c.id;
     q.cards.insert(id, c);
     q.zones
         .entry(ZoneRef::from(j, Zone::Battlefield))
@@ -963,6 +1238,33 @@ fn beside(q: &Game, j: PlayerId, p: Pos) -> Pos {
         }
     }
     offset_by(Some(p), 1).unwrap_or(p)
+}
+
+/// Sets `n` tokens of a pile apart (whoever calls has already taken them from it), just as they
+/// are: with their counters, their traits and their power and toughness.
+fn same_token(
+    q: &mut Game,
+    battlefield: PlayerId,
+    pile: &Card,
+    n: u32,
+    pos: Option<Pos>,
+) -> Result<CardId, Rejection> {
+    let id = create_token(q, battlefield, pile.origin.clone(), n, pos, pile.copy_of)?;
+    let made = card(q, id)?;
+    let (pos, z) = (made.pos, made.z);
+    q.cards.insert(
+        id,
+        Card {
+            id,
+            amount: n,
+            pos,
+            z,
+            attached_to: None,
+            ..pile.clone()
+        },
+    );
+    settle::split(q, pile.id, id);
+    Ok(id)
 }
 
 /// `Action::AttackFromPile`. A pile of tokens is one card with an `amount`; one of real cards,
@@ -1028,24 +1330,7 @@ fn attack_from_pile(
                 vec![pile]
             } else {
                 let pos = base.pos.map(|p| beside(q, battlefield, p));
-                let copy_of = base.copy_of;
-                let id = create_token(q, battlefield, base.origin.clone(), *n, pos, copy_of)?;
-                // The same token: with its counters, its traits and its power and toughness.
-                let made = card(q, id)?;
-                let (pos, z) = (made.pos, made.z);
-                q.cards.insert(
-                    id,
-                    Card {
-                        id,
-                        amount: *n,
-                        pos,
-                        z,
-                        attached_to: None,
-                        ..base.clone()
-                    },
-                );
-                settle::split(q, pile, id);
-                vec![id]
+                vec![same_token(q, battlefield, &base, *n, pos)?]
             }
         } else {
             let mut ids = if first { vec![pile] } else { Vec::new() };
@@ -1116,7 +1401,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         Action::Move { cards, to: a, how } => {
             without_repeats(cards)?;
             if let (DestinationZone::Owned(Zone::Battlefield), Some(j)) = (a.zone, a.player) {
-                player_exists(q, j)?;
+                seat_exists(q, j)?;
             }
             let mut empty_slots: Vec<(CardId, ZoneRef, Spot)> = Vec::new();
             let mut shuffle: BTreeSet<ZoneRef> = BTreeSet::new();
@@ -1386,7 +1671,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::GiveControl { cards, to: a } => {
-            player_exists(q, *a)?;
+            seat_exists(q, *a)?;
             without_repeats(cards)?;
             for id in cards {
                 on_battlefield(q, *id)?;
@@ -2112,17 +2397,25 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 return Err(Rejection::Limit);
             }
             let life = q.options.starting_life;
+            // One more that fights: from zero, on its first turn.
+            let seat = ghosts::next_seat(q);
+            let first = q.ghost.as_ref().and_then(|g| g.board.as_ref());
+            let board = first.map(|b| GhostBoard::new_seat(seat, ghosts::seed_for(b.seed, seat)));
             q.extra_ghosts.push(GhostLife {
                 life,
                 commander_damage: BTreeMap::new(),
                 visible: true,
                 poison: 0,
+                board,
             });
             Ok(())
         }
         Action::RemoveGhost { ghost } => {
             let removed = *ghost;
-            other_ghost(q, removed)?;
+            let seat = other_ghost(q, removed)?.board.as_ref().map(|b| b.seat);
+            if let Some(seat) = seat {
+                ghost_leaves(q, seat)?;
+            }
             q.extra_ghosts.remove(usize::from(removed));
             // Their arrows go with them and those of the ones behind keep following whom they pointed at.
             q.arrows.retain(|f| {
@@ -2161,6 +2454,29 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             f.poison = f.poison.saturating_add(d).max(0);
             Ok(())
         }
+        Action::GhostBlocks { ghost } => match ctx.ghosts.take() {
+            Some(GhostsDo::Blocks { blocks }) => ghost_blocks(q, me, *ghost, &blocks),
+            _ => Err(Rejection::NotAllowed),
+        },
+        Action::GhostMana {
+            ghost,
+            lands,
+            rocks,
+        } => {
+            let (lands, rocks) = (check_delta(*lands)?, check_delta(*rocks)?);
+            let b = ghost_mut(q, *ghost)?
+                .board
+                .as_mut()
+                .ok_or(Rejection::NotFound)?;
+            let sum = |n: u8, d: i32| {
+                i32::from(n)
+                    .saturating_add(d)
+                    .clamp(0, i32::from(ghosts::MAX_KIND)) as u8
+            };
+            b.lands = sum(b.lands, lands);
+            b.rocks = sum(b.rocks, rocks);
+            Ok(())
+        }
         Action::ResolveCombat { against, outcome } => resolve_combat(q, *against, outcome),
         Action::CombatEffect {
             player,
@@ -2188,12 +2504,12 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         // ── Turn ──
-        Action::PassTurn => pass_turn(q, ctx.t_ms),
+        Action::PassTurn => pass_turn(q, ctx.t_ms, ctx.ghosts.take()),
         Action::SkipTurn { player } => {
             if *player != q.turn.active {
                 return Err(Rejection::NotAllowed);
             }
-            pass_turn(q, ctx.t_ms)
+            pass_turn(q, ctx.t_ms, ctx.ghosts.take())
         }
         Action::ExtraTurn { player } => {
             player_exists(q, *player)?;
@@ -2568,6 +2884,13 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             lasts,
         } => hold_cards(q, me, *source, cards, *kind, *lasts),
         Action::ReleaseHold { id, back } => release_hold(q, *id, *back),
+        Action::Pair { card, with } => pair(q, me, *card, *with),
+        Action::Unpair { card } => {
+            linked::pairs::partner(q, *card).ok_or(Rejection::NotFound)?;
+            // What the pair gave goes away in `settle`.
+            q.pairs.retain(|(a, b)| a != card && b != card);
+            Ok(())
+        }
         Action::ControlTurn { player, mode } => control_turn(q, me, *player, *mode),
         // ── Looks ──
         Action::ChangePlaymat { playmat } => {
@@ -2682,7 +3005,11 @@ fn link(q: &mut Game, me: PlayerId, e: &NewEffect) -> Result<(), Rejection> {
                 on_the_battlefield(q, *id)?;
             }
         }
-        Targets::AttachedTo | Targets::Source | Targets::Nobody => {}
+        Targets::AttachedTo | Targets::Source | Targets::Pair | Targets::Nobody => {}
+    }
+    if e.to == Targets::Pair {
+        let source = e.source.ok_or(Rejection::NotFound)?;
+        linked::pairs::partner(q, source).ok_or(Rejection::NotAllowed)?;
     }
     // Only a list of cards can say which of them have already skipped their untap; a group taken
     // as it is now (`snapshot`) becomes one below.
@@ -2729,6 +3056,52 @@ fn link(q: &mut Game, me: PlayerId, e: &NewEffect) -> Result<(), Rejection> {
     Ok(())
 }
 
+/// Pairs two creatures (`Action::Pair`) and links what either says it gives to both.
+fn pair(q: &mut Game, me: PlayerId, x: CardId, y: CardId) -> Result<(), Rejection> {
+    linked::pairs::check(q, x, y)?;
+    let members = [one_of_the_pile(q, x)?, one_of_the_pile(q, y)?];
+    q.pairs.push((members[0], members[1]));
+    for id in members {
+        let c = card(q, id)?;
+        for i in linked::pairs::offers_of(c) {
+            let offer = card(q, id)?.origin.info.offers.get(i as usize);
+            let Some(OfferDoes::Effect {
+                gives,
+                to,
+                lasts,
+                condition,
+                snapshot,
+            }) = offer.map(|o| o.does.clone())
+            else {
+                continue;
+            };
+            let e = NewEffect {
+                source: Some(id),
+                gives,
+                to,
+                lasts,
+                condition,
+                offer: Some(i),
+                snapshot,
+            };
+            link(q, me, &e)?;
+        }
+    }
+    Ok(())
+}
+
+/// A single creature: of a pile of tokens, one of them, set apart as it is.
+fn one_of_the_pile(q: &mut Game, pile: CardId) -> Result<CardId, Rejection> {
+    let base = card(q, pile)?.clone();
+    if !(base.is_token && base.amount > 1) {
+        return Ok(pile);
+    }
+    let battlefield = on_battlefield(q, pile)?;
+    card_mut(q, pile)?.amount -= 1;
+    let pos = base.pos.map(|p| beside(q, battlefield, p));
+    same_token(q, battlefield, &base, 1, pos)
+}
+
 /// Puts cards in an effect or takes them out (`Action::LinkTargets`).
 fn link_targets(q: &mut Game, id: u32, add: &[CardId], remove: &[CardId]) -> Result<(), Rejection> {
     for c in add.iter().chain(remove) {
@@ -2739,7 +3112,7 @@ fn link_targets(q: &mut Game, id: u32, add: &[CardId], remove: &[CardId]) -> Res
     let (list, enter, leave) = match &mut e.to {
         Targets::Cards { cards } => (cards, add, remove),
         Targets::Group { except, .. } => (except, remove, add),
-        Targets::AttachedTo | Targets::Source | Targets::Nobody => {
+        Targets::AttachedTo | Targets::Source | Targets::Pair | Targets::Nobody => {
             return Err(Rejection::NotAllowed)
         }
     };
@@ -2940,7 +3313,7 @@ fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Resu
     }
     // If the one who dies is the active one, the turn passes by itself.
     if q.turn.active == j && q.players.iter().any(|x| x.eliminated.is_none()) {
-        pass_turn(q, t_ms)?;
+        pass_turn(q, t_ms, None)?;
     }
     Ok(())
 }
@@ -3235,6 +3608,9 @@ fn ghost_mut(q: &mut Game, e: Endpoint) -> Result<&mut GhostLife, Rejection> {
     }
 }
 
+/// The most turns of the ghosts that are counted for the summary.
+const MAX_FACED: usize = 2_000;
+
 /// The most entries of each list of a confirmed combat.
 const MAX_COMBAT_ENTRIES: usize = 200;
 
@@ -3279,8 +3655,20 @@ fn resolve_combat(
             }
             positive(c.damage)?;
         }
+        let from_commanders: i32 = h
+            .commander
+            .iter()
+            .filter(|c| c.takes_life)
+            .map(|c| c.damage)
+            .sum();
+        let taken = lost.saturating_add(from_commanders);
         match against {
             Endpoint::Player(j) => {
+                if q.turn.ghosts.is_some() {
+                    if let Some(f) = q.faced.last_mut() {
+                        f.taken = f.taken.saturating_add(taken);
+                    }
+                }
                 life(q, j, -lost)?;
                 poison(q, j, poisoned)?;
                 for c in &h.commander {
@@ -3294,6 +3682,9 @@ fn resolve_combat(
                 let f = ghost_mut(q, against)?;
                 f.life = f.life.saturating_sub(lost);
                 f.poison = f.poison.saturating_add(poisoned);
+                if let Some(b) = f.board.as_mut() {
+                    b.hurt = b.hurt.saturating_add(taken);
+                }
                 for c in &h.commander {
                     commander_damage_to(f, c.card, c.damage, c.takes_life);
                 }

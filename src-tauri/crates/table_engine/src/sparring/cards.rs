@@ -116,7 +116,16 @@ pub struct GhostCard {
 impl GhostCard {
     /// In round N the ghost has N mana (the free ones, always).
     pub fn can_pay(&self, round: u32) -> bool {
-        self.free || u32::from(self.pays.unwrap_or(self.mana_value)) <= round
+        u32::from(self.costs()) <= round
+    }
+
+    /// The mana it takes.
+    pub fn costs(&self) -> u16 {
+        if self.free {
+            0
+        } else {
+            self.pays.unwrap_or(self.mana_value)
+        }
     }
 
     /// Whether it can respond to this card (by its types, its cost and its colors).

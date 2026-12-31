@@ -312,6 +312,42 @@ async fn a_dropped_guest_returns_to_the_same_game() {
     all_equal(&p).await;
 }
 
+/// The app closed (or died) and opened again: the same node, but nothing of the session left.
+#[tokio::test]
+async fn a_reopened_app_returns_and_its_first_plays_count() {
+    let mut p = game(1).await;
+    everyone_keeps(&p).await;
+    for _ in 0..5 {
+        act(&p.guests[0].table, Action::Draw { n: 1 }).unwrap();
+    }
+    all_equal(&p).await;
+    p.host_state.cut_off(PlayerId(1));
+    let reopened = MemoryTable::default();
+    let link = join_game(
+        p.guests[0].ep.clone(),
+        JoinInfo {
+            code: p.code.clone(),
+            nickname: "Invitado 0".into(),
+            role: RoomRole::Player,
+            deck: None,
+        },
+        reopened.clone(),
+    )
+    .await
+    .unwrap();
+    p.guests[0].table = reopened;
+    p.guests[0].connection = Some(link);
+    wait_for("the game to arrive", || seq(&p.guests[0].table).is_some()).await;
+    let before = seq(&p.host.table).unwrap();
+    // The host drops what it already did by its number: the new session must not repeat them.
+    act(&p.guests[0].table, Action::Draw { n: 1 }).unwrap();
+    wait_for("the first play after returning", || {
+        seq(&p.host.table).unwrap() > before
+    })
+    .await;
+    all_equal(&p).await;
+}
+
 #[tokio::test]
 async fn wrong_secret_or_version_cannot_join() {
     let p = game(1).await;

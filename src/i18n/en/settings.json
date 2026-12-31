@@ -106,5 +106,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete is free and has no ads. If you want to help it keep going, there are several ways.",
 	"Support Tapete": "Support Tapete",
 	"Count this device": "Count this device",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.",
+	"Help and suggestions": "Help and suggestions",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "Something is wrong, you miss something or you need help? Write to whoever makes Tapete.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.",
+	"What is it about?": "What is it about?",
+	"A suggestion": "A suggestion",
+	"Something is wrong": "Something is wrong",
+	"I need help": "I need help",
+	"Your email": "Your email",
+	"Only to answer you.": "Only to answer you.",
+	"That email doesn't look right.": "That email doesn't look right.",
+	"Your message": "Your message",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.",
+	"Message sent. If it needs an answer, it will come to {email}.": "Message sent. If it needs an answer, it will come to {email}.",
+	"You've sent several messages today: try again tomorrow.": "You've sent several messages today: try again tomorrow."
 }

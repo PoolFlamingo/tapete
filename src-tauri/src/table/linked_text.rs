@@ -80,6 +80,8 @@ patterns! {
     COUNTERS = r"^(?:~|it) has (\w+) or more ([\w+/-]+) counters on it$";
     // "That creature dives", "If you do, ~ dives", "You may have that creature dive".
     DIVES = r"^(?:if you do, )?(?:you may have )?(.+?) dives?$";
+    // Soulbond: "As long as ~ is paired with another creature, both creatures have haste".
+    PAIRED = r"^as long as ~ is paired with another creature, (?:both creatures|each of those creatures) (.+)$";
     THIS_CARD = r"\bthis (?:creature|artifact|enchantment|land|permanent|equipment|aura|vehicle|card|token)\b";
 }
 
@@ -88,6 +90,8 @@ patterns! {
 pub struct LinkedText {
     pub offers: Vec<EffectOffer>,
     pub table_rules: Vec<String>,
+    /// What it says of the creature it is paired with, if it has Soulbond.
+    pub pair_text: Option<String>,
 }
 
 /// Reads the faces of a card: `(English name, rules text)`, with the type line of each one
@@ -100,10 +104,37 @@ pub fn linked_text(faces: &[(String, String)], type_line: &str) -> LinkedText {
         let spell = kind.contains("instant") || kind.contains("sorcery");
         let once = kind.contains("dungeon");
         read_face(i as u8, name, text, spell, once, &mut out);
+        out.pair_text = out.pair_text.or_else(|| pair_text(text));
     }
     out.offers.retain(EffectOffer::is_sound);
     out.offers.truncate(MAX_OFFERS);
     out
+}
+
+/// The lines of a card with Soulbond that speak of its pair, as it says them; its keyword if none
+/// does. They are read on both creatures: the abilities in quotes ("each of those creatures has
+/// “{2}{U}: Untap this creature.”") are not something the table plays.
+fn pair_text(text: &str) -> Option<String> {
+    const KEYWORD: &str = "Soulbond";
+    let lines: Vec<String> = text.lines().map(without_reminder).collect();
+    let has_it = lines
+        .iter()
+        .flat_map(|l| l.split(','))
+        .any(|k| k.trim().eq_ignore_ascii_case(KEYWORD));
+    if !has_it {
+        return None;
+    }
+    let of_the_pair: Vec<&str> = lines
+        .iter()
+        .map(String::as_str)
+        .filter(|l| l.contains("paired with"))
+        .collect();
+    let said = if of_the_pair.is_empty() {
+        KEYWORD.to_string()
+    } else {
+        of_the_pair.join(" ")
+    };
+    Some(said.chars().take(MAX_OFFER_TEXT).collect())
 }
 
 fn read_face(face: u8, name: &str, text: &str, spell: bool, once: bool, out: &mut LinkedText) {
@@ -305,6 +336,9 @@ fn understand(sentence: &str, when: OfferWhen, line: &str, returns: bool) -> Vec
     if let Some(r) = dives(&s, line) {
         return vec![r];
     }
+    if let Some(r) = to_the_pair(&s) {
+        return vec![(r, false)];
+    }
     let mut out = Vec::new();
     if let Some(r) = effect(&s, when) {
         out.extend(r);
@@ -385,6 +419,21 @@ fn dives(s: &str, line: &str) -> Option<Read> {
         },
         choose_type,
     ))
+}
+
+/// "As long as ~ is paired with another creature, each of those creatures gets +2/+2": it comes
+/// with the pair (`Action::Pair`), so it is never offered on its own.
+fn to_the_pair(s: &str) -> Option<OfferDoes> {
+    let lower = s.to_lowercase();
+    let what = regex(&PAIRED)?.captures(&lower)?.get(1)?;
+    let (gives, _) = predicate_gives(s.get(what.range())?, None)?;
+    Some(OfferDoes::Effect {
+        gives,
+        to: Targets::Pair,
+        lasts: Lasts::WhileSource,
+        condition: None,
+        snapshot: false,
+    })
 }
 
 /// "~'s power and toughness are each equal to the number of creatures you control."
@@ -1548,5 +1597,62 @@ mod tests {
             "Until end of turn, target player can't cast instant or sorcery spells."
         )
         .is_empty());
+    }
+
+    #[test]
+    fn what_soulbond_gives_to_the_pair() {
+        const SOULBOND: &str = "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)\n";
+        let of =
+            |name: &str, rest: &str| read(name, "Creature — Human", &format!("{SOULBOND}{rest}"));
+        let given = |rest: &str| {
+            let r = of("Trusted Forcemage", rest);
+            assert!(
+                r.pair_text
+                    .as_deref()
+                    .is_some_and(|t| t == rest.trim_end_matches('.')),
+                "{rest}"
+            );
+            assert_eq!(r.offers.len(), 1, "{rest}");
+            let (gives, to, lasts, condition, snapshot) = effect_of(r.offers[0].clone());
+            assert_eq!(
+                (to, lasts, condition, snapshot),
+                (Targets::Pair, Lasts::WhileSource, None, false)
+            );
+            gives
+        };
+        let g = given("As long as this creature is paired with another creature, each of those creatures gets +4/+4.");
+        assert_eq!((g.power, g.toughness), plus(4, 4));
+        for (says, keyword) in [
+            ("haste", "Haste"),
+            ("first strike", "First strike"),
+            ("double strike", "Double strike"),
+            ("flying", "Flying"),
+            ("vigilance", "Vigilance"),
+            ("trample", "Trample"),
+            ("deathtouch", "Deathtouch"),
+            ("reach", "Reach"),
+            ("hexproof", "Hexproof"),
+            ("lifelink", "Lifelink"),
+        ] {
+            let g = given(&format!("As long as this creature is paired with another creature, both creatures have {says}."));
+            assert_eq!(g.traits.len(), 1);
+            assert!(g.traits[0].eq_ignore_ascii_case(keyword), "{:?}", g.traits);
+        }
+        // An ability in quotes is not linked, but it is read.
+        let r = of("Galvanic Alchemist", "As long as this creature is paired with another creature, each of those creatures has \"{2}{U}: Untap this creature.\"");
+        assert!(r.offers.is_empty());
+        assert!(r.pair_text.unwrap().contains("Untap this creature"));
+        // Nor what the table does not know (protection from a creature type).
+        let r = of("Diregraf Escort", "As long as this creature is paired with another creature, both creatures have protection from Zombies.");
+        assert!(r.offers.is_empty() && r.pair_text.is_some());
+        // With the keyword among others, and one that only has a trigger.
+        let r = read("Breathkeeper Seraph", "Creature — Angel", "Flying, soulbond (You may pair this creature…)\nAs long as Breathkeeper Seraph is paired with another creature, each of those creatures has \"When this creature dies, you may return it.\"");
+        assert!(r.pair_text.is_some());
+        let r = of("Donna Noble", "Whenever Donna Noble or a creature it's paired with is dealt damage, Donna Noble deals that much damage to target opponent.");
+        assert!(r.offers.is_empty() && r.pair_text.is_some());
+        assert_eq!(of("Nobody", "").pair_text.as_deref(), Some("Soulbond"));
+        // It speaks of Soulbond, but it does not have it.
+        let r = read("Flowering Lumberknot", "Creature — Treefolk", "Flowering Lumberknot can't attack or block unless it's paired with a creature with soulbond.");
+        assert!(r.pair_text.is_none() && r.offers.is_empty());
     }
 }

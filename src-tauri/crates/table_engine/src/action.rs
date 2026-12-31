@@ -66,12 +66,15 @@
 //! | `SetPt` | a row of the "Power / Toughness" dialog on several cards at once (v14) |
 //! | `AttackFromPile` | attacking with a pile split between several targets (v15) |
 //! | (`dealt_damage` in `Change::Action`) | what was diving has dealt its combat damage (v16) |
+//! | `Pair`, `Unpair` | two creatures paired with each other (Soulbond) (v17) |
+//! | `GhostBlocks`, `GhostMana` | a ghost that fights blocks what attacks it; its lands and rocks by hand (v18) |
 //! | `Finish` | "Who won?" (`capturas/pablo/21`) |
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::combat::CombatOutcome;
+use crate::ghosts::GhostsDo;
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{HoldKind, Lasts, NewEffect};
 use crate::model::{
@@ -95,7 +98,9 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// 15: `AttackFromPile` (a pile that attacks several targets, as one event).
 /// 16: `Lasts::CombatDamage` and `Change::Action::dealt_damage` (diving: what lasts until a
 /// creature deals combat damage while attacking).
-pub const CATALOG_VERSION: u32 = 16;
+/// 17: the paired creatures (Soulbond): `Pair`, `Unpair` and `Targets::Pair`.
+/// 18: the ghosts that fight (`ghosts`): `GhostBlocks`, `GhostMana` and `Change::Action::ghosts`.
+pub const CATALOG_VERSION: u32 = 18;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -232,6 +237,12 @@ pub enum Change {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[ts(as = "Option<Vec<CardId>>", optional)]
         dealt_damage: Vec<CardId>,
+        /// What the ghosts that fight do with it: their turn when the player passes theirs, their
+        /// blocks when asked for. 🛑 Like `dealt_damage`, `resolve` decides it and `apply` only
+        /// obeys. Catalogue 18.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        ghosts: Option<Box<GhostsDo>>,
     },
     #[serde(alias = "dados")]
     Dice {
@@ -1454,6 +1465,30 @@ pub enum Action {
         pile: CardId,
         parts: Vec<(Endpoint, u32)>,
         tap: bool,
+    },
+    /// Pairs two creatures under the same control (Soulbond, `linked::pairs`), with what the text
+    /// of either gives to both; of a pile of tokens, one of them. The pair is over by itself when
+    /// one leaves, changes controller or stops being a creature. Catalogue v17.
+    Pair {
+        card: CardId,
+        with: CardId,
+    },
+    /// Undoes the pair this creature is in. Catalogue v17.
+    Unpair {
+        card: CardId,
+    },
+    /// Catalogue v18: a ghost that fights blocks the creatures that attack it now. Whom with is
+    /// decided by `ghosts::policy` and travels in the event (`Change::Action::ghosts`); asking
+    /// again thinks it again.
+    GhostBlocks {
+        ghost: Endpoint,
+    },
+    /// Catalogue v18: the lands and rocks of a ghost that fights, by hand (they are only a number:
+    /// destroying one is taking it off here).
+    GhostMana {
+        ghost: Endpoint,
+        lands: i32,
+        rocks: i32,
     },
     // ── End ──
     #[serde(alias = "terminar")]

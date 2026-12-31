@@ -129,6 +129,8 @@ other areas says «Милл»: at the table «перемолоть» is used.
 | surveil | vigilar | surveillance | überwachen | sorvegliare | vigiar | surveil | surveil | surveil | слежка | спостерігати | 諜報 | 감시 | 刺探 | 刺探 |
 | mill | moler | meuler | mahlen | macinare | moer | mill | mill | millen | перемолоть | перемолоти | 切削 | 갈아내기 * | 磨牌 | 磨牌 |
 | manifest | manifestar | manifester | manifestieren | manifestare | manifestar | manifestă | manifest | manifesteren | явить | проявити | 予示 | 현시 | 显化 | 顯化 |
+| Soulbond | Unir almas | Association d'âmes | Seelengebunden | Unione d'anime | Elo espiritual | Soulbond | Soulbond | Soulbond | Духовная связь | Soulbond | 結魂 | 영혼결속 | 魂系 | 魂繫 |
+| pair (Soulbond) | emparejar | associer | binden | abbinare | emparelhar | împerechea | połączyć w parę | koppelen | образовать пару | утворити пару | 組にする | 짝짓다 | 组搭档 | 組搭檔 |
 | battlefield | campo | champ de bataille | Schlachtfeld | campo di battaglia | campo de batalha | câmpul de luptă | pole bitwy | slagveld | поле битвы | поле бою | 戦場 | 전장 | 战场 | 戰場 |
 | command zone | mando | zone de commandement | Kommandozone | zona di comando | zona de comando | zona de comandă | strefa dowodzenia | command zone | командная зона | командна зона | 統率領域 | 사령부 * | 统帅区 | 統帥區 |
 | stack | pila | pile | Stapel | pila | pilha | stivă | stack | stack | стек | стек | スタック | 스택 | 堆叠 | 堆疊 |

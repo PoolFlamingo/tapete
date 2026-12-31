@@ -173,12 +173,18 @@ export function offersOf(info: CardInfo | undefined): EffectOffer[] {
 /** An offer with its place in the card's list (what `NewEffect.offer` says). */
 export type Numbered = { i: number; offer: EffectOffer };
 
+/**
+ * What Soulbond gives to both: it comes with the pair and goes away with it (`linked/pairs.ts`),
+ * so it is never offered on its own.
+ */
+const isOfThePair = (o: EffectOffer) => o.does.type === "effect" && o.does.to.type === "pair";
+
 /** The offers of the face the card shows; none face down. */
 export function visibleOffers(c: CardView): Numbered[] {
 	if (c.faceDown) return [];
 	return offersOf(c.origin?.info)
 		.map((offer, i) => ({ i, offer }))
-		.filter((x) => x.offer.face === c.face);
+		.filter((x) => x.offer.face === c.face && !isOfThePair(x.offer));
 }
 
 /** Whether an offer of this card is already linked (a one-off can be applied again). */

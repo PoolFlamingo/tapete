@@ -55,7 +55,7 @@ pub fn settle(q: &mut Game, give_back: GiveBack) -> Result<(), Rejection> {
             match &mut e.to {
                 Targets::Cards { cards } => cards.retain(|c| there.contains(c)),
                 Targets::Group { except, .. } => except.retain(|c| there.contains(c)),
-                Targets::AttachedTo | Targets::Source | Targets::Nobody => {}
+                Targets::AttachedTo | Targets::Source | Targets::Pair | Targets::Nobody => {}
             }
         }
         linked.retain(|e| !effect_is_over(q, e));
@@ -64,6 +64,8 @@ pub fn settle(q: &mut Game, give_back: GiveBack) -> Result<(), Rejection> {
     if !q.holds.is_empty() {
         settle_holds(q, give_back)?;
     }
+    // The last thing: what is given back may break a pair.
+    super::pairs::settle(q);
     Ok(())
 }
 
@@ -116,7 +118,7 @@ pub fn end_control(q: &mut Game, h: &Hold, give_back: GiveBack) -> Result<(), Re
             && q.cards
                 .get(&held.card)
                 .is_some_and(|c| c.controller == h.author);
-        if still_held && q.player(back_to).is_some() {
+        if still_held && q.has_seat(back_to) {
             give_back(q, held.card, back_to)?;
         }
     }
@@ -220,7 +222,7 @@ pub fn dealt_damage(q: &mut Game, dealt: &[CardId]) {
             Targets::AttachedTo => !source
                 .and_then(|c| c.attached_to)
                 .is_some_and(|on| dealt.contains(&on)),
-            Targets::Group { .. } | Targets::Nobody => true,
+            Targets::Pair | Targets::Group { .. } | Targets::Nobody => true,
         }
     });
     q.linked = linked;

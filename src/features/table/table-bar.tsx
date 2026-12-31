@@ -29,7 +29,7 @@ import { RespondButton } from "./respond";
 import { useScreen } from "./screen";
 import { SparringButton } from "./sparring/button";
 import { useMobileTable } from "./table-format";
-import { StepStrip, TurnChip } from "./turn";
+import { AttackChip, StepStrip, TurnChip } from "./turn";
 import { TurnControlChip } from "./turn-control";
 import { useFollowSetting } from "./viewing";
 import { WaitingChip } from "./waiting-chip";
@@ -154,6 +154,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 			<TurnChip />
 			<TurnControlChip />
 			<StepStrip />
+			<AttackChip />
 			<WaitingChip />
 			<span className="px-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
 				{mulligan || !turn || turn.number === 0
@@ -462,6 +463,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 					<TurnChip compact />
 					<TurnControlChip compact />
 					<StepStrip compact />
+					<AttackChip compact />
 				</span>
 				<span
 					className={cn(

@@ -107,5 +107,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete est gratuit et sans publicité. Si vous voulez l'aider à continuer, il y a plusieurs façons de le faire.",
 	"Support Tapete": "Soutenir Tapete",
 	"Count this device": "Compter cet appareil",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "À l'ouverture, Tapete prévient son serveur avec un code aléatoire : le système, la version, l'installateur, la langue et si vous utilisez Amis. Le serveur ajoute le pays. Ni votre nom ni vos decks ne sont envoyés, et le désactiver l'efface du serveur."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "À l'ouverture, Tapete prévient son serveur avec un code aléatoire : le système, la version, l'installateur, la langue et si vous utilisez Amis. Le serveur ajoute le pays. Ni votre nom ni vos decks ne sont envoyés, et le désactiver l'efface du serveur.",
+	"Help and suggestions": "Aide et suggestions",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "Quelque chose ne va pas, il vous manque quelque chose ou vous avez besoin d'aide ? Écrivez à la personne qui fait Tapete.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "Dites ce qui ne va pas, ce qui vous manque ou ce que vous n'arrivez pas à faire. C'est lu par la personne qui fait Tapete.",
+	"What is it about?": "De quoi s'agit-il ?",
+	"A suggestion": "Une suggestion",
+	"Something is wrong": "Un problème",
+	"I need help": "J'ai besoin d'aide",
+	"Your email": "Votre e-mail",
+	"Only to answer you.": "Uniquement pour vous répondre.",
+	"That email doesn't look right.": "Cet e-mail ne semble pas correct.",
+	"Your message": "Votre message",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "Il est accompagné de la version de Tapete, de votre système et de la langue ; le serveur ajoute le pays. Pendant 90 jours, il conserve aussi votre adresse IP et un code aléatoire de cet appareil, uniquement pour empêcher les abus.",
+	"Message sent. If it needs an answer, it will come to {email}.": "Message envoyé. Si une réponse est nécessaire, elle arrivera à {email}.",
+	"You've sent several messages today: try again tomorrow.": "Vous avez déjà envoyé plusieurs messages aujourd'hui : réessayez demain."
 }

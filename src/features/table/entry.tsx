@@ -4,17 +4,15 @@ import type { DeckGameLists } from "@/bindings/DeckGameLists";
 import type { Format } from "@/bindings/Format";
 import type { GameList } from "@/bindings/GameList";
 import type { Intensity } from "@/bindings/Intensity";
-import type { MulliganMode } from "@/bindings/MulliganMode";
 import type { Options } from "@/bindings/Options";
 import type { TableState } from "@/bindings/TableState";
 import { ConfirmDialog } from "@/components/confirm";
-import { NumberField, Row, SelectField, SwitchRow } from "@/components/fields";
+import { Row, SelectField, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { MenuRow } from "@/components/menu-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { MissingPacksNotice } from "@/features/design/missing-packs-notice";
@@ -33,14 +31,17 @@ import { useDeckName } from "@/lib/use-deck-name";
 import { cn } from "@/lib/utils";
 import { openDeck } from "@/stores/deck-store";
 import { useFriends as useFriendsStore } from "@/stores/friends-store";
-import { useJob } from "@/stores/job-store";
 import { useNet } from "@/stores/net-store";
-import { useUi } from "@/stores/ui-store";
+import { type EntryMode, useUi } from "@/stores/ui-store";
 import { PLAYER_COLORS } from "./colors";
 import { CombatSwitch } from "./combat-switch";
 import { leave, resumeGame, start } from "./connection";
+import { ModeTabs } from "./entry-mode";
 import { deckFormat, factoryOptions } from "./factory-options";
+import { LifeAndMulligan } from "./game-settings";
 import { GeneralHistoryDialog } from "./general-history";
+import { GhostsSwitch } from "./ghosts/ghosts-switch";
+import { TableJobProgress, useTableBusy } from "./job-progress";
 import { GameListDialog } from "./lists/game-list-dialog";
 import { LocalGameDialog } from "./local-game";
 import { MobileStartPanel, WHOLE_DECK } from "./mobile-entry";
@@ -49,6 +50,7 @@ import { NetDialog } from "./net/net-dialog";
 import { RejoinNet } from "./net/rejoin-net";
 import { PhasesSwitch } from "./phases-switch";
 import { PlaymatDialog } from "./playmat-dialog";
+import { type Section, SectionTabs } from "./section-tabs";
 import { SharedTaxSwitch } from "./shared-tax-switch";
 import { INTENSITIES } from "./sparring/texts";
 import { useMobileTable } from "./table-format";
@@ -92,6 +94,11 @@ function Entry() {
 	const [chosen, setChosen] = useState<string | null>(null);
 	const sparring = useUi((s) => s.table.sparring);
 	const opponents = useUi((s) => s.table.ghostOpponents);
+	const ghostsFight = useUi((s) => s.table.ghostsFight);
+	const ghostPressure = useUi((s) => s.table.ghostPressure);
+	const ghostsHurt = useUi((s) => s.table.ghostsHurt);
+	const mode = useUi((s) => s.table.entryMode);
+	const setMode = (m: EntryMode) => useUi.getState().setTableSettings({ entryMode: m });
 	const phases = useUi((s) => s.table.phases);
 	const combat = useUi((s) => s.table.combat);
 	const sharedTax = useUi((s) => s.table.sharedTax);
@@ -120,7 +127,11 @@ function Entry() {
 		if (invite || inviteTo) setNetOpen(true);
 	}, [invite, inviteTo]);
 	const inRoom = useNet((s) => s.role !== null);
-	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
+	const busy = useTableBusy();
+	// With an online game open, its button is what matters.
+	useEffect(() => {
+		if (inRoom) useUi.getState().setTableSettings({ entryMode: "online" });
+	}, [inRoom]);
 
 	useEffect(() => {
 		useLibrary
@@ -212,7 +223,9 @@ function Entry() {
 				planechase: false,
 				privateHandsInTeam: false,
 				steps: phases,
-				combat: combat,
+				// The ghosts that fight use its account (the engine turns it on too).
+				combat: combat || ghostsFight,
+				ghosts: ghostsFight ? { pressure: ghostPressure, hurtEachOther: ghostsHurt } : undefined,
 				sharedTax: format === "commander" && sharedTax,
 			},
 			unidentified: unidentified || undefined,
@@ -246,7 +259,7 @@ function Entry() {
 		return () => window.removeEventListener("keydown", keyName);
 	}, []);
 
-	// Clicking a deck chooses it; double click starts in solitaire. No checkboxes
+	// Clicking a deck chooses it; double click does the same as the button. No checkboxes
 	// or destructive actions: here you come to play.
 	const sel: DeckSelection = {
 		selection: [],
@@ -258,7 +271,7 @@ function Entry() {
 		open: setChosen,
 		onDoubleClick: (id) => {
 			if (id !== chosen) setChosen(id);
-			else if (!job && !noList) askSolo();
+			else if (!mainButton.disabled) mainButton.run();
 		},
 	};
 	const actions: Actions = {
@@ -295,183 +308,220 @@ function Entry() {
 		{ value: "limited", label: t("Limited") },
 		{ value: "free", label: t("Free") },
 	];
+	const solo = mode === "solo";
+	// Only what the chosen mode uses (Pablo, 2026-12-31). In a local game everything is chosen in its
+	// dialog, and online the waiting room asks for the rest.
+	const sections: Section[] = [
+		{
+			id: "game",
+			label: t("Game##settings"),
+			content: (
+				<>
+					<LifeAndMulligan
+						life={options.startingLife}
+						onLife={(v) => setOptions({ ...options, startingLife: v ?? 20 })}
+						mulligan={options.mulligan}
+						onMulligan={(m) => setOptions({ ...options, mulligan: m })}
+					/>
+					<SwitchRow
+						label={t("The first player doesn't draw")}
+						value={options.firstPlayerSkipsDraw}
+						onChange={(v) => setOptions({ ...options, firstPlayerSkipsDraw: v })}
+					/>
+					{solo && (
+						<>
+							{format === "commander" && <SharedTaxSwitch value={sharedTax} onChange={() => {}} />}
+							<UnidentifiedSwitch value={unidentified} onChange={() => {}} />
+							<MissingCardsNote
+								experimental={notAllowed ? undefined : lists?.experimental}
+								names={lists?.missing ?? []}
+								played={unidentified}
+								onForget={forgetMissing}
+							/>
+						</>
+					)}
+					<Button size="sm" variant="outline" disabled={!chosen} onClick={() => setPlaymat(true)}>
+						<Icon icon="lucide:image" className="size-3.5" />
+						{t("This deck's playmat…")}
+					</Button>
+				</>
+			),
+		},
+		...(solo
+			? [
+					{
+						id: "opponents",
+						label: t("Opponents"),
+						content: (
+							<>
+								<Row
+									label={t("Ghost opponents")}
+									help={t(
+										"Imagined rivals for solo games: each keeps its own life, poison and commander damage.",
+									)}
+								>
+									<SelectField<string>
+										value={String(opponents)}
+										onChange={(v) =>
+											useUi.getState().setTableSettings({ ghostOpponents: Number(v) })
+										}
+										options={Array.from({ length: 9 }, (_, i) => ({
+											value: String(i + 1),
+											label: String(i + 1),
+										}))}
+									/>
+								</Row>
+								<GhostsSwitch />
+								<Row
+									label={t("Sparring (ghost opponent)")}
+									help={t(
+										"In solo games, a ghost rival that reacts to what you do (it counters your spells, removes your creatures…) so you have something to play against.",
+									)}
+								>
+									<SelectField<Intensity>
+										value={sparring}
+										onChange={(v) => useUi.getState().setTableSettings({ sparring: v })}
+										options={INTENSITIES.map((i) => ({
+											value: i.value,
+											label: t(i.name),
+										}))}
+									/>
+								</Row>
+							</>
+						),
+					},
+				]
+			: []),
+		{
+			id: "assists",
+			label: t("Assists"),
+			content: (
+				<>
+					{solo && (
+						<>
+							<SwitchRow
+								label={t("Draw at the start of the turn")}
+								value={options.assists.drawAtStart}
+								onChange={(v) => help("drawAtStart", v)}
+							/>
+						</>
+					)}
+					<SwitchRow
+						label={t("Untap at the start of the turn")}
+						value={options.assists.untapAtStart}
+						onChange={(v) => help("untapAtStart", v)}
+					/>
+					<SwitchRow
+						label={t("Add commander tax")}
+						value={options.assists.automaticTax}
+						onChange={(v) => help("automaticTax", v)}
+					/>
+					<SwitchRow
+						label={t("Counters on entering (loyalty, sagas)")}
+						value={options.assists.countersOnEnter}
+						onChange={(v) => help("countersOnEnter", v)}
+					/>
+					{solo && (
+						<>
+							<PhasesSwitch value={phases} onChange={() => {}} />
+							<CombatSwitch value={combat} onChange={() => {}} forced={ghostsFight} />
+						</>
+					)}
+				</>
+			),
+		},
+	];
 	const extraOptions = (
 		<>
-			<Row label={t("Life##plural")}>
-				<NumberField
-					value={options.startingLife}
-					onChange={(v) => setOptions({ ...options, startingLife: v ?? 20 })}
-					min={1}
-					max={999}
-					step={1}
-				/>
-			</Row>
-			<Row label={t("Mulligan")}>
-				<SelectField<MulliganMode>
-					value={options.mulligan}
-					onChange={(m) => setOptions({ ...options, mulligan: m })}
-					options={[
-						{ value: "london", label: t("London") },
-						{
-							value: "londonFirstFree",
-							label: t("London, first one free"),
-						},
-						{ value: "friendly", label: t("Friendly") },
-						{ value: "free", label: t("Free") },
-					]}
-				/>
-			</Row>
-			<SwitchRow
-				label={t("Draw at the start of the turn")}
-				value={options.assists.drawAtStart}
-				onChange={(v) => help("drawAtStart", v)}
-			/>
-			<SwitchRow
-				label={t("Untap at the start of the turn")}
-				value={options.assists.untapAtStart}
-				onChange={(v) => help("untapAtStart", v)}
-			/>
-			<SwitchRow
-				label={t("The first player doesn't draw")}
-				value={options.firstPlayerSkipsDraw}
-				onChange={(v) => setOptions({ ...options, firstPlayerSkipsDraw: v })}
-			/>
-			<PhasesSwitch value={phases} onChange={() => {}} />
-			<CombatSwitch value={combat} onChange={() => {}} />
-			<SwitchRow
-				label={t("Add commander tax")}
-				value={options.assists.automaticTax}
-				onChange={(v) => help("automaticTax", v)}
-			/>
-			{format === "commander" && <SharedTaxSwitch value={sharedTax} onChange={() => {}} />}
-			<UnidentifiedSwitch value={unidentified} onChange={() => {}} />
-			<MissingCardsNote
-				experimental={notAllowed ? undefined : lists?.experimental}
-				names={lists?.missing ?? []}
-				played={unidentified}
-				onForget={forgetMissing}
-			/>
-			<SwitchRow
-				label={t("Counters on entering (loyalty, sagas)")}
-				value={options.assists.countersOnEnter}
-				onChange={(v) => help("countersOnEnter", v)}
-			/>
-			<Row
-				label={t("Sparring (ghost opponent)")}
-				help={t(
-					"In solo games, a ghost rival that reacts to what you do (it counters your spells, removes your creatures…) so you have something to play against.",
-				)}
-			>
-				<SelectField<Intensity>
-					value={sparring}
-					onChange={(v) => useUi.getState().setTableSettings({ sparring: v })}
-					options={INTENSITIES.map((i) => ({
-						value: i.value,
-						label: t(i.name),
-					}))}
-				/>
-			</Row>
-			<Row
-				label={t("Ghost opponents")}
-				help={t(
-					"Imagined rivals for solo games: each keeps its own life, poison and commander damage, but they don't react to anything.",
-				)}
-			>
-				<SelectField<string>
-					value={String(opponents)}
-					onChange={(v) => useUi.getState().setTableSettings({ ghostOpponents: Number(v) })}
-					options={Array.from({ length: 9 }, (_, i) => ({
-						value: String(i + 1),
-						label: String(i + 1),
-					}))}
-				/>
-			</Row>
-			<Button size="sm" variant="outline" disabled={!chosen} onClick={() => setPlaymat(true)}>
-				<Icon icon="lucide:image" className="size-3.5" />
-				{t("This deck's playmat…")}
-			</Button>
-		</>
-	);
-	// Mobile: the four in one row, each with its icon above the text.
-	const mobileButton = mobile
-		? "h-auto min-h-14 min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight whitespace-normal [&_svg]:size-5"
-		: undefined;
-	const buttons = (
-		<div className={cn("flex shrink-0 flex-col gap-2.5", mobile && "grid grid-cols-4 gap-1.5")}>
-			{job && (
-				<div className="col-span-4 flex flex-col gap-1">
-					<span className="text-xs text-muted-foreground">{job.phase}</span>
-					<Progress value={job.total ? (job.doneCount / job.total) * 100 : 0} />
-				</div>
-			)}
-			{chosen && notAllowed && <AllowExperimental list={listId !== null} className="col-span-4" />}
-			<WithTooltip
-				content={
-					!chosen
-						? t("Choose a deck.")
-						: noList
-							? t("This deck has more cards than are played: choose a list.")
-							: null
-				}
-			>
-				{/* The `span`: a disabled button does not notify on hover. */}
-				<span className="flex h-full flex-col">
-					<Button
-						size="lg"
-						disabled={!chosen || !!job || noList}
-						onClick={askSolo}
-						data-tutorial="table-solo"
-						className={mobileButton}
-					>
-						{job ? (
-							<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
-						) : (
-							<Icon icon="lucide:play" className="size-4" />
-						)}
-						{t("Solo")}
-					</Button>
-				</span>
-			</WithTooltip>
-			{/* A deck with frames that are not here (Original, Balatro): a notice, and they are downloaded. */}
-			<MissingPacksNotice deckId={chosen} className="col-span-4" />
-			{/* With a finger there is no tooltip: why "Solitaire" is disabled is read here. */}
-			{(!chosen || noList) && (
-				<p className="col-span-4 hidden text-[11px] text-muted-foreground [[data-touch]_&]:block">
-					{!chosen
-						? t("Choose a deck.")
-						: t("This deck has more cards than are played: choose a list.")}
+			<SectionTabs sections={sections} steady={mobile} />
+			{mode === "online" && (
+				<p className="text-[11px] text-muted-foreground">
+					{t(
+						"These options are for the game you create, and the rest is chosen in the waiting room. If you join someone else's, theirs apply.",
+					)}
 				</p>
 			)}
-			<Button
-				size="lg"
-				variant="outline"
-				onClick={() => useFriendsStore.getState().open()}
-				data-tutorial="table-friends"
-				className={mobileButton}
-			>
-				<Icon icon="lucide:users" className="size-4" />
-				{t("With friends…")}
-			</Button>
-			<Button
-				size="lg"
-				variant="outline"
-				disabled={!!job}
-				onClick={() => setLocal(true)}
-				className={mobileButton}
-			>
-				<Icon icon="lucide:user" className="size-4" />
-				{t("Local game…")}
-			</Button>
-			<Button
-				size="lg"
-				variant={inRoom ? "default" : "outline"}
-				onClick={() => setNetOpen(true)}
-				data-tutorial="table-net"
-				className={mobileButton}
-			>
-				<Icon icon="lucide:plug" className="size-4" />
-				{inRoom ? t("Back to the online game") : t("Online…")}
-			</Button>
+		</>
+	);
+	/** What a mode is, where there is nothing to choose before its dialog. */
+	const localHelp = t(
+		"Several players on this computer, each with their own deck. Switch between boards with the player chips.",
+	);
+	const mainButton = {
+		solo: {
+			text: t("Start"),
+			icon: "lucide:play",
+			disabled: !chosen || busy || noList,
+			run: askSolo,
+		},
+		local: {
+			text: t("Set up the players…"),
+			icon: "game-icons:meeple-group",
+			disabled: busy || decks.length === 0,
+			run: () => setLocal(true),
+		},
+		online: {
+			text: inRoom ? t("Back to the online game") : t("Create or join…"),
+			icon: "lucide:plug",
+			disabled: false,
+			run: () => setNetOpen(true),
+		},
+	}[mode];
+	const buttons = (
+		<div className="flex shrink-0 flex-col gap-2 [[data-form-factor=phone]_&]:gap-1.5">
+			<TableJobProgress textClassName="text-muted-foreground" />
+			{chosen && solo && notAllowed && <AllowExperimental list={listId !== null} />}
+			{/* A deck with frames that are not here (Original, Balatro): a notice, and they are downloaded. */}
+			<MissingPacksNotice deckId={chosen} />
+			{/* With a finger there is no tooltip: why it is disabled is read here. */}
+			{solo && !chosen && (
+				<p className="hidden text-[11px] text-muted-foreground [[data-touch]_&]:block">
+					{t("Choose a deck.")}
+				</p>
+			)}
+			{/* Side by side if both fit whole; otherwise, one above the other. */}
+			<div className="flex flex-wrap gap-1.5">
+				{mode === "online" && (
+					<Button
+						size="lg"
+						variant="outline"
+						onClick={() => useFriendsStore.getState().open()}
+						data-tutorial="table-friends"
+						className="min-w-0 max-w-full flex-auto"
+					>
+						<Icon icon="lucide:users" className="size-4" />
+						<span className="truncate">{t("With friends…")}</span>
+					</Button>
+				)}
+				<WithTooltip
+					content={
+						!solo
+							? null
+							: !chosen
+								? t("Choose a deck.")
+								: noList
+									? t("This deck has more cards than are played: choose a list.")
+									: null
+					}
+				>
+					{/* The `span`: a disabled button does not notify on hover. */}
+					<span className="flex min-w-0 max-w-full flex-auto flex-col">
+						<Button
+							size="lg"
+							disabled={mainButton.disabled}
+							onClick={mainButton.run}
+							className="min-w-0"
+						>
+							{busy ? (
+								<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
+							) : (
+								<Icon icon={mainButton.icon} className="size-4" />
+							)}
+							<span className="truncate">{mainButton.text}</span>
+						</Button>
+					</span>
+				</WithTooltip>
+			</div>
 		</div>
 	);
 	const dialogs = (
@@ -507,6 +557,7 @@ function Entry() {
 				onClose={() => setLocal(false)}
 				decks={decks}
 				initialDeck={chosen}
+				initialFormat={format}
 				hasSaved={!!savedGame}
 			/>
 			<GeneralHistoryDialog isOpen={history} onClose={() => setHistory(false)} />
@@ -576,6 +627,8 @@ function Entry() {
 						</section>
 						<MobileStartPanel
 							side={horizontal}
+							modes={<ModeTabs mode={mode} onChange={setMode} />}
+							instead={mode === "local" ? localHelp : null}
 							extra={<RejoinNet />}
 							saved={
 								savedGame
@@ -586,7 +639,7 @@ function Entry() {
 											}),
 											follow: () => void resumeGame(),
 											discard: () => setDiscard(true),
-											busy: !!job,
+											busy: busy,
 										}
 									: null
 							}
@@ -664,7 +717,7 @@ function Entry() {
 									<Button
 										size="sm"
 										className="flex-1"
-										disabled={!!job}
+										disabled={busy}
 										onClick={() => void resumeGame()}
 									>
 										<Icon icon="lucide:play" className="size-3.5" />
@@ -677,87 +730,98 @@ function Entry() {
 								</div>
 							</section>
 						)}
+						<ModeTabs mode={mode} onChange={setMode} />
 						{/* The options scroll; the start buttons, always in view. */}
 						<ScrollArea className="min-h-0 flex-1">
 							<div className="p-1">
-								<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">
-									<Row label={t("Your name")}>
-										<div className="relative">
-											<Icon
-												icon="lucide:user"
-												className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
-											/>
-											<Input
-												value={name}
-												onChange={(e) => setName(e.target.value)}
-												placeholder={t("Player")}
-												maxLength={MAX_NAME_LENGTH}
-												className="h-7 w-36 pl-7 text-xs"
-											/>
-										</div>
-									</Row>
-									<Row label={t("Format")}>
-										<SelectField<Format> value={format} onChange={changeFormat} options={formats} />
-									</Row>
-									{chosen && lists && (
-										<div className="flex flex-col gap-1.5" data-tutorial="table-list">
-											<Row label={t("Game list")}>
-												{requiresList && lists.lists.length === 0 ? (
-													<span className="text-xs text-muted-foreground">{t("None yet")}</span>
-												) : (
-													<SelectField<string>
-														value={listId ?? WHOLE_DECK}
-														onChange={(v) => setListId(v === WHOLE_DECK ? null : v)}
-														options={[
-															...(requiresList
-																? []
-																: [
-																		{
-																			value: WHOLE_DECK,
-																			label: t("Whole deck ({n})", { n: deckCount }),
-																		},
-																	]),
-															...lists.lists.map((l) => ({ value: l.id, label: l.name })),
-														]}
-													/>
-												)}
-											</Row>
-											<div className="flex justify-end gap-1.5">
-												<Button
-													size="sm"
-													variant="outline"
-													onClick={() => setEditing({ list: null })}
-												>
-													<Icon icon="lucide:plus" className="size-3.5" />
-													{t("New list…")}
-												</Button>
-												<Button
-													size="sm"
-													variant="outline"
-													disabled={!listId}
-													onClick={() =>
-														setEditing({
-															list: lists.lists.find((l) => l.id === listId) ?? null,
-														})
-													}
-												>
-													<Icon icon="lucide:pencil" className="size-3.5" />
-													{t("Edit…")}
-												</Button>
+								{mode === "local" ? (
+									<p className="rounded-lg border bg-card/40 p-2.5 text-xs text-muted-foreground">
+										{localHelp}
+									</p>
+								) : (
+									<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">
+										<Row label={t("Your name")}>
+											<div className="relative">
+												<Icon
+													icon="lucide:user"
+													className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
+												/>
+												<Input
+													value={name}
+													onChange={(e) => setName(e.target.value)}
+													placeholder={t("Player")}
+													maxLength={MAX_NAME_LENGTH}
+													className="h-7 w-36 pl-7 text-xs"
+												/>
 											</div>
-											{noList && (
-												<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
-													<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
-													{t(
-														"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-														{ n: deckCount },
+										</Row>
+										<Row label={t("Format")}>
+											<SelectField<Format>
+												value={format}
+												onChange={changeFormat}
+												options={formats}
+											/>
+										</Row>
+										{chosen && lists && (
+											<div className="flex flex-col gap-1.5" data-tutorial="table-list">
+												<Row label={t("Game list")}>
+													{requiresList && lists.lists.length === 0 ? (
+														<span className="text-xs text-muted-foreground">{t("None yet")}</span>
+													) : (
+														<SelectField<string>
+															value={listId ?? WHOLE_DECK}
+															onChange={(v) => setListId(v === WHOLE_DECK ? null : v)}
+															options={[
+																...(requiresList
+																	? []
+																	: [
+																			{
+																				value: WHOLE_DECK,
+																				label: t("Whole deck ({n})", { n: deckCount }),
+																			},
+																		]),
+																...lists.lists.map((l) => ({ value: l.id, label: l.name })),
+															]}
+														/>
 													)}
-												</p>
-											)}
-										</div>
-									)}
-									{extraOptions}
-								</section>
+												</Row>
+												<div className="flex justify-end gap-1.5">
+													<Button
+														size="sm"
+														variant="outline"
+														onClick={() => setEditing({ list: null })}
+													>
+														<Icon icon="lucide:plus" className="size-3.5" />
+														{t("New list…")}
+													</Button>
+													<Button
+														size="sm"
+														variant="outline"
+														disabled={!listId}
+														onClick={() =>
+															setEditing({
+																list: lists.lists.find((l) => l.id === listId) ?? null,
+															})
+														}
+													>
+														<Icon icon="lucide:pencil" className="size-3.5" />
+														{t("Edit…")}
+													</Button>
+												</div>
+												{noList && (
+													<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
+														<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
+														{t(
+															"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
+															{ n: deckCount },
+														)}
+													</p>
+												)}
+											</div>
+										)}
+										{extraOptions}
+									</section>
+								)}
 							</div>
 						</ScrollArea>
 						{buttons}

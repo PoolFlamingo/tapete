@@ -286,7 +286,7 @@ export const STEPS: Record<View, Step[]> = {
 			anchor: "table-solo",
 			title: markForTranslation("Solo"),
 			text: markForTranslation(
-				"Prepares the images (the first time takes a while with designed cards) and deals the opening hand.",
+				"Prepares the images (the first time takes a while with designed cards) and deals the opening hand. In «Opponents» you choose the ghosts you play against: they can be only life counters or fight, with creatures that block you and attack you.",
 			),
 		},
 		{

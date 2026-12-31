@@ -463,6 +463,31 @@ fn resolving_a_reaction_then_undo_restores_all() {
     panic!("no removal in 200 games");
 }
 
+/// The reaction of the table is undone and done again like any other play.
+#[test]
+fn an_undone_reaction_can_be_done_again() {
+    for s in 0..200 {
+        let mut j = Harness::new_card(s, Intensity::Ruthless);
+        for _ in 0..ROUNDS {
+            let before = j.reactions.len();
+            j.round();
+            let Some(re) = j.reactions.get(before).cloned() else {
+                continue;
+            };
+            let ask = |j: &mut Harness, action| {
+                j.r.process(&Intent { actor: J, action }, &mut j.random, 0)
+            };
+            ask(&mut j, Action::Undo { until: Some(re.id) }).unwrap();
+            ask(&mut j, Action::Redo).unwrap();
+            let last = j.p().sparring.reactions.last().unwrap().reaction.clone();
+            assert_eq!(last.id, j.p().seq, "it is named by its new event");
+            assert_eq!((last.kind, last.target), (re.kind, re.target));
+            return;
+        }
+    }
+    panic!("no reaction in 200 games");
+}
+
 #[test]
 fn removes_strong_lands_but_never_basics() {
     let mut cradle = 0;

@@ -8,6 +8,8 @@
  * arranges the zones inside one.
  */
 
+import type { GhostSide } from "./ghosts/band";
+
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** Aspect ratio of a card (63 × 88 mm). */
@@ -34,6 +36,8 @@ export type BoardLayout = {
 	card: { w: number; h: number };
 	/** Size of a card in the hand and in the zones. */
 	smallCard: { w: number; h: number };
+	/** Solo, with ghosts that fight: their side, above my battlefield (`ghosts/band.ts`). */
+	ghosts?: GhostSide;
 };
 
 /**

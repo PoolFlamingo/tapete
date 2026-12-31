@@ -139,7 +139,11 @@ fn name(a: &Action) -> &'static str {
         Action::ReleaseHold { .. } => "ReleaseHold",
         Action::SetPt { .. } => "SetPt",
         Action::AttackFromPile { .. } => "AttackFromPile",
+        Action::Pair { .. } => "Pair",
+        Action::Unpair { .. } => "Unpair",
         Action::GhostPoison { .. } => "VenenoFantasma",
+        Action::GhostBlocks { .. } => "GhostBlocks",
+        Action::GhostMana { .. } => "GhostMana",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
         Action::Redo => "Rehacer",
@@ -626,6 +630,22 @@ fn every_catalog_action() {
         tap: false,
     });
     assert_eq!(m.c(pile).amount, 5);
+    let attacker = *m.zone(ME, Zone::Battlefield).last().unwrap();
+    m.do_it(Action::SetPt {
+        cards: vec![pile, attacker],
+        row: PtRow::Fixed,
+        value: Some((1, 1)),
+    });
+    m.do_it(Action::Pair {
+        card: pile,
+        with: attacker,
+    });
+    // One of each pile, set apart.
+    assert_eq!((m.c(pile).amount, m.c(attacker).amount), (4, 1));
+    let (one, _) = m.p().pairs[0];
+    m.do_it(Action::Unpair { card: one });
+    assert!(m.p().pairs.is_empty());
+    m.do_it(Action::SwapPile { pile, delta: 1 });
     m.do_it(Action::CreateToken {
         from: TokenSource::Free {
             name: "Soldier".into(),
@@ -1108,6 +1128,41 @@ fn every_catalog_action() {
     s.made.insert("DecidirSparring");
     s.do_it(Action::Concede);
     made.extend(s.made);
+    // The ghosts that fight, at their own table: they block and their mana is corrected by hand.
+    let (r, random) = started_with_ghosts(0);
+    let mut g = Table {
+        r,
+        random,
+        made: BTreeSet::new(),
+    };
+    g.do_it(Action::GhostMana {
+        ghost: Endpoint::Ghost,
+        lands: 2,
+        rocks: 1,
+    });
+    let board = g.p().ghost.as_ref().unwrap().board.as_ref().unwrap();
+    assert_eq!((board.lands, board.rocks), (2, 1));
+    let attacks = Action::GhostBlocks {
+        ghost: Endpoint::Ghost,
+    };
+    assert_eq!(g.how(ME, attacks.clone()), Err(Rejection::NotAllowed));
+    let yusri = g.zone(ME, Zone::Command)[0];
+    g.do_it(Action::Move {
+        cards: vec![yusri],
+        to: Destination {
+            zone: DestinationZone::Owned(Zone::Battlefield),
+            player: None,
+            position: Position::Top,
+        },
+        how: None,
+    });
+    g.do_it(Action::Arrow {
+        from: Endpoint::Card(yusri),
+        to: Endpoint::Ghost,
+        kind: ArrowKind::Attack,
+    });
+    g.do_it(attacks);
+    made.extend(g.made);
     // Planes and schemes: a game with them.
     let mut cfg = config(1);
     cfg.variants.planechase = true;
@@ -1175,6 +1230,10 @@ const ALL: &[&str] = &[
     "ReleaseHold",
     "SetPt",
     "AttackFromPile",
+    "Pair",
+    "Unpair",
+    "GhostBlocks",
+    "GhostMana",
     "AmontonarTierras",
     "ControlarTurno",
     "FijarPaso",

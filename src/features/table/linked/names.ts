@@ -196,6 +196,8 @@ export function targetsText(to: Targets, cards: Record<CardId, CardView | undefi
 			return t("What it is attached to");
 		case "source":
 			return t("Itself");
+		case "pair":
+			return t("The pair");
 		case "nobody":
 			return t("Players");
 	}
@@ -222,6 +224,17 @@ export function appliedText(a: AppliedEffect, t: T): string {
 	if (a.losesAbilities) parts.push(t("Loses its abilities"));
 	if (a.noUntap) parts.push(t("Doesn't untap"));
 	return parts.join(" · ") || "+0/+0";
+}
+
+/** What a card gives to its pair (Soulbond), of what the table has understood of it. */
+export function pairGivesText(c: CardView, t: T): string {
+	return (c.origin?.info.offers ?? [])
+		.flatMap(({ face, does }) =>
+			face === c.face && does.type === "effect" && does.to.type === "pair"
+				? [givesText(does.gives, t)]
+				: [],
+		)
+		.join(" · ");
 }
 
 /** An offer of a card's text, as the table has understood it (what one tap will do). */

@@ -27,7 +27,7 @@ impl Whose {
     pub fn reaches(self, p: &Game, me: PlayerId, other: PlayerId) -> bool {
         match self {
             Whose::Mine => me == other,
-            Whose::Opponents => p.opponents(me).contains(&other),
+            Whose::Opponents => p.is_opponent(me, other),
             Whose::All => true,
         }
     }

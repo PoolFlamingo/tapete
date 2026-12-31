@@ -103,5 +103,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapeteは無料で、広告もありません。開発の継続を応援する方法はいくつかあります。",
 	"Support Tapete": "Tapeteを応援",
 	"Count this device": "このデバイスを集計に含める",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "起動時に、Tapeteはランダムなコードとともに、システム、バージョン、インストーラー、言語、フレンド機能の使用有無をサーバーに知らせます。サーバーは国を追加します。名前やデッキは含まれず、オフにするとサーバーから削除されます。"
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "起動時に、Tapeteはランダムなコードとともに、システム、バージョン、インストーラー、言語、フレンド機能の使用有無をサーバーに知らせます。サーバーは国を追加します。名前やデッキは含まれず、オフにするとサーバーから削除されます。",
+	"Help and suggestions": "ヘルプとご意見",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "うまく動かない、欲しい機能がない、助けが必要なときは、Tapeteの作者に書いてください。",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "うまく動かないこと、欲しい機能、やり方がわからないことを書いてください。Tapeteの作者が読みます。",
+	"What is it about?": "内容の種類",
+	"A suggestion": "提案",
+	"Something is wrong": "不具合",
+	"I need help": "助けが必要",
+	"Your email": "メールアドレス",
+	"Only to answer you.": "返信のためだけに使います。",
+	"That email doesn't look right.": "メールアドレスが正しくないようです。",
+	"Your message": "メッセージ",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "Tapeteのバージョン、システム、言語も一緒に送られ、サーバーが国を追加します。不正利用を防ぐためだけに、IPアドレスとこの端末のランダムなコードも90日間保存されます。",
+	"Message sent. If it needs an answer, it will come to {email}.": "メッセージを送信しました。返信が必要な場合は {email} に届きます。",
+	"You've sent several messages today: try again tomorrow.": "今日はすでに何通も送信しています。明日もう一度お試しください。"
 }

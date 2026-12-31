@@ -1,0 +1,55 @@
+[
+	{ "name": "Elf", "cost": 1, "power": 1, "toughness": 1, "color": "G", "mana": true },
+	{ "name": "Myr", "cost": 2, "power": 1, "toughness": 1, "mana": true },
+	{ "name": "Druid", "cost": 2, "power": 1, "toughness": 2, "color": "G", "mana": true },
+
+	{ "name": "Soldier", "cost": 1, "power": 2, "toughness": 1, "color": "W" },
+	{ "name": "Faerie", "cost": 1, "power": 1, "toughness": 1, "color": "U", "trait": "Flying" },
+	{ "name": "Rat", "cost": 1, "power": 1, "toughness": 1, "color": "B", "trait": "Deathtouch" },
+
+	{ "name": "Bear", "cost": 2, "power": 2, "toughness": 2, "color": "G" },
+	{
+		"name": "Knight",
+		"cost": 2,
+		"power": 2,
+		"toughness": 2,
+		"color": "W",
+		"trait": "First strike"
+	},
+	{ "name": "Cleric", "cost": 2, "power": 1, "toughness": 3, "color": "W", "trait": "Lifelink" },
+	{ "name": "Goblin", "cost": 2, "power": 3, "toughness": 1, "color": "R" },
+	{ "name": "Merfolk", "cost": 2, "power": 2, "toughness": 3, "color": "U" },
+
+	{ "name": "Wolf", "cost": 3, "power": 3, "toughness": 3, "color": "G" },
+	{ "name": "Spirit", "cost": 3, "power": 2, "toughness": 2, "color": "W", "trait": "Flying" },
+	{ "name": "Vampire", "cost": 3, "power": 2, "toughness": 3, "color": "B", "trait": "Lifelink" },
+	{ "name": "Spider", "cost": 3, "power": 2, "toughness": 4, "color": "G", "trait": "Reach" },
+	{ "name": "Pirate", "cost": 3, "power": 3, "toughness": 2, "color": "R", "trait": "Menace" },
+	{ "name": "Samurai", "cost": 3, "power": 3, "toughness": 3, "color": "W", "trait": "Vigilance" },
+
+	{ "name": "Griffin", "cost": 4, "power": 3, "toughness": 3, "color": "W", "trait": "Flying" },
+	{ "name": "Ogre", "cost": 4, "power": 4, "toughness": 3, "color": "R" },
+	{ "name": "Boar", "cost": 4, "power": 4, "toughness": 4, "color": "G", "trait": "Trample" },
+	{
+		"name": "Assassin",
+		"cost": 4,
+		"power": 3,
+		"toughness": 3,
+		"color": "B",
+		"trait": "Deathtouch"
+	},
+	{ "name": "Elephant", "cost": 4, "power": 3, "toughness": 5, "color": "G" },
+
+	{ "name": "Angel", "cost": 5, "power": 4, "toughness": 4, "color": "W", "trait": "Flying" },
+	{ "name": "Troll", "cost": 5, "power": 5, "toughness": 5, "color": "G" },
+	{ "name": "Demon", "cost": 5, "power": 5, "toughness": 3, "color": "B", "trait": "Flying" },
+	{ "name": "Golem", "cost": 5, "power": 4, "toughness": 6 },
+
+	{ "name": "Dragon", "cost": 6, "power": 5, "toughness": 5, "color": "R", "trait": "Flying" },
+	{ "name": "Beast", "cost": 6, "power": 6, "toughness": 5, "color": "G", "trait": "Trample" },
+	{ "name": "Giant", "cost": 6, "power": 6, "toughness": 6, "color": "R" },
+
+	{ "name": "Wurm", "cost": 7, "power": 7, "toughness": 7, "color": "G", "trait": "Trample" },
+	{ "name": "Leviathan", "cost": 7, "power": 7, "toughness": 8, "color": "U" },
+	{ "name": "Hydra", "cost": 7, "power": 8, "toughness": 7, "color": "G" }
+]

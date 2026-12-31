@@ -13,6 +13,7 @@ pub mod combos;
 pub mod commands;
 #[cfg(test)]
 mod compat_4_1;
+pub mod contact;
 pub mod data_folders;
 pub mod deep_link;
 pub mod design;
@@ -238,6 +239,7 @@ pub fn run() {
             commands::system::app_exit,
             commands::system::app_close_seen,
             commands::system::support_open,
+            commands::system::contact_send,
             commands::system::usage_start,
             commands::system::usage_count,
             commands::system::usage_count_set,

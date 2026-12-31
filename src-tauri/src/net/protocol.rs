@@ -62,7 +62,11 @@ use ts_rs::TS;
 /// 22: the helper cards of a deck (tokens, The Ring, dungeons…) go to the tokens section when a
 /// game starts, by `tapete_core::model::is_game_piece` (`setup.rs`): a peer that still split them
 /// by the old rule would start a different game.
-pub const PROTOCOL: u32 = 22;
+/// 23: catalogue v17 (the paired creatures: `Pair`, `Unpair`, `Targets::Pair` and
+/// `CardInfo::pair_text`).
+/// 24: catalogue v18 (the ghosts that fight: `GhostBlocks`, `GhostMana`, `Variants::ghosts` and
+/// `Change::Action::ghosts`). They only fight in solo games, but the catalogue is the same.
+pub const PROTOCOL: u32 = 24;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
@@ -748,6 +752,7 @@ mod tests {
                 action: Action::Draw { n: 1 },
                 random: None,
                 dealt_damage: Vec::new(),
+                ghosts: None,
             },
         };
         let from_host = vec![
@@ -921,6 +926,7 @@ mod tests {
                         action: Action::Draw { n: 1 },
                         random: None,
                         dealt_damage: Vec::new(),
+                        ghosts: None,
                     },
                 }),
                 confirms: Some(7),

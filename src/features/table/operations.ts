@@ -16,6 +16,8 @@ import {
 	positions,
 	sharedDestination,
 } from "./actions";
+import { useCombatLeft } from "./combat-deaths";
+import { isAttackWaiting, questionBeforePass } from "./ghosts/attack";
 import { playsTo, revealedTopCard } from "./library-top";
 import { showsIt } from "./privacy";
 import { useReminders } from "./reminder-store";
@@ -312,14 +314,28 @@ export async function passTurn(): Promise<boolean> {
 	const m = useTable.getState();
 	const turn = m.general?.turn.number ?? 0;
 	const pending = pendingForPass(m.general?.notes, m.me, useReminders.getState().shown, turn);
-	if (pending.length > 0) {
+	// With the ghosts' attack on the table the turn has already ended: this pass starts mine.
+	if (pending.length > 0 && !isAttackWaiting(m.general)) {
 		useReminders.getState().raise(pending, turn, true);
+		return false;
+	}
+	return passAfterReminders();
+}
+
+/**
+ * Passes the turn without looking at the reminders. With ghosts that fight, what a combat left
+ * undecided is asked first (`PassQuestionDialog`).
+ */
+export async function passAfterReminders(): Promise<boolean> {
+	const question = questionBeforePass(useTable.getState(), useCombatLeft.getState().dismissed);
+	if (question) {
+		useCombatLeft.setState({ question });
 		return false;
 	}
 	return passTurnNow();
 }
 
-/** Passes the turn without looking at reminders. */
+/** Passes the turn without asking anything. */
 export function passTurnNow() {
 	return perform({ type: "passTurn" });
 }

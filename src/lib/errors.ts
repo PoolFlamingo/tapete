@@ -169,6 +169,9 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 			"That person has too many unread messages: wait until they read them.",
 		),
 		daily_report_limit: markForTranslation("You've sent too many reports today."),
+		daily_contact_limit: markForTranslation(
+			"You've sent several messages today: try again tomorrow.",
+		),
 		internal: markForTranslation("The server ran into a problem: try again later."),
 		maintenance: markForTranslation("The server is under maintenance: try again in a few minutes."),
 	},

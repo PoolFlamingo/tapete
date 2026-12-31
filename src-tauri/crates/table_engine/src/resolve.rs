@@ -16,6 +16,7 @@ use crate::action::{Action, Actor, Change, Destination, DestinationZone, Event, 
 use crate::apply::planar_face;
 use crate::combat;
 use crate::error::Rejection;
+use crate::ghosts::{self, GhostsDo};
 use crate::ids::{CardId, PlayerId};
 use crate::linked::{self, Targets};
 use crate::model::{ArrowKind, Endpoint, Game, TableStep, TurnControlMode, Zone, ZoneRef};
@@ -94,6 +95,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
             action: without_left_out(p, me, another),
             random: needs_random(another).then(|| random.next_u64()),
             dealt_damage: dealt_damage(p, another),
+            ghosts: ghosts_do(p, another)?.map(Box::new),
         },
     };
     Ok(Event {
@@ -118,6 +120,23 @@ fn dealt_damage(p: &Game, action: &Action) -> Vec<CardId> {
             combat::dealt_damage(p, Some((*against, outcome)))
         }
         _ => Vec::new(),
+    }
+}
+
+/// What the ghosts that fight do with this action (`ghosts`).
+fn ghosts_do(p: &Game, action: &Action) -> Result<Option<GhostsDo>, Rejection> {
+    match action {
+        Action::PerPlayer { action, .. } => ghosts_do(p, action),
+        Action::PassTurn | Action::SkipTurn { .. } => Ok(ghosts::turn(p)),
+        Action::GhostBlocks { ghost } => {
+            if !ghosts::policy::is_attacked(p, *ghost) {
+                return Err(Rejection::NotAllowed);
+            }
+            Ok(Some(GhostsDo::Blocks {
+                blocks: ghosts::policy::blocks(p, *ghost),
+            }))
+        }
+        _ => Ok(None),
     }
 }
 
@@ -504,6 +523,8 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             }
             Ok(())
         }
+        Action::Pair { card, with } => all(p, me, &[*card, *with]),
+        Action::Unpair { card } => can_touch(p, me, *card),
         // Like `TakeControl`: what is on the battlefield is public and whoever wants takes it.
         Action::HoldCards { source, cards, .. } => {
             if let Some(id) = source {

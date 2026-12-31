@@ -45,6 +45,16 @@ export function brakingAngle(f: Braking, ms: number): number {
 	return f.from + (f.target - f.from) * (1 - remaining ** CURVE);
 }
 
+/** How many stretches the braking is drawn with: at this many, the straight lines are not noticed. */
+const BRAKING_STEPS = 60;
+
+/** The angles of the braking at equal intervals, from the first to the last. */
+export function brakingSteps(f: Braking): number[] {
+	return Array.from({ length: BRAKING_STEPS + 1 }, (_, i) =>
+		brakingAngle(f, (f.ms * i) / BRAKING_STEPS),
+	);
+}
+
 /** Which sector is under the needle with the wheel rotated `angle` degrees. */
 export function sectorUnderNeedle(angle: number, n: number): number {
 	return Math.floor(modulo(-angle, 360) / (360 / n));

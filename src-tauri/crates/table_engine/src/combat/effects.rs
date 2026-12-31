@@ -101,7 +101,7 @@ fn reaches(p: &Game, scope: Scope, owner: PlayerId, player: PlayerId) -> bool {
     match scope {
         Scope::Own => owner == player,
         Scope::All => true,
-        Scope::Opponents => p.opponents(owner).contains(&player),
+        Scope::Opponents => p.is_opponent(owner, player),
     }
 }
 

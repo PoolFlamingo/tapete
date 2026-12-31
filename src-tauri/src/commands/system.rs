@@ -64,6 +64,15 @@ pub fn support_open(app: tauri::AppHandle) -> AppResult<()> {
         .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
 }
 
+/// “Help and suggestions” (Settings > About): sends what the person wrote to the server (`contact.rs`).
+#[tauri::command]
+pub async fn contact_send(
+    state: tauri::State<'_, crate::state::AppState>,
+    message: crate::contact::Message,
+) -> AppResult<()> {
+    crate::contact::send(&state.db, &crate::friends::client::base(), &message).await
+}
+
 /// The screen is up, in this language: the device is told to the server (`usage.rs`), and again when
 /// the language changes.
 #[tauri::command]

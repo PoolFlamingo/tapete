@@ -103,5 +103,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete 免費且沒有廣告。如果你想幫助它繼續發展，有多種方式。",
 	"Support Tapete": "支持 Tapete",
 	"Count this device": "統計此裝置",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "開啟時，Tapete 會用一個隨機代碼告知其伺服器：系統、版本、安裝程式、語言以及是否使用好友功能。伺服器會加上國家/地區。不包含你的名字或牌組，關閉後會從伺服器刪除。"
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "開啟時，Tapete 會用一個隨機代碼告知其伺服器：系統、版本、安裝程式、語言以及是否使用好友功能。伺服器會加上國家/地區。不包含你的名字或牌組，關閉後會從伺服器刪除。",
+	"Help and suggestions": "協助與建議",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "出了問題、缺少什麼功能或需要協助？寫信給 Tapete 的作者吧。",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "說說哪裡出了問題、缺少什麼，或者不知道怎麼做什麼。Tapete 的作者會閱讀。",
+	"What is it about?": "是關於什麼的？",
+	"A suggestion": "建議",
+	"Something is wrong": "出了問題",
+	"I need help": "我需要協助",
+	"Your email": "你的電子郵件",
+	"Only to answer you.": "僅用於回覆你。",
+	"That email doesn't look right.": "這個電子郵件地址似乎不正確。",
+	"Your message": "你的留言",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "會一併傳送 Tapete 的版本、你的系統和語言；伺服器會加上國家。僅為防止濫用，伺服器還會將你的 IP 位址和本裝置的隨機代碼保留 90 天。",
+	"Message sent. If it needs an answer, it will come to {email}.": "留言已傳送。如需回覆，會寄到 {email}。",
+	"You've sent several messages today: try again tomorrow.": "你今天已經傳送了多則留言：請明天再試。"
 }

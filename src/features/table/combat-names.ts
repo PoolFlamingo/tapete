@@ -1,4 +1,6 @@
+import type { AttackReason } from "@/bindings/AttackReason";
 import type { BlockProblem } from "@/bindings/BlockProblem";
+import type { BlockReason } from "@/bindings/BlockReason";
 import { markForTranslation } from "@/components/language-provider";
 import { KEYWORDS } from "./colors";
 
@@ -144,4 +146,23 @@ export const BLOCK_PROBLEMS: Record<BlockProblem, string> = {
 	protection: markForTranslation("it has protection from it"),
 	cantBeBlocked: markForTranslation("it can't be blocked"),
 	diving: markForTranslation("it is diving"),
+};
+
+/** Why a creature of a ghost attacks (`table_engine::ghosts::AttackReason`). */
+export const ATTACK_REASONS: Record<AttackReason, string> = {
+	open: markForTranslation("nothing of yours can block it"),
+	safe: markForTranslation("no blocker of yours kills it"),
+	trades: markForTranslation("whoever kills it dies too"),
+	swarm: markForTranslation("they are more than your blockers"),
+	lethal: markForTranslation("all together they would finish you"),
+};
+
+/** Why a creature of a ghost blocks (`table_engine::ghosts::BlockReason`), after its name. */
+export const BLOCK_REASONS: Record<BlockReason, string> = {
+	forced: markForTranslation("it has to block"),
+	wins: markForTranslation("it kills the attacker and survives"),
+	trades: markForTranslation("both would die"),
+	gang: markForTranslation("they kill it together"),
+	holds: markForTranslation("it stops the damage"),
+	chump: markForTranslation("it sacrifices itself to save the ghost"),
 };

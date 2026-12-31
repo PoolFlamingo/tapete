@@ -3,12 +3,19 @@
 mod common;
 
 use common::*;
+use table_engine::action::{Destination, DestinationZone, Intent, Position};
 use table_engine::apply::apply;
+use table_engine::model::{ArrowKind, Endpoint, Zone, ZoneRef};
 use table_engine::view::{apply_patch, patch, view};
-use table_engine::{fingerprint, Change, Event, PlayerId, Rng, UndoMode, Viewer};
+use table_engine::{
+    fingerprint, Action, CardId, Change, Event, Game, Log, PlayerId, Rng, UndoMode, Viewer,
+};
 
 fn play(seed: u64, n: usize, steps: usize, look: bool) -> String {
-    let (mut r, _) = started(n, UndoMode::Unlimited);
+    play_with(started(n, UndoMode::Unlimited).0, seed, n, steps, look)
+}
+
+fn play_with(mut r: Log, seed: u64, n: usize, steps: usize, look: bool) -> String {
     let mut random = Rng::new(seed);
     let mut gen = Rng::new(seed ^ 0xabcdef);
     let viewers: Vec<Viewer> = (0..n)
@@ -18,7 +25,7 @@ fn play(seed: u64, n: usize, steps: usize, look: bool) -> String {
     let mut views: Vec<_> = viewers.iter().map(|m| view(r.game(), *m)).collect();
     let mut valid = 0;
     for step in 0..steps {
-        let i = random_intent(r.game(), &mut gen, n);
+        let i = with_ghosts(r.game(), &mut gen, n);
         let before = fingerprint(r.game());
         match r.process(&i, &mut random, 3_000 + step as u64) {
             Ok(h) => {
@@ -58,6 +65,80 @@ fn play(seed: u64, n: usize, steps: usize, look: bool) -> String {
     fingerprint(r.game())
 }
 
+/// Like `random_intent`; if the ghosts fight, sometimes one of them is attacked, or their
+/// creatures are touched, or they are asked to block.
+fn with_ghosts(p: &Game, gen: &mut Rng, n: usize) -> Intent {
+    let fights = p.variants.ghosts.is_some();
+    if !fights || gen.below(4) > 0 {
+        return random_intent(p, gen, n);
+    }
+    let ghost = if gen.coin() {
+        Endpoint::Ghost
+    } else {
+        Endpoint::OtherGhost(gen.below(3) as u8)
+    };
+    let me = p.turn.active;
+    let any = |gen: &mut Rng, seat: PlayerId| {
+        let v = p.zone(&ZoneRef::from(seat, Zone::Battlefield));
+        v.get(gen.below(v.len() as u64) as usize)
+            .copied()
+            .unwrap_or(CardId(99_998))
+    };
+    let seat = PlayerId(200 + gen.below(3) as u8);
+    let theirs = any(gen, seat);
+    let to = |zone: Zone, player: Option<PlayerId>| Action::Move {
+        cards: vec![theirs],
+        to: Destination {
+            zone: DestinationZone::Owned(zone),
+            player,
+            position: Position::Top,
+        },
+        how: None,
+    };
+    let action = match gen.below(12) {
+        0..=2 => Action::Arrow {
+            from: Endpoint::Card(any(gen, me)),
+            to: ghost,
+            kind: ArrowKind::Attack,
+        },
+        3 | 4 => Action::GhostBlocks { ghost },
+        5 => to(Zone::Graveyard, None),
+        6 => to(Zone::Hand, None),
+        7 => to(Zone::Exile, None),
+        8 => Action::TakeControl {
+            cards: vec![theirs],
+            until_end_of_turn: gen.coin(),
+        },
+        9 => Action::GiveControl {
+            cards: vec![any(gen, me)],
+            to: seat,
+        },
+        10 => Action::GhostMana {
+            ghost,
+            lands: gen.below(3) as i32 - 1,
+            rocks: 0,
+        },
+        _ => {
+            if gen.below(4) == 0 {
+                Action::RemoveGhost { ghost: 0 }
+            } else {
+                Action::AddGhost
+            }
+        }
+    };
+    Intent { actor: me, action }
+}
+
+#[test]
+fn ghosts_that_fight_keep_the_rules_of_the_table() {
+    for seed in [3, 4, 5] {
+        let look = seed == 3;
+        let a = play_with(started_with_ghosts(2).0, seed, 1, 600, look);
+        let b = play_with(started_with_ghosts(2).0, seed, 1, 600, false);
+        assert_eq!(a, b);
+    }
+}
+
 #[test]
 fn thousand_intents_no_panic_and_deterministic() {
     let a = play(7, 4, 1_000, false);
@@ -93,6 +174,7 @@ fn arbitrary_events_break_nothing() {
                 action: i.action,
                 random: if k % 3 == 0 { None } else { Some(k) },
                 dealt_damage: Vec::new(),
+                ghosts: None,
             },
         };
         let before = fingerprint(&p);

@@ -1510,6 +1510,7 @@ mod tests {
             },
             random: None,
             dealt_damage: Vec::new(),
+            ghosts: None,
         }
     }
 
@@ -1532,6 +1533,7 @@ mod tests {
             action: Action::Draw { n: 1 },
             random: None,
             dealt_damage: Vec::new(),
+            ghosts: None,
         };
         assert!(visible_event(p, &draw, &[]));
         assert!(visible_event(
@@ -1552,6 +1554,7 @@ mod tests {
             },
             random: None,
             dealt_damage: Vec::new(),
+            ghosts: None,
         };
         assert!(!visible_event(s.game(), &note, &[]));
     }
@@ -1575,6 +1578,7 @@ mod tests {
                 action,
                 random: None,
                 dealt_damage: Vec::new(),
+                ghosts: None,
             })
         };
         for action in [

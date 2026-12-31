@@ -6,6 +6,7 @@ import { useFormFactor } from "@/lib/form-factor";
 import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
+import { isAttackWaiting } from "../ghosts/attack";
 import * as op from "../operations";
 import { controlledTurn, turnTakenFromMe } from "../turn-control-logic";
 
@@ -25,12 +26,13 @@ export function PassTurnButton() {
 	const mulligan = useTable((s) => s.general?.mulligan != null);
 	const looking = useNet((s) => s.role === "spectator");
 	const replaying = useReplay((s) => s.isActive !== null);
+	const attackWaiting = useTable((s) => isAttackWaiting(s.general));
 	if (!isMyTurn || mulligan || looking || replaying) return null;
 	return (
 		<Button
 			size="icon"
 			onClick={() => void op.passTurn()}
-			aria-label={t("Pass turn")}
+			aria-label={attackWaiting ? t("My turn") : t("Pass turn")}
 			// The height of the top bar (which is compact): larger, it ate into the battlefield.
 			className="absolute top-1 right-1 z-[7200] size-11 rounded-full shadow-xl"
 			data-tutorial="table-pass"

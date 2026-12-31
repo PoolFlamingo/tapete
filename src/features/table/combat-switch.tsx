@@ -23,9 +23,12 @@ import { useUi } from "@/stores/ui-store";
 export function CombatSwitch({
 	value,
 	onChange,
+	forced = false,
 }: {
 	value: boolean;
 	onChange: (v: boolean) => void;
+	/** On whatever was chosen: the ghosts that fight need it. */
+	forced?: boolean;
 }) {
 	const { t } = useLang();
 	const [how, setHow] = useState(false);
@@ -33,10 +36,15 @@ export function CombatSwitch({
 		<>
 			<SwitchRow
 				label={t("Combat assistance")}
-				help={t(
-					"Works out each combat: who can block whom, the damage with trample, lifelink, deathtouch, first strike, infect… and which creatures would die. The defender confirms it with one tap. Off, everyone counts their life by hand. It can't be changed during the game.",
-				)}
-				value={value}
+				help={
+					forced
+						? t("The ghosts that fight need it.")
+						: t(
+								"Works out each combat: who can block whom, the damage with trample, lifelink, deathtouch, first strike, infect… and which creatures would die. The defender confirms it with one tap. Off, everyone counts their life by hand. It can't be changed during the game.",
+							)
+				}
+				value={value || forced}
+				disabled={forced}
 				onChange={(v) => {
 					useUi.getState().setTableSettings({ combat: v });
 					onChange(v);

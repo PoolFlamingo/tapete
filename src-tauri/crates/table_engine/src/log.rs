@@ -7,12 +7,11 @@
 //!   (`within(seq - 1)`) travels whole in a `Change::Restore`. Whoever receives it
 //!   replaces their copy, without needing earlier snapshots or "the opposite" of each
 //!   action.
-//! - **Redo** (solo play only) resolves the undone intents again: a redone shuffle
-//!   gives a different order, as at the table.
-//! - Permissions: in solo play, no limit; in multiplayer, only your own last action and
-//!   only if no one has done anything since.
-
-use std::collections::BTreeMap;
+//! - **Redo** resolves again what was asked for: a redone shuffle gives a different order, as at
+//!   the table. 🛑 What is left to redo comes from the events alone (`asked`), so everyone who
+//!   has them knows it: it survives saving, resuming and another player carrying on as host.
+//! - Permissions: in solo play, no limit; in multiplayer, only your own actions, one after another
+//!   while the last one that counts is yours, and redoing them until someone plays.
 
 use crate::action::{Action, Actor, Change, Event, Intent};
 use crate::apply::{apply, Touched};
@@ -29,8 +28,59 @@ pub const SNAPSHOT_EVERY: u64 = 50;
 pub enum UndoMode {
     /// Solo play (or local game): as much as wanted.
     Unlimited,
-    /// Over the network: only your own last action.
+    /// Over the network: only your own actions, while no one else has done anything since.
     OwnLast,
+}
+
+/// Something undone, to do it again.
+#[derive(Debug, Clone, PartialEq)]
+enum Undone {
+    Player(Intent),
+    /// Something of the table itself (the sparring reaction): it comes back as it was.
+    Table(Change),
+}
+
+/// What was asked for to get this event (`None`: it is not undone).
+fn asked(ev: &Event) -> Option<Undone> {
+    if !undoable(ev) {
+        return None;
+    }
+    let Actor::Player(actor) = ev.actor else {
+        return Some(Undone::Table(ev.change.clone()));
+    };
+    let action = match &ev.change {
+        Change::Action { action, .. } => action.clone(),
+        Change::Dice { rolls, .. } => {
+            let mut dice: Vec<(u8, u8)> = Vec::new();
+            for r in rolls {
+                match dice.last_mut() {
+                    Some((faces, n)) if *faces == r.faces => *n = n.saturating_add(1),
+                    _ => dice.push((r.faces, 1)),
+                }
+            }
+            Action::RollDice { dice }
+        }
+        Change::Coins {
+            coin_flips,
+            until_lost,
+            ..
+        } => Action::Coin {
+            // Until losing, the number asked for is not looked at.
+            count: if *until_lost {
+                1
+            } else {
+                u8::try_from(coin_flips.len()).unwrap_or(u8::MAX)
+            },
+            until_lost: *until_lost,
+            // With N Krark's Thumbs, 2^N are flipped at once.
+            thumbs: coin_flips
+                .first()
+                .map_or(0, |c| c.len().max(1).ilog2() as u8),
+        },
+        Change::PlanarDie { .. } => Action::PlanarDie,
+        Change::Restore { .. } | Change::Sparring { .. } => return None,
+    };
+    Some(Undone::Player(Intent { actor, action }))
 }
 
 /// An event put into the log and what it touched.
@@ -49,10 +99,8 @@ pub struct Log {
     current: Game,
     /// The `seq`s that can be undone, in order.
     alive: Vec<u64>,
-    /// What each event asked for (only the host knows).
-    intents: BTreeMap<u64, Intent>,
     /// What has been undone, to redo it (the last one in is the first one out).
-    redo: Vec<Intent>,
+    redo: Vec<Undone>,
 }
 
 fn undoable(ev: &Event) -> bool {
@@ -72,13 +120,12 @@ impl Log {
             snapshots: Vec::new(),
             mode,
             alive: Vec::new(),
-            intents: BTreeMap::new(),
             redo: Vec::new(),
         }
     }
 
-    /// A saved log (the initial game and its events), applied again. The only thing lost is
-    /// what does not travel in the events: the intents for redo.
+    /// A saved log (the initial game and its events), applied again: it can be undone and redone
+    /// as if it had not been closed.
     pub fn rebuild(initial: Game, events: Vec<Event>, mode: UndoMode) -> Result<Self, Rejection> {
         let mut r = Log::new_card(initial, mode);
         for ev in events {
@@ -136,16 +183,10 @@ impl Log {
     ) -> Result<Done, Rejection> {
         match &i.action {
             Action::Undo { until } => self.undo_up_to(i.actor, *until, now_ms),
-            Action::Redo => self.redo_one(random, now_ms),
+            Action::Redo => self.redo_one(i.actor, random, now_ms),
             _ => {
                 let ev = resolve(&self.current, i, random, now_ms)?;
-                let seq = ev.seq;
-                let done = self.insert(ev)?;
-                if undoable(&done.event) {
-                    self.intents.insert(seq, i.clone());
-                    self.redo.clear();
-                }
-                Ok(done)
+                self.insert(ev)
             }
         }
     }
@@ -172,7 +213,6 @@ impl Log {
                 game: Box::new(game),
             },
         };
-        self.redo.clear();
         self.insert(ev)
     }
 
@@ -186,10 +226,23 @@ impl Log {
         match &ev.change {
             Change::Restore {
                 undone: Some(k), ..
-            } => self.alive.retain(|s| s < k),
-            Change::Restore { undone: None, .. } => self.alive.clear(),
-            _ if undoable(&ev) => self.alive.push(ev.seq),
-            _ => {}
+            } => {
+                let from = self.alive.partition_point(|s| s < k);
+                // They are redone in the order they were done.
+                for seq in self.alive.split_off(from).into_iter().rev() {
+                    self.redo.extend(self.event(seq).and_then(asked));
+                }
+            }
+            Change::Restore { undone: None, .. } => {
+                self.alive.clear();
+                self.redo.clear();
+            }
+            _ => {
+                if let Some(this) = asked(&ev) {
+                    self.alive.push(ev.seq);
+                    self.done_again(&this);
+                }
+            }
         }
         if ev.seq.is_multiple_of(SNAPSHOT_EVERY) {
             self.snapshots.push((ev.seq, self.current.clone()));
@@ -198,39 +251,45 @@ impl Log {
         Ok(Done { event: ev, touched })
     }
 
+    /// Event `seq`, if this log has it (they are in order and without gaps).
+    fn event(&self, seq: u64) -> Option<&Event> {
+        let i = self.events.binary_search_by_key(&seq, |e| e.seq).ok()?;
+        self.events.get(i)
+    }
+
+    /// Something new happens: if it is what was going to be redone, the rest can still be; if it
+    /// is another play, nothing can (the table is another one). A reaction of the table replaces
+    /// the undone one, and what comes after it is still valid.
+    fn done_again(&mut self, this: &Undone) {
+        match (self.redo.last(), this) {
+            (Some(Undone::Table(_)), Undone::Table(_)) => {
+                self.redo.pop();
+            }
+            (_, Undone::Table(_)) => {}
+            (Some(top), _) if top == this => {
+                self.redo.pop();
+            }
+            _ => self.redo.clear(),
+        }
+    }
+
     /// From which `seq` to undo (and whether it can be).
     fn to_undo(&self, actor: PlayerId, until: Option<u64>) -> Result<u64, Rejection> {
         let last = *self.alive.last().ok_or(Rejection::NotAllowed)?;
-        match self.mode {
-            UndoMode::Unlimited => {
-                let k = until.unwrap_or(last);
-                if self.alive.contains(&k) {
-                    Ok(k)
-                } else {
-                    Err(Rejection::NotAllowed)
-                }
-            }
-            UndoMode::OwnLast => {
-                if until.is_some_and(|h| h != last) {
-                    return Err(Rejection::NotAllowed);
-                }
-                // The last event that counts (without chat) has to be that one and the actor's.
-                let last_event = self
-                    .events
-                    .iter()
-                    .rev()
-                    .find(|e| match &e.change {
-                        Change::Action { action, .. } => !action.outside_game_rules(),
-                        _ => true,
-                    })
-                    .ok_or(Rejection::NotAllowed)?;
-                if last_event.seq == last && last_event.actor == Actor::Player(actor) {
-                    Ok(last)
-                } else {
-                    Err(Rejection::NotAllowed)
-                }
-            }
+        let k = until.unwrap_or(last);
+        let i = self
+            .alive
+            .binary_search(&k)
+            .map_err(|_| Rejection::NotAllowed)?;
+        // In multiplayer, everything it takes away has to be the actor's.
+        let mine = |seq: &u64| {
+            self.event(*seq)
+                .is_some_and(|e| e.actor == Actor::Player(actor))
+        };
+        if self.mode == UndoMode::OwnLast && !self.alive.iter().skip(i).all(mine) {
+            return Err(Rejection::NotAllowed);
         }
+        Ok(k)
     }
 
     fn undo_up_to(
@@ -248,12 +307,6 @@ impl Log {
                 j.playmat = now.playmat.clone();
             }
         }
-        let undone: Vec<Intent> = self
-            .alive
-            .iter()
-            .filter(|s| **s >= k)
-            .filter_map(|s| self.intents.get(s).cloned())
-            .collect();
         let ev = Event {
             seq: self.current.seq.saturating_add(1),
             actor: Actor::Player(actor),
@@ -263,25 +316,32 @@ impl Log {
                 game: Box::new(before),
             },
         };
-        let done = self.insert(ev)?;
-        // They are redone in the order they were done.
-        for i in undone.into_iter().rev() {
-            self.redo.push(i);
-        }
-        Ok(done)
+        self.insert(ev)
     }
 
-    fn redo_one(&mut self, random: &mut Rng, now_ms: u64) -> Result<Done, Rejection> {
-        if self.mode != UndoMode::Unlimited {
-            return Err(Rejection::NotAllowed);
+    fn redo_one(
+        &mut self,
+        actor: PlayerId,
+        random: &mut Rng,
+        now_ms: u64,
+    ) -> Result<Done, Rejection> {
+        let next = self.redo.last().cloned().ok_or(Rejection::NotAllowed)?;
+        match next {
+            Undone::Player(i) => {
+                if self.mode == UndoMode::OwnLast && i.actor != actor {
+                    return Err(Rejection::NotAllowed);
+                }
+                let ev = resolve(&self.current, &i, random, now_ms)?;
+                self.insert(ev)
+            }
+            Undone::Table(mut change) => {
+                // A reaction is named by its event.
+                if let Change::Sparring { reaction } = &mut change {
+                    reaction.id = self.current.seq.saturating_add(1);
+                }
+                self.from_table(change, now_ms)
+            }
         }
-        let i = self.redo.last().cloned().ok_or(Rejection::NotAllowed)?;
-        let ev = resolve(&self.current, &i, random, now_ms)?;
-        let seq = ev.seq;
-        let done = self.insert(ev)?;
-        self.redo.pop();
-        self.intents.insert(seq, i);
-        Ok(done)
     }
 
     /// The game right after event `seq` (the replay). With the snapshots, in fewer than

@@ -5,20 +5,34 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { call } from "@/lib/ipc";
+import { ContactDialog } from "./contact-dialog";
 
 /**
- * **About**: the way to “Support Tapete”. It only opens the server's page, which says how to help (and
+ * **About**: “Help and suggestions” (`contact-dialog.tsx`) and the way to “Support Tapete”. It only opens the server's page, which says how to help (and
  * whether there are donations): the app asks nothing and never brings it up by itself. And the switch
  * of the record of devices that open the app (`usage.rs`).
  */
 export function AboutSettings() {
 	const { t, message } = useLang();
+	const [writing, setWriting] = useState(false);
 	return (
 		<div className="flex flex-col gap-2 rounded-lg border p-2.5">
 			<span className="flex items-center gap-2 text-xs font-medium">
 				<Icon icon="lucide:info" className="size-3.5" />
 				{t("About")}
 			</span>
+			<div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+				<span className="min-w-0 flex-1 basis-60 text-muted-foreground">
+					{t(
+						"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.",
+					)}
+				</span>
+				<Button size="xs" variant="outline" onClick={() => setWriting(true)}>
+					<Icon icon="ph:chat-circle-text-bold" />
+					{t("Help and suggestions")}
+				</Button>
+				<ContactDialog open={writing} onOpenChange={setWriting} />
+			</div>
 			<div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
 				<span className="min-w-0 flex-1 basis-60 text-muted-foreground">
 					{t(

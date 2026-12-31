@@ -106,5 +106,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete is gratis en heeft geen advertenties. Wil je helpen om het voort te zetten, dan kan dat op verschillende manieren.",
 	"Support Tapete": "Tapete steunen",
 	"Count this device": "Dit apparaat meetellen",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Bij het openen meldt Tapete zich bij zijn server met een willekeurige code: het systeem, de versie, het installatieprogramma, de taal en of je Vrienden gebruikt. De server voegt het land toe. Je naam en je decks worden niet verstuurd, en uitschakelen verwijdert het van de server."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Bij het openen meldt Tapete zich bij zijn server met een willekeurige code: het systeem, de versie, het installatieprogramma, de taal en of je Vrienden gebruikt. De server voegt het land toe. Je naam en je decks worden niet verstuurd, en uitschakelen verwijdert het van de server.",
+	"Help and suggestions": "Hulp en suggesties",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "Werkt er iets niet, mis je iets of heb je hulp nodig? Schrijf naar wie Tapete maakt.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "Vertel wat er niet werkt, wat je mist of wat je niet voor elkaar krijgt. Het wordt gelezen door wie Tapete maakt.",
+	"What is it about?": "Waar gaat het over?",
+	"A suggestion": "Een suggestie",
+	"Something is wrong": "Er werkt iets niet",
+	"I need help": "Ik heb hulp nodig",
+	"Your email": "Je e-mailadres",
+	"Only to answer you.": "Alleen om je te antwoorden.",
+	"That email doesn't look right.": "Dat e-mailadres lijkt niet te kloppen.",
+	"Your message": "Je bericht",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "De versie van Tapete, je systeem en de taal gaan mee; de server voegt het land toe. 90 dagen lang bewaart die ook je IP-adres en een willekeurige code van dit apparaat, alleen om misbruik te stoppen.",
+	"Message sent. If it needs an answer, it will come to {email}.": "Bericht verstuurd. Als er een antwoord nodig is, komt dat naar {email}.",
+	"You've sent several messages today: try again tomorrow.": "Je hebt vandaag al meerdere berichten gestuurd: probeer het morgen opnieuw."
 }

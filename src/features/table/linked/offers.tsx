@@ -12,30 +12,35 @@ import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { NONE, type Table, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
+import { useScreen } from "../screen";
 import { useMobileTable } from "../table-format";
 import { actingSeat } from "../turn-control-logic";
 import { isApplied, isOnBattlefield, type Numbered, offersAt, visibleOffers } from "./logic";
-import { loadSubtypes, offerText, useSubtypes } from "./names";
-import { applyOffer } from "./operations";
+import { loadSubtypes, offerText, pairGivesText, useSubtypes } from "./names";
+import { applyOffer, pair } from "./operations";
+import { isUnpaired, matesOf, type OfferedPair, pairsOfferedBy } from "./pairs";
 
 /**
  * **What a card's text gives is offered with a button** (Pablo, 2026-12-21): when one of mine
  * enters, is attached or resolves, a notice says what has been understood and one tap links it.
  * 🛑 It never applies anything by itself, and what is not offered in time is still in the card's
- * menu («Effects»). Settings > Table turns the notices off (`offerBonus`).
+ * menu («Effects»). Settings > Table turns the notices off (`offerBonus`). Pairing (Soulbond) is
+ * offered here too: by the rules it is a «you may».
  */
 
 /** How long the notice stays after the last thing added to it. */
 const OFFER_MS = 25_000;
 
-type Offered = { card: CardId; i: number };
+type OfferedText = { card: CardId; i: number };
+type Offered = OfferedText | OfferedPair;
 
 export const useOffers = create<{ items: Offered[]; until: number }>(() => ({
 	items: [],
 	until: 0,
 }));
 
-const same = (a: Offered, b: Offered) => a.card === b.card && a.i === b.i;
+const same = (a: Offered, b: Offered) =>
+	a.card === b.card && ("i" in a ? "i" in b && a.i === b.i : "pair" in b && a.pair === b.pair);
 
 function add(items: Offered[]) {
 	if (items.length === 0) return;
@@ -53,12 +58,12 @@ const clear = () => useOffers.setState({ items: [] });
  * What the change from one view to the next (one event) offers to `me`. Pure: the watcher only
  * decides whether to look.
  */
-export function offeredBy(prev: Table, next: Table, me: number | null): Offered[] {
+export function offeredBy(prev: Table, next: Table, me: number | null): OfferedText[] {
 	if (me === null || prev.cards === next.cards) return [];
 	const linked = next.general?.linked ?? NONE;
 	const holds = next.general?.holds ?? NONE;
 	const combat = next.variants?.combat === true;
-	const out: Offered[] = [];
+	const out: OfferedText[] = [];
 	const take = (c: CardView, moment: "enters" | "attached" | "spell") =>
 		out.push(...offersAt(c, moment, linked, holds, combat).map((x) => ({ card: c.id, i: x.i })));
 	for (const c of Object.values(next.cards)) {
@@ -106,7 +111,10 @@ export function useOfferWatcher() {
 					? last.change.action.action.type
 					: last.change.action.type;
 			const found = offeredBy(prev, s, actingSeat(s));
-			add(action === "resolve" ? found : found.filter((x) => isOnBattlefield(s.cards[x.card])));
+			add([
+				...(action === "resolve" ? found : found.filter((x) => isOnBattlefield(s.cards[x.card]))),
+				...pairsOfferedBy(prev, s, actingSeat(s)),
+			]);
 		});
 		return () => {
 			stop();
@@ -115,18 +123,79 @@ export function useOfferWatcher() {
 	}, []);
 }
 
+/** A line of the notice. */
+type Line = {
+	key: string;
+	card: CardView;
+	text: string;
+	button: string;
+	/** It asks for nothing and does not exclude another one: «Apply all» does it too. */
+	direct: boolean;
+	/** It goes on at the table (a creature, a target): the sheet of the phone gets out of the way. */
+	chooses: boolean;
+	run: () => void;
+};
+
+/**
+ * With whom an offered pair would be: a name, "" if it is to be chosen, or `null` if it is no longer
+ * possible (one has left or is already paired).
+ */
+function mateOf(s: Table, x: OfferedPair): string | null {
+	const [me, pairs] = [actingSeat(s) ?? 0, s.general?.pairs];
+	if (x.pair === null) return matesOf(x.card, s.cards, pairs, me).length > 0 ? "" : null;
+	const mate = s.cards[x.pair];
+	const both = [s.cards[x.card], mate].every((c) => isUnpaired(c, s.cards, pairs, me));
+	return both ? (mate?.origin?.name ?? "") : null;
+}
+
 /** The offers of the notice that still make sense: the card is there and nobody has applied them. */
-function useCurrent(): { card: CardView; x: Numbered }[] {
+function useCurrent(): Line[] {
+	const { t } = useLang();
 	const items = useOffers((s) => s.items);
 	const cards = useTable(useShallow((s) => items.map((x) => s.cards[x.card])));
+	const mates = useTable(useShallow((s) => items.map((x) => ("pair" in x ? mateOf(s, x) : null))));
 	const linked = useTable((s) => s.general?.linked ?? NONE);
 	const holds = useTable((s) => s.general?.holds ?? NONE);
-	return items.flatMap((item, k) => {
+	return items.flatMap((item, k): Line[] => {
 		const card = cards[k];
-		const x = card && visibleOffers(card).find((o) => o.i === item.i);
-		if (!card || !x || isApplied(linked, holds, card.id, x)) return [];
+		if (!card) return [];
+		if ("pair" in item) {
+			const mate = mates[k];
+			if (mate == null) return [];
+			const what = mate === "" ? t("Pair with…") : t("Pair with {card}", { card: mate });
+			const gives = pairGivesText(card, t);
+			return [
+				{
+					key: `${card.id}-pair-${item.pair}`,
+					card,
+					text: gives ? `${what} · ${gives}` : what,
+					button: mate === "" ? t("Choose…") : t("Pair##verb"),
+					direct: false,
+					chooses: mate === "",
+					run: () => {
+						drop(item);
+						pair(card.id, item.pair);
+					},
+				},
+			];
+		}
+		const x = visibleOffers(card).find((o) => o.i === item.i);
+		if (!x || isApplied(linked, holds, card.id, x)) return [];
 		if (x.offer.when !== "spell" && !isOnBattlefield(card)) return [];
-		return [{ card, x }];
+		return [
+			{
+				key: `${card.id}-${x.i}`,
+				card,
+				text: offerText(x.offer, t),
+				button: asks(x) ? t("Choose…") : t("Apply##effect"),
+				direct: !asks(x),
+				chooses: asks(x),
+				run: () => {
+					drop(item);
+					applyOffer(card.id, x);
+				},
+			},
+		];
 	});
 }
 
@@ -140,6 +209,8 @@ export function OfferNotice() {
 	const current = useCurrent();
 	const mobile = useMobileTable();
 	const [sheet, setSheet] = useState(false);
+	// Choosing on the table, the notice would cover some of the cards to choose from.
+	const isChoosing = useScreen((s) => s.mode !== null);
 	useSubtypes((s) => s.names);
 	const any = current.length > 0;
 	useEffect(() => {
@@ -149,23 +220,26 @@ export function OfferNotice() {
 		const id = window.setTimeout(clear, Math.max(0, until - Date.now()));
 		return () => window.clearTimeout(id);
 	}, [any, until, sheet]);
-	if (!any) return null;
-	const apply = (card: CardId, x: Numbered) => {
-		drop({ card, i: x.i });
-		applyOffer(card, x);
-	};
+	if (!any || isChoosing) return null;
 	// What asks for something (a type, a target) goes one by one.
-	const direct = current.filter((c) => !asks(c.x));
+	const direct = current.filter((l) => l.direct);
 	const rows = (
 		<ul className="flex flex-col gap-1.5 p-0.5">
-			{current.map(({ card, x }) => (
-				<li key={`${card.id}-${x.i}`} className="flex items-center gap-2">
+			{current.map((l) => (
+				<li key={l.key} className="flex items-center gap-2">
 					<span className="min-w-0 flex-1">
-						<span className="block truncate font-semibold">{card.origin?.name}</span>
-						<span className="line-clamp-2 text-muted-foreground">{offerText(x.offer, t)}</span>
+						<span className="block truncate font-semibold">{l.card.origin?.name}</span>
+						<span className="line-clamp-2 text-muted-foreground">{l.text}</span>
 					</span>
-					<Button size="sm" className="shrink-0" onClick={() => apply(card.id, x)}>
-						{asks(x) ? t("Choose…") : t("Apply##effect")}
+					<Button
+						size="sm"
+						className="shrink-0"
+						onClick={() => {
+							if (l.chooses) setSheet(false);
+							l.run();
+						}}
+					>
+						{l.button}
 					</Button>
 				</li>
 			))}
@@ -177,7 +251,7 @@ export function OfferNotice() {
 			variant="outline"
 			className="mt-1.5 w-full"
 			onClick={() => {
-				for (const { card, x } of direct) apply(card.id, x);
+				for (const l of direct) l.run();
 			}}
 		>
 			{t("Apply all")}
@@ -194,10 +268,10 @@ export function OfferNotice() {
 					{current.length === 1 ? (
 						<>
 							<span className="line-clamp-2 min-w-0 flex-1">
-								<b>{first.card.origin?.name}</b> {offerText(first.x.offer, t)}
+								<b>{first.card.origin?.name}</b> {first.text}
 							</span>
-							<Button size="sm" className="shrink-0" onClick={() => apply(first.card.id, first.x)}>
-								{asks(first.x) ? t("Choose…") : t("Apply##effect")}
+							<Button size="sm" className="shrink-0" onClick={first.run}>
+								{first.button}
 							</Button>
 						</>
 					) : (
@@ -229,35 +303,8 @@ export function OfferNotice() {
 					<Icon icon="lucide:x" />
 				</Button>
 			</div>
-			<ScrollArea viewportClassName="max-h-[30vh]">
-				<ul className="flex flex-col gap-1.5 p-0.5">
-					{current.map(({ card, x }) => (
-						<li key={`${card.id}-${x.i}`} className="flex items-center gap-2">
-							<span className="min-w-0 flex-1">
-								<span className="block truncate font-semibold">{card.origin?.name}</span>
-								<span className="line-clamp-2 text-muted-foreground">{offerText(x.offer, t)}</span>
-							</span>
-							<Button size="sm" className="shrink-0" onClick={() => apply(card.id, x)}>
-								{x.offer.does.type === "effect" && !x.offer.chooseType
-									? t("Apply##effect")
-									: t("Choose…")}
-							</Button>
-						</li>
-					))}
-				</ul>
-			</ScrollArea>
-			{direct.length > 1 && (
-				<Button
-					size="sm"
-					variant="outline"
-					className="mt-1.5 w-full"
-					onClick={() => {
-						for (const { card, x } of direct) apply(card.id, x);
-					}}
-				>
-					{t("Apply all")}
-				</Button>
-			)}
+			<ScrollArea viewportClassName="max-h-[30vh]">{rows}</ScrollArea>
+			{all}
 		</div>
 	);
 }

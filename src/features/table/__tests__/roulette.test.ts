@@ -5,13 +5,23 @@ import { useUi } from "@/stores/ui-store";
 import {
 	braking,
 	brakingAngle,
+	brakingSteps,
 	isGameNotStarted,
 	SPIN_SPEED,
 	sectorPath,
 	sectorUnderNeedle,
 	truncateName,
 } from "../roulette/math";
-import { angleOf, close, needsRoulette, startSpin, stop, useRoulette } from "../roulette/state";
+import {
+	angleOf,
+	close,
+	moveWheel,
+	needsRoulette,
+	type Spin,
+	startSpin,
+	stop,
+	useRoulette,
+} from "../roulette/state";
 
 describe("the who-starts roulette", () => {
 	it("always ends on whoever the engine decided, wherever it comes from", () => {
@@ -48,6 +58,40 @@ describe("the who-starts roulette", () => {
 			before = a;
 		}
 		expect(brakingAngle(f, f.ms)).toBe(f.target);
+	});
+
+	it("is drawn in stretches that follow the braking and end where it ends", () => {
+		const f = braking(100, 2, 4, 0.5);
+		const steps = brakingSteps(f);
+		expect(steps[0]).toBe(f.from);
+		expect(steps.at(-1)).toBe(f.target);
+		// Halfway through each stretch the straight line is less than a degree away.
+		const each = f.ms / (steps.length - 1);
+		for (let i = 1; i < steps.length; i++) {
+			const straight = ((steps[i - 1] ?? 0) + (steps[i] ?? 0)) / 2;
+			expect(Math.abs(straight - brakingAngle(f, each * (i - 0.5)))).toBeLessThan(1);
+		}
+	});
+
+	it("leaves the wheel to the browser's animation, on the same clock as the angle", () => {
+		const wheel = document.createElement("div");
+		const launched: { frames: number; duration: number; startTime: number | null }[] = [];
+		wheel.animate = ((frames: Keyframe[], o: KeyframeAnimationOptions) => {
+			const motion = { frames: frames.length, duration: Number(o.duration), startTime: null };
+			launched.push(motion);
+			return Object.assign(motion, { cancel: () => {} });
+		}) as unknown as typeof wheel.animate;
+		const spin: Spin = { sectors: [], start: 1000, still: false, stop: null, stopped: false };
+		moveWheel(wheel, spin);
+		expect(launched[0]).toMatchObject({ frames: 2, duration: 750, startTime: 1000 });
+		const braked = braking(angleOf(spin, 1500), 1, 4, 0.5);
+		const stopInfo = { winner: 1, mine: false, starter: 1500, braked };
+		moveWheel(wheel, { ...spin, stop: stopInfo });
+		expect(launched[1]).toMatchObject({ duration: braked.ms, startTime: 1500 });
+		expect(wheel.style.transform).toBe(`rotate(${braked.target}deg)`);
+		// With less motion, only the result.
+		moveWheel(wheel, { ...spin, still: true, stop: { ...stopInfo, braked: { ...braked, ms: 0 } } });
+		expect(launched).toHaveLength(2);
 	});
 
 	it("takes as long as looks right, neither a blink nor a long wait", () => {

@@ -21,9 +21,11 @@ import { useDivingWatcher } from "./diving-ui";
 import { hasHover } from "./enlarge";
 import { TableEntry } from "./entry";
 import { useExitTransition } from "./exit-transition";
-import { FpsCounter, FpsWatcher } from "./fps";
+import { FpsWatcher } from "./fps";
 import { GameOver } from "./game-over";
 import { createClickAfterMenuFilter } from "./gestures";
+import { PassQuestionDialog } from "./ghosts/attack-panel";
+import { GhostsNotice, GhostsOut } from "./ghosts/ghosts-notice";
 import { LargeView } from "./large-view";
 import { useOfferWatcher } from "./linked/offers";
 import { usePurgeLive } from "./live/ghosts";
@@ -259,6 +261,9 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			{!replaying && (
 				<>
 					<TurnNotice />
+					<GhostsNotice />
+					<GhostsOut />
+					<PassQuestionDialog />
 					<ReminderToasts />
 					<MissedPill />
 					<CombatPanel />
@@ -270,7 +275,6 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 				</>
 			)}
 			<TableDialogs deckId={deckId2} />
-			<FpsCounter />
 			<FpsWatcher />
 			{netRole ? (
 				<ConfirmDialog

@@ -15,6 +15,7 @@ use crate::apply::Touched;
 use crate::combat::CombatView;
 use crate::death::{out_of_game, Cause};
 use crate::format::{Format, Options, Variants};
+use crate::ghosts::GhostBoard;
 use crate::ids::{CardId, PlayerId, TeamId};
 use crate::linked::{self, Applied, AppliedEffect, Hold, LinkedEffect};
 use crate::model::{
@@ -96,6 +97,10 @@ pub struct GeneralView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<Hold>>", optional)]
     pub holds: Vec<Hold>,
+    /// The creatures paired with each other (Soulbond, catalogue 17).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<(CardId, CardId)>>", optional)]
+    pub pairs: Vec<(CardId, CardId)>,
 }
 
 /// A linked effect and whether it counts now (paused, its condition not met, its source phased
@@ -291,6 +296,14 @@ fn player_view(p: &Game, j: &Player, m: Viewer) -> PlayerView {
     }
 }
 
+/// A ghost as it is seen: of its hand and its library, only how many cards.
+fn ghost_view(g: &GhostLife) -> GhostLife {
+    GhostLife {
+        board: g.board.as_ref().map(GhostBoard::public),
+        ..g.clone()
+    }
+}
+
 fn general_view(p: &Game, m: Viewer) -> GeneralView {
     GeneralView {
         turn: p.turn.clone(),
@@ -305,8 +318,8 @@ fn general_view(p: &Game, m: Viewer) -> GeneralView {
             .collect(),
         designations: p.designations.clone(),
         paused: p.paused,
-        ghost: p.ghost.clone(),
-        extra_ghosts: p.extra_ghosts.clone(),
+        ghost: p.ghost.as_ref().map(ghost_view),
+        extra_ghosts: p.extra_ghosts.iter().map(ghost_view).collect(),
         sparring: p.sparring.clone(),
         mulligan: p.mulligan.clone(),
         end: p.end.clone(),
@@ -321,6 +334,7 @@ fn general_view(p: &Game, m: Viewer) -> GeneralView {
             })
             .collect(),
         holds: p.holds.clone(),
+        pairs: p.pairs.clone(),
     }
 }
 

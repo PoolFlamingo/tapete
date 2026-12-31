@@ -42,6 +42,9 @@ pub struct Guest {
     /// Which join it belongs to (an old loop does not touch another's session).
     pub join: u64,
     pub(crate) tx: mpsc::UnboundedSender<ToHost>,
+    /// The number of the last intent sent. 🛑 It starts at the clock, never at 0: the host drops
+    /// whatever is not above the last one it saw from this player, and an app that was closed and
+    /// comes back to the game would have its first plays thrown away in silence.
     next: u64,
     /// Intents sent and not yet confirmed.
     pub pending: BTreeMap<u64, Action>,
@@ -57,7 +60,7 @@ impl Guest {
             epoch,
             join,
             tx,
-            next: 0,
+            next: crate::table::session::now_ms(),
             pending: BTreeMap::new(),
             nodes: Vec::new(),
             deck_change: None,

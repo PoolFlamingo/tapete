@@ -108,5 +108,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete безкоштовний і не має реклами. Якщо ви хочете допомогти проєкту, є кілька способів.",
 	"Support Tapete": "Підтримати Tapete",
 	"Count this device": "Враховувати цей пристрій",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Під час відкриття Tapete повідомляє своєму серверу з випадковим кодом: систему, версію, інсталятор, мову та чи користуєтеся ви розділом «Друзі». Сервер додає країну. Ні імені, ні колод там немає, а після вимкнення запис видаляється із сервера."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Під час відкриття Tapete повідомляє своєму серверу з випадковим кодом: систему, версію, інсталятор, мову та чи користуєтеся ви розділом «Друзі». Сервер додає країну. Ні імені, ні колод там немає, а після вимкнення запис видаляється із сервера.",
+	"Help and suggestions": "Допомога та пропозиції",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "Щось не працює, чогось бракує або потрібна допомога? Напишіть тому, хто робить Tapete.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "Розкажіть, що не працює, чого бракує або що не вдається зробити. Це читає той, хто робить Tapete.",
+	"What is it about?": "Про що йдеться?",
+	"A suggestion": "Пропозиція",
+	"Something is wrong": "Щось не працює",
+	"I need help": "Потрібна допомога",
+	"Your email": "Ваш email",
+	"Only to answer you.": "Лише щоб відповісти вам.",
+	"That email doesn't look right.": "Схоже, в адресі помилка.",
+	"Your message": "Ваше повідомлення",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "Разом із ним надсилаються версія Tapete, ваша система й мова; сервер додає країну. Протягом 90 днів він також зберігає вашу IP-адресу та випадковий код цього пристрою — лише для захисту від зловживань.",
+	"Message sent. If it needs an answer, it will come to {email}.": "Повідомлення надіслано. Якщо потрібна відповідь, вона надійде на {email}.",
+	"You've sent several messages today: try again tomorrow.": "Ви вже надіслали сьогодні кілька повідомлень: спробуйте завтра."
 }

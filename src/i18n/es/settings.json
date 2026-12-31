@@ -107,5 +107,19 @@
 	"Tapete is free and has no ads. If you want to help it keep going, there are several ways.": "Tapete es gratis y no tiene anuncios. Si quieres ayudar a que siga adelante, hay varias formas.",
 	"Support Tapete": "Apoyar Tapete",
 	"Count this device": "Contar este equipo",
-	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Al abrirse, Tapete avisa a su servidor con un código al azar: el sistema, la versión, el instalador, el idioma y si usas Amigos. El servidor añade el país. No lleva tu nombre ni tus decks, y al apagarlo se borra del servidor."
+	"When it opens, Tapete tells its server with a random code: the system, the version, the installer, the language and whether you use Friends. The server adds the country. It carries neither your name nor your decks, and turning it off deletes it from the server.": "Al abrirse, Tapete avisa a su servidor con un código al azar: el sistema, la versión, el instalador, el idioma y si usas Amigos. El servidor añade el país. No lleva tu nombre ni tus decks, y al apagarlo se borra del servidor.",
+	"Help and suggestions": "Ayuda y sugerencias",
+	"Something is wrong, you miss something or you need help? Write to whoever makes Tapete.": "¿Algo falla, echas algo en falta o necesitas ayuda? Escribe a quien hace Tapete.",
+	"Say what is wrong, what you miss or what you can't find how to do. It is read by whoever makes Tapete.": "Cuenta qué falla, qué echas en falta o qué no consigues hacer. Lo lee quien hace Tapete.",
+	"What is it about?": "¿De qué se trata?",
+	"A suggestion": "Una sugerencia",
+	"Something is wrong": "Algo falla",
+	"I need help": "Necesito ayuda",
+	"Your email": "Tu email",
+	"Only to answer you.": "Solo para contestarte.",
+	"That email doesn't look right.": "Ese email no parece correcto.",
+	"Your message": "Tu mensaje",
+	"With it go the version of Tapete, your system and the language; the server adds the country. For 90 days it also keeps your IP address and a random code of this device, only to stop abuse.": "Con él van la versión de Tapete, tu sistema y el idioma; el servidor añade el país. Durante 90 días guarda también tu dirección IP y un código al azar de este equipo, solo para frenar abusos.",
+	"Message sent. If it needs an answer, it will come to {email}.": "Mensaje enviado. Si hace falta contestarte, la respuesta irá a {email}.",
+	"You've sent several messages today: try again tomorrow.": "Ya has mandado varios mensajes hoy: prueba mañana."
 }

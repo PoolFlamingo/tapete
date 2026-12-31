@@ -30,7 +30,9 @@ import { COLORS, KEYWORDS } from "../colors";
 import { COMBAT_MARKS } from "../combat-names";
 import { counterName, withTemporary } from "../counters";
 import { DiveItem } from "../diving-ui";
+import { fightingGhosts } from "../ghosts/logic";
 import { EffectsOfItem, EffectsSubmenu, ExileUntilItem, SpellEffectItems } from "../linked/menu";
+import { ghostName } from "../mobile/life-logic";
 import * as op from "../operations";
 import { pileSize } from "../piles";
 import { othersBattlefield } from "../privacy";
@@ -402,6 +404,7 @@ function ControlSubmenu({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const me = useTable(actingSeat);
 	const players = useTable((s) => s.players);
+	const general = useTable((s) => s.general);
 	if (me === null) return null;
 	if (c.controller !== me) {
 		return (
@@ -418,16 +421,28 @@ function ControlSubmenu({ c }: { c: CardView }) {
 		);
 	}
 	const others = Object.values(players).filter((j) => j.id !== me && j.eliminated === null);
+	const targets = [
+		...others.map((j) => ({ id: j.id, name: j.name, color: j.color })),
+		...fightingGhosts(general).map((f) => ({
+			id: f.board.seat,
+			name: ghostName(t, f.other, general?.extraGhosts.length ?? 0),
+			color: null,
+		})),
+	];
 	return (
 		<ContextMenuSub>
-			<ContextMenuSubTrigger disabled={others.length === 0}>
+			<ContextMenuSubTrigger disabled={targets.length === 0}>
 				<Icon icon="lucide:gift" />
 				{t("Give control to…")}
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="text-xs">
-				{others.map((j) => (
+				{targets.map((j) => (
 					<ContextMenuItem key={j.id} onSelect={() => op.giveControl(actionTargets(c.id), j.id)}>
-						<span className="size-2.5 rounded-full" style={{ background: j.color }} />
+						{j.color === null ? (
+							<Icon icon="game-icons:ghost" />
+						) : (
+							<span className="size-2.5 rounded-full" style={{ background: j.color }} />
+						)}
 						{j.name}
 					</ContextMenuItem>
 				))}

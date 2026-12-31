@@ -36,4 +36,8 @@ linked?: Array<LinkedView>,
 /**
  * What cards hold: exiled or stolen (catalogue 13).
  */
-holds?: Array<Hold>, };
+holds?: Array<Hold>, 
+/**
+ * The creatures paired with each other (Soulbond, catalogue 17).
+ */
+pairs?: Array<[CardId, CardId]>, };

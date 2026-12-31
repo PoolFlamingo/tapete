@@ -25,12 +25,14 @@ export const WHOLE_DECK = "*";
 /**
  * **The start panel of "Play" on mobile**: just enough to start, always in view
  * (at the bottom upright, on the right sideways) so that the decks keep the rest
- * of the screen. The format and the list go here; the rest (name, life,
- * mulligan, assists, sparring, playmat) in the "Options" sheet, which is the
- * same list of fields as on desktop.
+ * of the screen. How to play, the format and the list go here; the rest (name,
+ * life, mulligan, opponents, assists) in the "Options" sheet, with the same
+ * tabs as on desktop.
  */
 export function MobileStartPanel({
 	side,
+	modes,
+	instead,
 	extra,
 	saved: savedGame,
 	name,
@@ -53,6 +55,10 @@ export function MobileStartPanel({
 }: {
 	/** Sideways (the phone in landscape): a column on the right with its own scroll. */
 	side: boolean;
+	/** Solo, local or online. */
+	modes: ReactNode;
+	/** With nothing to choose here (a local game is set up in its dialog), what is said instead. */
+	instead: string | null;
 	/** What goes at the very top (returning to an online game). */
 	extra?: ReactNode;
 	saved: { text: string; follow: () => void; discard: () => void; busy: boolean } | null;
@@ -102,77 +108,82 @@ export function MobileStartPanel({
 					</Button>
 				</div>
 			)}
-			<div
-				className={cn("flex min-w-0 items-center gap-1.5", side && "flex-wrap")}
-				data-tutorial="table-list"
-			>
-				<div className="flex min-w-0 flex-[4] basis-0">
-					<Dropdown
-						value={format}
-						onChange={(v) => onFormat(v as Format)}
-						options={formats}
-						label={t("Format")}
-					/>
-				</div>
-				{/* Sideways it goes in its own row: there is height to spare and the name reads in full. */}
-				<div className={cn("flex min-w-0 flex-[5] basis-0", side && "order-last basis-full")}>
-					{!lists ? (
-						<Dropdown value="" onChange={() => {}} options={[]} label="" disabled />
-					) : noListAtAll ? (
-						<Button variant="outline" className="h-10 w-full min-w-0 flex-1" onClick={onNewList}>
-							<Icon icon="lucide:plus" />
-							<span className="truncate">{t("New list…")}</span>
-						</Button>
-					) : (
-						<Dropdown
-							value={listId ?? WHOLE_DECK}
-							onChange={(v) => onList(v === WHOLE_DECK ? null : v)}
-							label={t("Game list")}
-							// Creating and editing lists, at the end of the dropdown itself: without another
-							// button beside it, the chosen list fits whole.
-							actions={[
-								{
-									value: ":new",
-									label: t("New list…"),
-									icon: "lucide:plus",
-									run: onNewList,
-								},
-								...(listId
-									? [
-											{
-												value: ":edit",
-												label: t("Edit…"),
-												icon: "lucide:pencil",
-												run: onEditList,
-											},
-										]
-									: []),
-							]}
-							options={[
-								...(requiresList
-									? []
-									: [
-											{
-												value: WHOLE_DECK,
-												label: t("Whole deck ({n})", { n: count }),
-											},
-										]),
-								...lists.lists.map((l) => ({ value: l.id, label: l.name })),
-							]}
-						/>
-					)}
-				</div>
-				<Button
-					size="icon-sm"
-					variant="outline"
-					onClick={() => onOpenChange(true)}
-					aria-label={t("Options")}
-					className="size-10 shrink-0"
+			{modes}
+			{instead ? (
+				<p className="flex min-h-10 items-center text-[11px] text-muted-foreground">{instead}</p>
+			) : (
+				<div
+					className={cn("flex min-w-0 items-center gap-1.5", side && "flex-wrap")}
+					data-tutorial="table-list"
 				>
-					<Icon icon="lucide:sliders-horizontal" />
-				</Button>
-			</div>
-			{noList && lists && (
+					<div className="flex min-w-0 flex-[4] basis-0">
+						<Dropdown
+							value={format}
+							onChange={(v) => onFormat(v as Format)}
+							options={formats}
+							label={t("Format")}
+						/>
+					</div>
+					{/* Sideways it goes in its own row: there is height to spare and the name reads in full. */}
+					<div className={cn("flex min-w-0 flex-[5] basis-0", side && "order-last basis-full")}>
+						{!lists ? (
+							<Dropdown value="" onChange={() => {}} options={[]} label="" disabled />
+						) : noListAtAll ? (
+							<Button variant="outline" className="h-10 w-full min-w-0 flex-1" onClick={onNewList}>
+								<Icon icon="lucide:plus" />
+								<span className="truncate">{t("New list…")}</span>
+							</Button>
+						) : (
+							<Dropdown
+								value={listId ?? WHOLE_DECK}
+								onChange={(v) => onList(v === WHOLE_DECK ? null : v)}
+								label={t("Game list")}
+								// Creating and editing lists, at the end of the dropdown itself: without another
+								// button beside it, the chosen list fits whole.
+								actions={[
+									{
+										value: ":new",
+										label: t("New list…"),
+										icon: "lucide:plus",
+										run: onNewList,
+									},
+									...(listId
+										? [
+												{
+													value: ":edit",
+													label: t("Edit…"),
+													icon: "lucide:pencil",
+													run: onEditList,
+												},
+											]
+										: []),
+								]}
+								options={[
+									...(requiresList
+										? []
+										: [
+												{
+													value: WHOLE_DECK,
+													label: t("Whole deck ({n})", { n: count }),
+												},
+											]),
+									...lists.lists.map((l) => ({ value: l.id, label: l.name })),
+								]}
+							/>
+						)}
+					</div>
+					<Button
+						size="icon-sm"
+						variant="outline"
+						onClick={() => onOpenChange(true)}
+						aria-label={t("Options")}
+						className="size-10 shrink-0"
+					>
+						<Icon icon="lucide:sliders-horizontal" />
+					</Button>
+				</div>
+			)}
+			{!instead && noList && lists && (
 				<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 					<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 					{t(
