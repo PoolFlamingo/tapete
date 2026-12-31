@@ -8,7 +8,7 @@
 
 **Prepara, prueba y juega tus decks de Magic. Gratis, sin cuentas, en tu ordenador y en tu móvil.**
 
-[**Descargar Tapete**](https://tapete.zodhub.app) · [Releases](https://github.com/PoolFlamingo/tapete/releases) · [Wiki](https://github.com/PoolFlamingo/tapete/wiki)
+[**Descargar Tapete**](https://tapete.zodhub.app/es) · [Releases](https://github.com/PoolFlamingo/tapete/releases) · [Wiki](https://github.com/PoolFlamingo/tapete/wiki)
 
 Tapete es una app gratuita para jugadores de *Magic: The Gathering*. Pegas tu
 lista (de Moxfield, Archidekt, Arena o MTGO) y tienes el deck con sus cartas,

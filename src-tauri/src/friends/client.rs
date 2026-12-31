@@ -33,6 +33,13 @@ pub fn base() -> String {
     PRODUCTION.to_string()
 }
 
+/// A public page of the web in the app's language: its address decides it (English at the plain
+/// path, Spanish under `/es`; the web has no others).
+pub fn page(path: &str, lang: &str) -> String {
+    let prefix = if lang == "es" { "/es" } else { "" };
+    format!("{}{prefix}{path}", base())
+}
+
 /// The platform, with the API names.
 pub fn platform() -> &'static str {
     if cfg!(target_os = "android") {

@@ -136,7 +136,7 @@ function Content({ onClose }: { onClose: () => void }) {
 				</div>
 			</DialogBody>
 			<DialogFooter className="items-center gap-2 sm:justify-between">
-				<Button variant="link" size="sm" onClick={() => void call("friends_privacy")}>
+				<Button variant="link" size="sm" onClick={() => void call("friends_privacy", { lang })}>
 					<Icon icon="lucide:external-link" className="size-4" />
 					{t("Privacy policy")}
 				</Button>

@@ -134,7 +134,7 @@ export interface Commands {
 	app_platform: { args: Record<string, never>; result: Platform };
 	app_exit: { args: Record<string, never>; result: null };
 	app_close_seen: { args: Record<string, never>; result: null };
-	support_open: { args: Record<string, never>; result: null };
+	support_open: { args: { lang: string }; result: null };
 	contact_send: { args: { message: ContactMessage }; result: null };
 	usage_start: { args: { language: string }; result: null };
 	usage_count: { args: Record<string, never>; result: boolean };
@@ -537,7 +537,7 @@ export interface Commands {
 	friends_activity: { args: Record<string, never>; result: null };
 	friends_typing: { args: { key: string }; result: null };
 	friends_texts: { args: { texts: NoticeTexts }; result: null };
-	friends_privacy: { args: Record<string, never>; result: null };
+	friends_privacy: { args: { lang: string }; result: null };
 	friends_qr: { args: Record<string, never>; result: string | null };
 }
 

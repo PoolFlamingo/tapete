@@ -13,7 +13,7 @@ import { ContactDialog } from "./contact-dialog";
  * of the record of devices that open the app (`usage.rs`).
  */
 export function AboutSettings() {
-	const { t, message } = useLang();
+	const { t, lang, message } = useLang();
 	const [writing, setWriting] = useState(false);
 	return (
 		<div className="flex flex-col gap-2 rounded-lg border p-2.5">
@@ -42,7 +42,7 @@ export function AboutSettings() {
 				<Button
 					size="xs"
 					variant="outline"
-					onClick={() => void call("support_open", {}).catch((e) => toast.error(message(e)))}
+					onClick={() => void call("support_open", { lang }).catch((e) => toast.error(message(e)))}
 				>
 					<Icon icon="lucide:heart-handshake" />
 					{t("Support Tapete")}

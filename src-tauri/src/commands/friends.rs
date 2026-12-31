@@ -420,9 +420,9 @@ pub fn friends_texts(st: State<'_, AppState>, texts: NoticeTexts) {
 /// The server's privacy policy, in the system browser (the web view does not go out to
 /// the internet). The consent screen links to it (D0).
 #[tauri::command]
-pub fn friends_privacy(app: AppHandle) -> AppResult<()> {
+pub fn friends_privacy(app: AppHandle, lang: String) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let url = format!("{}/privacy", crate::friends::client::base());
+    let url = crate::friends::client::page("/privacy", &lang);
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))

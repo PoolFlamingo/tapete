@@ -12,7 +12,7 @@ import { useFriends } from "@/stores/friends-store";
  * same.
  */
 export function Consent({ onError }: { onError: (e: unknown) => void }) {
-	const { t } = useLang();
+	const { t, lang } = useLang();
 	const [busy, setBusy] = useState(false);
 	const accept = async () => {
 		setBusy(true);
@@ -69,7 +69,7 @@ export function Consent({ onError }: { onError: (e: unknown) => void }) {
 				)}
 			</p>
 			<DialogFooter className="items-center gap-2 sm:justify-between">
-				<Button variant="link" size="sm" onClick={() => void call("friends_privacy")}>
+				<Button variant="link" size="sm" onClick={() => void call("friends_privacy", { lang })}>
 					<Icon icon="lucide:external-link" className="size-4" />
 					{t("Privacy policy")}
 				</Button>
