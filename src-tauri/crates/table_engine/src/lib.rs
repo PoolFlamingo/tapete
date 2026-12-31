@@ -34,6 +34,7 @@ pub mod legacy;
 pub mod linked;
 pub mod list;
 pub mod log;
+pub mod loyalty;
 pub mod matches;
 pub mod model;
 pub mod random;

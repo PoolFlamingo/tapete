@@ -1,7 +1,7 @@
 import type { Event } from "@/bindings/Event";
 import type { PlayerId } from "@/bindings/PlayerId";
 
-/** What undo skips over, like `Action::outside_game_rules` in the engine: talking, notes and looks. */
+/** What undo skips over, like the engine (`log.rs::undoable`): talking, notes, looks and the pause. */
 const NOT_UNDONE: ReadonlySet<string> = new Set([
 	"chat",
 	"quickNotice",
@@ -12,6 +12,7 @@ const NOT_UNDONE: ReadonlySet<string> = new Set([
 	"attachNote",
 	"reminder",
 	"changePlaymat",
+	"pause",
 ]);
 
 /** Whether undoing takes this line of the log away. */

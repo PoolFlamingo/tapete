@@ -6,7 +6,7 @@ import {
 	PLAYER_COUNTERS,
 	PT_COUNTERS,
 } from "./colors";
-import { traitName } from "./combat-names";
+import { COMBAT_MARKS, PROTECTIONS, traitName } from "./combat-names";
 
 /**
  * **Temporary** counters: a kind that starts with `~` is lost at the end of the
@@ -79,7 +79,7 @@ export const MAX_CUSTOM = 40;
 
 /**
  * The catalog's card counters, the ones "Add counter" offers (without the
- * keywords, which are something else: typing "Flying" is not the keyword).
+ * keywords, which are something else: `typedAbility`).
  */
 const CARD_COUNTER_NAMES = new Map(
 	[
@@ -109,6 +109,23 @@ export function typedKind(text: string, t: (s: string) => string): string {
 		if (equals(kind, clean) || equals(t(name), clean)) return kind;
 	}
 	return clean;
+}
+
+/**
+ * The ability that a text names, in the language of the interface or in English, or `null`. What
+ * is written as a tag or as a counter with that name is put as the ability it is: a tag is only
+ * a text, and «Defender» as a tag would do nothing in combat.
+ */
+export function typedAbility(text: string, t: (s: string) => string): string | null {
+	const clean = text.trim();
+	const known = [
+		...KEYWORDS,
+		...OTHER_KEYWORDS,
+		...COMBAT_MARKS,
+		// Alone, «white» is not a protection.
+		...PROTECTIONS.map((k) => ({ ...k, kind: `Protection from ${k.kind}` })),
+	];
+	return known.find((k) => equals(k.kind, clean) || equals(t(k.name), clean))?.kind ?? null;
 }
 
 /**

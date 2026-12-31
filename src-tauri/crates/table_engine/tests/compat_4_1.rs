@@ -42,7 +42,7 @@ const RECORDED: [(&str, &str); 4] = [
 // Members added after 4.1.1 (catalogues 10 and 11), with the value they have in anything 4.1.1 wrote:
 // those lines did not exist then, so they are left out of what is compared. A different value
 // would show as a difference.
-const ADDED: [&str; 31] = [
+const ADDED: [&str; 37] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -84,6 +84,14 @@ const ADDED: [&str; 31] = [
     "pressure: None,",
     "seat: None,",
     "paid: 0,",
+    // Catalogue 19: the loyalty abilities.
+    "loyalty_text: None,",
+    "loyalty_used: false,",
+    // And what the assistance counts by itself, and the groups by toughness.
+    "given: [],",
+    "min_toughness: None,",
+    "max_toughness: None,",
+    "power_or_toughness: false,",
 ];
 
 fn check<T: Debug>(name: &str, value: &T) {

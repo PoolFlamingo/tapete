@@ -7,6 +7,8 @@ import type { LinkedView } from "@/bindings/LinkedView";
 import { EMPTY_TABLE, type Table } from "@/stores/table-store";
 import { mayManage } from "../linked/access";
 import {
+	automatic,
+	countedByItself,
 	effectOf,
 	fixed,
 	givesNothing,
@@ -16,6 +18,7 @@ import {
 	NOTHING,
 	offersOf,
 	subtypesInPlay,
+	traitsFromOthers,
 	visibleOffers,
 } from "../linked/logic";
 import { filterText, givesText, offerText } from "../linked/names";
@@ -216,5 +219,33 @@ describe("who and which", () => {
 			card(3, "battlefield", { kind: "Artifact", isCreature: false }),
 		];
 		expect(subtypesInPlay(table(cards).cards, 0)).toEqual(["Elf", "Druid"]);
+	});
+});
+
+describe("what the combat assistance counts by itself", () => {
+	const given = [{ source: 9, traits: ["Can't be blocked"] }];
+	it("is shown once, and not over what the card already has", () => {
+		const linked = [{ kind: "Flying", temporary: true }];
+		const kinds = (c: CardView) => traitsFromOthers(c, linked).map((x) => x.kind);
+		expect(kinds(card(1, "battlefield", {}, { given }))).toEqual(["Flying", "Can't be blocked"]);
+		expect(kinds(card(1, "battlefield", {}, { given, keywords: ["Can't be blocked"] }))).toEqual([
+			"Flying",
+		]);
+		const own = { combatTraits: [["Can't be blocked"]] };
+		expect(kinds(card(1, "battlefield", own, { given }))).toEqual(["Flying"]);
+	});
+	it("is gathered by the card it comes from", () => {
+		const cards = table([
+			card(1, "battlefield", {}, { given }),
+			card(2, "battlefield"),
+			card(3, "battlefield", {}, { given }),
+		]).cards;
+		expect(automatic(cards)).toEqual([{ source: 9, traits: ["Can't be blocked"], cards: [1, 3] }]);
+	});
+	it("only with the assistance on, and of a card it knows", () => {
+		const known = card(1, "battlefield", { combatEffect: 0 } as unknown as Partial<CardInfo>);
+		expect(countedByItself(known, true)).toBe(true);
+		expect(countedByItself(known, false)).toBe(false);
+		expect(countedByItself(card(2, "battlefield"), true)).toBe(false);
 	});
 });

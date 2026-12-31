@@ -34,9 +34,8 @@ const strip = (s: string) => s.replace(/^~/, "").trim().toLowerCase();
 
 /**
  * Whether a card has a trait that the screen can see by itself: its own (of the face it
- * shows), the keyword counters put by hand, what its Auras and Equipment give and the linked
- * effects. The
- * catalogue's global effects are only in the engine's proposal.
+ * shows), the keyword counters put by hand, what its Auras and Equipment give, the linked
+ * effects and what the engine says that the cards it knows give it (`CardView.given`).
  */
 export function hasTrait(c: CardView, cards: Cards, trait: string): boolean {
 	const want = trait.toLowerCase();
@@ -44,7 +43,7 @@ export function hasTrait(c: CardView, cards: Cards, trait: string): boolean {
 	const given = Object.values(cards).flatMap((a) =>
 		a?.attachedTo === c.id && !a.faceDown ? (a.origin?.info.grants ?? []) : [],
 	);
-	const linked = (c.linked ?? []).flatMap((a) => a.traits);
+	const linked = [...(c.linked ?? []), ...(c.given ?? [])].flatMap((a) => a.traits);
 	// Without abilities, only what was put by hand and what the linked effects give.
 	const its = c.linked?.some((a) => a.losesAbilities) ? [] : [...own, ...given];
 	return [...its, ...c.keywords, ...linked].some((x) => strip(x) === want);

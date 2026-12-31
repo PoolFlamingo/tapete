@@ -2,22 +2,27 @@ import { describe, expect, it } from "vitest";
 import type { Amount } from "@/bindings/Amount";
 import type { EffectOffer } from "@/bindings/EffectOffer";
 import type { Gives } from "@/bindings/Gives";
+import type { LinkedEffect } from "@/bindings/LinkedEffect";
 import type { OfferDoes } from "@/bindings/OfferDoes";
 import {
 	type Draft,
 	draftOf,
+	draftOfEffect,
 	durationsFor,
 	effectOfDraft,
 	givesOf,
 	isIncomplete,
 	newDraft,
 	onlyNow,
+	problemOf,
 	ptOfGives,
+	solved,
 	withPt,
 	withTrait,
 	withType,
 } from "../linked/draft";
-import { effectOf, fixed, NO_FILTER, NOTHING } from "../linked/logic";
+import { effectOf, fixed, NO_FILTER, NOTHING, sameFilter, withRange } from "../linked/logic";
+import { filterText } from "../linked/names";
 
 const offer = (does: OfferDoes): EffectOffer => ({
 	text: "",
@@ -159,5 +164,79 @@ describe("an effect written by hand", () => {
 		expect(isIncomplete(giving({ does: "players" }))).toBe(true);
 		expect(durationsFor(giving({ does: "exile" }), false)).not.toContain("combatDamage");
 		expect(durationsFor(giving({}), true)).toContain("whileSourceTapped");
+	});
+
+	const inForce = (x: Partial<LinkedEffect>): LinkedEffect => ({
+		id: 3,
+		author: 1,
+		source: 7,
+		sourceFace: 0,
+		sourceFaceDown: false,
+		controller: 1,
+		gives: { ...NOTHING, traits: ["Flying"] },
+		to: { type: "group", filter: NO_FILTER, except: [5] },
+		lasts: { type: "untilTurnOf", player: 1 },
+		condition: null,
+		paused: false,
+		offer: 0,
+		...x,
+	});
+
+	it("an effect in force opens as it is and only changes what is touched", () => {
+		const e = inForce({});
+		const d = draftOfEffect(e);
+		// Who was left out stays out, and it still waits for the turn of whoever it said.
+		expect(effectOfDraft(d, 7, null, 0)).toMatchObject({
+			to: e.to,
+			lasts: e.lasts,
+			gives: e.gives,
+		});
+		expect(effectOfDraft({ ...d, lasts: "endOfTurn" }, 7, null, 0)?.lasts).toEqual({
+			type: "endOfTurn",
+		});
+		const some = inForce({ to: { type: "cards", cards: [4, 5] } });
+		expect(draftOfEffect(some).to).toBe("kept");
+		expect(effectOfDraft(draftOfEffect(some), 7, null, 0)?.to).toEqual(some.to);
+		// The end of an effect whose card is gone cannot depend on it.
+		expect(durationsFor(d, true, false)).not.toContain("whileSource");
+	});
+
+	it("says what is missing, and moves an ability asked for where it was meant to be given", () => {
+		expect(problemOf(newDraft(false))).toEqual({ type: "nothing" });
+		expect(problemOf(giving({}))).toBeNull();
+		const keyword = "Can't be blocked";
+		const asked = { ...newDraft(false), filter: { ...NO_FILTER, keyword, maxPower: 1 } };
+		const p = problemOf(asked);
+		expect(p).toEqual({ type: "asked", keyword });
+		if (p?.type !== "asked") return;
+		const good = solved(asked, p);
+		expect([good.gives.traits, good.filter.keyword, good.filter.maxPower]).toEqual([
+			[keyword],
+			null,
+			1,
+		]);
+		expect(problemOf(good)).toBeNull();
+		const circular = { ...good, filter: asked.filter };
+		expect(problemOf(circular)).toEqual({ type: "circular", keyword });
+		// «Creatures with defender can attack»: asking for one ability to give another is right.
+		expect(problemOf({ ...good, filter: { ...NO_FILTER, keyword: "Defender" } })).toBeNull();
+	});
+
+	it("power or toughness: one is enough, as the cards say it", () => {
+		const t = (s: string, v?: Record<string, string | number>) =>
+			s.replace(/##.*$/, "").replace(/\{(\w+)\}/g, (_, k) => String(v?.[k]));
+		const power = withRange(NO_FILTER, "power", null, 1);
+		expect(power.powerOrToughness).toBe(false);
+		const both = withRange(power, "toughness", null, 1);
+		expect(both.powerOrToughness).toBe(true);
+		expect(filterText(both, t)).toBe("Mine · power or toughness 1 or less");
+		expect(filterText(withRange(both, "toughness", 2, null), t)).toBe(
+			"Mine · power 1 or less or toughness 2 or more",
+		);
+		const strict = { ...both, powerOrToughness: false };
+		expect(withRange(strict, "power", null, 2).powerOrToughness).toBe(false);
+		// One that does not say what it does not ask for is the same.
+		const { minToughness: _, maxToughness: __, powerOrToughness: ___, ...earlier } = NO_FILTER;
+		expect(sameFilter(earlier, NO_FILTER)).toBe(true);
 	});
 });

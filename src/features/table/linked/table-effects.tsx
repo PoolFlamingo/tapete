@@ -17,9 +17,10 @@ import {
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
+import { counterName } from "../counters";
 import { useScreen } from "../screen";
 import { mayManage } from "./access";
-import { isOnBattlefield, reachedBy } from "./logic";
+import { automatic, isOnBattlefield, reachedBy } from "./logic";
 import {
 	conditionText,
 	givesText,
@@ -65,7 +66,10 @@ export function TableEffectsDialog({ card }: { card: CardId | null }) {
 						? (c.origin?.info.tableRules ?? []).map((rule) => ({ c, rule }))
 						: [],
 				);
-	const nothing = effects.length + held.length + rules.length === 0;
+	const byItself = automatic(cards).filter(
+		(a) => card === null || a.source === card || a.cards.includes(card),
+	);
+	const nothing = effects.length + held.length + rules.length + byItself.length === 0;
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-lg" unsavedChanges={false}>
@@ -77,7 +81,7 @@ export function TableEffectsDialog({ card }: { card: CardId | null }) {
 					</DialogTitle>
 					<DialogDescription>
 						{t(
-							"What cards give and hold while they are there. You can end it without them leaving.",
+							"What cards give and hold while they are there. You can change it or end it without them leaving.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -101,6 +105,36 @@ export function TableEffectsDialog({ card }: { card: CardId | null }) {
 									<EffectRow key={l.effect.id} l={l} card={card} />
 								))}
 							</ul>
+						)}
+						{byItself.length > 0 && (
+							<section className="flex flex-col gap-1.5">
+								<h4 className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+									{t("The table counts it by itself")}
+								</h4>
+								<ul className="flex flex-col gap-1.5">
+									{byItself.map((a) => (
+										<li
+											key={a.source}
+											className="flex min-w-0 items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-xs"
+										>
+											<Icon
+												icon="lucide:wand-sparkles"
+												className="size-4 shrink-0 text-emerald-500"
+											/>
+											<span className="flex min-w-0 flex-1 flex-col">
+												<span className="font-semibold break-words">
+													{a.traits.map((k) => counterName(k, t)).join(" · ")}
+												</span>
+												<span className="text-[11px] break-words text-muted-foreground">
+													{`${cards[a.source]?.origin?.name ?? t("a card")} → ${a.cards
+														.map((id) => cards[id]?.origin?.name ?? t("a card"))
+														.join(", ")}`}
+												</span>
+											</span>
+										</li>
+									))}
+								</ul>
+							</section>
 						)}
 						{rules.length > 0 && (
 							<section className="flex flex-col gap-1.5">
@@ -186,8 +220,14 @@ function EffectRow({ l, card }: { l: LinkedView; card: CardId | null }) {
 					<span className="font-semibold break-words">{givesText(e.gives, t)}</span>
 					<span className="text-[11px] break-words text-muted-foreground">
 						{e.source !== null && `${cards[e.source]?.origin?.name ?? t("a card")} → `}
-						{targetsText(e.to, cards, t)} ({reached.length})
+						{targetsText(e.to, cards, t)}
+						{reached.length > 0 && ` · ${t("Now: {n}", { n: reached.length })}`}
 					</span>
+					{reached.length === 0 && !suspended && e.to.type !== "nobody" && (
+						<span className="text-[11px] break-words text-amber-600 dark:text-amber-300">
+							{t("It reaches no card now.")}
+						</span>
+					)}
 					<span className="text-[11px] break-words text-muted-foreground">
 						{t(LASTS_NAMES[e.lasts.type])}
 						{e.condition && ` · ${conditionText(e.condition, t)}`}
@@ -221,6 +261,18 @@ function EffectRow({ l, card }: { l: LinkedView; card: CardId | null }) {
 							</Button>
 						</WithTooltip>
 					)}
+					<WithTooltip content={t("Change the effect")}>
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							aria-label={t("Change the effect")}
+							onClick={() =>
+								useScreen.getState().open({ kind: "editEffect", id: e.id, from: card })
+							}
+						>
+							<Icon icon="lucide:pencil" />
+						</Button>
+					</WithTooltip>
 					<WithTooltip content={e.paused ? t("Resume") : t("Pause")}>
 						<Button
 							size="icon-sm"

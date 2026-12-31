@@ -8,6 +8,7 @@ import { eventText } from "../event-texts";
 import { ghostSpots, packCards, withGhostSide } from "../ghosts/band";
 import { CREATURE_NAMES, creatureIcon, withCreatureName } from "../ghosts/creatures";
 import { fightingGhosts, lastAnswer, seatName, seatOfEndpoint } from "../ghosts/logic";
+import { ghostTurnsText } from "../ghosts/texts";
 
 const t = (s: string, vars?: Record<string, string | number>) =>
 	s.split("##")[0].replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? ""));
@@ -207,9 +208,21 @@ describe("what the log says", () => {
 		expect(text).toContain("Ghost 1: a land, a mana rock, Wolf 3/2");
 		// One that did nothing is not mentioned.
 		expect(text).not.toContain("Ghost 2");
+		// The notice over the table keeps quiet about lands and rocks, and about who only played them.
+		const notice = (x: object[]) =>
+			ghostTurnsText({ type: "turn", turns: x } as never, m, t, { mana: false });
+		expect(notice(turns)).toBe("Ghost 1: Wolf 3/2");
+		expect(notice([{ ...turns[0], creatures: [] }])).toBe("");
 		expect(
 			said({ type: "passTurn" }, { type: "turn", turns: [{ ...turns[1], out: true }] }),
 		).toContain("Ghost 2: it is out of the game");
+	});
+
+	it("names the ghost a token is created for", () => {
+		const action = { type: "createToken", from: { type: "free" }, amount: 1, pile: false };
+		expect(said({ type: "perPlayer", player: 201, action })).toBe(
+			"Ghost 2 creates a token (done by Ana)",
+		);
 	});
 
 	it("tells who blocks whom, or that it does not", () => {

@@ -64,6 +64,7 @@ import * as vivo from "./live/emit";
 import { LiveGhosts } from "./live/ghosts";
 import { BattlefieldMenu, LibraryMenu, OtherHandMenu, ZoneMenu } from "./menus/zone-menus";
 import * as op from "./operations";
+import { isPaused } from "./pause-logic";
 import { PlaymatPicture, PlaymatVeil } from "./playmat-layers";
 import { WHOLE } from "./playmat-look";
 import { handHiddenByTurn, othersBattlefield, shownToEveryone } from "./privacy";
@@ -379,10 +380,15 @@ export function Board({ deckId }: { deckId: string | null }) {
 				);
 			};
 			cancelGesture.current = cancel;
+			// Paused by someone while I was carrying it: it goes back to its place.
+			const cancelPaused = () => {
+				if (started) cancel();
+			};
 			const handlePointerMove = (ev: PointerEvent) => {
 				detector?.move(ev.clientX, ev.clientY);
 				if (useNet.getState().role === "spectator") return; // is not dragged
 				if (othersBattlefield(useTable.getState(), c)) return; // nor what I do not control
+				if (isPaused(useTable.getState().general)) return cancelPaused(); // nor anything, paused
 				const p = point(ev);
 				last = p;
 				if (!started && !exceedsThreshold(p.x - p0.x, p.y - p0.y, kind)) return;
@@ -416,6 +422,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 				});
 			};
 			const handlePointerUp = (ev: PointerEvent) => {
+				if (started && isPaused(useTable.getState().general)) return cancel();
 				finish();
 				const wasCarrying = useScreen.getState().dragging;
 				useScreen.getState().setDragging(null);

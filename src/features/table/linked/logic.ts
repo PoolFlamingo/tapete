@@ -38,7 +38,14 @@ export const NO_FILTER: CardFilter = {
 	modified: false,
 	minPower: null,
 	maxPower: null,
+	minToughness: null,
+	maxToughness: null,
+	powerOrToughness: false,
 };
+
+export const asksPower = (f: CardFilter) => f.minPower !== null || f.maxPower !== null;
+/** Earlier effects do not say anything of the toughness. */
+export const asksToughness = (f: CardFilter) => f.minToughness != null || f.maxToughness != null;
 
 export const NOTHING: Gives = {
 	power: null,
@@ -66,6 +73,29 @@ export function givesNothing(g: Gives): boolean {
 		!g.noUntap &&
 		g.playerEffects.length === 0
 	);
+}
+
+/** The same filter, whoever wrote it: what is not asked for may be missing. */
+export const sameFilter = (a: CardFilter, b: CardFilter) =>
+	JSON.stringify({ ...NO_FILTER, ...a }) === JSON.stringify({ ...NO_FILTER, ...b });
+
+/**
+ * Asks for the power or the toughness between two numbers. The first time both are asked for,
+ * one of the two is enough, as the cards say it («with power or toughness 1 or less»).
+ */
+export function withRange(
+	f: CardFilter,
+	what: "power" | "toughness",
+	min: number | null,
+	max: number | null,
+): CardFilter {
+	const next =
+		what === "power"
+			? { ...f, minPower: min, maxPower: max }
+			: { ...f, minToughness: min, maxToughness: max };
+	const had = asksPower(f) && asksToughness(f);
+	const both = asksPower(next) && asksToughness(next);
+	return { ...next, powerOrToughness: both && (!had || f.powerOrToughness === true) };
 }
 
 const PT_KIND = /^([+-]\d+)\/([+-]\d+)$/;
@@ -267,6 +297,39 @@ export function effectOf(
 		snapshot: d.snapshot,
 	};
 }
+
+/**
+ * The abilities a card has from others, to paint them once each: those of the linked effects and
+ * those that the combat assistance counts by itself (`CardView.given`), without the ones already
+ * painted because they were put by hand.
+ */
+export function traitsFromOthers(c: CardView, linked: LinkedSum["traits"]): LinkedSum["traits"] {
+	const given = (c.given ?? []).flatMap((g) => g.traits);
+	const own = c.faceDown ? [] : (c.origin?.info.combatTraits?.[c.face] ?? []);
+	const seen = new Set([...linked.map((x) => x.kind), ...own]);
+	const more = [...new Set(given)].filter((kind) => !seen.has(kind));
+	return [...linked, ...more.map((kind) => ({ kind, temporary: false }))].filter(
+		(x) => !c.keywords.includes(x.kind),
+	);
+}
+
+/** What the table counts of a card without anybody linking it: to whom it gives what. */
+export type Automatic = { source: CardId; traits: string[]; cards: CardId[] };
+
+export function automatic(cards: Cards): Automatic[] {
+	const out = new Map<CardId, Automatic>();
+	for (const c of Object.values(cards)) {
+		for (const g of c?.given ?? []) {
+			const had = out.get(g.source) ?? { source: g.source, traits: g.traits, cards: [] };
+			out.set(g.source, { ...had, cards: [...had.cards, (c as CardView).id] });
+		}
+	}
+	return [...out.values()].sort((a, b) => a.source - b.source);
+}
+
+/** Whether the combat assistance knows the card and counts what it says by itself. */
+export const countedByItself = (c: CardView | undefined, combat: boolean): boolean =>
+	combat && c !== undefined && !c.faceDown && c.origin?.info.combatEffect != null;
 
 /** The durations that end when the source goes: only for something that is on the battlefield. */
 export const needsSource = (l: Lasts) =>

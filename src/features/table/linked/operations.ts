@@ -28,7 +28,18 @@ export const link = (effect: NewEffect) => perform({ type: "link", effect });
 
 /** The cards an effect would reach now: the engine says it, with its own rules. */
 export const reachOf = (effect: NewEffect, player: PlayerId): Promise<CardId[]> =>
-	call("table_effect_reach", { effect, player }).catch(() => []);
+	reachNow(effect, player, null).then((x) => x ?? []);
+
+/** The same for the dialog, which may be changing one in force; `null` if it could not be asked. */
+export const reachNow = (
+	effect: NewEffect,
+	player: PlayerId,
+	editing: number | null,
+): Promise<CardId[] | null> =>
+	call("table_effect_reach", { effect, player, editing }).catch(() => null);
+
+/** Changes an effect in force. */
+export const edit = (id: number, effect: NewEffect) => perform({ type: "linkEdit", id, effect });
 
 /** Makes these cards dive or brings them to the surface. */
 export async function setDiving(cards: CardId[], on: boolean) {
@@ -65,8 +76,13 @@ export const takeOut = (id: number, cards: CardId[], back = false) =>
 export const release = (id: number, back: boolean) => perform({ type: "releaseHold", id, back });
 
 /** Asks for battlefield cards on the table and does something with them. */
-function pickCards(text: string, run: (cards: CardId[]) => void, not: CardId | null) {
-	useScreen.getState().setMode({ kind: "pick", text, picked: [], one: false, not, run });
+function pickCards(
+	text: string,
+	run: (cards: CardId[]) => void,
+	not: CardId | null,
+	picked: CardId[] = [],
+) {
+	useScreen.getState().setMode({ kind: "pick", text, picked, one: false, not, run });
 }
 
 /** Asks for the card something comes from. */
@@ -103,6 +119,16 @@ export function giveToChosen(
 				...rest,
 			}),
 		null,
+	);
+}
+
+/** Changes an effect to the cards that are chosen now, starting from the ones it has. */
+export function editChosen(id: number, effect: Omit<NewEffect, "to">, had: CardId[]) {
+	pickCards(
+		t("Choose the cards that get it"),
+		(cards) => void edit(id, { ...effect, to: { type: "cards", cards } }),
+		null,
+		had,
 	);
 }
 

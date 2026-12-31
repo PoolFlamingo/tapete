@@ -29,15 +29,17 @@ import { CardImage, visibleFace } from "../card-image";
 import { CARD_COUNTERS, LABEL_COLORS, OTHER_COUNTERS, PT_COUNTERS } from "../colors";
 import {
 	counterName,
+	isFromCatalog,
 	isTemporary,
 	MANA_COUNTERS,
 	rememberCustom,
 	toggleFavorite,
+	typedAbility,
 	typedKind,
 	withTemporary,
 } from "../counters";
 import { isGhostCreature } from "../ghosts/creatures";
-import { givesOfCounter } from "../linked/logic";
+import { givesOfCounter, NOTHING } from "../linked/logic";
 import { link, pickSource } from "../linked/operations";
 import { type TableDialog, useScreen } from "../screen";
 import { prettyKey, SHORTCUTS } from "../shortcuts";
@@ -139,18 +141,19 @@ export function CounterDialog({ d }: { d: Extract<TableDialog, { kind: "counter"
 	const setTableSettings = useUi((s) => s.setTableSettings);
 	// Typed text that matches one in the catalog ("shield") is that one, not a custom one.
 	const chosen = typedKind(kind, t);
+	const ability = isFromCatalog(chosen) ? null : typedAbility(chosen, t);
 	const isFavorite = chosen !== "" && favorites.includes(chosen);
 	const isCustom = custom.includes(chosen);
 	const ok = () => {
 		close();
 		// One typed by hand that is not in the catalog is remembered, temporary or not.
-		const added = rememberCustom(custom, chosen);
+		const added = ability !== null ? custom : rememberCustom(custom, chosen);
 		if (added !== custom) setTableSettings({ customCounters: added });
 		// From a card: it is not a counter written on each one but an effect that goes away with it.
 		if (source !== undefined) {
 			void link({
 				source,
-				gives: givesOfCounter(chosen, n),
+				gives: ability !== null ? { ...NOTHING, traits: [ability] } : givesOfCounter(chosen, n),
 				to: { type: "cards", cards },
 				lasts: { type: temporary ? "endOfTurn" : "whileSource" },
 				condition: null,
@@ -159,6 +162,7 @@ export function CounterDialog({ d }: { d: Extract<TableDialog, { kind: "counter"
 			});
 			return;
 		}
+		if (ability !== null) return putAbility(cards, withTemporary(ability, temporary), t);
 		void perform({
 			type: "counter",
 			cards: cards,
@@ -463,11 +467,27 @@ export function EditCountersDialog({ card }: { card: CardId }) {
 	);
 }
 
+/** What was written is an ability: it is put as one, so that the table counts it, and it says so. */
+function putAbility(cards: CardId[], keyword: string, t: ReturnType<typeof useLang>["t"]) {
+	void perform({ type: "keywordCounter", cards, keyword, value: true });
+	const ability = counterName(keyword, t);
+	toast.info(t("«{ability}» goes as an ability, so that combat counts it.", { ability }));
+}
+
 export function LabelDialog({ card }: { card: CardId }) {
 	const { t } = useLang();
 	const c = useTable((s) => s.cards[card]);
 	const [text, setText] = useState("");
 	const [color, setColor] = useState(0);
+	const ability = typedAbility(text, t);
+	const add = () => {
+		if (ability !== null) putAbility([card], ability, t);
+		else {
+			const label = { text: text.trim(), color };
+			void perform({ type: "label", card, label, add: true });
+		}
+		setText("");
+	};
 	if (!c) return null;
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
@@ -508,30 +528,14 @@ export function LabelDialog({ card }: { card: CardId }) {
 						maxLength={20}
 						onChange={(e) => setText(e.target.value)}
 						onKeyDown={(e) => {
-							if (e.key === "Enter" && text.trim()) {
-								void perform({
-									type: "label",
-									card: card,
-									label: { text: text.trim(), color },
-									add: true,
-								});
-								setText("");
-							}
+							if (e.key === "Enter" && text.trim()) add();
 						}}
 						className="h-8 text-xs"
 					/>
 					<Button
 						size="sm"
-						disabled={!text.trim() || c.labels.length >= 4}
-						onClick={() => {
-							void perform({
-								type: "label",
-								card: card,
-								label: { text: text.trim(), color },
-								add: true,
-							});
-							setText("");
-						}}
+						disabled={!text.trim() || (c.labels.length >= 4 && ability === null)}
+						onClick={add}
 					>
 						{t("Add")}
 					</Button>

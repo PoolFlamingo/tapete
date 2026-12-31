@@ -30,8 +30,11 @@ import { COLORS, KEYWORDS } from "../colors";
 import { COMBAT_MARKS } from "../combat-names";
 import { counterName, withTemporary } from "../counters";
 import { DiveItem } from "../diving-ui";
-import { fightingGhosts } from "../ghosts/logic";
+import { fightingGhosts, seatName } from "../ghosts/logic";
 import { EffectsOfItem, EffectsSubmenu, ExileUntilItem, SpellEffectItems } from "../linked/menu";
+import { hasLoyalty } from "../loyalty/logic";
+import { LoyaltyItems } from "../loyalty/menu";
+import { changeLoyalty } from "../loyalty/operations";
 import { ghostName } from "../mobile/life-logic";
 import * as op from "../operations";
 import { pileSize } from "../piles";
@@ -125,13 +128,36 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 			label: c.tapped ? t("Untap") : t("Tap"),
 			run: () => op.tap(c.id),
 		},
-		{ id: "plus", icon: "lucide:plus", label: t("Add +1/+1"), run: () => op.plusOne(c.id, 1) },
-		{
-			id: "minus",
-			icon: "lucide:minus",
-			label: t("Remove +1/+1"),
-			run: () => op.plusOne(c.id, -1),
-		},
+		// A planeswalker's are its loyalty.
+		...(hasLoyalty(c)
+			? [
+					{
+						id: "plus",
+						icon: "ph:shield-plus",
+						label: t("Raise loyalty"),
+						run: () => void changeLoyalty(c.id, 1),
+					},
+					{
+						id: "minus",
+						icon: "lucide:shield-minus",
+						label: t("Lower loyalty"),
+						run: () => void changeLoyalty(c.id, -1),
+					},
+				]
+			: [
+					{
+						id: "plus",
+						icon: "lucide:plus",
+						label: t("Add +1/+1"),
+						run: () => op.plusOne(c.id, 1),
+					},
+					{
+						id: "minus",
+						icon: "lucide:minus",
+						label: t("Remove +1/+1"),
+						run: () => op.plusOne(c.id, -1),
+					},
+				]),
 		{
 			id: "graveyard",
 			icon: "game-icons:tombstone",
@@ -171,7 +197,7 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 						<>
 							<ControlSubmenu c={c} />
 							<ExileUntilItem c={c} />
-							{(c.linked?.length ?? 0) > 0 && <EffectsOfItem c={c} />}
+							{(c.linked?.length ?? 0) + (c.given?.length ?? 0) > 0 && <EffectsOfItem c={c} />}
 						</>
 					)}
 					{(zone === "stack" || zone === "graveyard") && c.owner === me && (
@@ -210,6 +236,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 	const attackingPile = useTable((s) => pileSize(s, c) > 1) && ptOf(c) !== null;
 	return (
 		<>
+			<LoyaltyItems c={c} />
 			<ContextMenuItem onSelect={() => op.tap(c.id)}>
 				<Icon icon="lucide:rotate-cw" />
 				{c.tapped ? t("Untap") : t("Tap")}
@@ -416,6 +443,14 @@ function ControlSubmenu({ c }: { c: CardView }) {
 				<ContextMenuItem onSelect={() => op.takeControl(actionTargets(c.id), true)}>
 					<Icon icon="lucide:clock" />
 					{t("Take control until end of turn")}
+				</ContextMenuItem>
+				<ContextMenuItem
+					onSelect={() => useScreen.getState().open({ kind: "tokens", to: c.controller })}
+				>
+					<Icon icon="lucide:square-stack" />
+					<span className="min-w-0 truncate">
+						{t("Create token for {who}…", { who: seatName({ players, general }, c.controller, t) })}
+					</span>
 				</ContextMenuItem>
 			</>
 		);

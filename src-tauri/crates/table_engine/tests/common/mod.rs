@@ -306,7 +306,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     let battlefield = ZoneRef::from(actor, Zone::Battlefield);
     let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let action = match random.below(78) {
+    let action = match random.below(81) {
         0..=3 => Action::Move {
             cards: vec![if random.coin() {
                 of_zone(p, random, hand)
@@ -657,6 +657,23 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
         46 => Action::TakeControl {
             cards: vec![random_card(p, random)],
             until_end_of_turn: random.coin(),
+        },
+        79 => Action::LinkEdit {
+            id: random.below(6) as u32 + 1,
+            effect: random_effect(p, random, battlefield, n),
+        },
+        78 => Action::Loyalty {
+            card: of_zone(p, random, battlefield),
+            change: random.below(4) as i32 - 1,
+            text: "Draw a card.".into(),
+            does: vec![
+                Action::Draw { n: 1 },
+                Action::LifeToAll {
+                    delta: -1,
+                    opponents_only: true,
+                },
+            ],
+            anyway: random.coin(),
         },
         _ => Action::TokenCopy {
             cards: vec![of_zone(p, random, battlefield)],

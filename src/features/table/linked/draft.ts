@@ -7,11 +7,12 @@ import type { EffectOffer } from "@/bindings/EffectOffer";
 import type { Gives } from "@/bindings/Gives";
 import type { HoldKind } from "@/bindings/HoldKind";
 import type { Lasts } from "@/bindings/Lasts";
+import type { LinkedEffect } from "@/bindings/LinkedEffect";
 import type { NewEffect } from "@/bindings/NewEffect";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Targets } from "@/bindings/Targets";
 import { DIVING } from "../diving";
-import { fixed, givesNothing, NO_FILTER, NOTHING } from "./logic";
+import { asksPower, asksToughness, fixed, givesNothing, NO_FILTER, NOTHING } from "./logic";
 
 /**
  * **An effect being written by hand** (pure logic of `effect-dialog.tsx`). 🛑 It is kept in the
@@ -23,12 +24,15 @@ export type Draft = {
 	/** To cards, to players, or holding cards (exiled or taken) while it lasts. */
 	does: "cards" | "players" | HoldKind;
 	gives: Gives;
-	to: "group" | "source" | "attachedTo" | "pair" | "chosen";
+	/** `kept`: the cards that the effect being changed already has. */
+	to: "group" | "source" | "attachedTo" | "pair" | "chosen" | "kept";
 	filter: CardFilter;
 	lasts: Lasts["type"];
 	condition: Condition | null;
 	/** Of a group, only the ones there now. */
 	snapshot: boolean;
+	/** The effect in force that is being changed; `null` for a new one. */
+	kept: LinkedEffect | null;
 };
 
 export function newDraft(attached: boolean): Draft {
@@ -40,6 +44,7 @@ export function newDraft(attached: boolean): Draft {
 		lasts: "whileSource",
 		condition: null,
 		snapshot: false,
+		kept: null,
 	};
 }
 
@@ -49,20 +54,55 @@ export function draftOf(offer: EffectOffer): Draft {
 	const base = { ...newDraft(false), lasts: d.lasts.type };
 	if (d.type === "hold") return { ...base, does: d.kind };
 	if (d.type === "chosen") return { ...base, gives: d.gives, to: "chosen" };
-	const rest = { ...base, gives: d.gives, condition: d.condition, snapshot: d.snapshot };
-	switch (d.to.type) {
+	return reaching(
+		{ ...base, gives: d.gives, condition: d.condition, snapshot: d.snapshot },
+		d.to,
+		"chosen",
+	);
+}
+
+/** An effect in force, to change it: what it does not say again stays as it was. */
+export function draftOfEffect(e: LinkedEffect): Draft {
+	const { gives, condition } = e;
+	const base = { ...newDraft(false), gives, condition, lasts: e.lasts.type, kept: e };
+	return reaching(base, e.to, "kept");
+}
+
+function reaching(d: Draft, to: Targets, cards: "chosen" | "kept"): Draft {
+	switch (to.type) {
 		case "group":
-			return { ...rest, to: "group", filter: d.to.filter };
+			return { ...d, to: "group", filter: { ...NO_FILTER, ...to.filter } };
 		case "nobody":
-			return { ...rest, does: "players" };
+			return { ...d, does: "players" };
 		case "cards":
-			return { ...rest, to: "chosen" };
+			return { ...d, to: cards };
 		default:
-			return { ...rest, to: d.to.type };
+			return { ...d, to: to.type };
 	}
 }
 
-const looksAtPower = (f: CardFilter) => f.minPower !== null || f.maxPower !== null;
+/** What stops an effect from being given, or makes it useless, to say it instead of being silent. */
+export type Problem =
+	/** Nothing has been chosen to give. */
+	| { type: "nothing" }
+	/** What was meant to be given is in «To whom», which only looks for who already has it. */
+	| { type: "asked"; keyword: string }
+	/** It gives an ability only to the ones that already have it. */
+	| { type: "circular"; keyword: string };
+
+export function problemOf(d: Draft): Problem | null {
+	const asked = d.does === "cards" && d.to === "group" ? d.filter.keyword : null;
+	if (isIncomplete(d)) return asked ? { type: "asked", keyword: asked } : { type: "nothing" };
+	return asked && d.gives.traits.includes(asked) ? { type: "circular", keyword: asked } : null;
+}
+
+/** Gives the ability that was being looked for instead of looking for it. */
+export function solved(d: Draft, p: Exclude<Problem, { type: "nothing" }>): Draft {
+	const next = { ...d, filter: { ...d.filter, keyword: null } };
+	return d.gives.traits.includes(p.keyword) ? next : withTrait(next, p.keyword, true);
+}
+
+const looksAtPt = (f: CardFilter) => asksPower(f) || asksToughness(f);
 const changesPt = (g: Gives) => g.power !== null || g.toughness !== null || g.base !== null;
 
 /**
@@ -75,16 +115,16 @@ export function onlyNow(d: Draft): boolean {
 		d.to === "group" &&
 		(d.lasts === "combatDamage" ||
 			d.lasts === "nextUntap" ||
-			(looksAtPower(d.filter) && changesPt(d.gives)))
+			(looksAtPt(d.filter) && changesPt(d.gives)))
 	);
 }
 
 /** The durations that make sense for what it does. */
-export function durationsFor(d: Draft, sourceTapped: boolean): Lasts["type"][] {
+export function durationsFor(d: Draft, sourceTapped: boolean, hasSource = true): Lasts["type"][] {
 	return [
-		"whileSource",
-		...(sourceTapped ? (["whileSourceTapped"] as const) : []),
-		"whileControlled",
+		...(hasSource ? (["whileSource"] as const) : []),
+		...(hasSource && sourceTapped ? (["whileSourceTapped"] as const) : []),
+		...(hasSource ? (["whileControlled"] as const) : []),
 		"endOfTurn",
 		"untilTurnOf",
 		...(d.does === "cards" ? (["combatDamage", "nextUntap"] as const) : []),
@@ -94,6 +134,10 @@ export function durationsFor(d: Draft, sourceTapped: boolean): Lasts["type"][] {
 
 export const lastsOf = (type: Lasts["type"], me: PlayerId): Lasts =>
 	type === "untilTurnOf" ? { type, player: me } : { type };
+
+/** Until when the draft says; an effect that waited for somebody's turn keeps waiting for theirs. */
+export const lastsOfDraft = (d: Draft, me: PlayerId): Lasts =>
+	d.kept?.lasts.type === d.lasts ? d.kept.lasts : lastsOf(d.lasts, me);
 
 /** What it gives, without what is left over from another kind of effect. */
 export function givesOf(d: Draft): Gives {
@@ -115,7 +159,7 @@ export function isIncomplete(d: Draft): boolean {
  */
 export function effectOfDraft(
 	d: Draft,
-	source: CardId,
+	source: CardId | null,
 	attachedTo: CardId | null,
 	me: PlayerId,
 ): NewEffect | null {
@@ -123,8 +167,14 @@ export function effectOfDraft(
 	if (d.does === "cards" && d.to === "chosen") return null;
 	let to: Targets;
 	if (d.does === "players") to = { type: "nobody" };
-	else if (d.to === "group") to = { type: "group", filter: d.filter, except: [] };
-	else if (d.to === "pair" && d.lasts !== "nextUntap") to = { type: "pair" };
+	else if (d.to === "kept") {
+		if (d.kept?.to.type !== "cards") return null;
+		to = d.kept.to;
+	} else if (d.to === "group") {
+		// Who was left out by hand stays out.
+		const except = d.kept?.to.type === "group" ? d.kept.to.except : [];
+		to = { type: "group", filter: d.filter, except };
+	} else if (d.to === "pair" && d.lasts !== "nextUntap") to = { type: "pair" };
 	else {
 		const card = d.to === "source" ? source : attachedTo;
 		if (d.lasts === "nextUntap") {
@@ -136,7 +186,7 @@ export function effectOfDraft(
 		source,
 		gives: givesOf(d),
 		to,
-		lasts: lastsOf(d.lasts, me),
+		lasts: lastsOfDraft(d, me),
 		condition: d.condition,
 		offer: null,
 		snapshot: to.type === "group" && (d.snapshot || onlyNow(d)),

@@ -14,6 +14,7 @@ use crate::action::{
     Action, Change, Designation, Destination, DestinationZone, DigMode, DigRest, DiscardMode,
     Event, ExileMode, MoveStyle, PlanarFace, Position, PtRow, ResolveMode, Side, TokenSource,
 };
+use crate::combat::effects;
 use crate::error::Rejection;
 use crate::ghosts::{
     self, FacedTurn, GhostAttack, GhostBlock, GhostBoard, GhostClash, GhostTurn, GhostsDo,
@@ -23,6 +24,7 @@ use crate::ids::{CardId, PlayerId};
 use crate::linked::{
     self, settle, HeldCard, Hold, HoldKind, Lasts, LinkedEffect, NewEffect, OfferDoes, Targets,
 };
+use crate::loyalty;
 use crate::model::{
     Arrow, ArrowKind, Card, CardInfo, CardOrigin, Elimination, Endpoint, Game, GhostLife, ImageRef,
     Marker, Note, Player, Pos, ReminderMoment, SharedZone, Signal, TableStep, TurnControlMode,
@@ -97,6 +99,14 @@ fn differences(a: &Game, a_has: &linked::Applied, b: &Game, b_has: &linked::Appl
     if !(a.linked.is_empty() && b.linked.is_empty()) {
         for id in a_has.cards().chain(b_has.cards()) {
             if a_has.of(*id) != b_has.of(*id) {
+                t.cards.insert(*id);
+            }
+        }
+    }
+    if b.variants.combat {
+        let (was, is) = (effects::given(a, a_has), effects::given(b, b_has));
+        for id in was.keys().chain(is.keys()) {
+            if was.get(id) != is.get(id) {
                 t.cards.insert(*id);
             }
         }
@@ -328,6 +338,15 @@ fn player_exists(q: &Game, j: PlayerId) -> Result<(), Rejection> {
 /// Like `player_exists`, also for a ghost that fights: where a card may be put.
 fn seat_exists(q: &Game, j: PlayerId) -> Result<(), Rejection> {
     q.has_seat(j).then_some(()).ok_or(Rejection::NotFound)
+}
+
+/// Whose name an action is done in: a player's or, only for what `Action::done_for_a_ghost` says,
+/// a ghost's, which is not in `players`.
+fn may_act(q: &Game, j: PlayerId, a: &Action) -> Result<(), Rejection> {
+    if a.done_for_a_ghost() && q.is_ghost_seat(j) {
+        return Ok(());
+    }
+    player_exists(q, j)
 }
 
 fn check_delta(d: i32) -> Result<i32, Rejection> {
@@ -846,6 +865,10 @@ fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
     // Whoever was promised this player's turn (Mindslaver, Emrakul) controls it now, if they
     // are still playing; nobody else's control goes on into another turn.
     q.turn.controller = None;
+    // A new turn, whoever's: every planeswalker can use a loyalty ability again.
+    for c in q.cards.values_mut() {
+        c.loyalty_used = false;
+    }
     if let Some(i) = q.turn.next_controllers.iter().position(|(p, _)| *p == j) {
         let (_, c) = q.turn.next_controllers.remove(i);
         if q.player(c).is_some_and(|x| x.eliminated.is_none()) {
@@ -1376,7 +1399,7 @@ fn zone_of(q: &Game, j: PlayerId, z: Zone) -> Result<ZoneRef, Rejection> {
 
 fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Rejection> {
     let me = ctx.actor()?;
-    player_exists(q, me)?;
+    may_act(q, me, a)?;
     if q.mulligan.is_some()
         && !matches!(
             a,
@@ -1720,7 +1743,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::PerPlayer { player, action } => {
-            player_exists(q, *player)?;
+            may_act(q, *player, action)?;
             // Whoever controls this player's turn does anything in their name (v11); the rest,
             // only what is done for another.
             let controls = ctx.actor.is_some_and(|c| q.turn.controlled_by(c, *player))
@@ -2862,6 +2885,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         Action::PileLands => pile_lands(q, me),
         // ── Linked effects ──
         Action::Link { effect } => link(q, me, effect),
+        Action::LinkEdit { id, effect } => link_edit(q, *id, effect),
         Action::LinkTargets { id, add, remove } => link_targets(q, *id, add, remove),
         Action::LinkPause { id, value } => {
             linked_mut(q, *id)?.paused = *value;
@@ -2885,6 +2909,49 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         } => hold_cards(q, me, *source, cards, *kind, *lasts),
         Action::ReleaseHold { id, back } => release_hold(q, *id, *back),
         Action::Pair { card, with } => pair(q, me, *card, *with),
+        Action::Loyalty {
+            card: id,
+            change,
+            text,
+            does,
+            ..
+        } => {
+            if text.chars().count() > MAX_TEXT_LENGTH || does.len() > loyalty::MAX_STEPS {
+                return Err(Rejection::Limit);
+            }
+            let controller = on_battlefield(q, *id)?;
+            let change = check_delta(*change)?;
+            let c = card_mut(q, *id)?;
+            let now = loyalty::loyalty_of(c).saturating_add(change);
+            if now < 0 {
+                return Err(Rejection::NotAllowed);
+            }
+            c.loyalty_used = true;
+            if now == 0 {
+                c.counters.remove(loyalty::LOYALTY);
+            } else {
+                c.counters.insert(loyalty::LOYALTY.into(), now);
+            }
+            for a in does {
+                if !loyalty::may_do(a) {
+                    return Err(Rejection::NotAllowed);
+                }
+                match action_(q, a, ctx, seq) {
+                    // An empty library does not stop the rest of the ability.
+                    Err(Rejection::EmptyZone) => {}
+                    r => r?,
+                }
+            }
+            // Without loyalty it waits for its controller, like a creature that would die.
+            if now == 0
+                && change < 0
+                && !loyalty::survive_at_zero(q, controller)
+                && !q.combat_deaths.contains(id)
+            {
+                q.combat_deaths.push(*id);
+            }
+            Ok(())
+        }
         Action::Unpair { card } => {
             linked::pairs::partner(q, *card).ok_or(Rejection::NotFound)?;
             // What the pair gave goes away in `settle`.
@@ -2980,17 +3047,74 @@ fn link(q: &mut Game, me: PlayerId, e: &NewEffect) -> Result<(), Rejection> {
     if q.linked.len() >= linked::MAX_LINKED {
         return Err(Rejection::Limit);
     }
+    let (gives, to) = checked(q, me, e)?;
+    let source = e.source.map(|id| card(q, id)).transpose()?;
+    let (source_face, source_face_down, controller) =
+        source.map_or((0, false, me), |c| (c.face, c.face_down, c.controller));
+    let id = q.linked.iter().map(|x| x.id).max().unwrap_or(0) + 1;
+    q.linked.push(LinkedEffect {
+        id,
+        author: me,
+        source: e.source,
+        source_face,
+        source_face_down,
+        controller,
+        gives,
+        to,
+        lasts: e.lasts,
+        condition: e.condition.clone(),
+        paused: false,
+        offer: e.offer,
+    });
+    Ok(())
+}
+
+/// Changes an effect in force (`Action::LinkEdit`). It is worked out as if it were not there yet:
+/// what it gives now does not count for whom it reaches.
+fn link_edit(q: &mut Game, id: u32, e: &NewEffect) -> Result<(), Rejection> {
+    let i = q
+        .linked
+        .iter()
+        .position(|x| x.id == id)
+        .ok_or(Rejection::NotFound)?;
+    let old = q.linked.remove(i);
+    if e.source != old.source {
+        return Err(Rejection::NotAllowed);
+    }
+    // What lasts until end of turn outlives its source: then it can no longer ask for it.
+    let source = linked::source_there(q, &old);
+    let asked = NewEffect {
+        source,
+        ..e.clone()
+    };
+    let (gives, to) = checked(q, old.controller, &asked)?;
+    let controller = match source {
+        Some(id) => card(q, id)?.controller,
+        None => old.controller,
+    };
+    let new = LinkedEffect {
+        controller,
+        gives,
+        to,
+        lasts: e.lasts,
+        condition: e.condition.clone(),
+        ..old
+    };
+    q.linked.insert(i, new);
+    Ok(())
+}
+
+/// What an effect that is asked for gives and to whom, once checked.
+fn checked(q: &Game, me: PlayerId, e: &NewEffect) -> Result<(linked::Gives, Targets), Rejection> {
     if !linked::is_sound(e) {
         return Err(Rejection::NotAllowed);
     }
-    let (mut face, mut face_down, mut controller) = (0, false, me);
     if let Some(id) = e.source {
         on_the_battlefield(q, id)?;
         let c = card(q, id)?;
         if e.lasts == Lasts::WhileSourceTapped && !c.tapped {
             return Err(Rejection::NotAllowed);
         }
-        (face, face_down, controller) = (c.face, c.face_down, c.controller);
     }
     if let Lasts::UntilTurnOf { player } = e.lasts {
         player_exists(q, player)?;
@@ -3038,22 +3162,7 @@ fn link(q: &mut Game, me: PlayerId, e: &NewEffect) -> Result<(), Rejection> {
     }
     gives.traits = trimmed(&gives.traits);
     gives.player_effects = trimmed(&gives.player_effects);
-    let id = q.linked.iter().map(|x| x.id).max().unwrap_or(0) + 1;
-    q.linked.push(LinkedEffect {
-        id,
-        author: me,
-        source: e.source,
-        source_face: face,
-        source_face_down: face_down,
-        controller,
-        gives,
-        to,
-        lasts: e.lasts,
-        condition: e.condition.clone(),
-        paused: false,
-        offer: e.offer,
-    });
-    Ok(())
+    Ok((gives, to))
 }
 
 /// Pairs two creatures (`Action::Pair`) and links what either says it gives to both.

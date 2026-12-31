@@ -11,6 +11,22 @@ import { COMBAT_MARKS, LANDWALKS, NUMBERED_KEYWORDS, PROTECTIONS } from "../comb
 import { counterName } from "../counters";
 import { Chip, Chosen } from "./filter-fields";
 
+/** What the cards give the most: first, so that nobody has to look for it. */
+const USUAL = new Set([
+	"Flying",
+	"First strike",
+	"Double strike",
+	"Deathtouch",
+	"Haste",
+	"Hexproof",
+	"Indestructible",
+	"Lifelink",
+	"Menace",
+	"Trample",
+	"Vigilance",
+	"Can't be blocked",
+]);
+
 /** The most a name can take in the engine (`linked::is_sound`). */
 const MAX_NAME = 29;
 
@@ -31,15 +47,18 @@ const PT = /^[+-]\d+\/[+-]\d+$/;
  */
 export function AbilityPicker({
 	gives,
+	open,
+	onOpen,
 	onTrait,
 	onChange,
 }: {
 	gives: Gives;
+	open: boolean;
+	onOpen: (open: boolean) => void;
 	onTrait: (kind: string, on: boolean) => void;
 	onChange: (g: Gives) => void;
 }) {
 	const { t } = useLang();
-	const [open, setOpen] = useState(false);
 	const [text, setText] = useState("");
 	const [n, setN] = useState(1);
 	const count = Math.max(1, Math.round(n));
@@ -57,9 +76,14 @@ export function AbilityPicker({
 				.map((k): What => ({ group, id: `c:${k.kind}`, name: t(k.name), counter: k.kind }));
 		const keywords = markForTranslation("Abilities");
 		const others = markForTranslation("Combat");
+		const known = [
+			...[...KEYWORDS, ...OTHER_KEYWORDS].map((k) => ({ ...k, group: keywords })),
+			...COMBAT_MARKS.map((k) => ({ ...k, group: others })),
+		];
+		const usual = markForTranslation("The usual ones##abilities");
 		return [
-			...[...KEYWORDS, ...OTHER_KEYWORDS].map((k) => trait(keywords, k.kind, t(k.name))),
-			...COMBAT_MARKS.map((k) => trait(others, k.kind, t(k.name))),
+			...known.filter((k) => USUAL.has(k.kind)).map((k) => trait(usual, k.kind, t(k.name))),
+			...known.filter((k) => !USUAL.has(k.kind)).map((k) => trait(k.group, k.kind, t(k.name))),
 			{
 				group: others,
 				id: "noUntap",
@@ -142,9 +166,9 @@ export function AbilityPicker({
 						{`${counterName(k, t)} ×${v}`}
 					</Chosen>
 				))}
-				<Button size="xs" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+				<Button size="xs" variant="outline" aria-expanded={open} onClick={() => onOpen(!open)}>
 					<Icon icon={open ? "lucide:chevron-up" : "lucide:plus"} />
-					{t("Abilities and counters")}
+					{t("Add an ability or a counter")}
 				</Button>
 			</div>
 			{open && (

@@ -2,6 +2,7 @@
 import type { AppliedEffect } from "./AppliedEffect";
 import type { CardId } from "./CardId";
 import type { CardOrigin } from "./CardOrigin";
+import type { GivenTraits } from "./GivenTraits";
 import type { ImageRef } from "./ImageRef";
 import type { Label } from "./Label";
 import type { PlayerId } from "./PlayerId";
@@ -30,4 +31,13 @@ revealed: boolean,
 /**
  * What the linked effects give it now, one by one (catalogue 13).
  */
-linked?: Array<AppliedEffect>, };
+linked?: Array<AppliedEffect>, 
+/**
+ * The abilities that the combat assistance already counts for it because of another card,
+ * without anybody linking them (`combat::effects::given`).
+ */
+given?: Array<GivenTraits>, 
+/**
+ * It has already used a loyalty ability this turn (catalogue 19).
+ */
+loyaltyUsed?: boolean, };

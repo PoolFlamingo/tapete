@@ -9,6 +9,22 @@ const PRESSURES: { value: Pressure; name: string }[] = [
 	{ value: "ruthless", name: markForTranslation("Cutthroat") },
 ];
 
+/** Whether the table says what they do in their turn: only this screen, so also during the game. */
+export function GhostsNoticeSwitch() {
+	const { t } = useLang();
+	const value = useUi((s) => s.table.ghostsNotice);
+	return (
+		<SwitchRow
+			label={t("Say what the ghosts do")}
+			help={t(
+				"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.",
+			)}
+			value={value}
+			onChange={(v) => useUi.getState().setTableSettings({ ghostsNotice: v })}
+		/>
+	);
+}
+
 /**
  * **The «Ghosts that fight» switch** of a solo game (`Variants.ghosts`), apart from the sparring:
  * one does not turn the other on. It is chosen before the game starts and stays fixed during it;
@@ -54,6 +70,7 @@ export function GhostsSwitch() {
 					/>
 				</Row>
 			)}
+			{on && <GhostsNoticeSwitch />}
 		</>
 	);
 }

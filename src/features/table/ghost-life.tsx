@@ -293,6 +293,13 @@ function FightingItems({ other, board }: { other: number | null; board: GhostBoa
 	return (
 		<>
 			<ContextMenuSeparator />
+			{/* What the text of a spell gives it (Afterlife, Generous Gift, Beast Within…). */}
+			<ContextMenuItem
+				onSelect={() => useScreen.getState().open({ kind: "tokens", to: board.seat })}
+			>
+				<Icon icon="lucide:square-stack" />
+				{t("Create token…")}
+			</ContextMenuItem>
 			<ContextMenuSub>
 				<ContextMenuSubTrigger>
 					<Icon icon="game-icons:forest" />

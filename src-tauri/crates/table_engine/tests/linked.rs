@@ -760,6 +760,149 @@ fn a_group_chosen_by_its_power_can_change_it_only_as_it_is_now() {
 }
 
 #[test]
+fn an_effect_in_force_is_changed_without_ending_it() {
+    let mut t = table(
+        vec![elf("Lord"), elf("One"), elf("Two")],
+        vec![elf("Theirs")],
+    );
+    let (lord, one, two) = (t.play("Lord"), t.play("One"), t.play("Two"));
+    let given = NewEffect {
+        offer: Some(0),
+        ..while_there(lord, plus(1, 1), group(other_elves()))
+    };
+    let first = t.link(A, given.clone());
+    let second = t.link(A, while_there(lord, plus(1, 0), group(other_elves())));
+    t.ok(
+        A,
+        Action::LinkPause {
+            id: first,
+            value: true,
+        },
+    );
+    // Only the ones with power 2 or less now, counted without what this same effect gives.
+    let weak = CardFilter {
+        max_power: Some(2),
+        ..other_elves()
+    };
+    let changed = NewEffect {
+        offer: None,
+        snapshot: true,
+        ..while_there(lord, plus(3, 3), group(weak))
+    };
+    let edit = |effect: &NewEffect| Action::LinkEdit {
+        id: first,
+        effect: effect.clone(),
+    };
+    t.ok(A, edit(&changed));
+    let e = t.p().linked[0].clone();
+    assert_eq!((e.id, e.paused, e.offer), (first, true, Some(0)));
+    assert_eq!(t.p().linked[1].id, second, "it keeps its place");
+    assert_eq!(
+        e.to,
+        Targets::Cards {
+            cards: vec![one, two]
+        }
+    );
+    t.ok(
+        A,
+        Action::LinkPause {
+            id: first,
+            value: false,
+        },
+    );
+    assert_eq!(t.pt(one), (5, 4));
+    // Changed again while it counts: its own +3/+3 leaves nobody out.
+    let again = edit(&changed);
+    t.ok(A, again.clone());
+    assert_eq!(t.pt(two), (5, 4));
+    // It does not change where it comes from, nor is it asked for something that makes no sense.
+    let elsewhere = NewEffect {
+        source: Some(one),
+        ..given.clone()
+    };
+    let nothing = NewEffect {
+        gives: Gives::default(),
+        ..given.clone()
+    };
+    for bad in [&elsewhere, &nothing] {
+        assert_eq!(t.act(A, edit(bad)).err(), Some(Rejection::NotAllowed));
+    }
+    t.undo(A);
+    t.undo(A);
+    t.ok(A, edit(&given));
+    assert_eq!(t.p().linked[0].to, group(other_elves()));
+}
+
+#[test]
+fn what_outlives_its_source_can_still_be_changed() {
+    let mut t = table(vec![elf("Mage"), elf("One")], vec![]);
+    let (mage, one) = (t.play("Mage"), t.play("One"));
+    let until_end = NewEffect {
+        lasts: Lasts::EndOfTurn,
+        ..while_there(mage, plus(2, 2), Targets::Cards { cards: vec![one] })
+    };
+    let id = t.link(A, until_end.clone());
+    t.send(mage, Zone::Graveyard);
+    let edit = |effect: NewEffect| Action::LinkEdit { id, effect };
+    t.ok(
+        A,
+        edit(NewEffect {
+            gives: plus(4, 4),
+            ..until_end.clone()
+        }),
+    );
+    assert_eq!(t.pt(one), (5, 5));
+    let while_source = NewEffect {
+        lasts: Lasts::WhileSource,
+        ..until_end
+    };
+    assert!(t.act(A, edit(while_source)).is_err(), "it is gone");
+}
+
+#[test]
+fn a_group_is_chosen_by_its_power_or_its_toughness() {
+    let mut t = table(vec![elf("Lord"), elf("Wall"), elf("Ogre")], vec![]);
+    let (lord, wall, ogre) = (t.play("Lord"), t.play("Wall"), t.play("Ogre"));
+    for (card, value) in [(wall, (0, 4)), (ogre, (4, 4))] {
+        t.ok(
+            A,
+            Action::SetPt {
+                cards: vec![card],
+                row: table_engine::action::PtRow::Fixed,
+                value: Some(value),
+            },
+        );
+    }
+    let reach = |t: &T, f: CardFilter| {
+        let e = while_there(lord, plus(0, 0), group(CardFilter { other: true, ..f }));
+        linked::would_reach(t.p(), A, &e)
+    };
+    let small = CardFilter {
+        max_power: Some(1),
+        max_toughness: Some(1),
+        ..CardFilter::default()
+    };
+    // Tetsuko: a 0/4 has power 1 or less, and that is enough.
+    let either = CardFilter {
+        power_or_toughness: true,
+        ..small.clone()
+    };
+    assert_eq!(reach(&t, either), [wall]);
+    assert!(reach(&t, small).is_empty(), "both at once, none");
+    let tough = CardFilter {
+        min_toughness: Some(4),
+        ..CardFilter::default()
+    };
+    assert_eq!(reach(&t, tough.clone()), [wall, ogre]);
+    // «One is enough» with only one asked for is that one.
+    let alone = CardFilter {
+        power_or_toughness: true,
+        ..tough
+    };
+    assert_eq!(reach(&t, alone), [wall, ogre]);
+}
+
+#[test]
 fn next_untap_of_a_group_is_of_the_ones_there_now() {
     let mut t = table(
         vec![elf("Wall")],

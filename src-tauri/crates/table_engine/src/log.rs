@@ -105,7 +105,7 @@ pub struct Log {
 
 fn undoable(ev: &Event) -> bool {
     match &ev.change {
-        Change::Action { action, .. } => !action.outside_game_rules(),
+        Change::Action { action, .. } => !action.outside_game_rules() && !action.is_pause(),
         Change::Restore { .. } => false,
         _ => true,
     }
@@ -174,8 +174,23 @@ impl Log {
     }
 
     /// What the host does with an intent: resolves it, applies it and records it (or
-    /// undoes, or redoes).
+    /// undoes, or redoes). With the game paused, only what `Action::goes_on_paused` says; once it
+    /// has ended there is no pause to respect (undoing a mistaken end has to be possible).
     pub fn process(
+        &mut self,
+        i: &Intent,
+        random: &mut Rng,
+        now_ms: u64,
+    ) -> Result<Done, Rejection> {
+        if self.current.paused && self.current.end.is_none() && !i.action.goes_on_paused() {
+            return Err(Rejection::Paused);
+        }
+        self.process_even_paused(i, random, now_ms)
+    }
+
+    /// The same without looking at the pause: what the host itself decides about the room
+    /// (someone kicked is out of the game, paused or not).
+    pub fn process_even_paused(
         &mut self,
         i: &Intent,
         random: &mut Rng,
@@ -302,6 +317,8 @@ impl Log {
         let mut before = self.within(k.saturating_sub(1))?;
         // Notes and playmats are not part of play: undo does not take them away.
         before.notes = self.current.notes.clone();
+        // Nor is the pause: a play made before pausing is undone with the game going on.
+        before.paused = self.current.paused;
         for j in &mut before.players {
             if let Some(now) = self.current.player(j.id) {
                 j.playmat = now.playmat.clone();

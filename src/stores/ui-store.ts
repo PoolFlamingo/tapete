@@ -98,6 +98,8 @@ export type TablePreferences = {
 	ghostsHurt: boolean;
 	/** The ghosts' side of the table, folded: only their life is seen. */
 	ghostsFolded: boolean;
+	/** Say for a moment what the ghosts that fight have done in their turn. */
+	ghostsNotice: boolean;
 	/** Online: send the cursor and the dragged card, and see the others'. */
 	liveMovement: boolean;
 	/** On a phone, switch to watching the player whose turn it is («Focus the active player»). */
@@ -167,6 +169,7 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	ghostPressure: "realistic",
 	ghostsHurt: true,
 	ghostsFolded: false,
+	ghostsNotice: true,
 	liveMovement: true,
 	followTurnLocal: true,
 	followTurnDesktop: false,

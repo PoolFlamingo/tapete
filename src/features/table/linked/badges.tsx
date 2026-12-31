@@ -1,5 +1,6 @@
 import type { AppliedEffect } from "@/bindings/AppliedEffect";
 import type { CardId } from "@/bindings/CardId";
+import type { GivenTraits } from "@/bindings/GivenTraits";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -132,6 +133,25 @@ export function LinkedBreakdown({ linked }: { linked: readonly AppliedEffect[] }
 					</span>
 				);
 			})}
+		</div>
+	);
+}
+
+/** The same, of what the combat assistance counts by itself (Arcades, an Equipment). */
+export function GivenBreakdown({ given }: { given: readonly GivenTraits[] }) {
+	const { t } = useLang();
+	const cards = useTable((s) => s.cards);
+	return (
+		<div className="flex flex-col gap-0.5 border-t border-white/10 pt-1">
+			{given.map((g) => (
+				<span key={g.source} className="flex items-start gap-1">
+					<Icon icon="lucide:link-2" className="mt-0.5 size-3 shrink-0 text-emerald-300" />
+					<span className="min-w-0">
+						<b>{g.traits.map((k) => counterName(k, t)).join(" · ")}</b>
+						<span className="text-white/70"> · {cards[g.source]?.origin?.name ?? t("a card")}</span>
+					</span>
+				</span>
+			))}
 		</div>
 	);
 }

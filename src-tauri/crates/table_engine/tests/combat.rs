@@ -415,6 +415,53 @@ fn toughness_damage_from_arcades() {
 }
 
 #[test]
+fn what_the_assistance_counts_by_itself_is_seen_on_the_cards() {
+    let walls = vec![
+        creature("Arcades, the Strategist", 3, 5, &[]),
+        creature("Shapeshifter", 0, 0, &[]),
+    ];
+    let mut t = table(walls, vec![creature("Theirs", 1, 1, &["Defender"])]);
+    let arcades = t.play("Arcades, the Strategist");
+    let (shape, theirs) = (t.play("Shapeshifter"), t.play("Theirs"));
+    let given = |t: &T, id: CardId| -> Vec<(CardId, usize)> {
+        let v = view(t.p(), Viewer::Player(A));
+        let c = v.cards.into_iter().find(|c| c.id == id).unwrap();
+        c.given.iter().map(|g| (g.source, g.traits.len())).collect()
+    };
+    assert!(given(&t, shape).is_empty(), "it has no defender yet");
+    // Corrupted Shapeshifter enters as a 0/12 with defender, both put by hand.
+    t.ok(
+        A,
+        Action::SetPt {
+            cards: vec![shape],
+            row: table_engine::action::PtRow::Fixed,
+            value: Some((0, 12)),
+        },
+    );
+    t.keyword(shape, "Defender");
+    assert_eq!(given(&t, shape), [(arcades, 2)]);
+    assert!(given(&t, theirs).is_empty());
+    t.attack(shape, VS_B);
+    assert_eq!(hit(&t.fight(), VS_B).life, 12);
+    // Gone Arcades, the card is sent again without it.
+    let mut to = battlefield();
+    to.zone = table_engine::action::DestinationZone::Owned(Zone::Graveyard);
+    let leaves = Action::Move {
+        cards: vec![arcades],
+        to,
+        how: None,
+    };
+    let intent = Intent {
+        actor: A,
+        action: leaves,
+    };
+    let done = t.r.process(&intent, &mut t.random, 9_000).unwrap();
+    let p = patch(t.p(), &done.touched, Viewer::Player(A));
+    let sent = p.cards.iter().find(|c| c.id == shape).unwrap();
+    assert!(sent.given.is_empty());
+}
+
+#[test]
 fn a_wall_without_arcades_warns_and_hits_for_its_power() {
     let mut t = table(vec![creature("Wall of Stone", 0, 5, &["Defender"])], vec![]);
     let wall = t.play("Wall of Stone");

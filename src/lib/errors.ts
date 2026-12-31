@@ -24,6 +24,9 @@ const TEXTS: Record<ErrorCode, string> = {
 	Server: markForTranslation("The server returned an error."),
 };
 
+/** The game is paused: said by the engine and, before asking it, by the screen (`table/actions.ts`). */
+export const PAUSED = markForTranslation("The game is paused: resume it to keep playing.");
+
 /**
  * The table's rejections (`table_engine::Rejection`, in `params.reason`), the update that waits for
  * the game (`Busy` with `reason: game_open`) and the Tapete server's errors (`params.code`),
@@ -87,6 +90,10 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		NotAllowed: markForTranslation("That can't be done right now."),
 		TurnControlled: markForTranslation(
 			"Another player controls your turn: you can only chat or end their control.",
+		),
+		Paused: PAUSED,
+		LoyaltyUsed: markForTranslation(
+			"This planeswalker has already used a loyalty ability this turn.",
 		),
 		code: markForTranslation("The code isn't this game's: ask the host for a new one."),
 		version: markForTranslation(

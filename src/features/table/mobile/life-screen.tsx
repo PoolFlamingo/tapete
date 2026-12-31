@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { boardOf, NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
-import { perform } from "../actions";
+import { perform, stoppedByPause } from "../actions";
 import { commandersOf } from "../commander-damage";
 import { LifeDelta, LifeDeltaOf, useLifeDelta } from "../life-delta";
 import { LifeHistorySheet } from "../life-history-view";
@@ -112,6 +112,7 @@ function LifeContent() {
 	useEffect(() => () => accumulator.current?.empty(), []);
 
 	const apply = (delta: number) => {
+		if (stoppedByPause()) return;
 		// With shared life, a team is a single target even if both are chosen.
 		const c = tallyRef.current;
 		for (const o of countedTargets(selected, c, players, teams)) {

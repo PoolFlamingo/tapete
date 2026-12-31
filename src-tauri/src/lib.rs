@@ -436,6 +436,7 @@ pub fn run() {
             commands::table::table_leave,
             commands::table::table_card_info,
             commands::table::table_scryfall_origin,
+            commands::table::table_token_for,
             commands::table::table_originals,
             deep_link::deep_link_pending,
             open_file::deck_file_pending,

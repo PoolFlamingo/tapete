@@ -41,6 +41,7 @@ import { Absentees } from "./net/absentees";
 import { listenRejoin, refreshNet } from "./net/net-connection";
 import { BoardSelector, ConnectionNotice } from "./net/net-status";
 import { useUpToDateOriginals } from "./originals";
+import { PausedNotice } from "./paused-notice";
 import { ReminderToasts, useReminderWatcher } from "./reminder-ui";
 import { leaveReplay, ReplayBar } from "./replay";
 import { Roulette } from "./roulette/roulette";
@@ -266,6 +267,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 					<PassQuestionDialog />
 					<ReminderToasts />
 					<MissedPill />
+					<PausedNotice />
 					<CombatPanel />
 					<WaitPrompt />
 					<Mulligan />

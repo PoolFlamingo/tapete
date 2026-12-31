@@ -11,7 +11,7 @@ import { LABEL_COLORS } from "./colors";
 import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
 import { seatName } from "./ghosts/logic";
 import { LinkedCounters, PairBadge } from "./linked/badges";
-import { linkedSum } from "./linked/logic";
+import { linkedSum, traitsFromOthers } from "./linked/logic";
 import { partnerOf } from "./linked/pairs";
 import { pileSize } from "./piles";
 import { ptOf } from "./pt";
@@ -38,7 +38,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	// What the linked effects give (`linked/badges.tsx`): it goes with the rest, with its link.
 	const linked = c.linked ?? NONE;
 	const sum = linkedSum(c.linked);
-	const linkedTraits = sum.traits.filter((x) => !c.keywords.includes(x.kind));
+	const linkedTraits = traitsFromOthers(c, sum.traits);
 	const doesNotUntap = c.doesNotUntap || sum.noUntap;
 	const stolen = c.controller !== c.owner;
 	const isCopy = c.isToken && c.copyOf !== null;
@@ -187,7 +187,9 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 									isTemporary(p) && "ring-1 ring-amber-300/80",
 								)}
 							>
-								{isTemporary(p) && <Icon icon="lucide:clock" className="size-2 text-amber-300" />}
+								{isTemporary(p) && (
+									<Icon icon="lucide:clock" className="size-2 shrink-0 text-amber-300" />
+								)}
 								{counterName(p, t)}
 							</span>
 						))}
@@ -201,7 +203,10 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 							>
 								<Icon
 									icon={temporary ? "lucide:clock" : "lucide:link-2"}
-									className={cn("size-2", temporary ? "text-amber-300" : "text-emerald-200")}
+									className={cn(
+										"size-2 shrink-0",
+										temporary ? "text-amber-300" : "text-emerald-200",
+									)}
 								/>
 								{counterName(kind, t)}
 							</span>

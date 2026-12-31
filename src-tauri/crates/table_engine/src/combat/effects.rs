@@ -9,14 +9,15 @@
 //! table (`CardInfo.combat_effect`, `effect_key`): `origin.name` may be in another language
 //! or be that of a proxy.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::traits::{PlayerEffect, Trait};
 use super::{base_traits, on_battlefield};
-use crate::ids::PlayerId;
+use crate::ids::{CardId, PlayerId};
 use crate::linked::{self, pt, Applied};
 use crate::model::{Card, Game};
 
@@ -154,6 +155,65 @@ pub fn global_traits(p: &Game, c: &Card, applied: &Applied) -> BTreeSet<Trait> {
             continue;
         }
         out.extend(e.grants.iter().filter_map(|g| Trait::parse(g)));
+    }
+    out
+}
+
+/// What a card has from another one without anybody linking anything: the combat assistance
+/// already knows it (`CardView.given`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GivenTraits {
+    pub source: CardId,
+    pub traits: Vec<String>,
+}
+
+/// **What the assistance counts by itself, to show it on the cards**: the abilities that the
+/// catalogue and the Auras and Equipment give to each creature. Nothing without the assistance.
+pub fn given(p: &Game, applied: &Applied) -> BTreeMap<CardId, Vec<GivenTraits>> {
+    let mut out: BTreeMap<CardId, Vec<GivenTraits>> = BTreeMap::new();
+    if !p.variants.combat {
+        return out;
+    }
+    let sources: Vec<_> = sources(p).filter(|(_, e)| !e.grants.is_empty()).collect();
+    let there = p
+        .zones
+        .iter()
+        .filter(|(z, _)| z.is_battlefield())
+        .flat_map(|(_, v)| v)
+        .filter_map(|id| p.cards.get(id));
+    for c in there {
+        let mut add = |to: CardId, source: CardId, traits: &[String]| {
+            out.entry(to).or_default().push(GivenTraits {
+                source,
+                traits: traits.to_vec(),
+            });
+        };
+        if let Some(to) = c.attached_to {
+            let grants = &c.origin.info.grants;
+            if !c.face_down
+                && !c.phased_out
+                && !grants.is_empty()
+                && !applied.loses_abilities(to)
+                && on_battlefield(p, to)
+            {
+                add(to, c.id, grants);
+            }
+        }
+        if sources.is_empty() || !linked::can_fight(c) || applied.loses_abilities(c.id) {
+            continue;
+        }
+        for (source, e) in &sources {
+            if reaches(p, e.scope, source.controller, c.controller)
+                && meets(p, c, e.filter.as_ref(), applied)
+            {
+                add(c.id, source.id, &e.grants);
+            }
+        }
+    }
+    for v in out.values_mut() {
+        v.sort_by_key(|g| g.source);
     }
     out
 }

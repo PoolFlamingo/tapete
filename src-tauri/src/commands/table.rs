@@ -2,10 +2,11 @@
 //! actions, subscribing to its view and the playmat.
 
 use serde::Serialize;
-use table_engine::action::Action;
+use table_engine::action::{Action, TokenSource};
 use table_engine::format::Format;
 use table_engine::linked::NewEffect;
 use table_engine::list::{check, DeckRules, GameList, ListCard, ListWarning};
+use table_engine::loyalty::TokenSpec;
 use table_engine::model::{CardOrigin, ImageRef};
 use table_engine::setup::{table_sections, TableSection};
 use table_engine::summary::GameSummary;
@@ -20,6 +21,7 @@ use ts_rs::TS;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::net::spectator::SpectatorView;
 use crate::scryfall::client::CardApi;
+use crate::scryfall::query::{exact_name, EXTRAS};
 use crate::state::AppState;
 use crate::store::game_lists;
 use crate::store::games::{self, DeckHistory, GeneralHistory};
@@ -522,19 +524,20 @@ pub fn table_action(
     Ok(())
 }
 
-/// The cards a linked effect would reach if it were made now, for the dialog that makes it.
+/// The cards a linked effect would reach if it were made now, for the dialog that makes it or
+/// changes the one in force (`editing`).
 #[tauri::command]
 pub fn table_effect_reach(
     state: State<'_, AppState>,
     effect: NewEffect,
     player: PlayerId,
+    editing: Option<u32>,
 ) -> AppResult<Vec<CardId>> {
+    use table_engine::linked::{asked_over, would_reach};
     with_session(&state, |s| {
-        Ok(table_engine::linked::would_reach(
-            s.on_screen(),
-            player,
-            &effect,
-        ))
+        Ok(asked_over(s.on_screen(), player, editing, |p, me| {
+            would_reach(p, me, &effect)
+        }))
     })
 }
 
@@ -882,6 +885,58 @@ pub async fn table_scryfall_origin(
     scryfall_origin(&state, scryfall_id).await
 }
 
+/// How long the card of a token is waited for: without a connection it appears without an image.
+const TOKEN_WAIT: std::time::Duration = std::time::Duration::from_secs(6);
+
+/// **The token a loyalty ability creates**, ready for `CreateToken`: the one in the deck of whoever
+/// creates it if there is one, its card on Scryfall or, without either, one with its name.
+#[tauri::command]
+pub async fn table_token_for(
+    state: State<'_, AppState>,
+    token: TokenSpec,
+    player: PlayerId,
+) -> AppResult<TokenSource> {
+    let index = with_session(&state, |s| {
+        Ok(s.on_screen()
+            .player(player)
+            .and_then(|j| j.tokens.iter().position(|o| token.is(o))))
+    })?;
+    if let Some(i) = index {
+        return Ok(TokenSource::FromDeck { index: i as u32 });
+    }
+    let found = tokio::time::timeout(TOKEN_WAIT, token_card(&state, &token)).await;
+    let origin = match found {
+        Ok(Ok(Some(o))) => o,
+        _ => token.plain(),
+    };
+    Ok(TokenSource::Card { origin })
+}
+
+async fn token_card(state: &AppState, token: &TokenSpec) -> AppResult<Option<CardOrigin>> {
+    if let Some(id) = &token.scryfall_id {
+        return scryfall_origin(state, id.clone()).await.map(Some);
+    }
+    let query = format!("{} t:token {}", exact_name(&token.name), EXTRAS);
+    let cards = state.scryfall.search(&query, false, 60).await?;
+    let same = cards.iter().find(|c| {
+        token.is(&CardOrigin {
+            deck_card: String::new(),
+            name: c.name.clone(),
+            faces: Vec::new(),
+            back: ImageRef::Generic,
+            scryfall_id: Some(c.id.clone()),
+            info: crate::table::setup::info_of(&token_deck_card(&c.id), Some(c)),
+        })
+    });
+    match same {
+        Some(c) => {
+            crate::scryfall::cache::save(&state.db, c)?;
+            scryfall_origin(state, c.id.clone()).await.map(Some)
+        }
+        None => Ok(None),
+    }
+}
+
 /// How many cards are accepted in one request for originals.
 const MAX_ORIGINALS: usize = 1000;
 
@@ -1037,10 +1092,22 @@ async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<Car
     if faces.is_empty() {
         faces.push(ImageRef::Generic);
     }
-    let deck_card = tapete_core::model::DeckCard {
+    Ok(CardOrigin {
+        deck_card: String::new(),
+        name: card.name.clone(),
+        faces,
+        back: ImageRef::Generic,
+        info: crate::table::setup::info_of(&token_deck_card(&scryfall_id), Some(&card)),
+        scryfall_id: Some(scryfall_id),
+    })
+}
+
+/// A token as a deck card, for what is read from its Scryfall one.
+fn token_deck_card(scryfall_id: &str) -> tapete_core::model::DeckCard {
+    tapete_core::model::DeckCard {
         id: String::new(),
         source: tapete_core::model::CardSource::Token {
-            scryfall_id: scryfall_id.clone(),
+            scryfall_id: scryfall_id.to_string(),
         },
         front: None,
         back: tapete_core::model::BackSpec::DeckDefault,
@@ -1050,15 +1117,7 @@ async fn scryfall_origin(state: &AppState, scryfall_id: String) -> AppResult<Car
         design: None,
         mark: None,
         own_data: None,
-    };
-    Ok(CardOrigin {
-        deck_card: String::new(),
-        name: card.name.clone(),
-        faces,
-        back: ImageRef::Generic,
-        scryfall_id: Some(scryfall_id),
-        info: crate::table::setup::info_of(&deck_card, Some(&card)),
-    })
+    }
 }
 
 /// A deck's own playmat (`deck: null`: the general one).

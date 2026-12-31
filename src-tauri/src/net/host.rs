@@ -1079,6 +1079,10 @@ pub fn watch_absent<M: Table>(host_state: &Arc<Host>, table: M, mulligan_timeout
             {
                 table.with_session(|m| {
                     let Some(s) = m.as_mut() else { return };
+                    // Paused, nothing moves: whoever is missing is waited for too.
+                    if s.game().paused {
+                        return;
+                    }
                     if let Some(action) = table_engine::absence::default_keep(s.game(), a.player) {
                         if let Err(e) = s.act_for(a.player, action) {
                             tracing::warn!(error = ?e.code, "could not keep the hand for the absent player");

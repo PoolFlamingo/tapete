@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { markForTranslation, useLang } from "@/components/language-provider";
 import { INTENSITIES_3D, type Intensity3d } from "@/features/table/depth";
 import { PERFORMANCE_MODE } from "@/features/table/fps";
+import { GhostsNoticeSwitch } from "@/features/table/ghosts/ghosts-switch";
 import { INTENSITIES } from "@/features/table/sparring/texts";
 import { useMobileTable } from "@/features/table/table-format";
 import { type DiceLevel, useUi } from "@/stores/ui-store";
@@ -58,6 +59,7 @@ export function TableSettings({
 				value={m.ghost}
 				onChange={(v) => set({ ghost: v })}
 			/>
+			<GhostsNoticeSwitch />
 			<SwitchRow
 				label={t("In online games, see how the others move and show them my cursor")}
 				value={m.liveMovement}

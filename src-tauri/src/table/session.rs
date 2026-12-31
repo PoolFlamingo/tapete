@@ -431,7 +431,7 @@ impl Session {
             return Err(AppError::new(ErrorCode::Rejected).with("reason", "as_other"));
         }
         let actor = as_player.unwrap_or(self.me);
-        self.perform(actor, action, None)
+        self.perform(actor, action, None, false)
     }
 
     /// Switches to watching (and playing) as another player of the local game: the
@@ -454,17 +454,17 @@ impl Session {
     /// An intent from a remote player (on the host). `id` is theirs,
     /// to confirm it to them with the event.
     pub fn remote_action(&mut self, player: PlayerId, id: u64, action: Action) -> AppResult<()> {
-        self.perform(player, action, Some((player, id)))
+        self.perform(player, action, Some((player, id)), false)
     }
 
     /// The host does something in another player's name: considering them eliminated
     /// on kicking them or keeping their hand if they left during the mulligan
-    /// (G8). Only valid on the host of a networked game.
+    /// (G8). Only valid on the host of a networked game. The pause does not stop it.
     pub fn act_for(&mut self, actor: PlayerId, action: Action) -> AppResult<()> {
         if !matches!(self.net, Some(NetSession::Host(_))) {
             return Err(AppError::new(ErrorCode::Rejected).with("reason", "not_host"));
         }
-        self.perform(actor, action, None)
+        self.perform(actor, action, None, true)
     }
 
     fn perform(
@@ -472,6 +472,7 @@ impl Session {
         actor: PlayerId,
         action: Action,
         origin: Option<(PlayerId, u64)>,
+        even_paused: bool,
     ) -> AppResult<()> {
         // What the others ask goes on even if the host is watching the
         // replay (an "undo" of a `Finish` by mistake, the chat…): only
@@ -502,8 +503,13 @@ impl Session {
             let p = game(&self.config, &self.decks, seed(), first)?;
             self.log.replace(actor, p, now)?
         } else {
-            self.log
-                .process(&Intent { actor, action }, &mut self.random, now)?
+            let intent = Intent { actor, action };
+            if even_paused {
+                self.log
+                    .process_even_paused(&intent, &mut self.random, now)?
+            } else {
+                self.log.process(&intent, &mut self.random, now)?
+            }
         };
         let reaction = before.and_then(|a| {
             table_engine::sparring::react(&a, self.log.game(), &done.event, &mut self.random)

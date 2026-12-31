@@ -66,7 +66,9 @@ use ts_rs::TS;
 /// `CardInfo::pair_text`).
 /// 24: catalogue v18 (the ghosts that fight: `GhostBlocks`, `GhostMana`, `Variants::ghosts` and
 /// `Change::Action::ghosts`). They only fight in solo games, but the catalogue is the same.
-pub const PROTOCOL: u32 = 24;
+/// 25: catalogue v19 (the loyalty abilities: `Loyalty`, `CardInfo::loyalty_text` and the
+/// `LoyaltyUsed` rejection; groups by toughness, `CardFilter::power_or_toughness`; `LinkEdit`).
+pub const PROTOCOL: u32 = 25;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

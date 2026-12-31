@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { CardImage } from "../card-image";
+import { fightingGhosts, seatName } from "../ghosts/logic";
 import { closeLoose, type LooseCard, useLooseEnlarge } from "../loose-view";
 import { performFor } from "../operations";
 import { useScreen } from "../screen";
@@ -85,6 +86,12 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 	// Whoever I play as: myself, or whoever's turn I control on their board.
 	const me = useTable((s) => actingSeat(s) ?? 0);
 	const players = useTable((s) => s.players);
+	const general = useTable((s) => s.general);
+	// Whoever has a battlefield: the players and, in solo play, the ghosts that fight.
+	const seats = [
+		...Object.values(players).map((j) => j.id),
+		...fightingGhosts(general).map((f) => f.board.seat),
+	];
 	// For whom (Beast Within, Forbidden Orchard…): by default, that of the battlefield where it was opened.
 	const [recipient, setRecipient] = useState<PlayerId>(initialRecipient ?? me);
 	const fromDeck = useTable((s) => s.players[me]?.tokens ?? NONE);
@@ -195,11 +202,11 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 						{recipient === me
 							? t("It appears on your battlefield. Click the one you want to create.")
 							: t("It appears on {who}'s battlefield. Click the one you want to create.", {
-									who: players[recipient]?.name ?? "",
+									who: seatName({ players, general }, recipient, t),
 								})}
 					</DialogDescription>
 				</DialogHeader>
-				<div className="flex items-center gap-2.5 text-xs">
+				<div className="flex flex-wrap items-center gap-2.5 text-xs">
 					<span>{t("Amount")}</span>
 					<NumberField
 						value={amount}
@@ -213,15 +220,15 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 						<Switch checked={asPile} onCheckedChange={setAsPile} />
 						{t("As a pile")}
 					</label>
-					{Object.keys(players).length > 1 && (
+					{seats.length > 1 && (
 						<div className="ml-auto flex items-center gap-1.5">
 							<span>{t("For")}</span>
 							<SelectField
 								value={String(recipient)}
-								options={Object.values(players).map((j) => ({
-									value: String(j.id),
-									label: j.id === me ? `${j.name} (${t("you")})` : j.name,
-								}))}
+								options={seats.map((id) => {
+									const name = seatName({ players, general }, id, t);
+									return { value: String(id), label: id === me ? `${name} (${t("you")})` : name };
+								})}
 								onChange={(v) => setRecipient(Number(v))}
 								ariaLabel={t("For")}
 							/>

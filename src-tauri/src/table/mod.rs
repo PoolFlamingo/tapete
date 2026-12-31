@@ -6,6 +6,7 @@ pub mod dice;
 pub mod history;
 pub mod images;
 pub mod linked_text;
+mod loyalty_text;
 pub mod matches;
 pub mod originals;
 pub mod pace;

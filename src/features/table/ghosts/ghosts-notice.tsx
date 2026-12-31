@@ -4,6 +4,7 @@ import type { Event } from "@/bindings/Event";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { useTable } from "@/stores/table-store";
+import { useUi } from "@/stores/ui-store";
 import { useScreen } from "../screen";
 import { allGhostsOut } from "./attack";
 import { ghostTurnsText } from "./texts";
@@ -22,13 +23,15 @@ function quietTurn(log: readonly Event[]): Event | null {
 /**
  * **What the ghosts have just done**, for a moment, when nobody attacks the player: the turn goes
  * on by itself and without this their side would only change. If they attack, the combat panel says
- * it. It does not show on opening the table or on undoing, and it takes no taps.
+ * it. It does not show on opening the table or on undoing, and it takes no taps. Lands and mana rocks
+ * are not told, and it can be turned off (`ghostsNotice`): the log has it all.
  */
 export function GhostsNotice() {
 	const { t } = useLang();
 	const last = useTable((s) => quietTurn(s.log));
 	const seen = useRef(last === null ? -1 : Number(last.seq));
 	const [shown, setShown] = useState<Event | null>(null);
+	const wanted = useUi((s) => s.table.ghostsNotice);
 	// On a phone sideways, after their side: what is told is there to be seen.
 	const sideEnd = useScreen((s) => s.ghostSideEnd);
 	useEffect(() => {
@@ -38,8 +41,8 @@ export function GhostsNotice() {
 		const id = window.setTimeout(() => setShown(null), NOTICE_MS);
 		return () => window.clearTimeout(id);
 	}, [last]);
-	if (shown?.change.type !== "action") return null;
-	const text = ghostTurnsText(shown.change.ghosts, useTable.getState(), t);
+	if (!wanted || shown?.change.type !== "action") return null;
+	const text = ghostTurnsText(shown.change.ghosts, useTable.getState(), t, { mana: false });
 	if (!text) return null;
 	return (
 		<div

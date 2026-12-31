@@ -5,14 +5,20 @@
 //!
 //! Each ghost, in order:
 //!
-//! 1. **Chooses one opponent.** If it can finish the player it goes for them; otherwise it is
-//!    drawn, and the player, whoever is ahead in life, whoever has just hurt it and whoever is
-//!    left without blockers have more chances (`odds`). That is what keeps many ghosts from being
-//!    an execution: like at a table, most of them are busy with each other.
-//! 2. **Keeps at home** what it needs so that the player's creatures do not leave it low
-//!    (`stays_home`): what attacks taps, and will not block in the player's turn.
+//! 1. **Chooses one opponent.** If it can finish the player (with what the others already send) it
+//!    goes for them; also if nobody has attacked them for `PATIENCE` turns. Otherwise it is drawn,
+//!    and the player, whoever is ahead in life, whoever has just hurt it and whoever is left
+//!    without blockers have more chances (`odds`). That is what keeps many ghosts from being an
+//!    execution: like at a table, most of them are busy with each other.
+//!    If the player is far ahead of all of them, though, they join against them (`allied`): their
+//!    creatures are counted together against the same blockers, and nobody attacks anybody else.
+//! 2. **Keeps at home** what it needs so that the player does not leave it low, nor the ghosts
+//!    that attack after it take too much (`stays_home`): what attacks taps, and will not block.
+//!    Nothing stays for what it could not block anyway.
 //! 3. **Attacks with what gains by it** (`picks`): what nobody can block, what nobody would kill,
-//!    what trades for something worth as much, or everything if there are many more of them.
+//!    what trades for something worth as much; and the rest, if thrown in together they take more
+//!    than what they lose (`push`): each blocker stops one, and those that the other ghosts keep
+//!    busy stop nobody.
 //! 4. Against the player, **shares the attack** with the planeswalkers (`share_out`).
 //!
 //! A creature that has just come out does not attack, and one that makes mana only to finish.
@@ -50,7 +56,12 @@ pub struct Plan {
     pub tapped: Vec<CardId>,
 }
 
+/// After this many turns in a row without any attack on the player, the first ghost that gains
+/// something by it goes for them.
+const PATIENCE: usize = 2;
+
 /// Somebody who can be attacked.
+#[derive(Clone, Copy)]
 struct Side {
     who: Endpoint,
     seat: PlayerId,
@@ -68,6 +79,25 @@ struct Table<'a> {
 
 /// A creature that attacks: what it deals and why it goes.
 type Pick = (CardId, i32, AttackReason);
+
+/// How an attack would end if whoever defends blocks well.
+#[derive(Default)]
+struct Clash {
+    through: i32,
+    /// What the creatures that die are worth, on each side.
+    lost: u32,
+    killed: u32,
+    dead: Vec<CardId>,
+    /// The blockers that are used.
+    busy: Vec<CardId>,
+}
+
+impl Clash {
+    /// What the attacker gains, with each point of damage worth `eager`.
+    fn gain(&self, eager: i32) -> i32 {
+        self.through.saturating_mul(eager) + self.killed as i32 - self.lost as i32
+    }
+}
 
 impl Table<'_> {
     fn creatures(&self, seat: PlayerId) -> Vec<CardId> {
@@ -147,34 +177,117 @@ impl Table<'_> {
         total
     }
 
+    /// How it ends if the defender blocks each attacker, from the worst one, with what suits them
+    /// the most.
+    fn clash(&self, attackers: &[(CardId, i32)], blockers: &[CardId], to: Endpoint) -> Clash {
+        let mut free = blockers.to_vec();
+        let mut out = Clash::default();
+        for (a, n) in attackers {
+            let can: Vec<CardId> = free
+                .iter()
+                .copied()
+                .filter(|b| self.duels.can_block(*b, *a))
+                .collect();
+            let menace = self.duels.has(*a, &Trait::Menace);
+            let best = if menace && can.len() < 2 {
+                None
+            } else {
+                can.iter()
+                    .map(|b| {
+                        let d = self.duels.fight(*a, Some(*b), to);
+                        let kills = if d.attacker_dies { self.value(*a) } else { 0 };
+                        let loses = if d.blocker_dies { self.value(*b) } else { 0 };
+                        let score = kills as i32 - loses as i32 + (*n - d.through);
+                        (score, std::cmp::Reverse(self.value(*b)), *b, d)
+                    })
+                    .filter(|(score, ..)| *score > 0)
+                    .max_by_key(|(score, value, b, _)| (*score, *value, *b))
+            };
+            let Some((_, _, b, d)) = best else {
+                out.through = out.through.saturating_add(*n);
+                continue;
+            };
+            out.through = out.through.saturating_add(d.through);
+            if d.attacker_dies {
+                out.lost += self.value(*a);
+                out.dead.push(*a);
+            }
+            if d.blocker_dies {
+                out.killed += self.value(b);
+            }
+            free.retain(|x| *x != b);
+            out.busy.push(b);
+            if menace {
+                // The second one that it needs.
+                if let Some(other) = can.iter().find(|x| **x != b) {
+                    free.retain(|x| x != other);
+                    out.busy.push(*other);
+                }
+            }
+        }
+        out
+    }
+
+    /// What each creature of that seat could deal to `me` in its turn, if the ghost can do
+    /// something about it by staying at home; and apart, what it could not block.
+    fn threat(&self, me: &Side, from: &[CardId]) -> (Vec<i32>, i32) {
+        let mine = self.creatures(me.seat);
+        let (mut stoppable, mut open) = (Vec::new(), 0i32);
+        for id in from {
+            let still = self.duels.has(*id, &Trait::Defender)
+                && !self.duels.has(*id, &Trait::AttacksDespiteDefender);
+            let n = self.damage(*id, me.who);
+            if still || n <= 0 {
+                continue;
+            }
+            if mine.iter().any(|b| self.duels.can_block(*b, *id)) {
+                stoppable.push(n);
+            } else {
+                open = open.saturating_add(n);
+            }
+        }
+        stoppable.sort_unstable_by(|a, b| b.cmp(a));
+        (stoppable, open)
+    }
+
     /// Of those that could attack, the ones that stay: with them, what the player has now would
-    /// not leave the ghost low in their turn.
+    /// not leave the ghost low in their turn, nor any of the ghosts that attack `after` it take
+    /// more than a quarter of its life.
     fn stays_home(
         &self,
         me: &Side,
         able: &[(CardId, i32)],
         player: PlayerId,
+        after: &[(PlayerId, Vec<CardId>)],
         pressure: Pressure,
         fighting: usize,
     ) -> BTreeSet<CardId> {
-        let mut threat: Vec<i32> = self
-            .creatures(player)
-            .into_iter()
-            .map(|id| self.damage(id, me.who))
-            .filter(|n| *n > 0)
-            .collect();
-        threat.sort_unstable_by(|a, b| b.cmp(a));
-        // The player shares out their attacks too.
-        threat.truncate(threat.len().div_ceil(fighting.max(1)));
+        // How many of the worst ones have to be blocked not to fall under `floor`.
+        let blocks = |threat: &[i32], life: i32, floor: i32| {
+            (0..=threat.len())
+                .find(|k| life - threat.iter().skip(*k).sum::<i32>() >= floor)
+                .unwrap_or(threat.len())
+        };
         let low = self.p.options.starting_life / 4;
         let floor = if pressure == Pressure::Ruthless || me.life <= low {
             1
         } else {
             low
         };
-        let needed = (0..=threat.len())
-            .find(|k| me.life - threat.iter().skip(*k).sum::<i32>() >= floor)
-            .unwrap_or(threat.len());
+        let (mut theirs, open) = self.threat(me, &self.creatures(player));
+        // The player shares out their attacks too.
+        theirs.truncate(theirs.len().div_ceil(fighting.max(1)));
+        let open = open / fighting.max(1) as i32;
+        let needed = after
+            .iter()
+            .map(|(_, creatures)| {
+                let (threat, open) = self.threat(me, creatures);
+                // Half of them at most: nobody wins by staying at home.
+                blocks(&threat, me.life - open, me.life - me.life / 4).min(able.len() / 2)
+            })
+            .chain([blocks(&theirs, me.life - open, floor)])
+            .max()
+            .unwrap_or(0);
         // What does not attack anyway, and what attacks without tapping, already stays.
         let there = self
             .untapped(me.seat)
@@ -196,16 +309,47 @@ impl Table<'_> {
             .collect()
     }
 
+    /// What is added to `sure` because all of them together gain by it: it starts with the whole
+    /// lot and leaves out what would die for nothing, one at a time.
+    fn push(
+        &self,
+        sure: &[(CardId, i32)],
+        mut rest: Vec<(CardId, i32)>,
+        blockers: &[CardId],
+        to: Endpoint,
+        eager: i32,
+    ) -> Vec<(CardId, i32)> {
+        let already = self.clash(sure, blockers, to).gain(eager);
+        while !rest.is_empty() {
+            let mut all: Vec<(CardId, i32)> = sure.iter().chain(&rest).copied().collect();
+            all.sort_by_key(|(id, n)| (-*n, *id));
+            let c = self.clash(&all, blockers, to);
+            if c.through > 0 && c.gain(eager) >= already.max(0) {
+                return rest;
+            }
+            // The one that is lost for the least.
+            let worst = rest
+                .iter()
+                .enumerate()
+                .filter(|(_, (id, _))| c.dead.contains(id))
+                .max_by_key(|(_, (id, n))| (self.value(*id) as i32 - n, *id))
+                .map_or(rest.len() - 1, |(i, _)| i);
+            rest.remove(worst);
+        }
+        rest
+    }
+
     /// What attacks `to`, and why. Empty if nothing gains by it.
     fn picks(
         &self,
         able: &[(CardId, i32)],
         home: &BTreeSet<CardId>,
         to: &Side,
+        blockers: &[CardId],
         pressure: Pressure,
+        bold: i32,
     ) -> Vec<Pick> {
-        let blockers = self.untapped(to.seat);
-        if !able.is_empty() && self.gets_through(able, &blockers, to.who) >= to.life {
+        if !able.is_empty() && self.gets_through(able, blockers, to.who) >= to.life {
             return able
                 .iter()
                 .map(|(id, n)| (*id, *n, AttackReason::Lethal))
@@ -218,13 +362,13 @@ impl Table<'_> {
             .collect();
         // How much less than its own creature may be worth what it takes with it.
         let slack = if pressure == Pressure::Ruthless { 2 } else { 0 };
-        let more = match pressure {
-            Pressure::Gentle => None,
-            Pressure::Realistic => Some(3),
-            Pressure::Ruthless => Some(1),
+        // What a point of damage is worth, against what its creatures are.
+        let eager = match pressure {
+            Pressure::Gentle => 0,
+            Pressure::Realistic => 1 + bold,
+            Pressure::Ruthless => 2 + bold,
         };
-        let swarm = more.is_some_and(|m| going.len() >= blockers.len() + m);
-        going
+        let sure: Vec<Pick> = going
             .iter()
             .filter_map(|(a, n)| {
                 let can: Vec<CardId> = blockers
@@ -248,13 +392,24 @@ impl Table<'_> {
                     && killers.all(|(b, d)| d.blocker_dies && self.value(b) + slack >= worth)
                 {
                     AttackReason::Trades
-                } else if swarm {
-                    AttackReason::Swarm
                 } else {
                     return None;
                 };
                 Some((*a, *n, why))
             })
+            .collect();
+        if eager == 0 {
+            return sure;
+        }
+        let safe: Vec<(CardId, i32)> = sure.iter().map(|(id, n, _)| (*id, *n)).collect();
+        let rest: Vec<(CardId, i32)> = going
+            .iter()
+            .filter(|x| !safe.contains(x))
+            .copied()
+            .collect();
+        let more = self.push(&safe, rest, blockers, to.who, eager);
+        sure.into_iter()
+            .chain(more.into_iter().map(|(id, n)| (id, n, AttackReason::Swarm)))
             .collect()
     }
 
@@ -333,8 +488,17 @@ impl Table<'_> {
     }
 }
 
-/// The chances of each opponent of being the one it attacks.
-fn odds(t: &Table, b: &GhostBoard, side: &Side, sides: &[&Side], attackers: usize) -> u64 {
+/// The chances of each opponent of being the one it attacks. `first`: nobody attacks the player
+/// yet in this turn, and how many quiet ones they have had; with somebody already at it, the others
+/// go back to their own fights, and with many around the table (`CROWD`) they never leave them.
+fn odds(
+    b: &GhostBoard,
+    side: &Side,
+    sides: &[Side],
+    attackers: usize,
+    blockers: usize,
+    first: Option<usize>,
+) -> u64 {
     let is_player = matches!(side.who, Endpoint::Player(_));
     let ahead = sides
         .iter()
@@ -347,13 +511,22 @@ fn odds(t: &Table, b: &GhostBoard, side: &Side, sides: &[&Side], attackers: usiz
     if ahead {
         n += 1;
     }
-    if is_player && b.hurt > 0 {
-        n += 3;
+    if is_player {
+        n += first.unwrap_or(0).min(PATIENCE) as u64;
+        if b.hurt > 0 {
+            n += 3;
+        }
     }
-    if t.untapped(side.seat).len() < attackers {
-        n += 1;
+    // Whoever has just attacked with everything pays for it.
+    if blockers < attackers {
+        n += if is_player && first.is_some() { 3 } else { 1 };
     }
     n
+}
+
+/// How many turns in a row nobody has attacked the player.
+fn quiet_turns(p: &Game) -> usize {
+    p.faced.iter().rev().take_while(|f| f.coming == 0).count()
 }
 
 fn draw<'a>(random: &mut Rng, of: &[(&'a Side, u64)]) -> Option<&'a Side> {
@@ -380,6 +553,42 @@ fn allowed(p: &Game, b: &GhostBoard, player: PlayerId) -> Option<usize> {
     }
     let mana = u32::from(b.lands.saturating_add(b.rocks)) / 2;
     Some(mana.checked_div(tax).map_or(usize::MAX, |n| n as usize))
+}
+
+/// What they attack the player with all together, if the player is winning by far: a quarter of the
+/// starting life over every one of them. With many around the table they never agree.
+fn allied(t: &Table, boards: &[&GhostBoard], sides: &[Side], case: &Case) -> Vec<Pick> {
+    let Some(human) = sides.first() else {
+        return Vec::new();
+    };
+    let far = t.p.options.starting_life / 4;
+    let alive = || sides.iter().skip(1).filter(|s| s.life > 0);
+    let several = (2..=CROWD).contains(&alive().count());
+    if !several || case.pressure == Pressure::Gentle || alive().any(|s| s.life + far > human.life) {
+        return Vec::new();
+    }
+    let (mut able, mut home) = (Vec::new(), BTreeSet::new());
+    for b in boards {
+        let Some(me) = alive().find(|s| s.seat == b.seat) else {
+            continue;
+        };
+        let Some(most) = allowed(t.p, b, human.seat) else {
+            return Vec::new();
+        };
+        let theirs = t.able(b.seat, case.since_before, human.who);
+        home.extend(t.stays_home(me, &theirs, human.seat, &[], case.pressure, boards.len()));
+        able.extend(theirs.into_iter().take(most));
+    }
+    able.sort_by_key(|(id, n)| (-*n, *id));
+    let blockers = t.untapped(human.seat);
+    let mut picks = t.picks(&able, &home, human, &blockers, case.pressure, 1);
+    picks.truncate(MAX_ATTACKS);
+    picks
+}
+
+struct Case<'a> {
+    since_before: &'a BTreeSet<CardId>,
+    pressure: Pressure,
 }
 
 /// The attacks of all the ghosts, with everything they played already on the table.
@@ -412,12 +621,29 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
         tapped: BTreeSet::new(),
         loyalty: BTreeMap::new(),
     };
-    for b in &boards {
+    let case = Case {
+        since_before,
+        pressure: rules.pressure,
+    };
+    let together = allied(&t, &boards, &sides, &case);
+    if !together.is_empty() {
+        for a in t.share_out(player.id, &together) {
+            t.taps(a.card);
+            out.attacks.push(a);
+        }
+        out.tapped = t.tapped.into_iter().collect();
+        return out;
+    }
+    let quiet = quiet_turns(p);
+    let crowd = boards.len() > CROWD;
+    // The player's creatures that those that already attack them keep busy.
+    let mut sent: Vec<(CardId, i32)> = Vec::new();
+    for (i, b) in boards.iter().enumerate() {
         // Somebody may have finished it a moment ago.
         let Some(me) = sides.iter().find(|s| s.seat == b.seat && s.life > 0) else {
             continue;
         };
-        let Some(human) = sides.first().filter(|s| s.life > 0) else {
+        let Some(human) = sides.first().filter(|s| s.life > 0).copied() else {
             break;
         };
         let able = t.able(b.seat, since_before, human.who);
@@ -425,32 +651,61 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
             continue;
         }
         let most = allowed(p, b, player.id);
-        let home = t.stays_home(me, &able, player.id, rules.pressure, boards.len());
+        let after: Vec<(PlayerId, Vec<CardId>)> = boards
+            .iter()
+            .skip(i + 1)
+            .filter(|o| sides.iter().any(|s| s.seat == o.seat && s.life > 0))
+            .map(|o| {
+                let mut v = t.untapped(o.seat);
+                v.retain(|id| since_before.contains(id));
+                (o.seat, v)
+            })
+            .collect();
+        let home = t.stays_home(me, &able, player.id, &after, rules.pressure, boards.len());
+        let coming = t.clash(&sent, &t.untapped(player.id), human.who);
+        let mut free = t.untapped(player.id);
+        free.retain(|id| !coming.busy.contains(id));
+        let left = Side {
+            // With many around the table each one minds its own: nobody finishes what others began.
+            life: human.life - if crowd { 0 } else { coming.through },
+            ..human
+        };
+        let bold = (quiet.min(PATIENCE) as i32) + i32::from(b.hurt > 0);
         let against_player = most
             .map(|m| {
-                let mut v = t.picks(&able, &home, human, rules.pressure);
+                let mut v = t.picks(&able, &home, &left, &free, rules.pressure, bold);
                 v.truncate(m.min(MAX_ATTACKS - out.attacks.len().min(MAX_ATTACKS)));
                 v
             })
             .unwrap_or_default();
-        let lethal = against_player
+        let goes_for_them = against_player
             .iter()
-            .any(|(_, _, w)| *w == AttackReason::Lethal);
-        let others: Vec<&Side> = sides
+            .any(|(_, _, w)| *w == AttackReason::Lethal)
+            || (quiet >= PATIENCE && sent.is_empty() && !against_player.is_empty());
+        let others: Vec<Side> = sides
             .iter()
             .filter(|s| s.seat != b.seat && s.life > 0)
+            .copied()
             .collect();
+        let first = (sent.is_empty() && !crowd).then_some(quiet);
         let mut chances: Vec<(&Side, u64)> = others
             .iter()
-            .map(|s| (*s, odds(&t, b, s, &others, able.len())))
+            .map(|s| {
+                let blockers = if s.seat == player.id {
+                    free.len()
+                } else {
+                    t.untapped(s.seat).len()
+                };
+                (s, odds(b, s, &others, able.len(), blockers, first))
+            })
             .collect();
         let mut random = curve::randomness(b, p.turn.number ^ SALT);
         // With nothing to gain against the one it chooses, it looks at another one, only once:
         // if everybody ended up at whoever is least defended, many ghosts would be an execution.
         let mut chosen: Option<(&Side, Vec<Pick>)> = None;
         for _ in 0..2 {
-            let side = if lethal {
-                Some(human)
+            let side = if goes_for_them {
+                Some(&human)
             } else {
                 draw(&mut random, &chances)
             };
@@ -458,7 +713,14 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
             let picks = if side.seat == player.id {
                 against_player.clone()
             } else {
-                t.picks(&able, &home, side, rules.pressure)
+                t.picks(
+                    &able,
+                    &home,
+                    side,
+                    &t.untapped(side.seat),
+                    rules.pressure,
+                    0,
+                )
             };
             if !picks.is_empty() {
                 chosen = Some((side, picks));
@@ -472,6 +734,9 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
         if target.seat == player.id {
             for a in t.share_out(player.id, &picks) {
                 t.taps(a.card);
+                if a.to == human.who {
+                    sent.push((a.card, a.damage));
+                }
                 out.attacks.push(a);
             }
             continue;

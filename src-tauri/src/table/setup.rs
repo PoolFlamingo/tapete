@@ -29,6 +29,7 @@ use tapete_core::model::{
 use super::combat_text::combat_text;
 use super::images::{self, TABLE_WIDTH};
 use super::linked_text::linked_text;
+use super::loyalty_text::loyalty_text;
 use super::unidentified::{
     self, is_unidentified, missing_of, only_if_allowed, section_at_table, Unidentified,
 };
@@ -207,6 +208,7 @@ pub fn info_of(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
         combat_traits: combat.traits,
         grants: combat.grants,
         combat_effect: combat.effect,
+        loyalty_text: loyalty_text(&faces, &linked.offers, &s.all_parts),
         offers: linked.offers,
         table_rules: linked.table_rules,
         pair_text: linked.pair_text,
@@ -420,6 +422,7 @@ fn design_info(d: &CardData) -> CardInfo {
         combat_traits: combat.traits,
         grants: combat.grants,
         combat_effect: combat.effect,
+        loyalty_text: loyalty_text(&faces, &linked.offers, &[]),
         offers: linked.offers,
         table_rules: linked.table_rules,
         pair_text: linked.pair_text,

@@ -72,6 +72,8 @@ export function eventSound(
 		case "switchFace":
 		case "revealTop":
 			return "flip";
+		case "loyalty":
+			return a.does.some((x) => x.type === "createToken") ? "play" : null;
 		case "createToken":
 		case "tokenCopy":
 		case "playFaceDown":

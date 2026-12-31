@@ -20,7 +20,7 @@ import { useOriginals } from "@/stores/originals-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
-import { perform } from "./actions";
+import { perform, stoppedByPause } from "./actions";
 import { PLAYER_COUNTERS } from "./colors";
 import { safeDelta } from "./commander-damage";
 import { isAttackWaiting } from "./ghosts/attack";
@@ -89,6 +89,7 @@ export function PlayerLife({
 	const life = team?.sharedLife ?? j.life;
 
 	const add = (d: number) => {
+		if (stoppedByPause()) return;
 		accumulated.current += d;
 		setPending(accumulated.current);
 		if (timer.current) window.clearTimeout(timer.current);

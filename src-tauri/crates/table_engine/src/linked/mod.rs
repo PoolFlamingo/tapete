@@ -661,6 +661,35 @@ pub fn would_reach(p: &Game, me: PlayerId, e: &NewEffect) -> Vec<CardId> {
     cards
 }
 
+/// Asks something of the table as a request finds it: one that changes an effect in force
+/// (`Action::LinkEdit`), as if that effect were not there yet and in the name of whoever
+/// controls it.
+pub fn asked_over<T>(
+    p: &Game,
+    me: PlayerId,
+    editing: Option<u32>,
+    ask: impl FnOnce(&Game, PlayerId) -> T,
+) -> T {
+    let Some(old) = editing.and_then(|id| p.linked.iter().find(|e| e.id == id)) else {
+        return ask(p, me);
+    };
+    let mut without = p.clone();
+    without.linked.retain(|e| e.id != old.id);
+    ask(&without, old.controller)
+}
+
+/// Whether a card can have power and toughness as it is now: what a group effect on creatures
+/// is about.
+pub fn can_fight(c: &Card) -> bool {
+    filter::can_have_pt(c)
+}
+
+/// The source of an effect, if it is still on the battlefield.
+pub fn source_there(p: &Game, e: &LinkedEffect) -> Option<CardId> {
+    e.source
+        .filter(|id| p.location(*id).is_some_and(|(z, _)| z.is_battlefield()))
+}
+
 /// What it gives with every amount already counted.
 pub fn counted_now(p: &Game, me: PlayerId, e: &NewEffect) -> Gives {
     let me = controller_of(p, e.source, me);

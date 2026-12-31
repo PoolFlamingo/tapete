@@ -48,7 +48,7 @@ const RECORDED: [(&str, &str); 4] = [
 /// the playmat radii; the printing of a custom image), with
 /// the value they have in anything 4.1.1 wrote: those lines did not exist then, so they are
 /// left out of what is compared. A different value would show as a difference.
-const ADDED: [&str; 39] = [
+const ADDED: [&str; 45] = [
     "step: None,",
     "steps: false,",
     "reminder: None,",
@@ -101,6 +101,13 @@ const ADDED: [&str; 39] = [
     "pressure: None,",
     "seat: None,",
     "paid: 0,",
+    // Catalogue 19: loyalty abilities, what the assistance counts by itself and groups by toughness.
+    "loyalty_text: None,",
+    "loyalty_used: false,",
+    "given: [],",
+    "min_toughness: None,",
+    "max_toughness: None,",
+    "power_or_toughness: false,",
 ];
 
 /// Members of several lines added after 4.1.1, as they read with their factory value (the look of

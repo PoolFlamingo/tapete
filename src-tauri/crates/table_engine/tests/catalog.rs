@@ -6,7 +6,7 @@
 mod common;
 
 use common::*;
-use table_engine::action::{Action, Event, Intent, PtRow};
+use table_engine::action::{Action, Event, Intent, PtRow, TokenSource};
 use table_engine::ghosts::{
     AttackReason, BlockReason, GhostAttack, GhostBlock, GhostClash, GhostCreature, GhostTurn,
     GhostsDo, Kinds,
@@ -454,6 +454,77 @@ fn sample_events() -> Vec<Event> {
             ..last.clone()
         });
     }
+    // v19: a loyalty ability, with everything it may be made of.
+    events.push(Event {
+        seq: last.seq + 401,
+        change: table_engine::Change::Action {
+            action: Action::Loyalty {
+                card: table_engine::CardId(1),
+                change: -2,
+                text: "Create a 1/1 white Kor Soldier creature token.".into(),
+                does: vec![
+                    Action::CreateToken {
+                        from: TokenSource::FromDeck { index: 0 },
+                        amount: 1,
+                        pile: false,
+                        pos: None,
+                    },
+                    Action::Draw { n: 1 },
+                    Action::Mill { n: 1 },
+                    Action::Life {
+                        player: PlayerId(0),
+                        delta: 1,
+                    },
+                    Action::LifeToAll {
+                        delta: -1,
+                        opponents_only: true,
+                    },
+                    Action::ExtraTurn {
+                        player: PlayerId(0),
+                    },
+                ],
+                anyway: true,
+            },
+            random: None,
+            dealt_damage: Vec::new(),
+            ghosts: None,
+        },
+        ..last.clone()
+    });
+    // v19: changing an effect, to a group by its power or toughness.
+    events.push(Event {
+        seq: last.seq + 402,
+        change: table_engine::Change::Action {
+            action: Action::LinkEdit {
+                id: 1,
+                effect: NewEffect {
+                    source: Some(table_engine::CardId(1)),
+                    gives: Gives {
+                        traits: vec!["Can't be blocked".into()],
+                        ..Gives::default()
+                    },
+                    to: Targets::Group {
+                        filter: CardFilter {
+                            max_power: Some(1),
+                            max_toughness: Some(1),
+                            min_toughness: Some(0),
+                            power_or_toughness: true,
+                            ..CardFilter::default()
+                        },
+                        except: vec![],
+                    },
+                    lasts: Lasts::WhileSource,
+                    condition: None,
+                    offer: Some(0),
+                    snapshot: false,
+                },
+            },
+            random: None,
+            dealt_damage: Vec::new(),
+            ghosts: None,
+        },
+        ..last.clone()
+    });
     // v16: what was diving has dealt its combat damage.
     events.push(Event {
         seq: last.seq + 200,

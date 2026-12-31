@@ -154,6 +154,7 @@ export function NumberField({
 	width = "w-20",
 	id,
 	emptyIsNull,
+	live = false,
 	placeholder,
 	ariaLabel,
 }: {
@@ -167,6 +168,8 @@ export function NumberField({
 	id?: string;
 	/** Leaving it empty means `null` (e.g. “Split every N sheets”). */
 	emptyIsNull?: boolean;
+	/** Whole numbers count while they are being typed, for what is worked out beside the field. */
+	live?: boolean;
 	placeholder?: string;
 	ariaLabel?: string;
 }) {
@@ -188,6 +191,15 @@ export function NumberField({
 		if (final !== value) onChange(final);
 	};
 
+	const type = (s: string) => {
+		setText(s);
+		if (!live) return;
+		const n = Number(s);
+		if (s.trim() === "") {
+			if (emptyIsNull && value !== null) onChange(null);
+		} else if (/^-?\d+$/.test(s) && n >= (min ?? n) && n <= (max ?? n) && n !== value) onChange(n);
+	};
+
 	return (
 		<div className="relative">
 			<Input
@@ -196,13 +208,14 @@ export function NumberField({
 				value={text}
 				placeholder={placeholder}
 				aria-label={ariaLabel}
-				onChange={(e) => setText(e.target.value)}
+				onChange={(e) => type(e.target.value)}
 				onBlur={commit}
 				onKeyDown={(e) => {
 					if (e.key === "Enter") commit();
 					if (e.key === "ArrowUp" || e.key === "ArrowDown") {
 						e.preventDefault();
-						const base = value ?? min ?? 0;
+						// An empty field starts from 0, not from the lowest it admits.
+						const base = value ?? Math.min(max ?? 0, Math.max(min ?? 0, 0));
 						const n = base + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1);
 						const clamped = Math.min(max ?? n, Math.max(min ?? n, n));
 						onChange(Number(clamped.toFixed(4)));

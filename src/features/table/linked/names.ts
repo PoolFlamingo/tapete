@@ -15,6 +15,7 @@ import { call } from "@/lib/ipc";
 import type { Lang } from "@/lib/languages";
 import { effectName } from "../combat-names";
 import { counterName } from "../counters";
+import { asksPower, asksToughness } from "./logic";
 
 type T = (source: string, vars?: Record<string, string | number>) => string;
 
@@ -53,7 +54,10 @@ export const CARD_TYPES: { kind: string; name: string }[] = [
 
 export function typeName(kind: string, t: T): string {
 	const card = CARD_TYPES.find((x) => x.kind === kind);
-	return card ? t(card.name) : (useSubtypes.getState().names.get(kind) ?? kind);
+	if (card) return t(card.name);
+	// Some translations come in lower case («kor»), and here each one is a name on its own.
+	const name = useSubtypes.getState().names.get(kind) ?? kind;
+	return name.charAt(0).toLocaleUpperCase() + name.slice(1);
 }
 
 export const COLOR_NAMES: { kind: string; name: string }[] = [
@@ -78,6 +82,25 @@ const OTHERS_NAMES: Record<Whose, string> = {
 	all: markForTranslation("All the others##cards"),
 };
 
+/** «power 2 or more», «power or toughness 1 or less» as the cards say it. */
+function ptTexts(f: CardFilter, t: T): string[] {
+	const power = [
+		f.minPower !== null ? t("power {n} or more", { n: f.minPower }) : "",
+		f.maxPower !== null ? t("power {n} or less", { n: f.maxPower }) : "",
+	].filter(Boolean);
+	const toughness = [
+		f.minToughness != null ? t("toughness {n} or more", { n: f.minToughness }) : "",
+		f.maxToughness != null ? t("toughness {n} or less", { n: f.maxToughness }) : "",
+	].filter(Boolean);
+	if (!f.powerOrToughness || !asksPower(f) || !asksToughness(f)) return [...power, ...toughness];
+	const same = f.minPower === (f.minToughness ?? null) && f.maxPower === (f.maxToughness ?? null);
+	if (same && f.minPower === null)
+		return [t("power or toughness {n} or less", { n: f.maxPower ?? 0 })];
+	if (same && f.maxPower === null)
+		return [t("power or toughness {n} or more", { n: f.minPower ?? 0 })];
+	return [t("{one} or {other}", { one: power.join(" · "), other: toughness.join(" · ") })];
+}
+
 export function filterText(f: CardFilter, t: T): string {
 	// «Creature» goes without saying next to a creature type.
 	const sub = [...f.types, ...f.anyType].some((x) => !CARD_TYPES.some((c) => c.kind === x));
@@ -89,7 +112,7 @@ export function filterText(f: CardFilter, t: T): string {
 		f.anyType.map((x) => typeName(x, t)).join(" / "),
 		...f.notTypes.map((x) => t("not {type}", { type: typeName(x, t) })),
 		color ? t(color.name) : "",
-		f.keyword ? counterName(f.keyword, t) : "",
+		f.keyword ? t("already with «{ability}»", { ability: counterName(f.keyword, t) }) : "",
 		f.token === true ? t("tokens") : f.token === false ? t("not tokens") : "",
 		f.tapped === true ? t("tapped") : f.tapped === false ? t("untapped") : "",
 		f.legendary ? t("legendary") : "",
@@ -97,8 +120,7 @@ export function filterText(f: CardFilter, t: T): string {
 		f.attacking ? t("attacking") : "",
 		f.withCounter ? t("with a counter") : "",
 		f.modified ? t("modified") : "",
-		f.minPower !== null ? t("power {n} or more", { n: f.minPower }) : "",
-		f.maxPower !== null ? t("power {n} or less", { n: f.maxPower }) : "",
+		...ptTexts(f, t),
 	]
 		.filter(Boolean)
 		.join(" · ");

@@ -1,17 +1,20 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { CardFilter } from "@/bindings/CardFilter";
 import type { Whose } from "@/bindings/Whose";
-import { NumberField, SelectField } from "@/components/fields";
+import { NumberField, Row, SelectField } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { markForTranslation, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useFormFactor } from "@/lib/form-factor";
 import { useTable } from "@/stores/table-store";
 import { KEYWORDS } from "../colors";
 import { COMBAT_MARKS } from "../combat-names";
+import { counterName } from "../counters";
 import { actingSeat } from "../turn-control-logic";
 import { type FilterFlag, type TypeRule, withType } from "./draft";
-import { subtypesInPlay } from "./logic";
+import { asksPower, asksToughness, subtypesInPlay, withRange } from "./logic";
 import { CARD_TYPES, COLOR_NAMES, typeName, useSubtypes, WHOSE_NAMES } from "./names";
 
 /** A small option that is on or off. */
@@ -138,8 +141,8 @@ const yesNo = (v: boolean | null): YesNo => (v === null ? "any" : v ? "yes" : "n
 
 /**
  * **Which cards**: everything a filter can ask for, in little room. It is used for whom an effect
- * reaches, for what is counted and for «if you control…»; `noPower` where the power of the cards
- * cannot be asked.
+ * reaches, for what is counted and for «if you control…»; `noPower` where the power and
+ * toughness of the cards cannot be asked.
  */
 export function FilterFields({
 	filter: f,
@@ -226,44 +229,38 @@ export function FilterFields({
 						{ value: "no", label: t("untapped") },
 					]}
 				/>
-				<SelectField
-					value={f.keyword ?? "any"}
-					onChange={(k) => set({ keyword: k === "any" ? null : k })}
-					width="w-full"
-					ariaLabel={t("Ability")}
-					options={[
-						{ value: "any", label: t("Any ability") },
-						...FILTER_KEYWORDS.map((k) => ({ value: k.kind, label: t(k.name) })),
-					]}
-				/>
-				{!noPower && (
-					<div className="flex min-w-0 items-center gap-1 text-xs">
-						<span className="min-w-0 flex-1 truncate">{t("Power")}</span>
-						<NumberField
-							value={f.minPower}
-							onChange={(minPower) => set({ minPower })}
-							min={-99}
-							max={999}
-							step={1}
-							width="w-11"
-							emptyIsNull
-							placeholder="≥"
-							ariaLabel={t("Power, at least")}
-						/>
-						<NumberField
-							value={f.maxPower}
-							onChange={(maxPower) => set({ maxPower })}
-							min={-99}
-							max={999}
-							step={1}
-							width="w-11"
-							emptyIsNull
-							placeholder="≤"
-							ariaLabel={t("Power, at most")}
-						/>
-					</div>
-				)}
 			</div>
+			<KeywordField value={f.keyword} onChange={(keyword) => set({ keyword })} />
+			{!noPower && (
+				<>
+					<Range
+						name={t("Power")}
+						min={f.minPower}
+						max={f.maxPower}
+						labels={[t("Power, at least"), t("Power, at most")]}
+						onChange={(min, max) => onChange(withRange(f, "power", min, max))}
+					/>
+					{asksPower(f) && asksToughness(f) && (
+						<SelectField
+							value={f.powerOrToughness ? "either" : "both"}
+							onChange={(v) => set({ powerOrToughness: v === "either" })}
+							width="w-full"
+							ariaLabel={t("Power and toughness")}
+							options={[
+								{ value: "either", label: t("Power or toughness: one is enough") },
+								{ value: "both", label: t("Power and toughness: both") },
+							]}
+						/>
+					)}
+					<Range
+						name={t("Toughness")}
+						min={f.minToughness ?? null}
+						max={f.maxToughness ?? null}
+						labels={[t("Toughness, at least"), t("Toughness, at most")]}
+						onChange={(min, max) => onChange(withRange(f, "toughness", min, max))}
+					/>
+				</>
+			)}
 			<div className="flex flex-wrap gap-1">
 				{FLAGS.map((x) => (
 					<Chip key={x.flag} on={f[x.flag]} onClick={() => set({ [x.flag]: !f[x.flag] })}>
@@ -272,6 +269,107 @@ export function FilterFields({
 				))}
 			</div>
 		</div>
+	);
+}
+
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** The ability the cards have to have already: a list to search in, not a long drop-down. */
+function KeywordField({
+	value,
+	onChange,
+}: {
+	value: string | null;
+	onChange: (keyword: string | null) => void;
+}) {
+	const { t } = useLang();
+	const { touch } = useFormFactor();
+	const [open, setOpen] = useState(false);
+	const [text, setText] = useState("");
+	const wanted = plain(text.trim());
+	const shown = FILTER_KEYWORDS.map((k) => ({ kind: k.kind, name: t(k.name) }))
+		.filter((k) => plain(k.name).includes(wanted) || plain(k.kind).includes(wanted))
+		.sort((a, b) => a.name.localeCompare(b.name));
+	const pick = (kind: string | null) => {
+		onChange(kind);
+		setOpen(false);
+		setText("");
+	};
+	return (
+		<>
+			<Row label={t("That already have")}>
+				{value !== null && <Chosen onRemove={() => pick(null)}>{counterName(value, t)}</Chosen>}
+				<Button size="xs" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+					<Icon icon={open ? "lucide:chevron-up" : "lucide:chevron-down"} />
+					{value === null ? t("Any ability") : t("Another##ability")}
+				</Button>
+			</Row>
+			{open && (
+				<div className="flex flex-col gap-1.5 rounded-md border bg-background/50 p-1.5">
+					<Input
+						value={text}
+						onChange={(e) => setText(e.target.value)}
+						// With a finger the keyboard would cover the list.
+						autoFocus={!touch}
+						placeholder={t("Search an ability…")}
+						className="h-7 text-xs"
+					/>
+					<ScrollArea viewportClassName="max-h-32 landscape:[[data-form-factor=phone]_&]:max-h-24">
+						<div className="flex flex-wrap gap-1 p-0.5">
+							{shown.map((k) => (
+								<Chip
+									key={k.kind}
+									on={k.kind === value}
+									onClick={() => pick(k.kind === value ? null : k.kind)}
+								>
+									<span className="truncate">{k.name}</span>
+								</Chip>
+							))}
+						</div>
+					</ScrollArea>
+				</div>
+			)}
+		</>
+	);
+}
+
+/** From how much to how much; empty, whatever it is. */
+function Range({
+	name,
+	min,
+	max,
+	labels,
+	onChange,
+}: {
+	name: string;
+	min: number | null;
+	max: number | null;
+	labels: [string, string];
+	onChange: (min: number | null, max: number | null) => void;
+}) {
+	const { t } = useLang();
+	const field = { min: -99, max: 999, step: 1, width: "w-11", emptyIsNull: true } as const;
+	return (
+		<Row label={name}>
+			<span className="text-[11px] text-muted-foreground">{t("at least")}</span>
+			<NumberField
+				{...field}
+				live
+				value={min}
+				onChange={(v) => onChange(v, max)}
+				placeholder="–"
+				ariaLabel={labels[0]}
+			/>
+			<span className="text-[11px] text-muted-foreground">{t("at most")}</span>
+			<NumberField
+				{...field}
+				live
+				value={max}
+				onChange={(v) => onChange(min, v)}
+				placeholder="–"
+				ariaLabel={labels[1]}
+			/>
+		</Row>
 	);
 }
 

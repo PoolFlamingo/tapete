@@ -62,11 +62,45 @@ pub struct CardFilter {
     pub modified: bool,
     pub min_power: Option<i32>,
     pub max_power: Option<i32>,
+    /// Catalogue 19, like the two below: what is not asked for is not written, so earlier games
+    /// keep their fingerprint.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub min_toughness: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub max_toughness: Option<i32>,
+    /// "With power **or** toughness 1 or less": one of the two is enough.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub power_or_toughness: bool,
 }
 
 impl CardFilter {
     pub fn looks_at_pt(&self) -> bool {
+        self.asks_power() || self.asks_toughness()
+    }
+
+    fn asks_power(&self) -> bool {
         self.min_power.is_some() || self.max_power.is_some()
+    }
+
+    fn asks_toughness(&self) -> bool {
+        self.min_toughness.is_some() || self.max_toughness.is_some()
+    }
+
+    fn pt_fits(&self, power: i32, toughness: i32) -> bool {
+        let within = |n: i32, min: Option<i32>, max: Option<i32>| {
+            min.is_none_or(|m| n >= m) && max.is_none_or(|m| n <= m)
+        };
+        let power = within(power, self.min_power, self.max_power);
+        let toughness = within(toughness, self.min_toughness, self.max_toughness);
+        // Of one that is not asked for, nothing is said: it cannot be the one that is enough.
+        if self.power_or_toughness && self.asks_power() && self.asks_toughness() {
+            power || toughness
+        } else {
+            power && toughness
+        }
     }
 
     pub fn is_sound(&self) -> bool {
@@ -242,10 +276,10 @@ fn meets(
     }
     if f.looks_at_pt() {
         let nothing = Applied::default();
-        let Some((power, _)) = super::pt(c, first.unwrap_or(&nothing)) else {
+        let Some((power, toughness)) = super::pt(c, first.unwrap_or(&nothing)) else {
             return false;
         };
-        if f.min_power.is_some_and(|n| power < n) || f.max_power.is_some_and(|n| power > n) {
+        if !f.pt_fits(power, toughness) {
             return false;
         }
     }

@@ -144,12 +144,20 @@ fn ghosts_do(p: &Game, action: &Action) -> Result<Option<GhostsDo>, Rejection> {
 /// the ones it does nothing to are taken out here, so the event itself says so.
 fn without_left_out(p: &Game, me: PlayerId, action: &Action) -> Action {
     let mut action = action.clone();
-    if let Action::Link { effect } = &mut action {
-        if effect.snapshot {
-            let out = linked::left_out(p, me, effect);
-            if let Targets::Group { except, .. } = &mut effect.to {
-                except.extend(out);
-            }
+    if let Action::Loyalty { does, .. } = &mut action {
+        for a in does.iter_mut() {
+            *a = without_left_out(p, me, a);
+        }
+    }
+    let (effect, editing) = match &mut action {
+        Action::Link { effect } => (effect, None),
+        Action::LinkEdit { id, effect } => (effect, Some(*id)),
+        _ => return action,
+    };
+    if effect.snapshot {
+        let out = linked::asked_over(p, me, editing, |p, me| linked::left_out(p, me, effect));
+        if let Targets::Group { except, .. } = &mut effect.to {
+            except.extend(out);
         }
     }
     action
@@ -270,7 +278,7 @@ fn theirs(p: &Game, _me: PlayerId, from: PlayerId) -> Result<(), Rejection> {
 }
 
 /// Online, whoever has their turn controlled by someone else (Mindslaver, Emrakul) does not
-/// play it: they talk, write notes, concede or end the control. At a local table it is the
+/// play it: they talk, write notes, pause, concede or end the control. At a local table it is the
 /// same hands anyway, and with "Everyone touches everything" nothing is closed.
 fn turn_not_yours(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
     let closed = p.options.others_battlefield_protected && !p.options.everyone_touches_everything;
@@ -279,6 +287,7 @@ fn turn_not_yours(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         return Ok(());
     }
     let allowed = a.outside_game_rules()
+        || a.is_pause()
         || matches!(
             a,
             Action::Signal { .. }
@@ -325,6 +334,13 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             Ok(())
         }
         Action::PerPlayer { player, action } => {
+            if p.is_ghost_seat(*player) {
+                return if action.done_for_a_ghost() {
+                    Ok(())
+                } else {
+                    Err(Rejection::NotAllowed)
+                };
+            }
             if p.player(*player).is_none() {
                 return Err(Rejection::NotFound);
             }
@@ -512,7 +528,7 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
             }
             all(p, me, remove)
         }
-        Action::LinkPause { id, .. } => {
+        Action::LinkPause { id, .. } | Action::LinkEdit { id, .. } => {
             let e = effect(p, *id)?;
             allowed(rules_over(p, me, e.author, e.source))
         }
@@ -525,6 +541,26 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         }
         Action::Pair { card, with } => all(p, me, &[*card, *with]),
         Action::Unpair { card } => can_touch(p, me, *card),
+        Action::Loyalty {
+            card,
+            change,
+            does,
+            anyway,
+            ..
+        } => {
+            can_touch(p, me, *card)?;
+            let c = p.cards.get(card).ok_or(Rejection::NotFound)?;
+            // It is used by whoever controls it, for themselves.
+            allowed(c.controller == me)?;
+            crate::loyalty::can_use(p, c, *change, *anyway)?;
+            for a in does {
+                if !crate::loyalty::may_do(a) {
+                    return Err(Rejection::NotAllowed);
+                }
+                permissions(p, me, a)?;
+            }
+            Ok(())
+        }
         // Like `TakeControl`: what is on the battlefield is public and whoever wants takes it.
         Action::HoldCards { source, cards, .. } => {
             if let Some(id) = source {

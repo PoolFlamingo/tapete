@@ -247,7 +247,8 @@ export function look(
 	askNumber(title, 1, (n) => lookAt(mode, start, from, n));
 }
 
-function lookAt(mode: "look" | "scry" | "surveil", start: Side, from: PlayerId, n: number) {
+/** Looks at so many cards, without asking how many. */
+export function lookAt(mode: "look" | "scry" | "surveil", start: Side, from: PlayerId, n: number) {
 	void perform({ type: "look", from: from, n, fromSide: start }).then((ok) => {
 		if (ok) useScreen.getState().open({ kind: "look", source: from, n, from: start, mode: mode });
 	});

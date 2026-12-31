@@ -57,11 +57,12 @@
 //! | `SetStep` | the active player moves the step indicator, only in games with `Variants.steps` (v10) |
 //! | `Reminder` | a private reminder attached to a battlefield card, with the moment it goes off (v10) |
 //! | `Proliferate` | +1 to every kind of counter that the chosen cards and players already have (v10) |
+//! | `Loyalty` | a loyalty ability of a planeswalker, with what it does (v19) |
 //! | `PileLands` | "Pile lands by colour": the battlefield lands, piled by the mana they make (v11) |
 //! | `ControlTurn` | controlling another player's next turn (Mindslaver, Emrakul), or ending it (v11) |
 //! | `ResolveCombat` | the defender confirms a combat of the combat assistance (v12; blocking is `ArrowKind::Block`) |
 //! | `CombatEffect` | an effect on combat marked on a player: a Fog, Falter… (v12) |
-//! | `Link`, `LinkTargets`, `LinkPause`, `Unlink` | what a card gives to others while it is there (v13) |
+//! | `Link`, `LinkTargets`, `LinkPause`, `Unlink` | what a card gives to others while it is there (v13); `LinkEdit` changes it (v19) |
 //! | `HoldCards`, `ReleaseHold` | what a card exiles or steals while it is there (v13) |
 //! | `SetPt` | a row of the "Power / Toughness" dialog on several cards at once (v14) |
 //! | `AttackFromPile` | attacking with a pile split between several targets (v15) |
@@ -100,7 +101,9 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// creature deals combat damage while attacking).
 /// 17: the paired creatures (Soulbond): `Pair`, `Unpair` and `Targets::Pair`.
 /// 18: the ghosts that fight (`ghosts`): `GhostBlocks`, `GhostMana` and `Change::Action::ghosts`.
-pub const CATALOG_VERSION: u32 = 18;
+/// 19: the loyalty abilities (`loyalty`): `Loyalty`; and `CardFilter` by toughness, or by either
+/// of the two (`power_or_toughness`); `LinkEdit` (changing an effect in force).
+pub const CATALOG_VERSION: u32 = 19;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -129,6 +132,13 @@ impl Action {
                 | Action::Arrange
                 | Action::PileLands
         )
+    }
+
+    /// What can also be done for a ghost that fights (`PerPlayer` with its seat): the token that
+    /// the text of a spell gives to its controller. Catalogue v19.
+    pub fn done_for_a_ghost(&self) -> bool {
+        matches!(self, Action::CreateToken { from, .. }
+            if !matches!(from, TokenSource::FromDeck { .. }))
     }
 }
 
@@ -1437,6 +1447,12 @@ pub enum Action {
     Unlink {
         ids: Vec<u32>,
     },
+    /// Changes an effect in force without ending it: it keeps its number, who made it, where it
+    /// comes from and whether it is paused. Catalogue v19.
+    LinkEdit {
+        id: u32,
+        effect: NewEffect,
+    },
     /// Exiles or takes control of these cards for as long as `source` is there (or until the
     /// moment `lasts` says), as one event. Catalogue v13.
     HoldCards {
@@ -1490,6 +1506,17 @@ pub enum Action {
         lands: i32,
         rocks: i32,
     },
+    /// Uses a loyalty ability of a planeswalker: its loyalty changes and what the table knows how
+    /// to do of its text is done, as one event (`loyalty::may_do`). Once per turn and in its
+    /// controller's one, unless `anyway`. `text`: the ability in English, for the log.
+    /// Catalogue v19.
+    Loyalty {
+        card: CardId,
+        change: i32,
+        text: String,
+        does: Vec<Action>,
+        anyway: bool,
+    },
     // ── End ──
     #[serde(alias = "terminar")]
     Finish {
@@ -1537,5 +1564,34 @@ impl Action {
     /// What undo skips over: communication, notes and looks.
     pub fn outside_game_rules(&self) -> bool {
         self.is_communication() || self.is_note() || self.is_cosmetic()
+    }
+
+    /// Pausing or resuming. It is not a play either: undoing it would pause again a game that had
+    /// just been resumed, and nothing could be undone past it.
+    pub fn is_pause(&self) -> bool {
+        match self {
+            Action::PerPlayer { action, .. } => action.is_pause(),
+            _ => matches!(self, Action::Pause { .. }),
+        }
+    }
+
+    /// What can still be done with the game paused: resume it, what is not play (talking, notes,
+    /// the playmat), putting away a library that was being searched (nothing moves) and leaving,
+    /// ending or restarting the game. Everything else waits, undo and redo included.
+    pub fn goes_on_paused(&self) -> bool {
+        match self {
+            Action::PerPlayer { action, .. } => action.goes_on_paused(),
+            _ => {
+                self.is_pause()
+                    || self.outside_game_rules()
+                    || matches!(
+                        self,
+                        Action::StopLooking { .. }
+                            | Action::Concede
+                            | Action::Finish { .. }
+                            | Action::Restart
+                    )
+            }
+        }
     }
 }

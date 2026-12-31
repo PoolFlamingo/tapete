@@ -29,7 +29,7 @@ const MAX_OFFERS: usize = 12;
 const ITSELF: &str = "~";
 
 /// The keywords that the combat assistance does not know but a card may have.
-const KEYWORDS: [&str; 13] = [
+pub(super) const KEYWORDS: [&str; 13] = [
     "Haste",
     "Hexproof",
     "Shroud",
@@ -45,7 +45,7 @@ const KEYWORDS: [&str; 13] = [
     "Melee",
 ];
 
-fn regex(cell: &'static LazyLock<Option<Regex>>) -> Option<&'static Regex> {
+pub(super) fn regex(cell: &'static LazyLock<Option<Regex>>) -> Option<&'static Regex> {
     cell.as_ref()
 }
 
@@ -70,7 +70,7 @@ patterns! {
     BASE = r"^(?:base power and toughness )(\d+)/(\d+)$";
     EQUAL = r"^~'s power and toughness are each equal to the number of (.+)$";
     AT_LEAST = r"^you control (?:at least )?(a|an|another|two|three|four|five|six|seven|eight|nine|ten|\d+)(?: or more)? (.+)$";
-    POWER = r"^power (\d+) or (greater|less)$";
+    POWER = r"^(power|toughness|power or toughness|toughness or power) (\d+) or (greater|less)$";
     EXILE = r"^(?:you may )?exile (?:(?:up to \w+ )?(?:other |another )?target .+|that card|it) until ~ leaves the battlefield$";
     EXILE_OLD = r"^(?:you may )?exile (?:(?:up to \w+ )?(?:other |another )?target [^.]+|that card)$";
     RETURN_OLD = r"^when ~ leaves the battlefield, return the exiled cards? to (?:the battlefield under (?:its|their) owner'?s'? control|its owner's hand)$";
@@ -191,7 +191,7 @@ fn read_face(face: u8, name: &str, text: &str, spell: bool, once: bool, out: &mu
 
 /// The card's own name (whole, or a legendary one's before the comma) and "this creature", as
 /// `~`.
-fn itself(line: &str, name: &str) -> String {
+pub(super) fn itself(line: &str, name: &str) -> String {
     let mut s = line.replace('’', "'");
     let name = name.trim();
     if subtypes().contains(name) {
@@ -266,7 +266,7 @@ fn without_trigger(sentence: &str, when: OfferWhen) -> (String, OfferWhen) {
 }
 
 /// The sentences of a line. A full stop inside quotes does not end one.
-fn sentences(body: &str) -> Vec<String> {
+pub(super) fn sentences(body: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut now = String::new();
     let mut quoted = false;
@@ -586,6 +586,13 @@ fn number(word: &str) -> Option<u32> {
 /// if it speaks of two ("this creature gets +2/+2 and creatures you control have vigilance").
 fn effect(s: &str, when: OfferWhen) -> Option<Vec<Read>> {
     let (s, x) = where_x(s)?;
+    // «…can attack this turn as though it didn't have defender».
+    let (now, always) = (" can attack this turn as ", " can attack as ");
+    let s = if s.contains(now) {
+        format!("{} this turn", s.replacen(now, always, 1))
+    } else {
+        s
+    };
     let (s, lasts) = duration(&s)?;
     let (s, condition) = condition(&s)?;
     let one = |s: &str| single(s, when, x.as_ref(), lasts, condition.clone());
@@ -719,9 +726,26 @@ fn where_x(s: &str) -> Option<(String, Option<Count>)> {
     Some((head, Some(count)))
 }
 
-const VERBS: [&str; 16] = [
+const VERBS: [&str; 19] = [
     "is", "are", "gets", "get", "has", "have", "gains", "gain", "loses", "lose", "can't", "don't",
-    "doesn't", "becomes", "become", "each",
+    "doesn't", "becomes", "become", "each", "assigns", "assign", "can",
+];
+
+/// What a creature does or can do in combat, after the verb and said of one.
+const IN_COMBAT: [(&str, &str); 4] = [
+    (
+        "combat damage equal to its toughness rather than its power",
+        "Damage by toughness",
+    ),
+    (
+        "attack as though it didn't have defender",
+        "Attacks despite defender",
+    ),
+    (
+        "block an additional creature each combat",
+        "Blocks an additional creature",
+    ),
+    ("block any number of creatures", "Blocks any number"),
 ];
 
 /// Where the verb starts: the subject is what goes before.
@@ -787,6 +811,14 @@ fn predicate_gives(s: &str, x: Option<&Count>) -> Option<(Gives, bool)> {
                     _ => return None,
                 };
                 g.traits.extend(t.into_iter().map(str::to_string));
+            }
+            "assign" | "assigns" | "can" => {
+                let said = rest
+                    .to_lowercase()
+                    .replace("their ", "its ")
+                    .replace("they ", "it ");
+                let (_, mark) = IN_COMBAT.iter().find(|(text, _)| said == *text)?;
+                g.traits.push((*mark).to_string());
             }
             "don't" | "doesn't" => {
                 let r = rest.to_lowercase();
@@ -1029,12 +1061,24 @@ fn group(s: &str) -> Option<(CardFilter, bool)> {
 /// "with defender", "with power 3 or greater", "with a counter on it".
 fn with(s: &str, f: &mut CardFilter) -> Option<()> {
     if let Some(c) = regex(&POWER)?.captures(s) {
-        let n = c.get(1)?.as_str().parse().ok()?;
-        if c.get(2)?.as_str() == "greater" {
-            f.min_power = Some(n);
-        } else {
-            f.max_power = Some(n);
+        let what = c.get(1)?.as_str();
+        let n = c.get(2)?.as_str().parse().ok()?;
+        let greater = c.get(3)?.as_str() == "greater";
+        if what.contains("power") {
+            *(if greater {
+                &mut f.min_power
+            } else {
+                &mut f.max_power
+            }) = Some(n);
         }
+        if what.contains("toughness") {
+            *(if greater {
+                &mut f.min_toughness
+            } else {
+                &mut f.max_toughness
+            }) = Some(n);
+        }
+        f.power_or_toughness = what.contains(" or ");
         return Some(());
     }
     if matches!(
@@ -1340,6 +1384,43 @@ mod tests {
             "Creatures with power 3 or greater don't untap during their controllers' untap steps.",
         );
         assert_eq!((meek.min_power, meek.whose), (Some(3), Whose::All));
+        // Tetsuko Umezawa, Fugitive.
+        let small = f("Creatures you control with power or toughness 1 or less can't be blocked.");
+        assert_eq!(
+            (small.max_power, small.max_toughness, small.whose),
+            (Some(1), Some(1), Whose::Mine)
+        );
+        assert!(small.power_or_toughness);
+        let tough = f("Creatures you control with toughness 4 or greater have vigilance.");
+        assert_eq!((tough.min_power, tough.min_toughness), (None, Some(4)));
+        assert!(!tough.power_or_toughness);
+    }
+
+    #[test]
+    fn how_a_group_fights() {
+        let what = |text: &str| {
+            let (g, to, lasts, ..) = effect_of(one("Somebody", "Creature — Dragon", text));
+            (g.traits, filter_of(to), lasts)
+        };
+        // Arcades, the Strategist.
+        let (traits, to, lasts) = what("Flying, vigilance\nWhenever a creature you control with defender enters, draw a card.\nEach creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.");
+        assert_eq!(traits, ["Damage by toughness", "Attacks despite defender"]);
+        assert_eq!(to.keyword.as_deref(), Some("Defender"));
+        assert_eq!((to.whose, lasts), (Whose::Mine, Lasts::WhileSource));
+        // High Alert, Doran, Rolling Stones and Wakestone Gargoyle.
+        let (traits, ..) =
+            what("Creatures you control can attack as though they didn't have defender.");
+        assert_eq!(traits, ["Attacks despite defender"]);
+        let (traits, to, _) = what(
+            "Each creature assigns combat damage equal to its toughness rather than its power.",
+        );
+        assert_eq!((traits.len(), to.whose), (1, Whose::All));
+        let (_, to, _) = what("Wall creatures can attack as though they didn't have defender.");
+        assert_eq!(to.types, ["Wall", "Creature"]);
+        let (traits, to, lasts) = what("{1}{W}: Creatures you control with defender can attack this turn as though they didn't have defender.");
+        assert_eq!(traits, ["Attacks despite defender"]);
+        assert_eq!(to.keyword.as_deref(), Some("Defender"));
+        assert_eq!(lasts, Lasts::EndOfTurn);
     }
 
     #[test]

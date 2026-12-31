@@ -40,4 +40,10 @@ pub enum Rejection {
     /// only talks, writes notes or ends the control. Catalogue v11.
     #[error("turn controlled")]
     TurnControlled,
+    /// The game is paused: until someone resumes it nothing moves (`Action::goes_on_paused`).
+    #[error("paused")]
+    Paused,
+    /// This planeswalker has already used a loyalty ability this turn. Catalogue v19.
+    #[error("loyalty used")]
+    LoyaltyUsed,
 }

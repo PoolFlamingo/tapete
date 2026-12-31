@@ -30,25 +30,29 @@ import { AbilityPicker } from "./ability-picker";
 import {
 	type Draft,
 	draftOf,
+	draftOfEffect,
 	durationsFor,
 	effectOfDraft,
 	givesOf,
 	isIncomplete,
-	lastsOf,
+	lastsOfDraft,
 	newDraft,
 	onlyNow,
+	problemOf,
 	ptOfGives,
+	solved,
 	withPt,
 	withTrait,
 } from "./draft";
 import { Chip, Chosen, FilterButton, FilterFields, TypePicker } from "./filter-fields";
-import { NO_FILTER, visibleOffers } from "./logic";
+import { countedByItself, isOnBattlefield, NO_FILTER, sameFilter, visibleOffers } from "./logic";
 import {
 	filterText,
 	givesText,
 	LASTS_NAMES,
 	loadSubtypes,
 	offerText,
+	targetsText,
 	useSubtypes,
 	WHOSE_NAMES,
 } from "./names";
@@ -87,12 +91,12 @@ function CounterSelect({
 	value,
 	onChange,
 }: {
-	card: CardId;
+	card: CardId | null;
 	value: string;
 	onChange: (kind: string) => void;
 }) {
 	const { t } = useLang();
-	const own = useTable((s) => s.cards[card]?.counters);
+	const own = useTable((s) => (card === null ? undefined : s.cards[card]?.counters));
 	const kinds = [
 		...new Set([
 			...Object.keys(own ?? {}),
@@ -119,7 +123,7 @@ function PtFields({
 	onChange,
 }: {
 	draft: Draft;
-	source: CardId;
+	source: CardId | null;
 	onChange: (d: Draft) => void;
 }) {
 	const { t } = useLang();
@@ -139,6 +143,7 @@ function PtFields({
 							next[i] = v ?? 0;
 							set({ [key]: next });
 						}}
+						live
 						min={-1000}
 						max={1000}
 						step={1}
@@ -311,10 +316,13 @@ function PlayerFields({ draft: d, onChange }: { draft: Draft; onChange: (d: Draf
 function ConditionFields({
 	condition: c,
 	source,
+	hasSource,
 	onChange,
 }: {
 	condition: Condition | null;
-	source: CardId;
+	source: CardId | null;
+	/** Without it, nothing can be asked of the card it comes from. */
+	hasSource: boolean;
 	onChange: (c: Condition | null) => void;
 }) {
 	const { t } = useLang();
@@ -339,22 +347,28 @@ function ConditionFields({
 	);
 	return (
 		<>
-			<Row label={t("Only")}>
+			<Row label={t("It counts")}>
 				<SelectField
 					value={c?.type ?? "always"}
 					onChange={choose}
 					width={W}
-					ariaLabel={t("Only")}
+					ariaLabel={t("It counts")}
 					options={[
 						{ value: "always", label: t("Always##condition") },
-						{ value: "sourceTapped", label: t("while it is tapped") },
-						{ value: "sourceUntapped", label: t("while it is untapped") },
+						...(hasSource
+							? [
+									{ value: "sourceTapped", label: t("while it is tapped") },
+									{ value: "sourceUntapped", label: t("while it is untapped") },
+								]
+							: []),
 						{ value: "myTurn", label: t("on my turn") },
 						{ value: "commanderInPlay", label: t("with my commander on the battlefield") },
 						{ value: "blessing", label: t("with the city's blessing") },
 						{ value: "monarch", label: t("while I'm the monarch") },
 						{ value: "atLeast", label: t("with so many cards…") },
-						{ value: "sourceCounters", label: t("with so many counters on it…") },
+						...(hasSource
+							? [{ value: "sourceCounters", label: t("with so many counters on it…") }]
+							: []),
 					]}
 				/>
 			</Row>
@@ -386,29 +400,153 @@ function ConditionFields({
 	);
 }
 
-function Line({ children }: { children: ReactNode }) {
-	return <div className="flex flex-col gap-1.5 border-t pt-2.5">{children}</div>;
+/** A part of the effect, with its question on top: what is given and who gets it never mix. */
+function Part({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section className="flex flex-col gap-2 border-t pt-2.5">
+			<h4 className="text-xs font-semibold text-primary">{title}</h4>
+			{children}
+		</section>
+	);
+}
+
+/** How many names are said of the cards it reaches. */
+const NAMED = 4;
+
+/** What the effect does as it is written now and whom it reaches, or what is missing. */
+function Outcome({
+	draft: d,
+	reached,
+	onChange,
+}: {
+	draft: Draft;
+	reached: CardId[] | null;
+	onChange: (d: Draft) => void;
+}) {
+	const { t } = useLang();
+	const cards = useTable((s) => s.cards);
+	if (d.does === "exile" || d.does === "control") return null;
+	const problem = problemOf(d);
+	const none = reached?.length === 0;
+	const names = (reached ?? []).slice(0, NAMED).map((id) => cards[id]?.origin?.name ?? t("a card"));
+	const more = (reached?.length ?? 0) - names.length;
+	const ability = problem && problem.type !== "nothing" ? counterName(problem.keyword, t) : "";
+	const whom =
+		d.does === "players"
+			? null
+			: d.to === "group"
+				? filterText(d.filter, t)
+				: d.to === "chosen" || d.to === "kept"
+					? null
+					: targetsText({ type: d.to }, cards, t);
+	return (
+		<div
+			aria-live="polite"
+			className={cn(
+				"flex min-w-0 flex-col items-start gap-1 rounded-lg border p-2 text-xs",
+				problem || none ? "border-amber-500/40 bg-amber-500/10" : "border-primary/30 bg-primary/5",
+				HIDE_TYPING,
+			)}
+		>
+			{!isIncomplete(d) && (
+				<p className="min-w-0 break-words">
+					<b className="font-semibold">{givesText(givesOf(d), t)}</b>
+					{whom !== null && ` → ${whom}`}
+				</p>
+			)}
+			{problem?.type === "nothing" && (
+				<p>{t("Say what it gives: power and toughness, an ability or a counter.")}</p>
+			)}
+			{problem?.type === "asked" && (
+				<p>
+					{t(
+						"It doesn't give anything yet. «{ability}» is in «Who gets it»: there it only looks for the cards that already have it.",
+						{ ability },
+					)}
+				</p>
+			)}
+			{problem?.type === "circular" && (
+				<p>{t("It only reaches the cards that already have «{ability}».", { ability })}</p>
+			)}
+			{problem && problem.type !== "nothing" && (
+				<Button size="xs" variant="outline" onClick={() => onChange(solved(d, problem))}>
+					<Icon icon="lucide:wand-sparkles" />
+					{problem.type === "asked"
+						? t("Give «{ability}»", { ability })
+						: t("Give it to all of them")}
+				</Button>
+			)}
+			{none && <p>{t("It reaches no card now.")}</p>}
+			{names.length > 0 && (
+				<p className="min-w-0 text-[11px] break-words text-muted-foreground">
+					{t("Now: {n}", { n: names.join(", ") + (more > 0 ? ` +${more}` : "") })}
+				</p>
+			)}
+		</div>
+	);
 }
 
 /**
- * **Give an effect from a card**: what it does, to whom and until when. It is linked to the card:
- * it goes away with it (`table_engine::linked`). A row for each thing, and what a row needs opens
- * under it, so everything the texts of the cards can do fits here (`draft.ts`): an effect the
- * card already says can be the starting point.
+ * **Give an effect from a card**: what it gives, who gets it and until when. It is linked to the
+ * card: it goes away with it (`table_engine::linked`). A row for each thing, and what a row needs
+ * opens under it, so everything the texts of the cards can do fits here (`draft.ts`): an effect
+ * the card already says can be the starting point.
  */
 export function LinkEffectDialog({ source }: { source: CardId }) {
+	const c = useTable((s) => s.cards[source]);
+	const [initial] = useState(() => newDraft(c?.attachedTo != null));
+	useEffect(() => {
+		if (!c) close();
+	}, [c]);
+	return c ? <EffectForm initial={initial} source={source} onClose={close} /> : null;
+}
+
+/** The same form for an effect in force: it is changed where it is, without ending it. */
+export function EditEffectDialog({ id, from }: { id: number; from: CardId | null }) {
+	const e = useTable((s) => s.general?.linked?.find((x) => x.effect.id === id)?.effect);
+	const [initial] = useState(() => (e ? draftOfEffect(e) : null));
+	const back = () =>
+		useScreen
+			.getState()
+			.open(from === null ? { kind: "tableEffects" } : { kind: "tableEffects", card: from });
+	// Somebody else may end it meanwhile.
+	const gone = !e || initial === null;
+	useEffect(() => {
+		if (gone) close();
+	}, [gone]);
+	return gone ? null : <EffectForm initial={initial} source={e.source} onClose={back} />;
+}
+
+function EffectForm({
+	initial,
+	source,
+	onClose,
+}: {
+	initial: Draft;
+	/** The card it comes from; what lasts until end of turn may outlive it. */
+	source: CardId | null;
+	onClose: () => void;
+}) {
 	const { t } = useLang();
 	useNames();
-	const c = useTable((s) => s.cards[source]);
+	const c = useTable((s) => (source === null ? undefined : s.cards[source]));
 	const me = useTable(actingSeat) ?? 0;
-	const [d, setD] = useState<Draft>(() => newDraft(c?.attachedTo != null));
-	const [filterOpen, setFilterOpen] = useState(false);
-	const [textsOpen, setTextsOpen] = useState(false);
-	const [reach, setReach] = useState<number | null>(null);
+	const [d, setD] = useState<Draft>(initial);
+	const editing = d.kept?.id ?? null;
+	const hasSource = c !== undefined && isOnBattlefield(c);
+	const offers = c ? visibleOffers(c).filter((x) => !editing || x.offer.does.type !== "hold") : [];
+	// One thing open at a time: the first one, what it gives.
+	const [panel, setPanel] = useState<"abilities" | "filter" | null>(
+		editing === null && offers.length === 0 ? "abilities" : null,
+	);
+	const [textsOpen, setTextsOpen] = useState(editing === null && offers.length <= 2);
+	const [reached, setReached] = useState<CardId[] | null>(null);
 	const set = (x: Partial<Draft>) => setD({ ...d, ...x });
 
 	const attachedTo = c?.attachedTo ?? null;
-	const paired = useTable((s) => partnerOf(s.general?.pairs, source) !== null);
+	const paired = useTable((s) => source !== null && partnerOf(s.general?.pairs, source) !== null);
+	const combat = useTable((s) => s.variants?.combat === true);
+	const byItself = editing === null && countedByItself(c, combat);
 	const isHold = d.does === "exile" || d.does === "control";
 	const incomplete = isIncomplete(d);
 	const effect = useMemo(
@@ -416,61 +554,85 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 		[d, source, attachedTo, me],
 	);
 
-	// How many it reaches now: the engine says it (the same count it will do).
+	// Whom it reaches now: the engine says it (the same count it will do).
 	useEffect(() => {
-		if (effect === null || effect.to.type === "nobody") return setReach(null);
+		if (effect === null || effect.to.type === "nobody") return setReached(null);
 		let alive = true;
 		const id = window.setTimeout(() => {
-			void op.reachOf(effect, me).then((ids) => alive && setReach(ids.length));
+			void op.reachNow(effect, me, editing).then((ids) => alive && setReached(ids));
 		}, 120);
 		return () => {
 			alive = false;
 			window.clearTimeout(id);
 		};
-	}, [effect, me]);
-
-	useEffect(() => {
-		if (!c) close();
-	}, [c]);
-	if (!c) return null;
+	}, [effect, me, editing]);
 
 	const choosesCards = isHold || (d.does === "cards" && d.to === "chosen");
 	const ok = () => {
-		close();
-		const lasts = lastsOf(d.lasts, me);
-		if (d.does === "exile" || d.does === "control") return op.holdChosen(source, d.does, lasts);
+		const lasts = lastsOfDraft(d, me);
 		if (choosesCards) {
-			return op.giveToChosen(source, givesOf(d), lasts, null, { condition: d.condition });
+			close();
+			if (d.does === "exile" || d.does === "control") return op.holdChosen(source, d.does, lasts);
+			const rest = { source, gives: givesOf(d), lasts, condition: d.condition };
+			if (editing === null) {
+				return op.giveToChosen(source, rest.gives, lasts, null, { condition: d.condition });
+			}
+			const had = d.kept?.to.type === "cards" ? d.kept.to.cards : [];
+			return op.editChosen(editing, { ...rest, offer: null, snapshot: false }, had);
 		}
-		if (effect) void op.apply(effect);
+		if (!effect) return;
+		onClose();
+		if (editing === null) void op.apply(effect);
+		else void op.edit(editing, effect);
 	};
-	const preset = GROUPS.find((g) => JSON.stringify(g.filter) === JSON.stringify(d.filter));
+	const preset = GROUPS.find((g) => sameFilter(g.filter, d.filter));
 	const to = d.to === "group" ? (preset?.value ?? "filter") : d.to;
 	const setTo = (v: string) => {
 		const group = GROUPS.find((g) => g.value === v);
-		setFilterOpen(v === "filter");
+		setPanel(v === "filter" ? "filter" : null);
 		if (group) set({ to: "group", filter: group.filter });
 		else if (v === "filter") set({ to: "group" });
 		else set({ to: v as Draft["to"] });
 	};
+	const durations = (x: Draft) => durationsFor(x, c?.tapped === true, hasSource);
 	const setDoes = (does: Draft["does"]) => {
 		const next = { ...d, does };
-		setD(durationsFor(next, c.tapped).includes(d.lasts) ? next : { ...next, lasts: "whileSource" });
+		const [first = "endOfTurn"] = durations(next);
+		setD(durations(next).includes(d.lasts) ? next : { ...next, lasts: first });
 	};
-	const offers = visibleOffers(c);
 	const forced = onlyNow(d);
-	const attaches = attachedTo !== null || /\b(Aura|Equipment)\b/.test(c.origin?.info.kind ?? "");
+	const attaches =
+		hasSource && (attachedTo !== null || /\b(Aura|Equipment)\b/.test(c.origin?.info.kind ?? ""));
+	const keptCards = d.kept?.to.type === "cards" ? d.kept.to.cards.length : 0;
+	const name = c?.origin?.name ?? t("a card");
 	return (
-		<Dialog open onOpenChange={(o) => !o && close()}>
+		<Dialog open onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader className={HIDE_TYPING}>
-					<DialogTitle>{t("Give an effect")}</DialogTitle>
+					<DialogTitle>
+						{editing === null ? t("Give an effect") : t("Change the effect")}
+					</DialogTitle>
 					<DialogDescription className="truncate">
-						{t("From {name}: it goes away with it.", { name: c.origin?.name ?? t("a card") })}
+						{editing === null || hasSource
+							? t("From {name}: it goes away with it.", { name })
+							: name}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
 					<div className="flex flex-col gap-2.5 p-1">
+						{byItself && (
+							<p className="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs">
+								<Icon
+									icon="lucide:wand-sparkles"
+									className="mt-0.5 size-4 shrink-0 text-emerald-500"
+								/>
+								<span className="min-w-0">
+									{t(
+										"The table already counts what this card says in combat: you don't have to give it. The cards it reaches show it.",
+									)}
+								</span>
+							</p>
+						)}
 						{offers.length > 0 && (
 							<div className="flex flex-col gap-1">
 								<Button
@@ -494,9 +656,9 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 											variant="outline"
 											className="h-auto min-h-7 min-w-0 justify-start py-1 text-left whitespace-normal"
 											onClick={() => {
-												setD(draftOf(x.offer));
+												setD({ ...draftOf(x.offer), kept: d.kept });
 												setTextsOpen(false);
-												setFilterOpen(x.offer.chooseType);
+												setPanel(x.offer.chooseType ? "filter" : null);
 											}}
 										>
 											<Icon icon="lucide:sparkles" className="shrink-0" />
@@ -514,33 +676,44 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 								options={[
 									{ value: "cards", label: t("Give something to cards") },
 									{ value: "players", label: t("Change combat for players") },
-									{ value: "exile", label: t("Exile cards for a while") },
-									{ value: "control", label: t("Take control of cards") },
+									...(editing === null
+										? [
+												{ value: "exile" as const, label: t("Exile cards for a while") },
+												{ value: "control" as const, label: t("Take control of cards") },
+											]
+										: []),
 								]}
 							/>
 						</Row>
 						{d.does === "cards" && (
 							<>
-								<PtFields draft={d} source={source} onChange={setD} />
-								<AbilityPicker
-									gives={d.gives}
-									onChange={(gives) => set({ gives })}
-									onTrait={(kind, on) => setD(withTrait(d, kind, on))}
-								/>
-								<Line>
-									<Row label={t("To whom")}>
+								<Part title={t("What it gives")}>
+									<AbilityPicker
+										gives={d.gives}
+										open={panel === "abilities"}
+										onOpen={(o) => setPanel(o ? "abilities" : null)}
+										onChange={(gives) => set({ gives })}
+										onTrait={(kind, on) => setD(withTrait(d, kind, on))}
+									/>
+									<PtFields draft={d} source={source} onChange={setD} />
+								</Part>
+								<Part title={t("Who gets it")}>
+									<Row label={t("Which cards")}>
 										<SelectField
 											value={to}
 											onChange={setTo}
 											width={d.to === "group" ? "w-44" : W}
-											ariaLabel={t("To whom")}
+											ariaLabel={t("Which cards")}
 											options={[
+												...(keptCards > 0
+													? [{ value: "kept", label: `${t("The same cards")} (${keptCards})` }]
+													: []),
 												{ value: "others", label: t("My other creatures") },
 												{ value: "mine", label: t("All my creatures") },
 												{ value: "opponents", label: t("My opponents' creatures") },
 												{ value: "all", label: t("Everyone's creatures") },
 												{ value: "filter", label: t("With a filter…") },
-												{ value: "source", label: t("Itself") },
+												...(hasSource ? [{ value: "source", label: t("Itself") }] : []),
 												...(attaches
 													? [{ value: "attachedTo", label: t("What it is attached to") }]
 													: []),
@@ -549,33 +722,46 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 											]}
 										/>
 										{d.to === "group" && (
-											<FilterButton open={filterOpen} onClick={() => setFilterOpen(!filterOpen)} />
+											<FilterButton
+												open={panel === "filter"}
+												onClick={() => setPanel(panel === "filter" ? null : "filter")}
+											/>
 										)}
 									</Row>
-									{d.to === "group" && filterOpen && (
+									{d.to === "group" && panel === "filter" && (
 										<FilterFields filter={d.filter} onChange={(filter) => set({ filter })} />
 									)}
 									{d.to === "group" && (
 										<SwitchRow
 											label={t("Only the ones there now")}
-											help={t("The ones that enter later don't get it, as with a spell.")}
+											help={
+												forced && d.lasts !== "combatDamage" && d.lasts !== "nextUntap"
+													? t(
+															"It changes the power or toughness they are chosen by, so it stays on the ones there now.",
+														)
+													: t("The ones that enter later don't get it, as with a spell.")
+											}
 											value={d.snapshot || forced}
 											disabled={forced}
 											onChange={(snapshot) => set({ snapshot })}
 										/>
 									)}
-								</Line>
+								</Part>
 							</>
 						)}
-						{d.does === "players" && <PlayerFields draft={d} onChange={setD} />}
-						<Line>
-							<Row label={t("Until when")}>
+						{d.does === "players" && (
+							<Part title={t("What it gives")}>
+								<PlayerFields draft={d} onChange={setD} />
+							</Part>
+						)}
+						<Part title={t("Until when")}>
+							<Row label={t("It lasts")}>
 								<SelectField
 									value={d.lasts}
 									onChange={(lasts) => set({ lasts })}
 									width={W}
 									ariaLabel={t("Until when")}
-									options={durationsFor(d, c.tapped).map((x: Lasts["type"]) => ({
+									options={durations(d).map((x: Lasts["type"]) => ({
 										value: x,
 										label: t(LASTS_NAMES[x]),
 									}))}
@@ -585,26 +771,20 @@ export function LinkEffectDialog({ source }: { source: CardId }) {
 								<ConditionFields
 									condition={d.condition}
 									source={source}
+									hasSource={hasSource}
 									onChange={(condition) => set({ condition })}
 								/>
 							)}
-						</Line>
+						</Part>
 					</div>
 				</DialogBody>
-				<p
-					className={cn("line-clamp-2 min-w-0 text-[11px] text-muted-foreground", HIDE_TYPING)}
-					aria-live="polite"
-				>
-					{!isHold && !incomplete && givesText(givesOf(d), t)}
-					{!incomplete && d.does === "cards" && d.to === "group" && ` → ${filterText(d.filter, t)}`}
-					{reach !== null && ` · ${t("Now: {n}", { n: reach })}`}
-				</p>
+				<Outcome draft={d} reached={reached} onChange={setD} />
 				<DialogFooter className={HIDE_TYPING}>
-					<Button variant="outline" onClick={close}>
+					<Button variant="outline" onClick={onClose}>
 						{t("Cancel")}
 					</Button>
 					<Button onClick={ok} disabled={!choosesCards ? effect === null : incomplete}>
-						{choosesCards ? t("Choose cards…") : t("Give##effect")}
+						{choosesCards ? t("Choose cards…") : editing === null ? t("Give##effect") : t("Save")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

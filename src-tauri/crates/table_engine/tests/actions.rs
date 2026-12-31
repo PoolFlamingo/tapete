@@ -134,6 +134,7 @@ fn name(a: &Action) -> &'static str {
         Action::Link { .. } => "Link",
         Action::LinkTargets { .. } => "LinkTargets",
         Action::LinkPause { .. } => "LinkPause",
+        Action::LinkEdit { .. } => "LinkEdit",
         Action::Unlink { .. } => "Unlink",
         Action::HoldCards { .. } => "HoldCards",
         Action::ReleaseHold { .. } => "ReleaseHold",
@@ -144,6 +145,7 @@ fn name(a: &Action) -> &'static str {
         Action::GhostPoison { .. } => "VenenoFantasma",
         Action::GhostBlocks { .. } => "GhostBlocks",
         Action::GhostMana { .. } => "GhostMana",
+        Action::Loyalty { .. } => "Loyalty",
         Action::Finish { .. } => "Terminar",
         Action::Undo { .. } => "Deshacer",
         Action::Redo => "Rehacer",
@@ -1010,6 +1012,23 @@ fn every_catalog_action() {
         add: vec![other],
         remove: vec![source],
     });
+    let changed = table_engine::linked::NewEffect {
+        source: Some(source),
+        gives: table_engine::linked::Gives {
+            traits: vec!["Haste".into()],
+            ..Default::default()
+        },
+        to: table_engine::linked::Targets::Cards { cards: vec![other] },
+        lasts: table_engine::linked::Lasts::EndOfTurn,
+        condition: None,
+        offer: None,
+        snapshot: false,
+    };
+    l.do_it(Action::LinkEdit {
+        id: 1,
+        effect: changed,
+    });
+    assert_eq!(l.p().linked[0].gives.traits, ["Haste"]);
     l.do_it(Action::LinkPause { id: 1, value: true });
     assert!(l.p().linked[0].paused);
     l.do_it(Action::Unlink { ids: vec![1] });
@@ -1126,6 +1145,23 @@ fn every_catalog_action() {
         Err(Rejection::NotFound)
     );
     s.made.insert("DecidirSparring");
+    let own = s.zone(ME, Zone::Command)[0];
+    s.do_it(Action::Move {
+        cards: vec![own],
+        to: Destination {
+            zone: DestinationZone::Owned(Zone::Battlefield),
+            player: None,
+            position: Position::Top,
+        },
+        how: None,
+    });
+    s.do_it(Action::Loyalty {
+        card: own,
+        change: 1,
+        text: String::new(),
+        does: vec![Action::Draw { n: 1 }],
+        anyway: false,
+    });
     s.do_it(Action::Concede);
     made.extend(s.made);
     // The ghosts that fight, at their own table: they block and their mana is corrected by hand.
@@ -1225,6 +1261,7 @@ const ALL: &[&str] = &[
     "Link",
     "LinkTargets",
     "LinkPause",
+    "LinkEdit",
     "Unlink",
     "HoldCards",
     "ReleaseHold",
@@ -1234,6 +1271,7 @@ const ALL: &[&str] = &[
     "Unpair",
     "GhostBlocks",
     "GhostMana",
+    "Loyalty",
     "AmontonarTierras",
     "ControlarTurno",
     "FijarPaso",

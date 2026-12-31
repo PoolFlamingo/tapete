@@ -36,4 +36,13 @@ withCounter: boolean,
 /**
  * With counters, equipped, or enchanted by an Aura of its controller.
  */
-modified: boolean, minPower: number | null, maxPower: number | null, };
+modified: boolean, minPower: number | null, maxPower: number | null, 
+/**
+ * Catalogue 19, like the two below: what is not asked for is not written, so earlier games
+ * keep their fingerprint.
+ */
+minToughness?: number | null, maxToughness?: number | null, 
+/**
+ * "With power **or** toughness 1 or less": one of the two is enough.
+ */
+powerOrToughness?: boolean, };

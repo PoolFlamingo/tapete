@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::apply::Touched;
+use crate::combat::effects::{given, GivenTraits};
 use crate::combat::CombatView;
 use crate::death::{out_of_game, Cause};
 use crate::format::{Format, Options, Variants};
@@ -230,6 +231,15 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<AppliedEffect>>", optional)]
     pub linked: Vec<AppliedEffect>,
+    /// The abilities that the combat assistance already counts for it because of another card,
+    /// without anybody linking them (`combat::effects::given`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<GivenTraits>>", optional)]
+    pub given: Vec<GivenTraits>,
+    /// It has already used a loyalty ability this turn (catalogue 19).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub loyalty_used: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -338,7 +348,23 @@ fn general_view(p: &Game, m: Viewer) -> GeneralView {
     }
 }
 
-fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer, applied: &Applied) -> CardView {
+/// What the cards have from others now: linked and counted by itself.
+struct FromOthers {
+    applied: Applied,
+    given: BTreeMap<CardId, Vec<GivenTraits>>,
+}
+
+impl FromOthers {
+    fn of(p: &Game) -> FromOthers {
+        let applied = linked::applied(p);
+        FromOthers {
+            given: given(p, &applied),
+            applied,
+        }
+    }
+}
+
+fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer, others: &FromOthers) -> CardView {
     let me = m.player();
     CardView {
         id: c.id,
@@ -358,6 +384,7 @@ fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer, applied: &Applied)
         pt: c.pt.clone(),
         attached_to: c.attached_to,
         return_to: c.return_to,
+        loyalty_used: c.loyalty_used,
         pos: c.pos,
         z: c.z,
         highlighted: c.highlighted,
@@ -374,7 +401,8 @@ fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer, applied: &Applied)
                 _ => false,
             },
         revealed: c.view_for == crate::model::Visibility::Everyone,
-        linked: applied.of(c.id).to_vec(),
+        linked: others.applied.of(c.id).to_vec(),
+        given: others.given.get(&c.id).cloned().unwrap_or_default(),
     }
 }
 
@@ -404,20 +432,20 @@ fn zone_view(p: &Game, z: &ZoneRef, m: Viewer) -> ZoneView {
 
 /// The card as the viewer sees it, if they see any of it (if it is in a hidden zone and
 /// they do not know it, `None`: for them it does not exist).
-fn card_for(p: &Game, id: CardId, m: Viewer, applied: &Applied) -> Option<CardView> {
+fn card_for(p: &Game, id: CardId, m: Viewer, others: &FromOthers) -> Option<CardView> {
     let c = p.cards.get(&id)?;
     let (z, i) = p.location(id)?;
     let known = sees(p, c, &z, i, m);
     if !open_zone(p, &z, m) && !known {
         return None;
     }
-    Some(card_view(c, z, known, m, applied))
+    Some(card_view(c, z, known, m, others))
 }
 
 pub fn view(p: &Game, m: Viewer) -> TableView {
     let mut cards = Vec::new();
     let mut zones = Vec::new();
-    let applied = linked::applied(p);
+    let others = FromOthers::of(p);
     for (z, ids) in &p.zones {
         let vz = zone_view(p, z, m);
         let open = vz.cards.is_some();
@@ -425,7 +453,7 @@ pub fn view(p: &Game, m: Viewer) -> TableView {
             let Some(c) = p.cards.get(id) else { continue };
             let known = sees(p, c, z, i, m);
             if open || known {
-                cards.push(card_view(c, *z, known, m, &applied));
+                cards.push(card_view(c, *z, known, m, &others));
             }
         }
         zones.push(vz);
@@ -466,9 +494,9 @@ pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
     }
     let mut cards = Vec::new();
     let mut removed = Vec::new();
-    let applied = linked::applied(p);
+    let others = FromOthers::of(p);
     for id in ids {
-        match card_for(p, id, m, &applied) {
+        match card_for(p, id, m, &others) {
             Some(c) => cards.push(c),
             None => removed.push(id),
         }

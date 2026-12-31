@@ -344,6 +344,10 @@ pub struct Card {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "devolverA")]
     pub return_to: Option<PlayerId>,
+    /// It has used a loyalty ability this turn (`loyalty`). Catalogue v19: false is not written,
+    /// so earlier games keep their fingerprint.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub loyalty_used: bool,
 }
 
 impl Card {
@@ -374,6 +378,7 @@ impl Card {
             entered_round: 0,
             ability: None,
             return_to: None,
+            loyalty_used: false,
         }
     }
 
@@ -388,6 +393,7 @@ impl Card {
         self.phased_out = false;
         self.does_not_untap = false;
         self.return_to = None;
+        self.loyalty_used = false;
         self.counters.clear();
         self.keywords.clear();
         self.labels.clear();
@@ -508,6 +514,10 @@ pub struct CardInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pair_text: Option<String>,
+    /// The loyalty abilities it has and gives (`loyalty`). Catalogue 19.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub loyalty_text: Option<crate::loyalty::LoyaltyText>,
 }
 
 impl CardInfo {

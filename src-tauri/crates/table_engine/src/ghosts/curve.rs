@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 
 use super::{creatures, GhostBoard, GhostCreature, GhostTurn, Kinds, Pressure, MAX_PLAYED};
+use crate::format::Format;
 use crate::ids::CardId;
 use crate::model::{Game, Zone, ZoneRef};
 use crate::random::{Rng, SplitMix64};
@@ -27,8 +28,19 @@ const RAMP_UNTIL: u32 = 4;
 const ROCK_COST: u8 = 2;
 /// What a card that is not a creature nor mana costs on average.
 const OTHER_COST: u8 = 3;
-/// One of this many of those cards draws another one.
-const DRAWS_ONE_IN: u64 = 4;
+/// Of a hundred of those cards, how many put small creatures on the table and how many draw, in
+/// the same ten decks: without this a third of their deck did nothing at all.
+const MAKE_CREATURES: u64 = 10;
+const DRAW: u64 = 27;
+/// How many creatures and how many cards, on average.
+const MADE_AT_ONCE: usize = 2;
+const DRAWN_AT_ONCE: usize = 2;
+/// In Commander a deck never runs out of creatures: from this turn on, and every so many, one that
+/// has none in its hand and few on the table casts its commander, again if it had died.
+const COMMANDER_FROM: u32 = 5;
+const COMMANDER_EVERY: u32 = 3;
+const COMMANDER_COST: usize = 5;
+const FEW: usize = 3;
 /// With the sparring on, from this turn on it keeps mana to answer with some turns: half of it,
 /// up to this much.
 const HOLDS_FROM: u32 = 2;
@@ -146,6 +158,35 @@ fn draw(library: &mut Kinds, hand: &mut Kinds, random: &mut Rng) {
     }
 }
 
+/// The creatures it can pay, the most expensive first, and again with what is left.
+fn play_creatures(
+    hand: &mut Kinds,
+    mana: &mut u8,
+    played: &mut Vec<GhostCreature>,
+    random: &mut Rng,
+) {
+    while let Some(i) = (0..7usize.min(usize::from(*mana)))
+        .rev()
+        .find(|i| hand.creatures.get(*i).is_some_and(|n| *n > 0))
+    {
+        if played.len() >= MAX_PLAYED {
+            return;
+        }
+        let cost = i as u8 + 1;
+        take(hand, Kind::Creature(i));
+        *mana -= cost;
+        played.extend(creatures::of_cost(cost, random).cloned());
+    }
+}
+
+fn casts_its_commander(p: &Game, b: &GhostBoard, hand: &Kinds) -> bool {
+    p.format == Format::Commander
+        && b.turns >= COMMANDER_FROM
+        && (b.turns - COMMANDER_FROM).is_multiple_of(COMMANDER_EVERY)
+        && hand.creatures.iter().all(|n| *n == 0)
+        && p.zone(&ZoneRef::from(b.seat, Zone::Battlefield)).len() < FEW
+}
+
 /// The opening hand and what is left in the library.
 fn opening(pressure: Pressure, random: &mut Rng) -> (Kinds, Kinds) {
     let mut out = (Kinds::default(), deck(pressure));
@@ -218,6 +259,9 @@ pub(super) fn turn(p: &Game, b: &GhostBoard, pressure: Pressure) -> GhostTurn {
         (b.hand, b.library)
     };
     draw(&mut library, &mut hand, &mut random);
+    if casts_its_commander(p, b, &hand) {
+        put(&mut hand, Kind::Creature(COMMANDER_COST - 1));
+    }
     let land = take(&mut hand, Kind::Land);
     let from_creatures = that_make_mana(p, b);
     let fixed = b
@@ -269,21 +313,7 @@ pub(super) fn turn(p: &Game, b: &GhostBoard, pressure: Pressure) -> GhostTurn {
             &mut random,
         );
     }
-    // The most expensive creature it can pay, and again with what is left.
-    while let Some(i) = (0..7usize.min(usize::from(mana)))
-        .rev()
-        .find(|i| hand.creatures.get(*i).is_some_and(|n| *n > 0))
-    {
-        if played.len() >= MAX_PLAYED {
-            break;
-        }
-        let cost = i as u8 + 1;
-        take(&mut hand, Kind::Creature(i));
-        mana -= cost;
-        if let Some(c) = creatures::of_cost(cost, &mut random) {
-            played.push(c.clone());
-        }
-    }
+    play_creatures(&mut hand, &mut mana, &mut played, &mut random);
     if b.turns >= RAMP_UNTIL {
         ramp(
             &mut hand,
@@ -296,8 +326,17 @@ pub(super) fn turn(p: &Game, b: &GhostBoard, pressure: Pressure) -> GhostTurn {
     }
     while mana >= OTHER_COST && take(&mut hand, Kind::Other) {
         mana -= OTHER_COST;
-        if random.below(DRAWS_ONE_IN) == 0 {
-            draw(&mut library, &mut hand, &mut random);
+        let what = random.below(100);
+        if what < MAKE_CREATURES {
+            if let Some(c) = creatures::of_cost(1, &mut random) {
+                let room = MAX_PLAYED.saturating_sub(played.len());
+                played.extend(std::iter::repeat_n(c.clone(), MADE_AT_ONCE.min(room)));
+            }
+        } else if what < MAKE_CREATURES + DRAW {
+            for _ in 0..DRAWN_AT_ONCE {
+                draw(&mut library, &mut hand, &mut random);
+            }
+            play_creatures(&mut hand, &mut mana, &mut played, &mut random);
         }
     }
     // What does not fit in the hand: first what it needs the least, then the cheapest creatures.

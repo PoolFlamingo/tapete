@@ -1177,6 +1177,13 @@ async fn host_keeps_hand_for_absent_player() {
 async fn kicked_player_is_eliminated_cut_and_locked_out() {
     let p = game(2).await;
     everyone_keeps(&p).await;
+    // Even with the game paused, when nobody can play (the host either).
+    p.host.table.with_session(|s| {
+        let s = s.as_mut().unwrap();
+        s.action(Action::Pause { value: true }, None).unwrap();
+        let e = s.action(Action::Draw { n: 1 }, None).unwrap_err();
+        assert_eq!(e.params.get("reason").map(String::as_str), Some("Paused"));
+    });
     let node = p.guests[1].ep.id();
     let player = p.host_state.kick(node);
     assert_eq!(player, Some(PlayerId(2)));
@@ -1861,6 +1868,131 @@ async fn a_guest_blocks_and_confirms_a_combat_and_everyone_sees_it() {
         assert!(g.arrows.is_empty(), "the combat closed");
         assert_eq!(g.combat_deaths.len(), 2, "two 3/3 trade");
     });
+}
+
+#[tokio::test]
+async fn a_guests_pause_planeswalker_and_edited_effect_are_everyones() {
+    // Catalogue 19 (protocol 25) over the network: whoever pauses stops the host and the others
+    // too, and a loyalty ability and a changed effect of a guest leave the same game everywhere.
+    use table_engine::linked::{CardFilter, Gives, Lasts, NewEffect, Targets};
+
+    let mut deck = test_deck();
+    for c in &mut deck.cards {
+        if !c.origin.info.is_land {
+            c.origin.info.power = Some("1".into());
+            c.origin.info.toughness = Some("4".into());
+            c.origin.info.kind = Some("Creature — Human".into());
+            c.origin.info.loyalty = Some("3".into());
+        }
+    }
+    let p = game_with(vec![deck, test_deck()]).await;
+    everyone_keeps(&p).await;
+    let host = &p.host.table;
+    let guest = &p.guests[0].table;
+
+    act(guest, Action::Pause { value: true }).unwrap();
+    all_equal(&p).await;
+    let before = seq(host);
+    assert_eq!(act(host, Action::Draw { n: 1 }).unwrap_err(), "Paused");
+    // A guest's play goes to the host, which refuses it.
+    for j in &p.guests {
+        act(&j.table, Action::Draw { n: 1 }).unwrap();
+        wait_for("the refusal", || pending(&j.table) == 0).await;
+    }
+    all_equal(&p).await;
+    assert_eq!(seq(host), before, "nothing moved");
+    act(&p.guests[1].table, Action::Pause { value: false }).unwrap();
+    all_equal(&p).await;
+    // Who starts is drawn: the turn goes round until it is the guest's.
+    let all = [host, guest, &p.guests[1].table];
+    loop {
+        let turn = host.with_session(|s| s.as_ref().unwrap().game().turn.active);
+        if turn == PlayerId(1) {
+            break;
+        }
+        act(all[turn.0 as usize], Action::PassTurn).unwrap();
+        wait_for("the turn", || pending(&p.guests[1].table) == 0).await;
+        all_equal(&p).await;
+    }
+
+    let walker = creature_in_hand(guest, PlayerId(1));
+    let to = Destination {
+        zone: DestinationZone::Owned(Zone::Battlefield),
+        player: None,
+        position: Position::Top,
+    };
+    act(
+        guest,
+        Action::Move {
+            cards: vec![walker],
+            to,
+            how: None,
+        },
+    )
+    .unwrap();
+    all_equal(&p).await;
+    let life = host.with_session(|s| s.as_ref().unwrap().game().player(PlayerId(0)).unwrap().life);
+    let ability = Action::Loyalty {
+        card: walker,
+        change: 2,
+        text: "Each opponent loses 1 life.".into(),
+        does: vec![Action::LifeToAll {
+            delta: -1,
+            opponents_only: true,
+        }],
+        anyway: false,
+    };
+    act(guest, ability.clone()).unwrap();
+    all_equal(&p).await;
+    // Once per turn: the second one is refused.
+    act(guest, ability).unwrap();
+    all_equal(&p).await;
+
+    let effect = |max_toughness| NewEffect {
+        source: Some(walker),
+        gives: Gives {
+            traits: vec!["Can't be blocked".into()],
+            ..Gives::default()
+        },
+        to: Targets::Group {
+            filter: CardFilter {
+                max_power: Some(0),
+                max_toughness: Some(max_toughness),
+                power_or_toughness: true,
+                ..CardFilter::default()
+            },
+            except: vec![],
+        },
+        lasts: Lasts::WhileSource,
+        condition: None,
+        offer: None,
+        snapshot: false,
+    };
+    act(guest, Action::Link { effect: effect(3) }).unwrap();
+    all_equal(&p).await;
+    let reached = |m: &MemoryTable| {
+        m.with_session(|s| {
+            let g = s.as_ref().unwrap().game();
+            let on = table_engine::linked::applied(g);
+            (g.linked[0].id, !on.of(walker).is_empty())
+        })
+    };
+    let (id, there) = reached(host);
+    assert!(!there, "a 1/4 is neither of power 0 nor of toughness 3");
+    let edit = Action::LinkEdit {
+        id,
+        effect: effect(4),
+    };
+    act(guest, edit).unwrap();
+    all_equal(&p).await;
+    for m in all {
+        assert_eq!(reached(m), (id, true));
+        m.with_session(|s| {
+            let g = s.as_ref().unwrap().game();
+            assert_eq!(table_engine::loyalty::loyalty_of(&g.cards[&walker]), 5);
+            assert_eq!(g.player(PlayerId(0)).unwrap().life, life - 1);
+        });
+    }
 }
 
 #[tokio::test]

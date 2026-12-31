@@ -46,6 +46,7 @@ const MINE: ReadonlySet<Action["type"]> = new Set<Action["type"]>([
 	"attachNote",
 	"reminder",
 	"changePlaymat",
+	"pause",
 	"undo",
 	"redo",
 	"restart",

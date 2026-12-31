@@ -112,6 +112,8 @@ import type { TableMessage } from "@/bindings/TableMessage";
 import type { TableState } from "@/bindings/TableState";
 import type { TableView } from "@/bindings/TableView";
 import type { Tag } from "@/bindings/Tag";
+import type { TokenSource } from "@/bindings/TokenSource";
+import type { TokenSpec } from "@/bindings/TokenSpec";
 import type { TransferChoice } from "@/bindings/TransferChoice";
 import type { TransferDecision } from "@/bindings/TransferDecision";
 import type { TransferResolution } from "@/bindings/TransferResolution";
@@ -445,12 +447,16 @@ export interface Commands {
 	};
 	table_next_game: { args: Record<string, never>; result: null };
 	table_action: { args: { action: Action; asPlayer: PlayerId | null }; result: null };
-	table_effect_reach: { args: { effect: NewEffect; player: PlayerId }; result: CardId[] };
+	table_effect_reach: {
+		args: { effect: NewEffect; player: PlayerId; editing: number | null };
+		result: CardId[];
+	};
 	table_subtypes: { args: { lang: DesignLang }; result: [string, string | null][] };
 	table_save: { args: Record<string, never>; result: null };
 	table_leave: { args: { save: boolean }; result: null };
 	table_card_info: { args: { card: CardId }; result: CardRules };
 	table_scryfall_origin: { args: { scryfallId: string }; result: CardOrigin };
+	table_token_for: { args: { token: TokenSpec; player: PlayerId }; result: TokenSource };
 	table_originals: { args: { ids: string[]; language: string }; result: null };
 	table_sparring_card: { args: { name: string }; result: CardOrigin };
 	table_playmat_get: { args: { deck: string | null }; result: Playmat | null };

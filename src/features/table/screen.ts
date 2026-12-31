@@ -25,8 +25,12 @@ export type TableDialog =
 			/** What was being written when it went to choose the source. */
 			draft?: { kind: string; n: number };
 	  }
-	/** Give an effect from this card (`linked/effect-dialog.tsx`). */
+	/**
+	 * Give an effect from this card, or change one in force (`linked/effect-dialog.tsx`): then,
+	 * `from` is the card whose list of effects it was opened from.
+	 */
 	| { kind: "linkEffect"; source: CardId }
+	| { kind: "editEffect"; id: number; from: CardId | null }
 	/** The creature type of an offer («of the chosen type»). */
 	| { kind: "linkType"; card: CardId; offer: number }
 	/** The effects on the table; `card`: only those that come from it or reach it. */

@@ -10,7 +10,7 @@ import { CardImage, visibleFace } from "./card-image";
 import { counterName, isTemporary } from "./counters";
 import { closeEnlarged, enlargedWidth, useCloseOnOutsideTap } from "./enlarge";
 import { seatName } from "./ghosts/logic";
-import { LinkedBreakdown, PairLine } from "./linked/badges";
+import { GivenBreakdown, LinkedBreakdown, PairLine } from "./linked/badges";
 import { partnerOf } from "./linked/pairs";
 import { MobileEnlargedCard } from "./mobile-enlarged-card";
 import { ptOf } from "./pt";
@@ -79,6 +79,7 @@ export function LargeView() {
 			pt?.changed ||
 			c.keywords.length > 0 ||
 			(c.linked?.length ?? 0) > 0 ||
+			(c.given?.length ?? 0) > 0 ||
 			paired ||
 			own.length > 0 ||
 			c.labels.length > 0 ||
@@ -135,6 +136,7 @@ export function LargeView() {
 				</div>
 			)}
 			{c.linked && c.linked.length > 0 && <LinkedBreakdown linked={c.linked} />}
+			{c.given && c.given.length > 0 && <GivenBreakdown given={c.given} />}
 			<PairLine id={c.id} />
 			{own.length > 0 && (
 				<span className="flex flex-wrap items-center gap-x-1.5 text-white/80">

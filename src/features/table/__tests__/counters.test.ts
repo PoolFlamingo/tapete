@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CUSTOM, rememberCustom, toggleFavorite, typedKind } from "../counters";
+import { MAX_CUSTOM, rememberCustom, toggleFavorite, typedAbility, typedKind } from "../counters";
 
 // A translating `t()`: the catalog name differs from the kind once translated.
 const t = (s: string) => (s === "Shield" ? "Escudo" : s);
@@ -25,6 +25,15 @@ describe("custom and favorite counters", () => {
 		for (let i = 0; i < MAX_CUSTOM + 5; i++) l = rememberCustom(l, `c${i}`);
 		expect(l).toHaveLength(MAX_CUSTOM);
 		expect(l[0]).toBe(`c${MAX_CUSTOM + 4}`);
+	});
+
+	it("an ability written as a text is that ability, in either language", () => {
+		const es = (x: string) => (x === "Defender" ? "Defensor" : x);
+		expect(typedAbility(" defensor ", es)).toBe("Defender");
+		expect(typedAbility("Can't be blocked", es)).toBe("Can't be blocked");
+		expect(typedAbility("Protection from white", es)).toBe("Protection from white");
+		// A tag with the name of a colour, or any other text, is only a tag.
+		for (const x of ["white", "Elegida", ""]) expect(typedAbility(x, es)).toBeNull();
 	});
 
 	it("typed text that matches the catalog is that kind", () => {

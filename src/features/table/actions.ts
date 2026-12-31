@@ -10,12 +10,13 @@ import type { SharedZone } from "@/bindings/SharedZone";
 import type { Zone } from "@/bindings/Zone";
 import type { ZoneRef } from "@/bindings/ZoneRef";
 import { markForTranslation, standaloneTranslation } from "@/components/language-provider";
-import { errorMessage, isAppError } from "@/lib/errors";
+import { errorMessage, isAppError, PAUSED } from "@/lib/errors";
 import { call } from "@/lib/ipc";
 import { useLive } from "@/stores/live-store";
 import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
+import { blockedByPause, isPaused } from "./pause-logic";
 import { useScreen } from "./screen";
 import { forControlledTurn } from "./turn-control-logic";
 
@@ -33,6 +34,18 @@ function warnViewOnly() {
 	toast.info(standaloneTranslation(VIEW_ONLY));
 }
 
+/** Says that the game is paused: a single notice, however many times something is tried. */
+function warnPaused() {
+	toast.info(standaloneTranslation(PAUSED), { id: "table-paused" });
+}
+
+/** Whether the pause stops what counts taps before sending them (life): it says so at once. */
+export function stoppedByPause(): boolean {
+	if (!isPaused(useTable.getState().general)) return false;
+	warnPaused();
+	return true;
+}
+
 export async function perform(
 	action: Action,
 	/** Sent as it is even while I control someone's turn: what is explicitly mine. */
@@ -43,6 +56,11 @@ export async function perform(
 	// Whoever is only watching does not play (the host would reject it too).
 	if (useNet.getState().role === "spectator") {
 		warnViewOnly();
+		return false;
+	}
+	// Paused, nothing moves (the engine rejects it too).
+	if (blockedByPause(useTable.getState().general, action)) {
+		warnPaused();
 		return false;
 	}
 	try {

@@ -12,6 +12,7 @@ import { logName } from "./counters";
 import { fightingGhosts, seatName } from "./ghosts/logic";
 import { ghostTurnsText } from "./ghosts/texts";
 import { givesText, targetsText } from "./linked/names";
+import { costText, doneText } from "./loyalty/logic";
 import { ghostName } from "./mobile/life-logic";
 import { logLine } from "./sparring/texts";
 
@@ -121,8 +122,10 @@ export const PHRASES: Record<Action["type"], string> = {
 	resolveCombat: markForTranslation("{who} confirms the combat"),
 	combatEffect: markForTranslation("{who} marks «{effect}» on {player}"),
 	link: markForTranslation("{who} links an effect: {what}"),
+	loyalty: markForTranslation("{who} uses {card} ({cost})"),
 	linkTargets: markForTranslation("{who} changes which cards an effect reaches"),
 	linkPause: markForTranslation("{who} pauses an effect"),
+	linkEdit: markForTranslation("{who} changes an effect: {what}"),
 	unlink: markForTranslation("{who} ends an effect"),
 	ghostBlocks: markForTranslation("{ghost} doesn't block"),
 	ghostMana: markForTranslation("{who} corrects the lands and rocks of {ghost}"),
@@ -265,7 +268,7 @@ export function eventText(ev: Event, m: Named, t: T, markup = false, time?: stri
 }
 
 function phraseOf(ev: Event, m: Named, t: T, markup: boolean, time?: string): string {
-	const who = ev.actor.type === "player" ? (m.players[ev.actor.id]?.name ?? "?") : t("The table");
+	const who = ev.actor.type === "player" ? seatName(m, ev.actor.id, t) : t("The table");
 	const c = ev.change;
 	switch (c.type) {
 		case "dice":
@@ -400,9 +403,10 @@ function phraseOf(ev: Event, m: Named, t: T, markup: boolean, time?: string): st
 		return `${ghost}: ${what.join(", ")}`;
 	}
 	if (a.type === "resolveCombat") return combatLine(a, who, m, t);
-	if (a.type === "link") {
+	if (a.type === "link" || a.type === "linkEdit") {
 		const e = a.effect;
 		const what = `${givesText(e.gives, t)} → ${targetsText(e.to, m.cards, t)}`;
+		if (a.type === "linkEdit") return t(PHRASES.linkEdit, { who, what });
 		return e.source === null
 			? t(PHRASES.link, { who, what })
 			: t("{who} links an effect to {card}: {what}", {
@@ -410,6 +414,13 @@ function phraseOf(ev: Event, m: Named, t: T, markup: boolean, time?: string): st
 					card: cardName(m, e.source, t, markup),
 					what,
 				});
+	}
+	if (a.type === "loyalty") {
+		const what = a.does.map((x) => doneText(x, m.cards, t)).filter(Boolean);
+		const used = { who, card: cardName(m, a.card, t, markup), cost: costText(a.change) };
+		return what.length === 0
+			? t(PHRASES.loyalty, used)
+			: t("{who} uses {card} ({cost}): {what}", { ...used, what: what.join(" · ") });
 	}
 	if (a.type === "pair") {
 		return t(PHRASES.pair, {
