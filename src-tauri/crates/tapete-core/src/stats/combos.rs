@@ -40,9 +40,6 @@ pub struct DeckCombo {
     pub conditional: bool,
     #[serde(default)]
     pub popularity: u32,
-    /// Commander Spellbook's estimate of the combo; `R` is the strongest.
-    #[serde(default)]
-    pub tag: String,
     #[serde(default)]
     pub results: Vec<ComboResult>,
 }
@@ -154,11 +151,24 @@ impl DeckCombo {
         self.names().any(|n| n.contains("mass land"))
     }
 
-    /// The rule, as if it took two cards.
+    /// It leaves an opponent without a library (Helm of Obedience and Rest in Peace).
+    fn empties_a_library(&self) -> bool {
+        self.results.iter().filter(|r| r.status == "S").any(|r| {
+            let n = r.name.to_lowercase();
+            n.starts_with("exile ") && n.ends_with("opponent's library")
+        })
+    }
+
+    /// The rule, as if it took two cards. 🛑 It only looks at what the combo does: Commander
+    /// Spellbook's own estimate follows the official brackets and changes with them (on 30
+    /// December 2026 it went from a letter to a number). The Tapete server says the same for the
+    /// earlier apps (`lib/combos/strength.ts`).
     fn is_clear(&self) -> bool {
         let stands_alone = self.results.iter().any(|r| r.status == "S");
         self.needs.is_empty()
-            && (self.tag == "R" || (stands_alone && self.outcome() != ComboOutcome::Other))
+            && (self.denies_lands()
+                || self.empties_a_library()
+                || (stands_alone && self.outcome() != ComboOutcome::Other))
     }
 
     /// What it means for the bracket of a deck led by `commanders` (oracle ids; empty if the deck
@@ -263,7 +273,7 @@ mod tests {
             ("4896-5168", ComboWeight::Counts, ComboOutcome::Loop),
             ("742-1295", ComboWeight::Counts, ComboOutcome::Win),
             ("690-3966", ComboWeight::Counts, ComboOutcome::Loop),
-            // Karn + Mycosynth Lattice and Helm of Obedience + Rest in Peace: by their tag.
+            // Karn + Mycosynth Lattice and Helm of Obedience + Rest in Peace: by what they take.
             ("3263-5089", ComboWeight::Counts, ComboOutcome::Lock),
             ("3002-5065", ComboWeight::Counts, ComboOutcome::Other),
             // Restoration Angel + Felidar Guardian, Gravecrawler + Phyrexian Altar, Glacial Chasm +

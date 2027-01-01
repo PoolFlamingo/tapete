@@ -1,7 +1,9 @@
 //! Asking for the combos of a list of cards: our server first (`POST /api/v1/combos`, in its
-//! `docs/api.md`) and, if it does not answer, Commander Spellbook's own `estimate-bracket`, which
-//! gives only the whole combos of the list (their estimate of the bracket is not used: ours has to
-//! be the same whoever answers).
+//! `docs/api.md`) and, if it does not answer, Commander Spellbook's own `find-my-combos`, by pages:
+//! it mixes the whole combos of the list with those that only lack a card, which are left out.
+//!
+//! 🛑 What is read of their answer has no value by default: a field that is gone is an error («not
+//! checked» on screen, and its name in the log), never a combo told wrong.
 //!
 //! | Our server | What is done |
 //! |---|---|
@@ -24,8 +26,14 @@ use crate::error::{self, AppError, AppResult, ErrorCode};
 
 const SPELLBOOK: &str = "https://backend.commanderspellbook.com";
 const TIMEOUT: Duration = Duration::from_secs(10);
-/// Commander Spellbook carries every detail of each combo: some decks have hundreds.
+/// Commander Spellbook takes some 7 s for a page of a deck full of combos.
+const TIMEOUT_SPELLBOOK: Duration = Duration::from_secs(30);
+/// Commander Spellbook carries every detail of each combo: a page is some 5 MB.
 const MAX_ANSWER: usize = 16 * 1024 * 1024;
+/// The combos of a page (what they admit) and how many pages are asked for. A deck with more is not
+/// told halfway: it is an error.
+const PAGE: usize = 1000;
+const MAX_PAGES: usize = 8;
 /// Our server, after not answering.
 const REST_MS: i64 = 10 * 60 * 1000;
 /// How long to wait after a 429 that does not say.
@@ -53,42 +61,62 @@ struct ServerAnswer {
 }
 
 // What is read of Commander Spellbook's answer.
+/// `null` is an answer, but without the field it is an error (an `Option` alone admits both).
+fn nullable<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::deserialize(d)
+}
+
 #[derive(Deserialize)]
-struct Estimate {
-    combos: Vec<Classified>,
+struct Page {
+    #[serde(deserialize_with = "nullable")]
+    next: Option<String>,
+    results: Found,
 }
 #[derive(Deserialize)]
-struct Classified {
-    combo: Variant,
+#[serde(rename_all = "camelCase")]
+struct Found {
+    included: Vec<serde_json::Value>,
+    /// Whole too, but they ask for another commander.
+    included_by_changing_commanders: Vec<serde_json::Value>,
+}
+#[derive(Deserialize)]
+struct Reviewed {
+    status: String,
+}
+#[derive(Deserialize)]
+struct Legalities {
+    commander: bool,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Variant {
     id: String,
+    spoiler: bool,
+    legalities: Legalities,
     uses: Vec<Use>,
-    #[serde(default)]
     requires: Vec<Need>,
-    #[serde(default)]
     produces: Vec<Produces>,
-    #[serde(default)]
     mana_value_needed: f64,
-    #[serde(default)]
     notable_prerequisites: String,
+    /// Only to put the most played ones first; those nobody plays have none.
+    #[serde(deserialize_with = "nullable")]
     popularity: Option<u32>,
-    #[serde(default)]
-    bracket_tag: String,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Use {
     card: UsedCard,
     quantity: u32,
-    #[serde(default)]
     must_be_commander: bool,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct UsedCard {
+    #[serde(deserialize_with = "nullable")]
     oracle_id: Option<String>,
 }
 #[derive(Deserialize)]
@@ -102,7 +130,36 @@ struct Named {
 }
 #[derive(Deserialize)]
 struct Produces {
-    feature: ComboResult,
+    feature: Feature,
+}
+/// Apart from `ComboResult`, which admits one without its status.
+#[derive(Deserialize)]
+struct Feature {
+    name: String,
+    status: String,
+}
+
+impl Page {
+    /// The combos of the page that the deck has whole. Without knowing who leads it, those that ask
+    /// for a commander too.
+    fn combos(self, knows_commanders: bool) -> serde_json::Result<Vec<DeckCombo>> {
+        let mut whole = self.results.included;
+        if !knows_commanders {
+            whole.extend(self.results.included_by_changing_commanders);
+        }
+        let mut out = Vec::new();
+        for v in whole {
+            // Those that are not reviewed come half filled in: they are not looked at.
+            if Reviewed::deserialize(&v)?.status != "OK" {
+                continue;
+            }
+            let v = Variant::deserialize(&v)?;
+            if !v.spoiler && v.legalities.commander {
+                out.extend(v.into_combo());
+            }
+        }
+        Ok(out)
+    }
 }
 
 impl Variant {
@@ -129,8 +186,14 @@ impl Variant {
             mana: self.mana_value_needed.max(0.0).round() as u32,
             conditional: !self.notable_prerequisites.trim().is_empty(),
             popularity: self.popularity.unwrap_or(0),
-            tag: self.bracket_tag,
-            results: self.produces.into_iter().map(|p| p.feature).collect(),
+            results: self
+                .produces
+                .into_iter()
+                .map(|p| ComboResult {
+                    name: p.feature.name,
+                    status: p.feature.status,
+                })
+                .collect(),
         })
     }
 }
@@ -233,32 +296,41 @@ impl CombosClient {
             .filter(|c| !q.commanders.contains(c))
             .cloned()
             .collect();
-        // Without knowing who leads it, the combos that ask for a commander come too.
-        let r = self
-            .http
-            .post(format!(
-                "{}/estimate-bracket?unknown_commanders=true",
-                self.spellbook
-            ))
-            .json(&serde_json::json!({ "main": cards(&main), "commanders": cards(&q.commanders) }))
-            .send()
-            .await
-            .map_err(error::network_error)?;
-        match r.status() {
-            s if s.is_success() => {}
-            StatusCode::TOO_MANY_REQUESTS => return Err(limited(&r)),
-            s => return Err(error::http_status_error(s)),
+        let deck = serde_json::json!({ "main": cards(&main), "commanders": cards(&q.commanders) });
+        let mut combos = Vec::new();
+        for page in 0..MAX_PAGES {
+            let r = self
+                .http
+                .post(format!(
+                    "{}/find-my-combos?limit={PAGE}&offset={}",
+                    self.spellbook,
+                    page * PAGE
+                ))
+                .timeout(TIMEOUT_SPELLBOOK)
+                .json(&deck)
+                .send()
+                .await
+                .map_err(error::network_error)?;
+            match r.status() {
+                s if s.is_success() => {}
+                StatusCode::TOO_MANY_REQUESTS => return Err(limited(&r)),
+                s => return Err(error::http_status_error(s)),
+            }
+            let p: Page = read(r).await?;
+            let is_last = p.next.is_none();
+            combos.extend(
+                p.combos(!q.commanders.is_empty())
+                    .map_err(|e| odd_answer(&e))?,
+            );
+            if is_last {
+                return Ok(Answer {
+                    combos,
+                    as_of: None,
+                    source: Source::Spellbook,
+                });
+            }
         }
-        let e: Estimate = read(r).await?;
-        Ok(Answer {
-            combos: e
-                .combos
-                .into_iter()
-                .filter_map(|c| c.combo.into_combo())
-                .collect(),
-            as_of: None,
-            source: Source::Spellbook,
-        })
+        Err(odd_answer(&"more combos than can be asked for"))
     }
 }
 
@@ -273,21 +345,24 @@ fn limited(r: &Response) -> AppError {
     AppError::new(ErrorCode::RateLimited).with("retryAfter", wait.clamp(1, 600))
 }
 
+/// An answer that is not the expected one. It goes to the log: on screen it is only «not checked».
+fn odd_answer(why: &dyn std::fmt::Display) -> AppError {
+    tracing::warn!("combos: the answer is not the expected one: {why}");
+    AppError::new(ErrorCode::Network)
+        .with("reason", "response")
+        .with("detail", why)
+}
+
 /// The JSON of an answer, read in parts with a cap.
 async fn read<T: serde::de::DeserializeOwned>(mut r: Response) -> AppResult<T> {
-    let odd = |e: &dyn std::fmt::Display| {
-        AppError::new(ErrorCode::Network)
-            .with("reason", "response")
-            .with("detail", e)
-    };
     let mut bytes = Vec::new();
     while let Some(chunk) = r.chunk().await.map_err(error::network_error)? {
         if bytes.len() + chunk.len() > MAX_ANSWER {
-            return Err(odd(&"too long"));
+            return Err(odd_answer(&"too long"));
         }
         bytes.extend_from_slice(&chunk);
     }
-    serde_json::from_slice(&bytes).map_err(|e| odd(&e))
+    serde_json::from_slice(&bytes).map_err(|e| odd_answer(&e))
 }
 
 #[cfg(test)]
@@ -299,10 +374,19 @@ mod tests {
 
     /// A server that always answers the same and writes down what it is asked.
     async fn server(status: u16, body: &str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let body = body.to_string();
+        server_of(status, move |_| body.clone()).await
+    }
+
+    /// The same, with an answer for each question.
+    async fn server_of(
+        status: u16,
+        answer: impl Fn(&str) -> String + Send + 'static,
+    ) -> (String, Arc<Mutex<Vec<String>>>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let asked = Arc::new(Mutex::new(Vec::new()));
-        let (log, body) = (asked.clone(), body.to_string());
+        let log = asked.clone();
         tokio::spawn(async move {
             while let Ok((mut s, _)) = listener.accept().await {
                 let mut text = Vec::new();
@@ -324,9 +408,9 @@ mod tests {
                         break;
                     }
                 }
-                log.lock()
-                    .unwrap()
-                    .push(String::from_utf8_lossy(&text).to_string());
+                let text = String::from_utf8_lossy(&text).to_string();
+                let body = answer(&text);
+                log.lock().unwrap().push(text);
                 let _ = s
                     .write_all(
                         format!(
@@ -396,8 +480,9 @@ mod tests {
         let c = CombosClient::with("http://127.0.0.1:9".into(), theirs).unwrap();
         c.ask(&question(), false).await.unwrap();
         let asked = asked.lock().unwrap();
-        let body: serde_json::Value =
-            serde_json::from_str(asked[0].split_once("\r\n\r\n").unwrap().1).unwrap();
+        let (head, body) = asked[0].split_once("\r\n\r\n").unwrap();
+        assert!(head.starts_with("POST /find-my-combos?limit=1000&offset=0 "));
+        let body: serde_json::Value = serde_json::from_str(body).unwrap();
         assert_eq!(
             body,
             serde_json::json!({
@@ -426,7 +511,7 @@ mod tests {
         }
     }
 
-    /// The same deck, asked of the two on 16 December 2026.
+    /// The same deck, asked of ours on 16 December 2026 and of theirs on 1 January 2027.
     #[tokio::test]
     async fn both_say_the_same_of_a_deck() {
         let by_id = |v: Vec<DeckCombo>| {
@@ -438,12 +523,8 @@ mod tests {
             v
         };
         let ours: ServerAnswer = serde_json::from_str(OURS).unwrap();
-        let theirs: Estimate = serde_json::from_str(THEIRS).unwrap();
-        let theirs = theirs
-            .combos
-            .into_iter()
-            .filter_map(|c| c.combo.into_combo())
-            .collect();
+        let theirs: Page = serde_json::from_str(THEIRS).unwrap();
+        let theirs = theirs.combos(true).unwrap();
         let (ours, theirs) = (by_id(ours.combos), by_id(theirs));
         assert_eq!(ours.len(), 4);
         for (a, b) in ours.iter().zip(&theirs) {
@@ -453,10 +534,144 @@ mod tests {
             assert_eq!((&a.id, x), (&b.id, y));
             assert_eq!(a.results, b.results);
             assert_eq!(
-                (a.pieces, a.mana, a.conditional, &a.tag, &a.needs),
-                (b.pieces, b.mana, b.conditional, &b.tag, &b.needs)
+                (a.pieces, a.mana, a.conditional, &a.needs),
+                (b.pieces, b.mana, b.conditional, &b.needs)
             );
         }
         assert_eq!(ours.len(), theirs.len());
+    }
+
+    fn theirs() -> serde_json::Value {
+        serde_json::from_str(THEIRS).unwrap()
+    }
+
+    /// Takes a field away from wherever it is.
+    fn without(v: &mut serde_json::Value, field: &str) {
+        match v {
+            serde_json::Value::Object(o) => {
+                o.remove(field);
+                o.values_mut().for_each(|x| without(x, field));
+            }
+            serde_json::Value::Array(a) => a.iter_mut().for_each(|x| without(x, field)),
+            _ => {}
+        }
+    }
+
+    /// 🛑 A field that is gone never gives fewer combos, nor others: it gives an error.
+    #[tokio::test]
+    async fn a_field_that_is_gone_is_an_error_with_its_name() {
+        for field in [
+            "next",
+            "results",
+            "included",
+            "includedByChangingCommanders",
+            "id",
+            "status",
+            "spoiler",
+            "legalities",
+            "uses",
+            "oracleId",
+            "quantity",
+            "mustBeCommander",
+            "requires",
+            "produces",
+            "feature",
+            "manaValueNeeded",
+            "notablePrerequisites",
+            "popularity",
+        ] {
+            let mut body = theirs();
+            without(&mut body, field);
+            let (url, _) = server(200, &body.to_string()).await;
+            let c = CombosClient::with("http://127.0.0.1:9".into(), url).unwrap();
+            let e = c.ask(&question(), false).await.unwrap_err();
+            assert_eq!(e.params["reason"], "response", "{field}");
+            assert!(
+                e.params["detail"].contains(field),
+                "{field}: {:?}",
+                e.params
+            );
+        }
+        // What they think of each combo is not read.
+        let mut body = theirs();
+        without(&mut body, "bracket");
+        let p: Page = serde_json::from_value(body).unwrap();
+        assert_eq!(p.combos(true).unwrap().len(), 4);
+    }
+
+    #[test]
+    fn only_the_whole_reviewed_and_legal_ones() {
+        let with = |change: &dyn Fn(&mut serde_json::Value)| {
+            let mut body = theirs();
+            change(&mut body["results"]["included"][0]);
+            let p: Page = serde_json::from_value(body).unwrap();
+            p.combos(true).unwrap().len()
+        };
+        assert_eq!(with(&|_| {}), 4);
+        assert_eq!(with(&|v| v["spoiler"] = true.into()), 3);
+        assert_eq!(with(&|v| v["legalities"]["commander"] = false.into()), 3);
+        // The examples come half filled in.
+        assert_eq!(
+            with(&|v| {
+                v["status"] = "E".into();
+                v["manaValueNeeded"] = serde_json::Value::Null;
+            }),
+            3
+        );
+        // One that asks for another commander only counts if nobody knows who leads the deck.
+        let mut body = theirs();
+        let one = body["results"]["included"][0].take();
+        body["results"]["included"] = serde_json::json!([]);
+        body["results"]["includedByChangingCommanders"] = serde_json::json!([one]);
+        for (knows, n) in [(true, 0), (false, 1)] {
+            let p: Page = serde_json::from_value(body.clone()).unwrap();
+            assert_eq!(p.combos(knows).unwrap().len(), n);
+        }
+    }
+
+    #[tokio::test]
+    async fn every_page_is_asked_for_or_it_is_an_error() {
+        let paged = |last: usize| {
+            move |question: &str| {
+                let mut body = theirs();
+                let is_last = question.contains(&format!("offset={} ", last * PAGE));
+                body["next"] = if is_last {
+                    serde_json::Value::Null
+                } else {
+                    "https://x/?offset=1".into()
+                };
+                body.to_string()
+            }
+        };
+        let (url, asked) = server_of(200, paged(2)).await;
+        let c = CombosClient::with("http://127.0.0.1:9".into(), url).unwrap();
+        let a = c.ask(&question(), false).await.unwrap();
+        assert_eq!((a.combos.len(), asked.lock().unwrap().len()), (12, 3));
+
+        let (url, asked) = server_of(200, paged(MAX_PAGES)).await;
+        let c = CombosClient::with("http://127.0.0.1:9".into(), url).unwrap();
+        assert!(c.ask(&question(), false).await.is_err());
+        assert_eq!(asked.lock().unwrap().len(), MAX_PAGES);
+    }
+
+    /// Against the two real ones: that their answers are still what is expected. By hand, with
+    /// `cargo test -p tapete combos::client -- --ignored`.
+    #[tokio::test]
+    #[ignore = "asks the internet"]
+    async fn the_real_ones_still_answer_as_expected() {
+        let ours: ServerAnswer = serde_json::from_str(OURS).unwrap();
+        let mut cards: Vec<String> = ours.combos.into_iter().flat_map(|c| c.cards).collect();
+        cards.sort();
+        cards.dedup();
+        let q = Question {
+            cards,
+            commanders: Vec::new(),
+        };
+        let c = CombosClient::with("http://127.0.0.1:9".into(), SPELLBOOK.to_string()).unwrap();
+        let theirs = c.ask(&q, false).await.unwrap();
+        assert!(theirs.combos.len() >= 4, "{}", theirs.combos.len());
+        let c = CombosClient::create().unwrap();
+        let ours = c.ask(&q, true).await.unwrap();
+        assert!(ours.combos.len() >= 4, "{}", ours.combos.len());
     }
 }
