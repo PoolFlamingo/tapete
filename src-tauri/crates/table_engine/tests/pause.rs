@@ -53,8 +53,14 @@ fn play(card: CardId) -> Action {
 }
 
 const DRAW: Action = Action::Draw { n: 1 };
-const PAUSE: Action = Action::Pause { value: true };
-const RESUME: Action = Action::Pause { value: false };
+const PAUSE: Action = Action::Pause {
+    value: true,
+    clock: false,
+};
+const RESUME: Action = Action::Pause {
+    value: false,
+    clock: false,
+};
 const UNDO: Action = Action::Undo { until: None };
 
 #[test]
@@ -168,4 +174,71 @@ fn undoing_into_an_old_pause_leaves_the_game_going_on() {
     b.ok(ME, UNDO);
     assert!(!b.r.game().paused);
     b.ok(ME, UNDO);
+}
+
+/// Does it at that time.
+fn at(b: &mut Bench, actor: PlayerId, action: Action, t: u64) {
+    b.r.process(&Intent { actor, action }, &mut b.random, t)
+        .unwrap();
+}
+
+#[test]
+fn the_clock_of_the_turn_stands_still_while_paused() {
+    let mut b = Bench::new_card(UndoMode::Unlimited);
+    let clock = |b: &Bench, now: u64| {
+        let t = &b.r.game().turn;
+        t.paused_at.unwrap_or(now) - t.since_ms - t.paused_ms
+    };
+    at(&mut b, ME, Action::PassTurn, 100_000);
+    at(&mut b, OTHER, DRAW, 130_000);
+    // Thirty seconds of turn, and a pause of an hour.
+    at(&mut b, ME, PAUSE, 130_000);
+    assert_eq!(b.r.game().turn.paused_at, Some(130_000));
+    // Pausing again does not start it again.
+    at(&mut b, OTHER, PAUSE, 150_000);
+    assert_eq!(b.r.game().turn.paused_at, Some(130_000));
+    assert_eq!(clock(&b, 2_000_000), 30_000);
+    at(&mut b, OTHER, RESUME, 3_730_000);
+    assert_eq!(b.r.game().turn.paused_at, None);
+    assert_eq!(clock(&b, 3_730_000), 30_000);
+    // It is still the same turn for whoever tells them apart by when they start.
+    assert_eq!(b.r.game().turn.since_ms, 100_000);
+    // Undoing what was played before the pause does not give the clock the hour back.
+    at(&mut b, OTHER, UNDO, 3_740_000);
+    assert_eq!(clock(&b, 3_740_000), 40_000);
+    // Resuming what is not paused changes nothing.
+    at(&mut b, OTHER, RESUME, 3_750_000);
+    assert_eq!(clock(&b, 3_750_000), 50_000);
+    // The next turn starts from nothing.
+    at(&mut b, OTHER, Action::PassTurn, 3_800_000);
+    assert_eq!(clock(&b, 3_801_000), 1_000);
+}
+
+/// A game of an earlier version is played again as it was: its clock went on.
+#[test]
+fn a_pause_of_an_earlier_version_leaves_the_clock_alone() {
+    let (r, _) = started(2, UndoMode::Unlimited);
+    let mut p = r.game().clone();
+    let before = p.turn.clone();
+    for (k, json) in [
+        r#"{"type":"pause","value":true}"#,
+        r#"{"type":"pause","value":false}"#,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let ev = Event {
+            seq: p.seq + 1,
+            actor: Actor::Player(ME),
+            t_ms: 50_000 * (k as u64 + 1),
+            change: Change::Action {
+                action: serde_json::from_str(json).unwrap(),
+                random: None,
+                dealt_damage: Vec::new(),
+                ghosts: None,
+            },
+        };
+        table_engine::apply(&mut p, &ev).unwrap();
+    }
+    assert_eq!(p.turn, before);
 }

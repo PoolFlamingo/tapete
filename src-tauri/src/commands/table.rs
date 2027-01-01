@@ -896,7 +896,36 @@ pub async fn table_token_for(
     token: TokenSpec,
     player: PlayerId,
 ) -> AppResult<TokenSource> {
-    let index = with_session(&state, |s| {
+    token_for(&state, token, player).await
+}
+
+/// The Jace token of «empower Jace», with the loyalty it enters with: the one of `player`'s deck, its
+/// card on Scryfall or, without either, one with its name and its two abilities.
+#[tauri::command]
+pub async fn table_jace_for(
+    state: State<'_, AppState>,
+    player: PlayerId,
+    loyalty: u32,
+) -> AppResult<TokenSource> {
+    let origin = match token_for(&state, TokenSpec::jace(), player).await? {
+        TokenSource::Card { origin } => Some(origin),
+        TokenSource::FromDeck { index } => with_session(&state, |s| {
+            Ok(s.on_screen()
+                .player(player)
+                .and_then(|j| j.tokens.get(index as usize).cloned()))
+        })?,
+        TokenSource::Free { .. } => None,
+    };
+    Ok(TokenSource::Card {
+        origin: TokenSpec::with_loyalty(
+            origin.unwrap_or_else(|| TokenSpec::jace().plain()),
+            loyalty,
+        ),
+    })
+}
+
+async fn token_for(state: &AppState, token: TokenSpec, player: PlayerId) -> AppResult<TokenSource> {
+    let index = with_session(state, |s| {
         Ok(s.on_screen()
             .player(player)
             .and_then(|j| j.tokens.iter().position(|o| token.is(o))))
@@ -904,7 +933,7 @@ pub async fn table_token_for(
     if let Some(i) = index {
         return Ok(TokenSource::FromDeck { index: i as u32 });
     }
-    let found = tokio::time::timeout(TOKEN_WAIT, token_card(&state, &token)).await;
+    let found = tokio::time::timeout(TOKEN_WAIT, token_card(state, &token)).await;
     let origin = match found {
         Ok(Ok(Some(o))) => o,
         _ => token.plain(),

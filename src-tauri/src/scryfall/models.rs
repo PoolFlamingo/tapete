@@ -87,6 +87,10 @@ pub struct ScryCard {
     #[serde(default)]
     pub highres_image: bool,
     pub image_status: Option<String>,
+    /// The ids of this printing (one per face) in Gatherer, the catalogue of Wizards: from there comes
+    /// the sharp image of what Scryfall only has in low resolution (`scryfall::image`). `None` = saved
+    /// in the cache before the app read them.
+    pub multiverse_ids: Option<Vec<u64>>,
     #[serde(default)]
     pub all_parts: Vec<RelatedPart>,
     #[serde(default)]

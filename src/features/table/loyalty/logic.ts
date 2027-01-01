@@ -21,6 +21,9 @@ type Cards = Table["cards"];
 
 export const LOYALTY = "loyalty";
 
+/** The type line of the token of «empower Jace». */
+const JACE = "Token Planeswalker — Jace";
+
 /** Whether it is a planeswalker, or anything with loyalty counters on it. */
 export function hasLoyalty(c: CardView | undefined): boolean {
 	if (!c || c.faceDown || !isOnBattlefield(c)) return false;
@@ -109,6 +112,8 @@ export function stepText(s: LoyaltyStep, offers: readonly EffectOffer[], t: T): 
 			return t("Scry {n}", { n });
 		case "surveil":
 			return t("Surveil {n}", { n });
+		case "empower":
+			return t("Empower Jace {n}", { n });
 	}
 }
 
@@ -119,6 +124,8 @@ export function doneText(a: Action, cards: Cards, t: T): string {
 			const { from } = a;
 			if (from.type !== "card") return many(a.amount, t("Token##card"));
 			const { name, info } = from.origin;
+			// The only token with loyalty that an ability creates.
+			if (info.kind === JACE) return t("Empower Jace {n}", { n: Number(info.loyalty ?? 0) });
 			return many(
 				a.amount,
 				tokenText({ name, kind: info.kind ?? "", power: info.power, toughness: info.toughness }, t),
@@ -133,6 +140,7 @@ export function doneText(a: Action, cards: Cards, t: T): string {
 		case "lifeToAll":
 			return t("{name} loses {n} life", { name: t("Each opponent"), n: -a.delta });
 		case "counter":
+			if (a.kind === LOYALTY) return t("Empower Jace {n}", { n: a.delta });
 			return t("{what} on each own creature", { what: many(a.delta, a.kind) });
 		case "extraTurn":
 			return t("An extra turn");

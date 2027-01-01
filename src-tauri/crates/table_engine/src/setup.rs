@@ -270,6 +270,8 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             since_ms: now_ms,
             extra: Vec::new(),
             planar_rolls: 0,
+            paused_at: None,
+            paused_ms: 0,
             step: None,
             controller: None,
             next_controllers: Vec::new(),

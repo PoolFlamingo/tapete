@@ -200,7 +200,10 @@ function useCurrent(): Line[] {
 }
 
 /** Whether applying it asks for something first (a type, a target). */
-const asks = (x: Numbered) => x.offer.does.type !== "effect" || x.offer.chooseType;
+const asks = (x: Numbered) => {
+	const { does, chooseType } = x.offer;
+	return does.type === "empower" ? does.n === null : does.type !== "effect" || chooseType;
+};
 
 /** The notice: one for everything that is offered, however many cards entered. */
 export function OfferNotice() {

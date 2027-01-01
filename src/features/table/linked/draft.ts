@@ -51,6 +51,8 @@ export function newDraft(attached: boolean): Draft {
 /** What a card's text does, as if it had been written by hand. */
 export function draftOf(offer: EffectOffer): Draft {
 	const d = offer.does;
+	// It links nothing: the dialog does not show it.
+	if (d.type === "empower") return newDraft(false);
 	const base = { ...newDraft(false), lasts: d.lasts.type };
 	if (d.type === "hold") return { ...base, does: d.kind };
 	if (d.type === "chosen") return { ...base, gives: d.gives, to: "chosen" };

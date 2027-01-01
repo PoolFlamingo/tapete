@@ -1,6 +1,6 @@
 import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
-import { type BoardLayout, posToPx } from "./board-layout";
+import { type BoardLayout, cardToPx } from "./board-layout";
 
 /** The attached cards peek out at the top left of their card. */
 export const PEEK = 0.22;
@@ -33,7 +33,7 @@ export function battlefieldSpots(
 		if (!c?.pos) continue;
 		const parent = c.attachedTo ?? c.groupedUnder;
 		if (parent !== null && cards[parent]?.pos) continue;
-		const p = posToPx(layout.battlefield, c.pos);
+		const p = cardToPx(layout.battlefield, w, c.pos);
 		spots.set(id, p);
 		(childIds.get(id) ?? []).forEach((childId, i) => {
 			const piled = cards[childId]?.groupedUnder === id;

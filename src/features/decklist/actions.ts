@@ -6,7 +6,14 @@ import type { ResolveResult } from "@/bindings/ResolveResult";
 import type { Section } from "@/bindings/Section";
 import { markForTranslation } from "@/components/language-provider";
 import { hasOwnCard, proxiesForList } from "@/features/own-card/actions";
-import { applyReapplied, customCard, listToReapply, nameFromFile } from "@/lib/cards";
+import {
+	applyReapplied,
+	blurryCards,
+	customCard,
+	listToReapply,
+	nameFromFile,
+	withSharper,
+} from "@/lib/cards";
 import { insertCards } from "@/lib/deck-ops";
 import { openForImport, remember } from "@/lib/dialogs";
 import { call } from "@/lib/ipc";
@@ -205,6 +212,37 @@ export async function reapplyLanguage(t: T): Promise<string | null> {
 	);
 	useUi.getState().announce(t("Language reapplied to {n} cards", { n: r.cards.length }));
 	return warnUnresolved(r, t);
+}
+
+/**
+ * “Sharpen blurry images”: of the cards Scryfall only has in low resolution, the sharp image of
+ * the same printing (Gatherer's). It changes nothing else, pinned cards included.
+ */
+export async function sharpenImages(t: T): Promise<string | null> {
+	const blurry = blurryCards(useDeck.getState().deck?.cards ?? []);
+	if (blurry.length === 0) return null;
+	const job = useJob.getState();
+	if (job.current) throw { code: "Busy", params: {} };
+	job.start("resolve", t(PHASES.images));
+	try {
+		const { jobId, fin: finished } = await runJob(
+			"resolve://progress",
+			"sharpen://done",
+			() => call("cards_sharpen", { ids: [...new Set(blurry.map((x) => x.id))] }),
+			(p) => useJob.getState().advance(t(PHASES.images), p.progress.done, p.progress.total),
+		);
+		useJob.getState().setId(jobId);
+		const d = await finished;
+		if (d.error) throw d.error;
+		const found = new Set(d.cards.map((c) => c.scryfallId));
+		const n = blurry.filter((x) => found.has(x.id)).length;
+		if (n === 0) return t("There is no sharper image of those cards");
+		useDeck.getState().setCards((c) => withSharper(c, d.cards));
+		useUi.getState().announce(t("{n} cards now have a sharp image", { n }));
+		return null;
+	} finally {
+		useJob.getState().finish();
+	}
 }
 
 /** Asks for images with the system dialog and puts them in the store. */

@@ -100,6 +100,22 @@ export function posToPx(battlefield: Rect, p: { x: number; y: number }): { x: nu
 	};
 }
 
+/**
+ * The center in pixels of a **card** on the battlefield: as `posToPx`, but whole from side to side.
+ * The engine puts what it places by itself at 6 % of the width, thinking of a wide screen, and on a
+ * phone, where a card takes up a fifth, the first one of each row was left half outside.
+ */
+export function cardToPx(
+	battlefield: Rect,
+	cardWidth: number,
+	p: { x: number; y: number },
+): { x: number; y: number } {
+	const c = posToPx(battlefield, p);
+	const half = Math.min(cardWidth, battlefield.w) / 2;
+	const end = battlefield.x + battlefield.w - half;
+	return { x: Math.max(battlefield.x + half, Math.min(end, c.x)), y: c.y };
+}
+
 /** The engine position of a point of the battlefield (clamped to the battlefield). */
 export function pxToPos(battlefield: Rect, x: number, y: number): { x: number; y: number } {
 	const rx = battlefield.w > 0 ? (x - battlefield.x) / battlefield.w : 0;

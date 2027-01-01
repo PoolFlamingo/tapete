@@ -11,7 +11,7 @@ import {
 	endpointOwner,
 	entryFrom,
 } from "./arrow-logic";
-import { type BoardLayout, posToPx } from "./board-layout";
+import { type BoardLayout, cardToPx } from "./board-layout";
 import type { FieldSpot } from "./field-spots";
 import { GHOST_ATTRIBUTE } from "./ghost-life";
 import { ghostSpots } from "./ghosts/band";
@@ -142,7 +142,8 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 			const f = fighting.find((g) => g.board.seat === c.controller);
 			if (f) return ghostPoint(f.other === null ? "" : String(f.other));
 			// A card on someone else's table: the arrow comes in from that table's side.
-			if (c.controller === viewing) return { ...posToPx(layout.battlefield, c.pos), here: true };
+			if (c.controller === viewing)
+				return { ...cardToPx(layout.battlefield, layout.card.w, c.pos), here: true };
 			return { ...start(c.controller), here: false };
 		}
 		// The ghost: its counter (or at the top, where it is placed, if it is hidden).

@@ -58,7 +58,19 @@ pub trait CardApi: Send + Sync {
         limit: usize,
     ) -> impl Future<Output = AppResult<Vec<ScryCard>>> + Send;
     fn download(&self, url: &str) -> impl Future<Output = AppResult<Vec<u8>>> + Send;
+    /// The image of a printing in Gatherer, by its id there (`ScryCard::multiverse_ids`). `None` if
+    /// there is none or it did not answer: it is only to improve the one there already is.
+    fn gatherer(&self, _id: u64) -> impl Future<Output = Option<Vec<u8>>> + Send {
+        async { None }
+    }
 }
+
+/// Images asked of Gatherer at once.
+const GATHERER_AT_ONCE: usize = 4;
+/// It is an improvement, not something to wait for.
+const GATHERER_WAIT: Duration = Duration::from_secs(12);
+/// How long it is left alone after not answering: a whole deck would wait for each card.
+const GATHERER_REST: Duration = Duration::from_secs(120);
 
 /// Spacing of the Scryfall endpoints with a stricter limit (under two per second: two requests
 /// sent 500 ms apart can arrive closer together).
@@ -87,6 +99,10 @@ pub struct Scryfall {
     cooldown: std::sync::Mutex<Option<std::time::Instant>>,
     downloads: Arc<Semaphore>,
     searches: SearchCache,
+    external: crate::sources::ExternalFetcher,
+    gatherer: Semaphore,
+    /// Until when Gatherer is not asked, after not answering.
+    gatherer_rests: std::sync::Mutex<Option<std::time::Instant>>,
 }
 
 impl Scryfall {
@@ -106,6 +122,9 @@ impl Scryfall {
             cooldown: std::sync::Mutex::new(None),
             downloads: Arc::new(Semaphore::new(CONCURRENT_DOWNLOADS)),
             searches: SearchCache::new(SEARCH_TTL, search_cache::cards_for_memory()),
+            external: crate::sources::ExternalFetcher::new()?,
+            gatherer: Semaphore::new(GATHERER_AT_ONCE),
+            gatherer_rests: std::sync::Mutex::new(None),
         })
     }
 
@@ -348,6 +367,33 @@ impl CardApi for Scryfall {
             .await?
             .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("url", url))?;
         Ok(r.bytes().await.map_err(network_error)?.to_vec())
+    }
+
+    async fn gatherer(&self, id: u64) -> Option<Vec<u8>> {
+        let _permit = self.gatherer.acquire().await.ok()?;
+        let resting = |r: &std::sync::Mutex<Option<std::time::Instant>>| {
+            r.lock()
+                .is_ok_and(|r| r.is_some_and(|until| std::time::Instant::now() < until))
+        };
+        if resting(&self.gatherer_rests) {
+            return None;
+        }
+        let url =
+            format!("https://gatherer.wizards.com/Handlers/Image.ashx?multiverseid={id}&type=card");
+        let asked = self.external.download(&url, crate::sources::MAX_IMAGE);
+        let failed = match tokio::time::timeout(GATHERER_WAIT, asked).await {
+            Ok(Ok(bytes)) => return Some(bytes),
+            // An id it does not know leads to the picture of a back, out of the list.
+            Ok(Err(e)) => !matches!(e.code, ErrorCode::NotFound | ErrorCode::InvalidInput),
+            Err(_) => true,
+        };
+        if failed {
+            tracing::warn!("Gatherer does not answer: left alone for a while");
+            if let Ok(mut r) = self.gatherer_rests.lock() {
+                *r = Some(std::time::Instant::now() + GATHERER_REST);
+            }
+        }
+        None
     }
 }
 

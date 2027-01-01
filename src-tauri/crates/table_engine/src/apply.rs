@@ -972,6 +972,7 @@ fn pass_turn(q: &mut Game, t_ms: u64, ghosts: Option<GhostsDo>) -> Result<(), Re
     q.turn.number = q.turn.number.saturating_add(1);
     q.turn.active = next;
     q.turn.since_ms = t_ms;
+    q.turn.paused_ms = 0;
     q.turn.planar_rolls = 0;
     start_turn(q, next)
 }
@@ -996,6 +997,20 @@ fn ghosts_attack(
         let g = ghost_at(q, c.to).ok_or(Rejection::NotFound)?;
         if c.hurts {
             g.life = g.life.saturating_sub(damage);
+        }
+        for id in &c.dead {
+            let at = on_battlefield(q, *id)?;
+            if at != c.from && at != c.to {
+                return Err(Rejection::NotPermitted);
+            }
+            let c = card_mut(q, *id)?;
+            if c.amount > 1 {
+                // A pile of tokens stands for all of them: only one dies.
+                c.amount -= 1;
+                continue;
+            }
+            let owner = c.owner;
+            move_card(q, *id, ZoneRef::from(owner, Zone::Graveyard), Spot::Top)?;
         }
     }
     let me = q.turn.active;
@@ -2207,6 +2222,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 q.turn.number = 1;
                 q.turn.round = 1;
                 q.turn.since_ms = ctx.t_ms;
+                q.turn.paused_ms = 0;
                 let first = q.turn.first;
                 q.turn.active = first;
                 start_turn(q, first)?;
@@ -2542,7 +2558,17 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             q.turn.extra.push(*player);
             Ok(())
         }
-        Action::Pause { value } => {
+        Action::Pause { value, clock } => {
+            if *clock && *value && !q.paused {
+                q.turn.paused_at = Some(ctx.t_ms);
+            } else if !*value {
+                if let Some(at) = q.turn.paused_at.take() {
+                    // The turn may have started during the pause (the one the mulligan was waiting
+                    // for left).
+                    let lasted = ctx.t_ms.saturating_sub(at.max(q.turn.since_ms));
+                    q.turn.paused_ms = q.turn.paused_ms.saturating_add(lasted);
+                }
+            }
             q.paused = *value;
             Ok(())
         }
@@ -3404,6 +3430,7 @@ fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Resu
             q.turn.number = 1;
             q.turn.round = 1;
             q.turn.since_ms = t_ms;
+            q.turn.paused_ms = 0;
             let first = if q
                 .player(q.turn.first)
                 .is_some_and(|x| x.eliminated.is_none())

@@ -13,4 +13,12 @@ damage: number,
 /**
  * Whether that takes life off it (`GhostRules::hurt_each_other`).
  */
-hurts: boolean, };
+hurts: boolean, 
+/**
+ * The creatures that die in it, of both: they go to the graveyard with the event. Catalogue 20.
+ */
+dead?: Array<CardId>, 
+/**
+ * What those were called, in the same order (see `GhostAttack::name`).
+ */
+deadNames?: Array<string>, };

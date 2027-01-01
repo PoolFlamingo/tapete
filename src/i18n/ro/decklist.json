@@ -122,5 +122,13 @@
 		"other": "Adaugă {n} de jetoane"
 	},
 	"Not found, added as proxies to fill in: {names}": "Negăsite, adăugate ca proxy de completat: {names}",
-	"Experimental cards": "Cărți experimentale"
+	"Experimental cards": "Cărți experimentale",
+	"Sharpen blurry images": "Îmbunătățește imaginile neclare",
+	"There is no sharper image of those cards": "Nu există o imagine mai clară a acestor cărți",
+	"Scryfall only has a small scan of these cards: the sharp image of the same printing is looked for in Gatherer, the catalogue of Wizards": "Scryfall are doar o scanare mică a acestor cărți: imaginea clară a aceleiași tipăriri este căutată în Gatherer, catalogul Wizards",
+	"{n} cards now have a sharp image": {
+		"one": "{n} carte are acum o imagine clară",
+		"few": "{n} cărți au acum o imagine clară",
+		"other": "{n} de cărți au acum o imagine clară"
+	}
 }

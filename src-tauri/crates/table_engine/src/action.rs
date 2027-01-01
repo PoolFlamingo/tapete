@@ -103,7 +103,10 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// 18: the ghosts that fight (`ghosts`): `GhostBlocks`, `GhostMana` and `Change::Action::ghosts`.
 /// 19: the loyalty abilities (`loyalty`): `Loyalty`; and `CardFilter` by toughness, or by either
 /// of the two (`power_or_toughness`); `LinkEdit` (changing an effect in force).
-pub const CATALOG_VERSION: u32 = 19;
+/// 20: a pause stops the clock of the turn (`Pause::clock`), the creatures that die when a ghost
+/// attacks another (`GhostClash::dead`) and «empower Jace» (`OfferDoes::Empower`,
+/// `LoyaltyStep::Empower`).
+pub const CATALOG_VERSION: u32 = 20;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1183,6 +1186,11 @@ pub enum Action {
     Pause {
         #[serde(alias = "si")]
         value: bool,
+        /// The clock of the turn stops with it (`Turn::paused_at`). 🛑 `resolve` always sets it; an
+        /// event without it is of catalogue 19 or earlier, when the clock went on. Catalogue v20.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        clock: bool,
     },
     #[serde(alias = "saltarTurno")]
     SkipTurn {

@@ -133,5 +133,14 @@
 		"other": "Dodaj {n} tokenu"
 	},
 	"Not found, added as proxies to fill in: {names}": "Nie znaleziono, dodano jako proxy do uzupełnienia: {names}",
-	"Experimental cards": "Karty eksperymentalne"
+	"Experimental cards": "Karty eksperymentalne",
+	"Sharpen blurry images": "Popraw rozmyte obrazy",
+	"There is no sharper image of those cards": "Nie ma ostrzejszego obrazu tych kart",
+	"Scryfall only has a small scan of these cards: the sharp image of the same printing is looked for in Gatherer, the catalogue of Wizards": "Scryfall ma tylko mały skan tych kart: ostry obraz tego samego wydania jest szukany w Gathererze, katalogu Wizards",
+	"{n} cards now have a sharp image": {
+		"one": "{n} karta ma teraz ostry obraz",
+		"few": "{n} karty mają teraz ostry obraz",
+		"many": "{n} kart ma teraz ostry obraz",
+		"other": "{n} karty ma teraz ostry obraz"
+	}
 }

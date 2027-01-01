@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CUSTOM, rememberCustom, toggleFavorite, typedAbility, typedKind } from "../counters";
+import {
+	MAX_CUSTOM,
+	rememberCustom,
+	shortLabel,
+	toggleFavorite,
+	typedAbility,
+	typedKind,
+} from "../counters";
 
 // A translating `t()`: the catalog name differs from the kind once translated.
 const t = (s: string) => (s === "Shield" ? "Escudo" : s);
@@ -49,5 +56,15 @@ describe("custom and favorite counters", () => {
 		const a = toggleFavorite([], "~+1/+1");
 		expect(a).toEqual(["+1/+1"]);
 		expect(toggleFavorite(a, "+1/+1")).toEqual([]);
+	});
+
+	it("writes the badge with the name in the language, whole if it is short", () => {
+		expect(shortLabel("Lealtad")).toBe("LEALTAD");
+		expect(shortLabel("Insuflar miedo")).toBe("INSUFL.");
+		expect(shortLabel("Carga de vida")).toBe("CARGA.");
+		expect(shortLabel("+1/+1")).toBe("+1/+1");
+		// On a small card, three letters; a power and toughness one is never cut.
+		expect(shortLabel("Veneno", 3)).toBe("VEN.");
+		expect(shortLabel("+1/+1", 3)).toBe("+1/+1");
 	});
 });

@@ -766,8 +766,14 @@ fn every_catalog_action() {
     m.do_it(Action::Signal {
         signal: Some(Signal::Wait),
     });
-    m.do_it(Action::Pause { value: true });
-    m.do_it(Action::Pause { value: false });
+    m.do_it(Action::Pause {
+        value: true,
+        clock: false,
+    });
+    m.do_it(Action::Pause {
+        value: false,
+        clock: false,
+    });
     m.do_it(Action::ExtraTurn { player: ME });
     m.do_it(Action::PassTurn);
     assert_eq!(m.p().turn.active, ME, "extra turn");

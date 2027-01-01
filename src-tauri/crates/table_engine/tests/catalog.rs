@@ -402,6 +402,8 @@ fn sample_events() -> Vec<Event> {
                     to: table_engine::model::Endpoint::Player(PlayerId(0)),
                     damage: 2,
                     why,
+                    name: "Bear".into(),
+                    from: Some(PlayerId(200)),
                 })
                 .to_vec(),
                 clashes: vec![GhostClash {
@@ -410,6 +412,8 @@ fn sample_events() -> Vec<Event> {
                     with: vec![table_engine::CardId(2)],
                     damage: 3,
                     hurts: true,
+                    dead: vec![table_engine::CardId(2)],
+                    dead_names: vec!["Bear".into()],
                 }],
                 tapped: vec![table_engine::CardId(1)],
             }),
@@ -518,6 +522,20 @@ fn sample_events() -> Vec<Event> {
                     offer: Some(0),
                     snapshot: false,
                 },
+            },
+            random: None,
+            dealt_damage: Vec::new(),
+            ghosts: None,
+        },
+        ..last.clone()
+    });
+    // v20: a pause that stops the clock of the turn.
+    events.push(Event {
+        seq: last.seq + 501,
+        change: table_engine::Change::Action {
+            action: Action::Pause {
+                value: true,
+                clock: true,
             },
             random: None,
             dealt_damage: Vec::new(),

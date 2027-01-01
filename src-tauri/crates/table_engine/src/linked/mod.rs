@@ -237,6 +237,10 @@ pub enum OfferDoes {
     Chosen { gives: Gives, lasts: Lasts },
     /// It exiles or steals what is chosen.
     Hold { kind: HoldKind, lasts: Lasts },
+    /// «Empower Jace 2»: that many loyalty counters on a Jace token of whoever does it, which is
+    /// created if there is none (`loyalty::TokenSpec::jace`). `None`: an X that the player counts.
+    /// Catalogue v20.
+    Empower { n: Option<u32> },
 }
 
 impl EffectOffer {
@@ -267,6 +271,7 @@ impl EffectOffer {
                     as_effect(gives, Targets::Source, *lasts, None)
                 }
                 OfferDoes::Hold { .. } => true,
+                OfferDoes::Empower { n } => n.is_none_or(|n| (1..=100).contains(&n)),
             }
     }
 }

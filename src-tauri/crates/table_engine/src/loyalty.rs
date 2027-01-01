@@ -99,6 +99,11 @@ pub enum LoyaltyStep {
     Surveil {
         n: Option<u32>,
     },
+    /// «Empower Jace 2», like `OfferDoes::Empower`. Here `None` is not the X of the cost but one that
+    /// the player counts ("where X is the number of Islands you control"). Catalogue v20.
+    Empower {
+        n: Option<u32>,
+    },
 }
 
 /// The token an ability creates, as its text describes it.
@@ -117,7 +122,47 @@ pub struct TokenSpec {
     pub scryfall_id: Option<String>,
 }
 
+/// The type line of the token of «empower Jace».
+const JACE: &str = "Token Planeswalker — Jace";
+
+/// What that token can do, for when there is no card of it at hand.
+fn of_jace() -> LoyaltyText {
+    let ability = |cost: i32, text: &str, step: LoyaltyStep| LoyaltyAbility {
+        face: 0,
+        cost: Some(cost),
+        text: text.to_string(),
+        does: vec![step],
+        by_hand: None,
+    };
+    LoyaltyText {
+        own: vec![
+            ability(-1, "Surveil 1", LoyaltyStep::Surveil { n: Some(1) }),
+            ability(-3, "Draw a card", LoyaltyStep::Draw { n: Some(1) }),
+        ],
+        ..LoyaltyText::default()
+    }
+}
+
 impl TokenSpec {
+    /// The token of «empower Jace»: a blue Jace planeswalker with "[−1]: Surveil 1" and "[−3]: Draw
+    /// a card".
+    pub fn jace() -> TokenSpec {
+        TokenSpec {
+            name: "Jace".to_string(),
+            kind: JACE.to_string(),
+            colors: vec!['U'],
+            ..TokenSpec::default()
+        }
+    }
+
+    /// That token with `n` loyalty, which it enters with. From a card of it that says nothing (one
+    /// drawn by the player) it still has its abilities.
+    pub fn with_loyalty(mut origin: CardOrigin, n: u32) -> CardOrigin {
+        origin.info.loyalty = Some(n.to_string());
+        origin.info.loyalty_text.get_or_insert_with(of_jace);
+        origin
+    }
+
     /// The token without an image, when there is no card of it at hand.
     pub fn plain(&self) -> CardOrigin {
         let mut colors = self.colors.clone();
@@ -136,6 +181,7 @@ impl TokenSpec {
                 power: self.power.clone(),
                 toughness: self.toughness.clone(),
                 keywords: self.keywords.clone(),
+                loyalty_text: (self.kind == JACE).then(of_jace),
                 combat_traits: if self.keywords.is_empty() {
                     Vec::new()
                 } else {

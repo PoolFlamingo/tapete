@@ -517,7 +517,10 @@ impl Context<'_> {
         let CardSource::Scryfall { scryfall_id } = &c.source else {
             return Ok(None);
         };
+        // Scryfall's own is blurry: the others get the sharp one of the deck.
+        let sharper = c.meta.image_status.as_deref() == Some(crate::scryfall::image::GATHERER);
         if c.design.is_some()
+            || sharper
             || !c.edits.is_identity()
             || !matches!(
                 img.origin,
@@ -840,6 +843,17 @@ pub(crate) mod tests {
         assert!(images::scryfall_path(&s, ID, 0).exists());
         assert_eq!(m.cards[0].origin.info.cmc_tenths, Some(20));
         assert!(m.cards[0].origin.info.is_creature);
+        // With Gatherer's sharp image, the others do not download Scryfall's blurry one.
+        let mut sharper = deck.clone();
+        sharper.cards.truncate(1);
+        sharper.cards[0].meta.image_status = Some(crate::scryfall::image::GATHERER.into());
+        let m3 = table_deck(&s, &Offline, &sharper, None, Unidentified::No, &|_, _| {})
+            .await
+            .unwrap();
+        assert!(matches!(
+            m3.cards[0].origin.faces[0],
+            ImageRef::Custom { .. }
+        ));
         // The second time, nothing to paint and the same references.
         let before = PAINTED.load(Ordering::SeqCst);
         let m2 = table_deck(&s, &Offline, &deck, None, Unidentified::No, &|_, _| {})

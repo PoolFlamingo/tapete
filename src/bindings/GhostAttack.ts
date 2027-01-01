@@ -2,6 +2,7 @@
 import type { AttackReason } from "./AttackReason";
 import type { CardId } from "./CardId";
 import type { Endpoint } from "./Endpoint";
+import type { PlayerId } from "./PlayerId";
 
 /**
  * A creature of a ghost that attacks the player or a planeswalker.
@@ -10,4 +11,13 @@ export type GhostAttack = { card: CardId, to: Endpoint,
 /**
  * What it would deal if nothing is done.
  */
-damage: number, why: AttackReason, };
+damage: number, why: AttackReason, 
+/**
+ * What it was called, for the log: a token that dies later is no longer anywhere. Empty if it
+ * is face down or in an event from before catalogue 20.
+ */
+name?: string, 
+/**
+ * The ghost it attacks for, for the same reason.
+ */
+from?: PlayerId, };

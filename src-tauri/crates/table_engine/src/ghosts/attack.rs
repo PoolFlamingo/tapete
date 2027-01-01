@@ -21,6 +21,9 @@
 //!    busy stop nobody.
 //! 4. Against the player, **shares the attack** with the planeswalkers (`share_out`).
 //!
+//! When a ghost attacks another one, whoever defends blocks with what suits it (`defended`), and
+//! what dies on either side goes to the graveyard in the same event.
+//!
 //! A creature that has just come out does not attack, and one that makes mana only to finish.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -60,6 +63,14 @@ pub struct Plan {
 /// something by it goes for them.
 const PATIENCE: usize = 2;
 
+/// What a creature and a point of damage are worth to whoever blocks. Attacking, what is expected
+/// of the other one is the worst.
+const WARY: (i32, i32) = (1, 1);
+/// A ghost with life to spare throws nothing in the way of another one.
+const CALM: (i32, i32) = (4, 1);
+/// To whoever would die of it, a point is worth more than any creature.
+const DESPERATE: (i32, i32) = (1, 1_000);
+
 /// Somebody who can be attacked.
 #[derive(Clone, Copy)]
 struct Side {
@@ -68,11 +79,32 @@ struct Side {
     life: i32,
 }
 
+/// The letters of a name that go in an event.
+const NAME: usize = 80;
+
+pub(super) fn is_short(name: &str) -> bool {
+    name.chars().count() <= NAME
+}
+
+/// What a card is called, to tell what it did once it is no longer anywhere.
+fn name_of(p: &Game, id: CardId) -> String {
+    p.cards
+        .get(&id)
+        .filter(|c| !c.face_down)
+        .map(|c| c.origin.name.chars().take(NAME).collect())
+        .unwrap_or_default()
+}
+
 struct Table<'a> {
     p: &'a Game,
     duels: Duels<'a>,
     /// Those that have already attacked in this turn.
     tapped: BTreeSet<CardId>,
+    /// Those that have died in it, attacking or blocking another ghost.
+    dead: BTreeSet<CardId>,
+    /// Those that go for the player. One with vigilance stays untapped, but it does not block another
+    /// ghost too: it would die there with its attack still to be answered.
+    away: BTreeSet<CardId>,
     /// The loyalty left of each planeswalker, with what already goes to it.
     loyalty: BTreeMap<CardId, i32>,
 }
@@ -88,6 +120,8 @@ struct Clash {
     lost: u32,
     killed: u32,
     dead: Vec<CardId>,
+    /// The blockers that die.
+    slain: Vec<CardId>,
     /// The blockers that are used.
     busy: Vec<CardId>,
 }
@@ -105,6 +139,7 @@ impl Table<'_> {
             .cards
             .values()
             .filter(|c| c.controller == seat && !c.phased_out && on_battlefield(self.p, c.id))
+            .filter(|c| !self.dead.contains(&c.id))
             .filter(|c| linked::pt(c, self.duels.applied()).is_some())
             .map(|c| c.id)
             .collect()
@@ -116,7 +151,7 @@ impl Table<'_> {
 
     fn untapped(&self, seat: PlayerId) -> Vec<CardId> {
         let mut v = self.creatures(seat);
-        v.retain(|id| self.is_untapped(*id));
+        v.retain(|id| self.is_untapped(*id) && !self.away.contains(id));
         v
     }
 
@@ -180,6 +215,27 @@ impl Table<'_> {
     /// How it ends if the defender blocks each attacker, from the worst one, with what suits them
     /// the most.
     fn clash(&self, attackers: &[(CardId, i32)], blockers: &[CardId], to: Endpoint) -> Clash {
+        self.clash_worth(attackers, blockers, to, WARY)
+    }
+
+    /// How a ghost really defends itself from another one: what suits it, unless that would finish
+    /// it; then it stops all it can, whatever it loses.
+    fn defended(&self, attackers: &[(CardId, i32)], blockers: &[CardId], to: &Side) -> Clash {
+        let calm = self.clash_worth(attackers, blockers, to.who, CALM);
+        if calm.through < to.life {
+            return calm;
+        }
+        self.clash_worth(attackers, blockers, to.who, DESPERATE)
+    }
+
+    /// With what creatures and points of damage are worth to whoever defends.
+    fn clash_worth(
+        &self,
+        attackers: &[(CardId, i32)],
+        blockers: &[CardId],
+        to: Endpoint,
+        (creature, point): (i32, i32),
+    ) -> Clash {
         let mut free = blockers.to_vec();
         let mut out = Clash::default();
         for (a, n) in attackers {
@@ -197,7 +253,9 @@ impl Table<'_> {
                         let d = self.duels.fight(*a, Some(*b), to);
                         let kills = if d.attacker_dies { self.value(*a) } else { 0 };
                         let loses = if d.blocker_dies { self.value(*b) } else { 0 };
-                        let score = kills as i32 - loses as i32 + (*n - d.through);
+                        let score = (kills as i32 - loses as i32)
+                            .saturating_mul(creature)
+                            .saturating_add((*n - d.through).saturating_mul(point));
                         (score, std::cmp::Reverse(self.value(*b)), *b, d)
                     })
                     .filter(|(score, ..)| *score > 0)
@@ -214,6 +272,7 @@ impl Table<'_> {
             }
             if d.blocker_dies {
                 out.killed += self.value(b);
+                out.slain.push(b);
             }
             free.retain(|x| *x != b);
             out.busy.push(b);
@@ -360,6 +419,13 @@ impl Table<'_> {
             .filter(|(id, _)| !home.contains(id) && !self.makes_mana(*id))
             .copied()
             .collect();
+        // An even trade with another ghost only helps whoever is not in it: with somebody else to
+        // gain from it, only a ruthless one makes it.
+        let trades = match pressure {
+            Pressure::Gentle => false,
+            Pressure::Realistic => self.is_the_player(to),
+            Pressure::Ruthless => true,
+        };
         // How much less than its own creature may be worth what it takes with it.
         let slack = if pressure == Pressure::Ruthless { 2 } else { 0 };
         // What a point of damage is worth, against what its creatures are.
@@ -388,7 +454,7 @@ impl Table<'_> {
                     .peekable();
                 let why = if killers.peek().is_none() {
                     AttackReason::Safe
-                } else if pressure != Pressure::Gentle
+                } else if trades
                     && killers.all(|(b, d)| d.blocker_dies && self.value(b) + slack >= worth)
                 {
                     AttackReason::Trades
@@ -411,6 +477,10 @@ impl Table<'_> {
         sure.into_iter()
             .chain(more.into_iter().map(|(id, n)| (id, n, AttackReason::Swarm)))
             .collect()
+    }
+
+    fn is_the_player(&self, s: &Side) -> bool {
+        !self.p.is_ghost_seat(s.seat)
     }
 
     /// The player's planeswalkers with their loyalty, from the one with the most.
@@ -467,6 +537,8 @@ impl Table<'_> {
                 to: Endpoint::Card(walker),
                 damage,
                 why,
+                name: name_of(self.p, card),
+                from: self.p.cards.get(&card).map(|c| c.controller),
             }));
             if left.is_empty() {
                 break;
@@ -477,6 +549,8 @@ impl Table<'_> {
             to: Endpoint::Player(player),
             damage,
             why,
+            name: name_of(self.p, card),
+            from: self.p.cards.get(&card).map(|c| c.controller),
         }));
         out
     }
@@ -619,6 +693,8 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
         p,
         duels: Duels::new(p),
         tapped: BTreeSet::new(),
+        dead: BTreeSet::new(),
+        away: BTreeSet::new(),
         loyalty: BTreeMap::new(),
     };
     let case = Case {
@@ -734,6 +810,7 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
         if target.seat == player.id {
             for a in t.share_out(player.id, &picks) {
                 t.taps(a.card);
+                t.away.insert(a.card);
                 if a.to == human.who {
                     sent.push((a.card, a.damage));
                 }
@@ -742,9 +819,9 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
             continue;
         }
         let these: Vec<(CardId, i32)> = picks.iter().map(|(id, n, _)| (*id, *n)).collect();
-        let damage = t
-            .gets_through(&these, &t.untapped(target.seat), target.who)
-            .clamp(0, crate::apply::MAX_DELTA);
+        let end = t.defended(&these, &t.untapped(target.seat), target);
+        let damage = end.through.clamp(0, crate::apply::MAX_DELTA);
+        let dead: Vec<CardId> = end.dead.into_iter().chain(end.slain).collect();
         for (id, _) in &these {
             t.taps(*id);
         }
@@ -755,13 +832,16 @@ pub fn plan(p: &Game, since_before: &BTreeSet<CardId>, rules: GhostRules) -> Pla
             with: these.into_iter().map(|(id, _)| id).collect(),
             damage,
             hurts: rules.hurt_each_other,
+            dead_names: dead.iter().map(|id| name_of(p, *id)).collect(),
+            dead: dead.clone(),
         });
+        t.dead.extend(dead);
         if rules.hurt_each_other {
             if let Some(s) = sides.iter_mut().find(|s| s.seat == to) {
                 s.life -= damage;
             }
         }
     }
-    out.tapped = t.tapped.into_iter().collect();
+    out.tapped = t.tapped.difference(&t.dead).copied().collect();
     out
 }

@@ -534,7 +534,12 @@ function EffectForm({
 	const [d, setD] = useState<Draft>(initial);
 	const editing = d.kept?.id ?? null;
 	const hasSource = c !== undefined && isOnBattlefield(c);
-	const offers = c ? visibleOffers(c).filter((x) => !editing || x.offer.does.type !== "hold") : [];
+	const offers = c
+		? visibleOffers(c).filter(
+				({ offer: { does } }) =>
+					does.type !== "empower" && (editing === null || does.type !== "hold"),
+			)
+		: [];
 	// One thing open at a time: the first one, what it gives.
 	const [panel, setPanel] = useState<"abilities" | "filter" | null>(
 		editing === null && offers.length === 0 ? "abilities" : null,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import type { Turn } from "@/bindings/Turn";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { DropdownMenuToggleItem } from "@/components/menu-toggle";
@@ -39,6 +40,14 @@ export function stopwatch(start: number, now: number): string {
 	const s = Math.max(0, Math.floor((now - start) / 1000));
 	const m = Math.floor(s / 60);
 	return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** How long the turn has lasted, without what the game has been paused: then it stands still. */
+export function turnClock(
+	turn: Pick<Turn, "sinceMs" | "pausedAt" | "pausedMs">,
+	now: number,
+): string {
+	return stopwatch(turn.sinceMs + (turn.pausedMs ?? 0), turn.pausedAt ?? now);
 }
 
 function ControlButton({
@@ -162,9 +171,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 					: t("Turn {n} · round {r}", { n: turn.number, r: turn.round })}
 			</span>
 			{turn && turn.number > 0 && (
-				<span className="text-[11px] text-white/60 tabular-nums">
-					{stopwatch(Number(turn.sinceMs), now)}
-				</span>
+				<span className="text-[11px] text-white/60 tabular-nums">{turnClock(turn, now)}</span>
 			)}
 			{dayNight && (
 				<WithTooltip content={dayNight === "day" ? t("It's day") : t("It's night")}>
@@ -465,18 +472,29 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 					<StepStrip compact />
 					<AttackChip compact />
 				</span>
+				{/* The clock is never cut: if something does not fit, it is the text. Alone, upright, the
+				    round is always the turn and is left out. */}
 				<span
 					className={cn(
-						"min-w-0 truncate whitespace-nowrap tabular-nums",
+						"flex min-w-0 items-baseline whitespace-nowrap tabular-nums",
 						several ? "text-[10px] text-white/70" : "text-xs font-medium",
 					)}
 				>
-					{mulligan || !turn || turn.number === 0
-						? t("Mulligan")
-						: t("Turn {n} · round {r}", { n: turn.number, r: turn.round })}
+					<span className="min-w-0 truncate">
+						{mulligan || !turn || turn.number === 0
+							? t("Mulligan")
+							: !several && !horizontal && turn.round === turn.number
+								? t("Turn {n}", { n: turn.number })
+								: t("Turn {n} · round {r}", { n: turn.number, r: turn.round })}
+					</span>
 					{turn && turn.number > 0 && (
-						<span className={cn("ml-1.5", several ? "text-[10px]" : "text-[11px] text-white/60")}>
-							{stopwatch(Number(turn.sinceMs), now)}
+						<span
+							className={cn(
+								"ml-1.5 shrink-0",
+								several ? "text-[10px]" : "text-[11px] text-white/60",
+							)}
+						>
+							{turnClock(turn, now)}
 						</span>
 					)}
 				</span>

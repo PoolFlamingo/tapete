@@ -78,6 +78,8 @@ patterns! {
     CONTROL_AURA = r"^you control enchanted \w+$";
     BECOMES = r"^(?:an? )?(?:[\w-]+ )*creature with base power and toughness (\d+)/(\d+)$";
     COUNTERS = r"^(?:~|it) has (\w+) or more ([\w+/-]+) counters on it$";
+    // «Empower Jace 2», «you may empower Jace X, where X is the number of creatures you control».
+    EMPOWER = r"^(?:you may )?empower (?:jace|~) (\w+)(?:, where x is .+)?$";
     // "That creature dives", "If you do, ~ dives", "You may have that creature dive".
     DIVES = r"^(?:if you do, )?(?:you may have )?(.+?) dives?$";
     // Soulbond: "As long as ~ is paired with another creature, both creatures have haste".
@@ -327,6 +329,9 @@ type Read = (OfferDoes, bool);
 fn understand(sentence: &str, when: OfferWhen, line: &str, returns: bool) -> Vec<Read> {
     let s = without_quotes(sentence);
     let lower = s.to_lowercase();
+    if let Some(n) = empower(&lower) {
+        return vec![(OfferDoes::Empower { n }, false)];
+    }
     if let Some(h) = hold(&lower, returns) {
         return vec![(h, false)];
     }
@@ -346,6 +351,15 @@ fn understand(sentence: &str, when: OfferWhen, line: &str, returns: bool) -> Vec
         out.push(r);
     }
     out
+}
+
+/// How much «empower Jace» is, in lower case; `Some(None)` = an X that the player counts.
+pub(super) fn empower(s: &str) -> Option<Option<u32>> {
+    let n = regex(&EMPOWER)?.captures(s)?.get(1)?.as_str();
+    match n {
+        "x" => Some(None),
+        n => n.parse().ok().filter(|n| (1..=100).contains(n)).map(Some),
+    }
 }
 
 /// "Exile target creature an opponent controls until ~ leaves the battlefield", "Gain control

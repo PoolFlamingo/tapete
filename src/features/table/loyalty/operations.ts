@@ -14,6 +14,7 @@ import { reachOf } from "../linked/operations";
 import { lookAt } from "../operations";
 import { askNumber } from "../screen";
 import { actingSeat } from "../turn-control-logic";
+import { empowerAction } from "./empower";
 import { LOYALTY, loyaltyTargets, type Usable } from "./logic";
 
 /** Raises or lowers the loyalty by hand (a counter): as many times as wanted, in any turn. */
@@ -50,6 +51,7 @@ const MY_CREATURES: NewEffect = {
 async function actionOf(
 	s: LoyaltyStep,
 	x: number,
+	counted: number,
 	me: PlayerId,
 	{ from }: Usable,
 ): Promise<Action | null> {
@@ -58,6 +60,10 @@ async function actionOf(
 		const offer = from.origin?.info.offers?.[s.offer];
 		const effect = offer && effectOf({ i: s.offer, offer }, from.id, me, null);
 		return effect ? { type: "link", effect } : null;
+	}
+	if (s.type === "empower") {
+		const many = s.n ?? counted;
+		return many > 0 ? empowerAction(many, me) : null;
 	}
 	const n = s.n ?? x;
 	if (n === 0) return null;
@@ -87,7 +93,8 @@ async function actionOf(
 	}
 }
 
-async function run(id: CardId, u: Usable, change: number, anyway: boolean) {
+/** `counted`: an X that is not of the cost («where X is the number of Islands you control»). */
+async function run(id: CardId, u: Usable, change: number, anyway: boolean, counted = 0) {
 	const me = actingSeat(useTable.getState());
 	if (me === null || busy.has(id) || stoppedByPause()) return;
 	const { ability } = u;
@@ -99,7 +106,7 @@ async function run(id: CardId, u: Usable, change: number, anyway: boolean) {
 	try {
 		const does: Action[] = [];
 		for (const s of ability.does) {
-			const a = await actionOf(s, -change, me, u);
+			const a = await actionOf(s, -change, counted, me, u);
 			if (a) does.push(a);
 		}
 		const { text } = ability;
@@ -122,7 +129,12 @@ async function run(id: CardId, u: Usable, change: number, anyway: boolean) {
 /** Uses a loyalty ability: its cost and everything the table knows how to do of it, at once. */
 export function activate(id: CardId, u: Usable, anyway: boolean) {
 	const { cost } = u.ability;
-	if (cost !== null) return void run(id, u, cost, anyway);
+	if (cost !== null) {
+		if (!u.ability.does.some((s) => s.type === "empower" && s.n === null))
+			return void run(id, u, cost, anyway);
+		askNumber(t("How much is X?"), 1, (n) => void run(id, u, cost, anyway, Math.max(0, n)));
+		return;
+	}
 	const most = useTable.getState().cards[id]?.counters[LOYALTY] ?? 0;
 	askNumber(t("How much is X?"), Math.max(1, most), (n) => void run(id, u, -Math.abs(n), anyway));
 }

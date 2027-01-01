@@ -111,16 +111,35 @@ describe("the ghosts' attack", () => {
 		}) as unknown as Event;
 	const played = { turns: [{ seat: 200, land: true, rocks: 0, creatures: [] }] };
 
+	it("still says who attacked when that creature is no longer anywhere", () => {
+		const m = { cards: {}, players: { 0: { name: "Ana" } }, general: general() } as never;
+		const attacks = [
+			{ card: 90, to: { type: "player", id: 0 }, damage: 2, why: "open", name: "Wolf", from: 201 },
+		];
+		const text = eventText(pass({ type: "turn", turns: [], attacks }), m, t);
+		expect(text).toContain("Ghost 2 attacks Ana with Wolf");
+	});
+
 	it("writes in the log who attacks whom, and the second pass as my turn", () => {
 		const m = { cards, players: { 0: { name: "Ana" } }, general: general() } as never;
 		const clashes = [
 			{ from: 200, to: 201, with: [10], damage: 4, hurts: true },
-			{ from: 201, to: 200, with: [11], damage: 2, hurts: false },
+			{ from: 201, to: 200, with: [11], damage: 2, hurts: false, dead: [11, 99] },
+			// With its names in the event, also what is no longer anywhere.
+			{
+				from: 200,
+				to: 201,
+				with: [10],
+				damage: 1,
+				hurts: true,
+				dead: [98, 99],
+				deadNames: ["Wolf", ""],
+			},
 		];
 		const ev = pass({ type: "turn", ...played, attacks, clashes });
 		expect(eventText(ev, m, t)).toBe(
 			"Ana passes the turn · Ghost 1: a land · Ghost 1 attacks Ana with Wolf · " +
-				"Ghost 2 attacks Jace with Bear · Ghost 1 attacks Ghost 2: 4 damage · Ghost 2 attacks Ghost 1",
+				"Ghost 2 attacks Jace with Bear · Ghost 1 attacks Ghost 2: 4 damage · Ghost 2 attacks Ghost 1 (dead: Bear, a card) · Ghost 1 attacks Ghost 2: 1 damage (dead: Wolf, a card)",
 		);
 		expect(eventText(pass(), m, t)).toBe("Ana starts their turn");
 	});

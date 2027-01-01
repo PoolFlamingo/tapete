@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CardView } from "@/bindings/CardView";
 import type { LoyaltyAbility } from "@/bindings/LoyaltyAbility";
 import type { LoyaltyText } from "@/bindings/LoyaltyText";
+import { jaceOf } from "../loyalty/empower";
 import {
 	abilitiesOf,
 	canPay,
@@ -113,5 +114,30 @@ describe("the loyalty of a planeswalker", () => {
 		expect(stepText({ type: "token", n: null, token }, [], t)).toBe("X × Kor Soldier 1/1");
 		expect(stepText({ type: "opponentsLose", n: 1 }, [], t)).toBe("Each opponent loses 1 life");
 		expect(doneText({ type: "life", player: 0, delta: -2 }, {}, t)).toBe("Lose 2 life");
+	});
+
+	it("empowers the Jace token with the most loyalty, and no other Jace", () => {
+		const kind = "Token Planeswalker — Jace";
+		const jace = (id: number, loyalty: number, rest = {}) =>
+			card(id, kind, null, { isToken: true, counters: { loyalty }, ...rest });
+		const of = (...cards: CardView[]) => jaceOf(table(...cards), 0)?.id ?? null;
+		expect(of(jace(1, 2), jace(2, 5), jace(3, 1))).toBe(2);
+		// The card itself is no token, and somebody else's does not count.
+		expect(of(jace(1, 2, { isToken: false }), jace(2, 2, { controller: 1 }))).toBeNull();
+		expect(of(jace(1, 2, { faceDown: true }), jace(2, 2, { phasedOut: true }))).toBeNull();
+		const gone = { zone: { type: "owned", player: 0, zone: "graveyard" } };
+		expect(of(jace(1, 2, gone))).toBeNull();
+		expect(stepText({ type: "empower", n: null }, [], t)).toBe("Empower Jace X");
+		const made = {
+			type: "createToken",
+			from: { type: "card", origin: { name: "Jace", info: { kind, loyalty: "2" } } },
+			amount: 1,
+			pile: false,
+			pos: null,
+		} as unknown as Parameters<typeof doneText>[0];
+		expect(doneText(made, {}, t)).toBe("Empower Jace 2");
+		expect(doneText({ type: "counter", cards: [1], kind: "loyalty", delta: 3 }, {}, t)).toBe(
+			"Empower Jace 3",
+		);
 	});
 });

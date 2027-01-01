@@ -13,13 +13,15 @@ use ts_rs::TS;
 use crate::archidekt;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
+use crate::scryfall::image::{self, CardImage, SharperCard};
 use crate::scryfall::models::{ScryCard, SetInfo};
 use crate::scryfall::query::{exact_name, sort_exact, typed, EXTRAS};
 use crate::scryfall::resolve::{
-    self, ResolveOptions, ResolveProgress, ResolveResult, ResolveStore,
+    self, ResolveOptions, ResolvePhase, ResolveProgress, ResolveResult, ResolveStore,
 };
 use crate::scryfall::{cache, client::Scryfall};
 use crate::state::AppState;
+use crate::table::images::is_scryfall_id;
 
 /// Saves in the app store and records it in the Scryfall cache.
 struct InApp<'a>(&'a AppState);
@@ -131,6 +133,63 @@ pub fn resolve_decklist(
     });
     job_id
 }
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SharpenDoneEvent {
+    pub job_id: u32,
+    pub cards: Vec<SharperCard>,
+    pub error: Option<AppError>,
+}
+
+/// Looks for the sharp image of deck cards Scryfall has in low resolution. Returns the job id;
+/// progress arrives through `resolve://progress` and the end through `sharpen://done`.
+#[tauri::command]
+pub fn cards_sharpen(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    mut ids: Vec<String>,
+) -> AppResult<u32> {
+    ids.sort();
+    ids.dedup();
+    if ids.len() > MAX_SHARPEN || !ids.iter().all(|id| is_scryfall_id(id)) {
+        return Err(AppError::new(ErrorCode::InvalidInput));
+    }
+    let (job_id, cancelled) = state.jobs.register();
+    tauri::async_runtime::spawn(async move {
+        let app_state = app.state::<AppState>();
+        let _running = app_state.start_job();
+        let api: &Scryfall = &app_state.scryfall;
+        let r = image::sharpen(api, &InApp(&app_state), &ids, &cancelled, |done, total| {
+            let _ = app.emit(
+                "resolve://progress",
+                ResolveProgressEvent {
+                    job_id,
+                    progress: ResolvePhase::Images.step(done, total),
+                },
+            );
+        })
+        .await;
+        app_state.jobs.unregister(job_id);
+        let (cards, error) = match r {
+            Ok(x) => (x, None),
+            Err(e) => (Vec::new(), Some(e)),
+        };
+        let _ = app.emit(
+            "sharpen://done",
+            SharpenDoneEvent {
+                job_id,
+                cards,
+                error,
+            },
+        );
+    });
+    Ok(job_id)
+}
+
+/// More different cards than any deck has.
+const MAX_SHARPEN: usize = 5_000;
 
 #[tauri::command]
 pub fn job_cancel(state: State<'_, AppState>, job_id: u32) -> bool {
@@ -448,30 +507,18 @@ pub(crate) async fn fetch_card<A: CardApi>(
         .await?
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("card", scryfall_id))?;
     cache::save(&state.db, &c)?;
-    let fetch_face = |face: usize| {
-        let c = &c;
-        let state = &state;
-        async move {
-            match c.print_url(face) {
-                None => Ok::<_, AppError>(None),
-                Some((url, png)) => {
-                    let bytes = api.download(&url).await?;
-                    let origin_value = if png {
-                        ImageOrigin::ScryfallPng
-                    } else {
-                        ImageOrigin::ScryfallLarge
-                    };
-                    state
-                        .blobs
-                        .put_bytes(&state.db, &bytes, origin_value)
-                        .map(Some)
-                }
-            }
-        }
+    let save = |img: Option<CardImage>| {
+        img.map(|i| state.blobs.put_bytes(&state.db, &i.bytes, i.origin))
+            .transpose()
     };
-    let front = fetch_face(0).await?;
+    let front = image::of(api, &c, 0).await?;
+    let mut meta = crate::scryfall::resolve::meta_of(&c, false);
+    if let Some(i) = &front {
+        i.quality.note(&mut meta);
+    }
+    let front = save(front)?;
     let back = if c.is_dfc() {
-        fetch_face(1).await?.map(|image| BackSpec::Dfc { image })
+        save(image::of(api, &c, 1).await?)?.map(|image| BackSpec::Dfc { image })
     } else {
         None
     };
@@ -490,7 +537,7 @@ pub(crate) async fn fetch_card<A: CardApi>(
         back: back.unwrap_or(BackSpec::DeckDefault),
         edits: CardEdits::default(),
         locked: false,
-        meta: crate::scryfall::resolve::meta_of(&c, false),
+        meta,
         design: None,
         mark: None,
         own_data: None,

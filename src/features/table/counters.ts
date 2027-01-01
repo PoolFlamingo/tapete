@@ -65,6 +65,15 @@ export function counterName(
 	return traitName(base, t) ?? base;
 }
 
+/**
+ * The counter's name for the badge, in the language of the screen: whole if it is short (also the
+ * power and toughness ones), and otherwise its first letters. `room` = letters that fit.
+ */
+export function shortLabel(name: string, room = 7): string {
+	if (name.includes("/") || name.length <= room) return name.toUpperCase();
+	return `${name.slice(0, Math.max(3, room - 1)).trimEnd()}.`.toUpperCase();
+}
+
 /** The name of a kind for the game log: a temporary one says so. */
 export function logName(
 	kind: string,

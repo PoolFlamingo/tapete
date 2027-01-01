@@ -23,6 +23,7 @@ import { destination, moveCards, perform, place, positions, sharedZone, zoneOf }
 import { Arrows } from "./arrows";
 import {
 	type BoardLayout,
+	cardToPx,
 	fan,
 	layoutBoard,
 	posToPx,
@@ -531,7 +532,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			const inner = cardsIn(m, zoneOf(me, "battlefield")).filter((id) => {
 				const pos = m.cards[id]?.pos;
 				if (!pos) return false;
-				const c = posToPx(layoutRef.current.battlefield, pos);
+				const c = cardToPx(layoutRef.current.battlefield, layoutRef.current.card.w, pos);
 				return c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h;
 			});
 			m.select(isAdditive ? [...new Set([...m.selection, ...inner])] : inner);
@@ -804,7 +805,7 @@ function drop(
 			for (const id of ids) {
 				const pos = m.cards[id]?.pos;
 				if (!pos) continue;
-				const c = posToPx(layout.battlefield, pos);
+				const c = cardToPx(layout.battlefield, layout.card.w, pos);
 				cards.push([id, pxToPos(layout.battlefield, c.x + dx, c.y + dy)]);
 			}
 			if (cards.length === 1 && cards[0])
@@ -1605,7 +1606,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 				}
 				const center =
 					a.from === "battlefield" && c.pos
-						? posToPx(layout.battlefield, c.pos)
+						? cardToPx(layout.battlefield, layout.card.w, c.pos)
 						: { x: a.x0 + i * 12, y: a.y0 + i * 6 };
 				return (
 					<div

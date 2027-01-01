@@ -25,6 +25,16 @@ extra: Array<PlayerId>,
  */
 planarRolls: number, 
 /**
+ * Since when the game is paused (the host's time): the clock of the turn stands there.
+ * Catalogue v20.
+ */
+pausedAt?: number, 
+/**
+ * How long this turn has been paused, which its clock does not count. 🛑 Apart and never added to
+ * `since_ms`: the screen tells one turn from another by it (the reminders). Catalogue v20.
+ */
+pausedMs?: number, 
+/**
  * The step the table is at, only in games with `Variants.steps` (the host starts them in
  * `Beginning` each turn and the active player moves it). Catalogue v10; `skip_serializing_if`
  * so that earlier games do not change fingerprint. It blocks nothing: it is a marker.

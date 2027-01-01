@@ -776,6 +776,10 @@ pub struct GhostLife {
     pub board: Option<GhostBoard>,
 }
 
+fn never(ms: &u64) -> bool {
+    *ms == 0
+}
+
 fn is_zero(n: &i32) -> bool {
     *n == 0
 }
@@ -890,6 +894,16 @@ pub struct Turn {
     /// Planar die rolls this turn (the next one costs that).
     #[serde(alias = "tiradasPlanar")]
     pub planar_rolls: u32,
+    /// Since when the game is paused (the host's time): the clock of the turn stands there.
+    /// Catalogue v20.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub paused_at: Option<u64>,
+    /// How long this turn has been paused, which its clock does not count. 🛑 Apart and never added to
+    /// `since_ms`: the screen tells one turn from another by it (the reminders). Catalogue v20.
+    #[serde(default, skip_serializing_if = "never")]
+    #[ts(as = "Option<u32>", optional)]
+    pub paused_ms: u64,
     /// The step the table is at, only in games with `Variants.steps` (the host starts them in
     /// `Beginning` each turn and the active player moves it). Catalogue v10; `skip_serializing_if`
     /// so that earlier games do not change fingerprint. It blocks nothing: it is a marker.

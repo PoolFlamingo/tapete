@@ -256,6 +256,9 @@ And also:
   come from the Cockatrice token catalogue, in the list, in «Add card» and when linking. Cards written by their name in another language that
   Scryfall doesn't have printed that way are found too; in *Settings* you can
   download an index of names in every language to do it without asking online.
+- **Sharp images in your language.** When Scryfall only has a blurry scan of a card,
+  the sharp image of the same printing comes from Gatherer, the catalogue of
+  Wizards. The decks you already had improve with one button.
 - **Experimental decks**, for cards that aren't out yet: say which card an image
   is (cost, type, text, power and toughness), paste a spoiler's text or let the
   app read the photo, or make a card from scratch. It counts in the statistics,

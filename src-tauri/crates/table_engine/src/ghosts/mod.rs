@@ -292,7 +292,7 @@ pub enum AttackReason {
 }
 
 /// A creature of a ghost that attacks the player or a planeswalker.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct GhostAttack {
@@ -301,6 +301,15 @@ pub struct GhostAttack {
     /// What it would deal if nothing is done.
     pub damage: i32,
     pub why: AttackReason,
+    /// What it was called, for the log: a token that dies later is no longer anywhere. Empty if it
+    /// is face down or in an event from before catalogue 20.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[ts(as = "Option<String>", optional)]
+    pub name: String,
+    /// The ghost it attacks for, for the same reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub from: Option<PlayerId>,
 }
 
 /// A ghost that attacks another one: decided whole in the event, without drawing it.
@@ -315,6 +324,14 @@ pub struct GhostClash {
     pub damage: i32,
     /// Whether that takes life off it (`GhostRules::hurt_each_other`).
     pub hurts: bool,
+    /// The creatures that die in it, of both: they go to the graveyard with the event. Catalogue 20.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<CardId>>", optional)]
+    pub dead: Vec<CardId>,
+    /// What those were called, in the same order (see `GhostAttack::name`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub dead_names: Vec<String>,
 }
 
 /// The attack of the ghosts, while the player answers it (`Turn::ghosts`).
@@ -466,6 +483,12 @@ impl GhostsDo {
                 turns.len() <= crate::model::MAX_GHOSTS
                     && attacks.len() <= attack::MAX_ATTACKS
                     && clashes.len() <= crate::model::MAX_GHOSTS
+                    && clashes.iter().all(|c| {
+                        c.dead.len() <= attack::MAX_ATTACKS * 2
+                            && c.dead_names.len() <= c.dead.len()
+                            && c.dead_names.iter().all(|n| attack::is_short(n))
+                    })
+                    && attacks.iter().all(|a| attack::is_short(&a.name))
                     && tapped.len() <= attack::MAX_ATTACKS * crate::model::MAX_GHOSTS
                     && turns.iter().all(|t| {
                         t.creatures.len() <= MAX_PLAYED

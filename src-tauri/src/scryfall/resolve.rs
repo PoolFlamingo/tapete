@@ -7,9 +7,9 @@
 //!    exist, the printing in that language (better from the same set); if not either, English with
 //!    `lang_fallback` ("↩ EN").
 //! 3. Image policy: "with image" discards `missing`/`placeholder`; "high resolution only" requires
-//!    `highres_image`.
+//!    `highres_image` or an image that is sharp all the same (`image`).
 //! 4. Tokens (optional): those the cards create and the helper cards they use (`auto_tokens`).
-//! 5. Images: the PNG of each face to the blob store, 6 at a time.
+//! 5. Images: the best one of each face (`image`) to the blob store, 6 at a time.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,6 +24,7 @@ use ts_rs::TS;
 
 use super::auto_tokens::tokens_of;
 use super::client::CardApi;
+use super::image::{self, CardImage, Quality};
 use super::models::{Identifier, ScryCard};
 use super::query;
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -211,11 +212,13 @@ async fn in_language<A: CardApi>(api: &A, c: &ScryCard, lang: &str) -> AppResult
         .cloned())
 }
 
-/// If the card does not meet the image policy, another printing that does.
+/// If the card does not meet the image policy, another printing that does. In high resolution, one
+/// Scryfall only has a small scan of counts if its image is sharp: `ready` keeps it.
 async fn by_policy<A: CardApi>(
     api: &A,
     c: ScryCard,
     policy: ImagePolicy,
+    ready: &mut HashMap<String, CardImage>,
 ) -> AppResult<Option<ScryCard>> {
     let meets = |x: &ScryCard| match policy {
         ImagePolicy::BestAvailable => x.face_uris(0).is_some(),
@@ -224,6 +227,12 @@ async fn by_policy<A: CardApi>(
     };
     if meets(&c) {
         return Ok(Some(c));
+    }
+    if policy == ImagePolicy::HighresOnly && image::is_lowres(&c) {
+        if let Some(img) = image::of(api, &c, 0).await?.filter(|i| i.quality.is_good()) {
+            ready.insert(c.id.clone(), img);
+            return Ok(Some(c));
+        }
     }
     let printings = api.search(&query::printings_of(&c), true, 100).await?;
     let same_language = |x: &&ScryCard| x.lang == c.lang;
@@ -258,6 +267,8 @@ pub(crate) fn meta_of(c: &ScryCard, fallback: bool) -> CardMeta {
 struct ImagePair {
     front: Option<FaceImage>,
     back: Option<FaceImage>,
+    /// That of the front.
+    quality: Quality,
 }
 
 /// Resolves a whole list.
@@ -352,6 +363,7 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
     let wants_language = options.lang != "any" && !options.lang.is_empty();
     let mut final_cards: HashMap<CardRequest, (ScryCard, bool)> = HashMap::new();
     let mut without_image: HashSet<CardRequest> = HashSet::new();
+    let mut ready: HashMap<String, CardImage> = HashMap::new();
     // The English ones of step 1: their `all_parts` say which tokens they create (the translated
     // ones do not bring it complete).
     let mut english_cards: HashMap<CardRequest, ScryCard> = HashMap::new();
@@ -367,7 +379,7 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
                 c = x;
             }
         }
-        match by_policy(api, c, options.image_policy).await? {
+        match by_policy(api, c, options.image_policy, &mut ready).await? {
             Some(x) => {
                 // "↩ EN" if in the end it is not in the requested language (there was no printing,
                 // or the one there was did not meet the image policy).
@@ -426,28 +438,32 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
     let all: Vec<ScryCard> = by_id.into_values().collect();
     for group in all.chunks(12) {
         check(cancelled)?;
-        let results = join_all(group.iter().map(|c| async move {
-            let fetch_face = |face: usize| async move {
-                match c.print_url(face) {
-                    None => Ok::<_, AppError>(None),
-                    Some((url, is_png)) => {
-                        let bytes = api.download(&url).await?;
-                        let origin_value = if is_png {
-                            ImageOrigin::ScryfallPng
-                        } else {
-                            ImageOrigin::ScryfallLarge
-                        };
-                        store.save(&bytes, origin_value).map(Some)
-                    }
-                }
-            };
-            let front = fetch_face(0).await?;
-            let back = if c.is_dfc() {
-                fetch_face(1).await?
-            } else {
-                None
-            };
-            Ok::<_, AppError>((c.id.clone(), ImagePair { front, back }))
+        let results = join_all(group.iter().map(|c| {
+            let ready = ready.remove(&c.id);
+            async move {
+                let front = match ready {
+                    Some(img) => Some(img),
+                    None => image::of(api, c, 0).await?,
+                };
+                let quality = front
+                    .as_ref()
+                    .map_or(Quality::AsScryfallSays, |i| i.quality);
+                let save = |img: Option<CardImage>| {
+                    img.map(|i| store.save(&i.bytes, i.origin)).transpose()
+                };
+                let front = save(front)?;
+                let back = if c.is_dfc() {
+                    save(image::of(api, c, 1).await?)?
+                } else {
+                    None
+                };
+                let pair = ImagePair {
+                    front,
+                    back,
+                    quality,
+                };
+                Ok::<_, AppError>((c.id.clone(), pair))
+            }
         }))
         .await;
         for r in results {
@@ -464,7 +480,10 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
         let cs = faces.get(&c.id).cloned().unwrap_or(ImagePair {
             front: None,
             back: None,
+            quality: Quality::AsScryfallSays,
         });
+        let mut meta = meta_of(c, fallback);
+        cs.quality.note(&mut meta);
         DeckCard {
             id: uuid::Uuid::new_v4().to_string(),
             source,
@@ -475,7 +494,7 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
             },
             edits: CardEdits::default(),
             locked: false,
-            meta: meta_of(c, fallback),
+            meta,
             design: None,
             mark: None,
             own_data: None,
@@ -559,7 +578,7 @@ pub async fn resolve<A: CardApi, G: ResolveStore>(
 }
 
 impl ResolvePhase {
-    fn step(self, done: u32, total: u32) -> ResolveProgress {
+    pub(crate) fn step(self, done: u32, total: u32) -> ResolveProgress {
         ResolveProgress {
             phase: self,
             done,

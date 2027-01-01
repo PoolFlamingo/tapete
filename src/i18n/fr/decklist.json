@@ -122,5 +122,13 @@
 		"other": "Ajouter {n} jetons"
 	},
 	"Not found, added as proxies to fill in: {names}": "Introuvables, ajoutées comme proxies à compléter : {names}",
-	"Experimental cards": "Cartes expérimentales"
+	"Experimental cards": "Cartes expérimentales",
+	"Sharpen blurry images": "Améliorer les images floues",
+	"There is no sharper image of those cards": "Il n'y a pas d'image plus nette de ces cartes",
+	"Scryfall only has a small scan of these cards: the sharp image of the same printing is looked for in Gatherer, the catalogue of Wizards": "Scryfall n'a qu'un petit scan de ces cartes : l'image nette de la même impression est cherchée dans Gatherer, le catalogue de Wizards",
+	"{n} cards now have a sharp image": {
+		"one": "{n} carte a maintenant une image nette",
+		"many": "{n} cartes ont maintenant une image nette",
+		"other": "{n} cartes ont maintenant une image nette"
+	}
 }

@@ -205,6 +205,7 @@ export interface Commands {
 	blob_gc: { args: Record<string, never>; result: GcReport };
 	app_setting_get: { args: { key: string }; result: string | null };
 	app_setting_set: { args: { key: string; value: string }; result: null };
+	cards_sharpen: { args: { ids: string[] }; result: number };
 	resolve_decklist: { args: { list: ParsedDecklist; options: ResolveOptions }; result: number };
 	job_cancel: { args: { jobId: number }; result: boolean };
 	card_autocomplete: { args: { q: string }; result: string[] };
@@ -456,6 +457,7 @@ export interface Commands {
 	table_leave: { args: { save: boolean }; result: null };
 	table_card_info: { args: { card: CardId }; result: CardRules };
 	table_scryfall_origin: { args: { scryfallId: string }; result: CardOrigin };
+	table_jace_for: { args: { player: PlayerId; loyalty: number }; result: TokenSource };
 	table_token_for: { args: { token: TokenSpec; player: PlayerId }; result: TokenSource };
 	table_originals: { args: { ids: string[]; language: string }; result: null };
 	table_sparring_card: { args: { name: string }; result: CardOrigin };
@@ -558,6 +560,7 @@ export function call<C extends keyof Commands>(
 export interface Events {
 	"resolve://progress": import("@/bindings/ResolveProgressEvent").ResolveProgressEvent;
 	"resolve://done": import("@/bindings/ResolveDoneEvent").ResolveDoneEvent;
+	"sharpen://done": import("@/bindings/SharpenDoneEvent").SharpenDoneEvent;
 	"lifecycle://pause": null;
 	"lifecycle://resume": null;
 	"export://progress": import("@/bindings/ExportProgressEvent").ExportProgressEvent;

@@ -133,5 +133,14 @@
 		"other": "Добавить {n} фишки"
 	},
 	"Not found, added as proxies to fill in: {names}": "Не найдены, добавлены как прокси для заполнения: {names}",
-	"Experimental cards": "Экспериментальные карты"
+	"Experimental cards": "Экспериментальные карты",
+	"Sharpen blurry images": "Улучшить размытые изображения",
+	"There is no sharper image of those cards": "Более чёткого изображения этих карт нет",
+	"Scryfall only has a small scan of these cards: the sharp image of the same printing is looked for in Gatherer, the catalogue of Wizards": "У Scryfall есть только маленький скан этих карт: чёткое изображение того же издания ищется в Gatherer, каталоге Wizards",
+	"{n} cards now have a sharp image": {
+		"one": "У {n} карты теперь чёткое изображение",
+		"few": "У {n} карт теперь чёткое изображение",
+		"many": "У {n} карт теперь чёткое изображение",
+		"other": "У {n} карты теперь чёткое изображение"
+	}
 }

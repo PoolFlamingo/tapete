@@ -262,6 +262,7 @@ export function pairGivesText(c: CardView, t: T): string {
 /** An offer of a card's text, as the table has understood it (what one tap will do). */
 export function offerText(o: EffectOffer, t: T): string {
 	const d = o.does;
+	if (d.type === "empower") return t("Empower Jace {n}", { n: d.n ?? "X" });
 	const lasts = t(LASTS_NAMES[d.lasts.type]);
 	const permanent = d.lasts.type === "whileSource";
 	if (d.type === "hold") {

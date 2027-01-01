@@ -319,6 +319,11 @@ impl Log {
         before.notes = self.current.notes.clone();
         // Nor is the pause: a play made before pausing is undone with the game going on.
         before.paused = self.current.paused;
+        before.turn.paused_at = self.current.turn.paused_at;
+        // Nor what the clock of this turn has been stopped.
+        if before.turn.number == self.current.turn.number {
+            before.turn.paused_ms = self.current.turn.paused_ms;
+        }
         for j in &mut before.players {
             if let Some(now) = self.current.player(j.id) {
                 j.playmat = now.playmat.clone();

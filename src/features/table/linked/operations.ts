@@ -10,6 +10,7 @@ import { call } from "@/lib/ipc";
 import { NONE, useTable } from "@/stores/table-store";
 import { perform } from "../actions";
 import { DIVING, isOnlyDiving, surfacing } from "../diving";
+import { empower } from "../loyalty/empower";
 import { useScreen } from "../screen";
 import { actingSeat } from "../turn-control-logic";
 import { effectOf, isOnBattlefield, lastsFor, NOTHING, type Numbered } from "./logic";
@@ -190,6 +191,7 @@ export function applyOffer(card: CardId, x: Numbered, type: string | null = null
 		useScreen.getState().open({ kind: "linkType", card, offer: x.i });
 		return;
 	}
+	if (d.type === "empower") return empower(d.n);
 	if (d.type === "chosen") return giveToChosen(source, d.gives, d.lasts, x.i);
 	if (d.type === "hold") {
 		// «You control enchanted creature»: it is already chosen.

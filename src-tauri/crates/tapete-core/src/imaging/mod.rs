@@ -18,6 +18,7 @@ pub mod frame;
 pub mod halves;
 pub mod pipeline;
 pub mod probe;
+pub mod sharper;
 
 /// What can fail when processing an image.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

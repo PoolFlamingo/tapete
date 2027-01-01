@@ -261,6 +261,9 @@ Y además:
   su nombre en otro idioma que Scryfall no tiene impresas así; en *Ajustes* se
   puede descargar un índice de nombres en todos los idiomas para hacerlo sin
   preguntar en línea.
+- **Imágenes nítidas en tu idioma.** Cuando Scryfall solo tiene un escaneo
+  borroso de una carta, la imagen nítida de la misma impresión sale de Gatherer,
+  el catálogo de Wizards. Los mazos que ya tenías mejoran con un botón.
 - **Decks experimentales**, para cartas que aún no han salido: di qué carta es
   una imagen (coste, tipo, texto, fuerza y resistencia), pega el texto de un
   spoiler o deja que la app lea la foto, o crea una carta desde cero. Cuenta en

@@ -5,6 +5,7 @@ pub mod auto_tokens;
 pub mod bracket_lists;
 pub mod cache;
 pub mod client;
+pub mod image;
 pub mod models;
 pub mod names;
 pub mod price_basis;

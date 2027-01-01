@@ -2053,5 +2053,7 @@
 	"It changes the power or toughness they are chosen by, so it stays on the ones there now.": "Cambia la forza o la costituzione con cui vengono scelte, quindi resta su quelle presenti ora.",
 	"Say what the ghosts do": "Avvisa di cosa fanno i fantasmi",
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Per un momento, quando passi il turno: le creature che giocano e chi attaccano. Senza, resta solo nel registro. Se attaccano te, vieni sempre avvisato.",
-	"Create token for {who}…": "Crea pedina per {who}…"
+	"Create token for {who}…": "Crea pedina per {who}…",
+	"Empower Jace {n}": "Rafforzare Jace {n}",
+	"dead: {cards}": "muoiono: {cards}"
 }

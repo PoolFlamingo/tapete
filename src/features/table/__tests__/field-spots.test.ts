@@ -32,6 +32,22 @@ describe("battlefield spots", () => {
 		const { placed: spots } = battlefieldSpots([1, 2], cards, layout);
 		expect(spots.get(2)).toMatchObject({ x: 496, y: 246 });
 	});
+	it("a card placed next to the edge is seen whole, also on a phone", () => {
+		const phone = { battlefield: { x: 100, y: 0, w: 400, h: 500 }, card: { w: 90, h: 126 } };
+		const cards = {
+			1: card(1, { pos: { x: 600, y: 4800 } }),
+			2: card(2, { pos: { x: 10000, y: 0 } }),
+			3: card(3, { pos: { x: 2400, y: 4800 } }),
+		} as Record<number, CardView>;
+		const { placed } = battlefieldSpots(
+			[1, 2, 3],
+			cards,
+			phone as unknown as Parameters<typeof battlefieldSpots>[2],
+		);
+		expect(placed.get(1)).toEqual({ x: 145, y: 240 });
+		expect(placed.get(2)).toEqual({ x: 455, y: 0 });
+		expect(placed.get(3)).toEqual({ x: 196, y: 240 });
+	});
 	it("when moving the card, its attachments go with it, and not those already going", () => {
 		const cards = {
 			1: card(1),

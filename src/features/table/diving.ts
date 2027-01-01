@@ -43,7 +43,7 @@ export function divingIsPlayed(cards: Table["cards"]): boolean {
 		(c) =>
 			dives(c) ||
 			(c.origin?.info.offers ?? []).some(
-				(o) => o.does.type !== "hold" && o.does.gives.traits.some(isDiving),
+				(o) => "gives" in o.does && o.does.gives.traits.some(isDiving),
 			),
 	);
 }

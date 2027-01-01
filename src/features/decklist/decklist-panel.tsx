@@ -22,6 +22,7 @@ import { WithHelp } from "@/components/with-help";
 import { ownDataOf } from "@/features/design/groups";
 import { ExperimentalRows } from "@/features/own-card/experimental-rows";
 import { GameListRows } from "@/features/table/lists/game-lists";
+import { blurryCards } from "@/lib/cards";
 import { useFormFactor } from "@/lib/form-factor";
 import type { ThumbnailWidth } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
@@ -36,6 +37,7 @@ import {
 	genericCardBack,
 	loadList,
 	reapplyLanguage,
+	sharpenImages,
 	uploadCardBack,
 	uploadCustomCards,
 } from "./actions";
@@ -59,6 +61,7 @@ function formatMegabytes(b: number) {
 export function DecklistPanel() {
 	const { t, message } = useLang();
 	const text = useDeck((s) => s.deck?.decklistText ?? "");
+	const blurry = useDeck((s) => blurryCards(s.deck?.cards ?? []).length);
 	const hasCards = useDeck((s) => (s.deck?.cards.length ?? 0) > 0);
 	const experimental = useExperimental();
 	const hasOwn = useDeck((s) => s.deck?.cards.some((c) => ownDataOf(c) !== null) ?? false);
@@ -435,6 +438,24 @@ export function DecklistPanel() {
 						{t("Reapply language")}
 					</Button>
 				</WithHelp>
+				{blurry > 0 && (
+					<WithHelp
+						className="[[data-touch]_&]:[&>button:first-child]:flex-1"
+						content={t(
+							"Scryfall only has a small scan of these cards: the sharp image of the same printing is looked for in Gatherer, the catalogue of Wizards",
+						)}
+					>
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={guarded(() => sharpenImages(t))}
+							disabled={busy}
+						>
+							<Icon icon="ph:sparkle" />
+							{t("Sharpen blurry images")} ({blurry})
+						</Button>
+					</WithHelp>
+				)}
 				<Button size="xs" variant="ghost" onClick={askClearCache}>
 					<Icon icon="lucide:trash-2" />
 					{t("Clear thumbnail cache")}

@@ -2025,5 +2025,7 @@
 	"It changes the power or toughness they are chosen by, so it stays on the ones there now.": "It changes the power or toughness they are chosen by, so it stays on the ones there now.",
 	"Say what the ghosts do": "Say what the ghosts do",
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.",
-	"Create token for {who}…": "Create token for {who}…"
+	"Create token for {who}…": "Create token for {who}…",
+	"Empower Jace {n}": "Empower Jace {n}",
+	"dead: {cards}": "dead: {cards}"
 }

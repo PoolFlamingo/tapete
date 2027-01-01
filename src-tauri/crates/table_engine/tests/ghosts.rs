@@ -243,13 +243,20 @@ fn pass(p: &mut Game, random: &mut Rng) {
     do_it(p, random, Action::PassTurn);
 }
 
+/// Lands, rocks, creatures on the battlefield and creatures played so far (the dead ones too).
+type Curve = (u8, u8, usize, usize);
+
 /// Whole curves without a game of cards in between: only the player passing.
-fn lands_by_turn(pressure: Pressure, seed: u64, turns: usize) -> Vec<(u8, u8, usize)> {
+fn lands_by_turn(pressure: Pressure, seed: u64, turns: usize) -> Vec<Curve> {
+    curves(pressure, seed, turns, 9)
+}
+
+fn curves(pressure: Pressure, seed: u64, turns: usize, many: u8) -> Vec<Curve> {
     let mut c = config(1);
     // Small decks: what is measured is the ghost.
     c.players[0].player_deck.cards.truncate(1);
     c.variants.ghosts = Some(rules(pressure));
-    c.extra_ghosts = Some(8);
+    c.extra_ghosts = Some(many - 1);
     let mut p = initialize("g".into(), c, seed, 0).unwrap();
     p.mulligan = None;
     p.turn.number = 1;
@@ -271,7 +278,7 @@ fn lands_by_turn(pressure: Pressure, seed: u64, turns: usize) -> Vec<(u8, u8, us
             let b = g.board.as_ref().unwrap();
             // The others may have finished it: what it had is gone.
             if ghosts::is_out(&p, g) {
-                out.push((b.lands, b.rocks, 0));
+                out.push((b.lands, b.rocks, 0, 0));
                 continue;
             }
             assert!(u32::from(b.lands) <= round, "more lands than turns");
@@ -284,7 +291,8 @@ fn lands_by_turn(pressure: Pressure, seed: u64, turns: usize) -> Vec<(u8, u8, us
             // What makes mana the turn it enters is only the rocks.
             assert!(usize::from(b.spent) <= usize::from(b.lands + b.rocks) + makes);
             assert!(b.hand.total() <= 7);
-            out.push((b.lands, b.rocks, theirs.len()));
+            let died = p.zone(&ZoneRef::from(b.seat, Zone::Graveyard)).len();
+            out.push((b.lands, b.rocks, theirs.len(), theirs.len() + died));
         }
     }
     out
@@ -297,7 +305,7 @@ fn lands_never_pass_the_round_and_the_average_is_that_of_a_table() {
         let (mut lands, mut creatures, mut n) = (0.0, 0.0, 0.0);
         for seed in 0..150 {
             let turns = lands_by_turn(pressure, seed, 6);
-            for (l, _, c) in turns.iter().rev().take(9) {
+            for (l, _, _, c) in turns.iter().rev().take(9) {
                 lands += f64::from(*l);
                 creatures += *c as f64;
                 n += 1.0;
@@ -1405,6 +1413,63 @@ fn many_ghosts_fight_each_other_and_whether_it_hurts_is_chosen() {
     assert_eq!(play(false).2, 0);
 }
 
+/// What dies when a ghost attacks another goes to its owner's graveyard with the same event.
+#[test]
+fn creatures_die_when_a_ghost_attacks_another() {
+    let (mut died, mut blocked) = (0, 0);
+    for seed in 0..30 {
+        let mut c = config(1);
+        c.extra_ghosts = Some(3);
+        c.variants.ghosts = Some(rules(Pressure::Realistic));
+        c.players[0].player_deck.cards.truncate(1);
+        let mut p = initialize("g".into(), c, seed, 0).unwrap();
+        p.mulligan = None;
+        p.turn.number = 1;
+        let mut random = Rng::new(1);
+        for _ in 0..8 {
+            let i = Intent {
+                actor: ME,
+                action: Action::PassTurn,
+            };
+            let ev = table_engine::resolve(&p, &i, &mut random, 1).unwrap();
+            table_engine::apply(&mut p, &ev).unwrap();
+            let clashes = match &ev.change {
+                Change::Action {
+                    ghosts: Some(g), ..
+                } => match &**g {
+                    GhostsDo::Turn {
+                        clashes, attacks, ..
+                    } => {
+                        // Nobody attacks the player after dying.
+                        let dead: Vec<CardId> =
+                            clashes.iter().flat_map(|c| c.dead.clone()).collect();
+                        assert!(attacks.iter().all(|a| !dead.contains(&a.card)));
+                        clashes.clone()
+                    }
+                    _ => Vec::new(),
+                },
+                _ => Vec::new(),
+            };
+            let mut seen = std::collections::BTreeSet::new();
+            for x in &clashes {
+                blocked += usize::from(x.damage == 0);
+                for id in &x.dead {
+                    assert!(seen.insert(*id), "it dies only once");
+                    died += 1;
+                    let owner = p.cards[id].owner;
+                    assert!(owner == x.from || owner == x.to);
+                    assert!(p.zone(&ZoneRef::from(owner, Zone::Graveyard)).contains(id));
+                }
+            }
+            if p.turn.ghosts.is_some() {
+                pass(&mut p, &mut random);
+            }
+        }
+    }
+    eprintln!("{died} creatures died, {blocked} attacks blocked whole");
+    assert!(died > 20, "{died}");
+}
+
 /// Whom each ghost attacks with what is on the table, without anything they would play.
 fn planned(p: &Game) -> ghosts::attack::Plan {
     let there = p.cards.keys().copied().collect();
@@ -1484,18 +1549,19 @@ fn one_stays_home_for_the_ghosts_that_attack_later() {
 
 #[test]
 fn a_ghost_does_not_run_out_of_creatures() {
-    // From turn 5 to 12 without anybody touching them: they keep coming.
+    // From turn 5 to 12 without the player touching them, three of them that attack each other and
+    // lose creatures doing it: they keep coming.
     let (mut before, mut after, mut n) = (0, 0, 0.0);
     for seed in 0..60 {
-        let turns = lands_by_turn(Pressure::Realistic, seed, 12);
-        let at = |t: usize| -> usize { turns[(t - 1) * 9..t * 9].iter().map(|x| x.2).sum() };
+        let turns = curves(Pressure::Realistic, seed, 12, 3);
+        let at = |t: usize| -> usize { turns[(t - 1) * 3..t * 3].iter().map(|x| x.2).sum() };
         before += at(5);
         after += at(12);
-        n += 9.0;
+        n += 3.0;
     }
     let (before, after) = (before as f64 / n, after as f64 / n);
     eprintln!("creatures: turn 5 {before:.1}, turn 12 {after:.1}");
-    assert!(after > before + 3.0, "{before} {after}");
+    assert!(after > before + 2.5, "{before} {after}");
 }
 
 #[test]
@@ -1763,4 +1829,64 @@ fn more_ghosts_are_a_table_and_not_an_execution() {
     let nine = mean_defeat(Pressure::Realistic, 8, false, 60);
     eprintln!("nobody defends: three ghosts {three:.1}, nine {nine:.1}");
     assert!(three >= 7.0 && nine >= 7.0, "{three} {nine}");
+}
+
+/// One with vigilance stays untapped, but it is already going for the player: another ghost does not
+/// find it at home, or the attack that waits for an answer would be of a dead card.
+#[test]
+fn whoever_goes_for_the_player_does_not_block_another_ghost() {
+    for seed in 0..60 {
+        let mut t = table(Pressure::Ruthless, 2, seed, vec![]);
+        for seat in 200..203 {
+            t.plays_at(
+                PlayerId(seat),
+                vec![
+                    theirs("Guard", 3, 3, Some("Vigilance")),
+                    theirs("Ogre", 5, 5, None),
+                ],
+            );
+        }
+        let plan = planned(t.p());
+        let dead: Vec<CardId> = plan.clashes.iter().flat_map(|c| c.dead.clone()).collect();
+        // Each one with its name: the log tells it once the card is no longer anywhere.
+        assert!(plan
+            .clashes
+            .iter()
+            .all(|c| c.dead_names.len() == c.dead.len()
+                && c.dead_names.iter().all(|n| !n.is_empty())));
+        assert!(plan.attacks.iter().all(|a| !dead.contains(&a.card)));
+        assert!(plan.tapped.iter().all(|c| !dead.contains(c)));
+    }
+}
+
+/// Whoever would die of it blocks with everything, whatever it loses; otherwise, only what suits it.
+#[test]
+fn a_ghost_about_to_die_throws_what_it_has_in_the_way() {
+    let clash = |life: i32| {
+        (0..60)
+            .find_map(|seed| {
+                let mut t = table(Pressure::Ruthless, 1, seed, vec![]);
+                t.ghost_plays(vec![
+                    theirs("Giant", 8, 8, None),
+                    theirs("Wall", 0, 9, None),
+                ]);
+                t.plays_at(PlayerId(201), vec![theirs("Bear", 2, 2, None)]);
+                let mut p = t.p().clone();
+                p.extra_ghosts[0].life = life;
+                p.faced = vec![ghosts::FacedTurn {
+                    turn: p.turn.number,
+                    coming: 3,
+                    taken: 3,
+                }];
+                planned(&p)
+                    .clashes
+                    .into_iter()
+                    .find(|c| c.from == PlayerId(200))
+            })
+            .expect("it never attacks the other ghost")
+    };
+    let calm = clash(40);
+    assert_eq!((calm.damage, calm.dead.len()), (8, 0), "{calm:?}");
+    let last = clash(8);
+    assert_eq!((last.damage, last.dead.len()), (0, 1), "{last:?}");
 }

@@ -45,6 +45,7 @@ import {
 	loadList,
 	reapplyLanguage,
 	resolveDecklist,
+	sharpenImages,
 	uploadCardBack,
 	uploadCustomCards,
 } from "../actions";
@@ -398,6 +399,63 @@ describe("loadList", () => {
 		expect(ids()).toEqual(["x", "y"]);
 		expect(latest()).toBe("Cancelled: nothing was changed");
 		expect(useDeck.getState().past).toHaveLength(0);
+	});
+});
+
+describe("sharpenImages", () => {
+	const lowres = (id: string, extra: Partial<DeckCard> = {}) =>
+		makeCard(id, id, {
+			meta: { ...makeCard("z").meta, name: id, imageStatus: "lowres" },
+			...extra,
+		});
+	const done = (cards: object[], error: object | null = null) =>
+		vi.mocked(call).mockImplementation((async (cmd: string) => {
+			if (cmd !== "cards_sharpen") throw new Error(`unexpected command: ${cmd}`);
+			setTimeout(() => bus.emit("sharpen://done", { jobId: 7, cards, error }), 0);
+			return 7;
+		}) as never);
+	const cardsNow = () => useDeck.getState().deck?.cards ?? [];
+
+	it("changes only the image of the blurry ones, whatever else they have", async () => {
+		loadCards([
+			lowres("a", { locked: true, mark: "optional" }),
+			lowres("b", { source: { kind: "scryfall", scryfallId: "s-a" } }),
+			makeCard("good"),
+			lowres("own", { source: { kind: "custom" } }),
+		]);
+		const before = cardsNow();
+		done([{ scryfallId: "s-a", front: img("f"), back: null, imageStatus: "gatherer" }]);
+		await expect(sharpenImages(t)).resolves.toBeNull();
+		expect(vi.mocked(call).mock.calls[0][1]).toEqual({ ids: ["s-a"] });
+		const [a, b, good, own] = cardsNow();
+		expect(a).toEqual({
+			...before[0],
+			front: img("f"),
+			meta: { ...before[0].meta, imageStatus: "gatherer", highres: true },
+		});
+		expect(b.front).toEqual(img("f"));
+		expect([good, own]).toEqual([before[2], before[3]]);
+		expect(latest()).toBe("2 cards now have a sharp image");
+		expect(useJob.getState().current).toBeNull();
+	});
+
+	it("says when there is none, and that one was already sharp keeps its image", async () => {
+		loadCards([lowres("a")]);
+		done([]);
+		await expect(sharpenImages(t)).resolves.toBe("There is no sharper image of those cards");
+		done([{ scryfallId: "s-a", front: null, back: null, imageStatus: "sharp" }]);
+		await sharpenImages(t);
+		expect(cardsNow()[0].front).toEqual(img("a"));
+		expect(cardsNow()[0].meta.imageStatus).toBe("sharp");
+	});
+
+	it("does nothing without blurry cards, and lets a failure through", async () => {
+		await expect(sharpenImages(t)).resolves.toBeNull();
+		expect(call).not.toHaveBeenCalled();
+		loadCards([lowres("a")]);
+		done([], { code: "Network", params: {} });
+		await expect(sharpenImages(t)).rejects.toMatchObject({ code: "Network" });
+		expect(useJob.getState().current).toBeNull();
 	});
 });
 

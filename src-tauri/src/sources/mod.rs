@@ -45,6 +45,10 @@ const ALLOWED: &[(&str, &str)] = &[
     // The Scryfall images of other players' cards at the online table (`net/images.rs`): without
     // going through the API or its limiter.
     ("cards.scryfall.io", "/"),
+    // Gatherer, the catalogue of Wizards: the sharp image of the cards Scryfall only has in low
+    // resolution (`scryfall/image.rs`). The first one redirects to the second.
+    ("gatherer.wizards.com", "/Handlers/Image.ashx"),
+    ("gatherer-static.wizards.com", "/Cards/"),
     // The Iconify icons of the picker (`icons.rs`).
     ("api.iconify.design", "/"),
 ];
@@ -426,6 +430,8 @@ mod tests {
             "https://raw.githubusercontent.com/Cockatrice/Magic-Token/master/tokens.xml",
             "https://cdn.staticneo.com/w/mtg/a/b.jpg",
             "//i.imgur.com/zvrInRn.jpg",
+            "https://gatherer.wizards.com/Handlers/Image.ashx?multiverseid=1&type=card",
+            "https://gatherer-static.wizards.com/Cards/medium/AB12.webp",
         ] {
             assert!(allowed_url(enabled).is_ok(), "{enabled}");
         }
@@ -435,6 +441,7 @@ mod tests {
             "https://i.imgur.com.malo.com/x.png",
             "https://i.imgur.com:8443/x.png",
             "https://cdn.staticneo.com/otra/x.png",
+            "https://gatherer.wizards.com/assets/card_back.webp",
             "file:///etc/passwd",
             "nada",
         ] {

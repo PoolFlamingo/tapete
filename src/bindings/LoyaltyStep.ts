@@ -4,4 +4,4 @@ import type { TokenSpec } from "./TokenSpec";
 /**
  * One thing an ability does. `n: None` = the X of its cost.
  */
-export type LoyaltyStep = { "type": "token", n: number | null, token: TokenSpec, } | { "type": "draw", n: number | null, } | { "type": "mill", n: number | null, } | { "type": "gainLife", n: number | null, } | { "type": "loseLife", n: number | null, } | { "type": "opponentsLose", n: number | null, } | { "type": "countersOnMine", n: number | null, } | { "type": "extraTurn" } | { "type": "offer", offer: number, } | { "type": "scry", n: number | null, } | { "type": "surveil", n: number | null, };
+export type LoyaltyStep = { "type": "token", n: number | null, token: TokenSpec, } | { "type": "draw", n: number | null, } | { "type": "mill", n: number | null, } | { "type": "gainLife", n: number | null, } | { "type": "loseLife", n: number | null, } | { "type": "opponentsLose", n: number | null, } | { "type": "countersOnMine", n: number | null, } | { "type": "extraTurn" } | { "type": "offer", offer: number, } | { "type": "scry", n: number | null, } | { "type": "surveil", n: number | null, } | { "type": "empower", n: number | null, };

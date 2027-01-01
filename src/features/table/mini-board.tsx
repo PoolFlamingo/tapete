@@ -19,7 +19,7 @@ import { useUi } from "@/stores/ui-store";
 import { sharedZone, zoneOf } from "./actions";
 import { attackersOf } from "./arrow-logic";
 import { Badges, ShownMark } from "./badges";
-import { fan, layoutBoard, posToPx, type ScreenZone } from "./board-layout";
+import { cardToPx, fan, layoutBoard, type ScreenZone } from "./board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "./card-image";
 import { MiniCue, useCardPlane } from "./card-plane";
 import { ChatBubble, PingBadge } from "./chat";
@@ -357,7 +357,7 @@ export const MiniBoard = memo(function MiniBoard({
 							if (!c.pos || c.attachedTo !== null || c.groupedUnder !== null) return null;
 							// If someone is dragging it, the drag is seen and not its previous place.
 							if (isInFlight(useLive.getState(), c.id, () => originOf(c))) return null;
-							const p = posToPx(battlefield, c.pos);
+							const p = cardToPx(battlefield, width, c.pos);
 							return (
 								<Sliding
 									key={c.id}

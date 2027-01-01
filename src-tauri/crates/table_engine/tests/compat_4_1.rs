@@ -42,8 +42,12 @@ const RECORDED: [(&str, &str); 4] = [
 // Members added after 4.1.1 (catalogues 10 and 11), with the value they have in anything 4.1.1 wrote:
 // those lines did not exist then, so they are left out of what is compared. A different value
 // would show as a difference.
-const ADDED: [&str; 37] = [
+const ADDED: [&str; 40] = [
     "step: None,",
+    // Catalogue 20: a pause stops the clock of the turn.
+    "clock: false,",
+    "paused_at: None,",
+    "paused_ms: 0,",
     "steps: false,",
     "reminder: None,",
     // Catalogue 11.

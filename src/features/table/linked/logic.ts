@@ -224,6 +224,8 @@ export function isApplied(
 	card: CardId,
 	x: Numbered,
 ): boolean {
+	// Done as many times as the card says: nothing stays linked.
+	if (x.offer.does.type === "empower") return false;
 	if (x.offer.does.type === "hold") {
 		return x.offer.when === "enters" && holds.some((h) => h.source === card && !h.released);
 	}

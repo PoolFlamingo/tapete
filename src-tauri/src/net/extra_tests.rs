@@ -1180,7 +1180,14 @@ async fn kicked_player_is_eliminated_cut_and_locked_out() {
     // Even with the game paused, when nobody can play (the host either).
     p.host.table.with_session(|s| {
         let s = s.as_mut().unwrap();
-        s.action(Action::Pause { value: true }, None).unwrap();
+        s.action(
+            Action::Pause {
+                value: true,
+                clock: false,
+            },
+            None,
+        )
+        .unwrap();
         let e = s.action(Action::Draw { n: 1 }, None).unwrap_err();
         assert_eq!(e.params.get("reason").map(String::as_str), Some("Paused"));
     });
@@ -1890,7 +1897,14 @@ async fn a_guests_pause_planeswalker_and_edited_effect_are_everyones() {
     let host = &p.host.table;
     let guest = &p.guests[0].table;
 
-    act(guest, Action::Pause { value: true }).unwrap();
+    act(
+        guest,
+        Action::Pause {
+            value: true,
+            clock: false,
+        },
+    )
+    .unwrap();
     all_equal(&p).await;
     let before = seq(host);
     assert_eq!(act(host, Action::Draw { n: 1 }).unwrap_err(), "Paused");
@@ -1901,7 +1915,14 @@ async fn a_guests_pause_planeswalker_and_edited_effect_are_everyones() {
     }
     all_equal(&p).await;
     assert_eq!(seq(host), before, "nothing moved");
-    act(&p.guests[1].table, Action::Pause { value: false }).unwrap();
+    act(
+        &p.guests[1].table,
+        Action::Pause {
+            value: false,
+            clock: false,
+        },
+    )
+    .unwrap();
     all_equal(&p).await;
     // Who starts is drawn: the turn goes round until it is the guest's.
     let all = [host, guest, &p.guests[1].table];

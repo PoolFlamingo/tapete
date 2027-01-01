@@ -78,5 +78,11 @@
 	"{n} tokens added": "{n} 個のトークンを追加しました",
 	"Add {n} tokens": "トークンを {n} 個追加",
 	"Not found, added as proxies to fill in: {names}": "見つからないため、未入力のプロキシとして追加しました：{names}",
-	"Experimental cards": "実験用カード"
+	"Experimental cards": "実験用カード",
+	"Sharpen blurry images": "ぼやけた画像を改善",
+	"There is no sharper image of those cards": "これらのカードにより鮮明な画像はありません",
+	"Scryfall only has a small scan of these cards: the sharp image of the same printing is looked for in Gatherer, the catalogue of Wizards": "Scryfallにはこれらのカードの小さなスキャンしかありません。同じ版の鮮明な画像をWizardsのカタログGathererで探します",
+	"{n} cards now have a sharp image": {
+		"other": "{n}枚のカードが鮮明な画像になりました"
+	}
 }

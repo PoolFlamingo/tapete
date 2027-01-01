@@ -144,6 +144,9 @@ fn ghosts_do(p: &Game, action: &Action) -> Result<Option<GhostsDo>, Rejection> {
 /// the ones it does nothing to are taken out here, so the event itself says so.
 fn without_left_out(p: &Game, me: PlayerId, action: &Action) -> Action {
     let mut action = action.clone();
+    if action.is_pause() {
+        return with_clock(action);
+    }
     if let Action::Loyalty { does, .. } = &mut action {
         for a in does.iter_mut() {
             *a = without_left_out(p, me, a);
@@ -161,6 +164,18 @@ fn without_left_out(p: &Game, me: PlayerId, action: &Action) -> Action {
         }
     }
     action
+}
+
+/// A pause stops the clock of the turn too, whatever the one who asks for it says.
+fn with_clock(action: Action) -> Action {
+    match action {
+        Action::Pause { value, .. } => Action::Pause { value, clock: true },
+        Action::PerPlayer { player, action } => Action::PerPlayer {
+            player,
+            action: Box::new(with_clock(*action)),
+        },
+        other => other,
+    }
 }
 
 /// The actions that shuffle or choose at random.

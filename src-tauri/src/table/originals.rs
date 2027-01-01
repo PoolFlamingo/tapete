@@ -19,6 +19,7 @@ use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
+use crate::scryfall::image as card_image;
 use crate::scryfall::models::ScryCard;
 
 use super::images::{is_scryfall_id, save_scryfall_in, scryfall_path_in};
@@ -95,9 +96,13 @@ pub async fn localize<A: CardApi>(
             continue;
         };
         let face = i as u8;
-        if !scryfall_path_in(folder, &target.id, face).exists() {
-            let bytes = api.download(&url).await?;
-            let img = tapete_core::imaging::decode::decode(&bytes)?;
+        // One in low resolution may be there from before, as blurry as Scryfall has it: it is looked
+        // at again (once per session, `MEMORY`).
+        if !scryfall_path_in(folder, &target.id, face).exists() || card_image::is_lowres(&target) {
+            let Some(best) = card_image::of(api, &target, i).await? else {
+                continue;
+            };
+            let img = tapete_core::imaging::decode::decode(&best.bytes)?;
             save_scryfall_in(folder, &target.id, face, &img)?;
         }
         faces.push(ImageRef::Scryfall {

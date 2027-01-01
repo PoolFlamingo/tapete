@@ -75,10 +75,11 @@ export function ClashLine() {
 	const general = useTable((s) => s.general);
 	const players = useTable((s) => s.players);
 	const clashes = clashesOf(general);
+	const cards = useTable((s) => s.cards);
 	if (clashes.length === 0) return null;
 	return (
 		<p className="text-[11px] text-muted-foreground">
-			{clashes.map((c) => clashText(c, { players, general }, t)).join(" · ")}
+			{clashes.map((c) => clashText(c, { players, general, cards }, t)).join(" · ")}
 		</p>
 	);
 }

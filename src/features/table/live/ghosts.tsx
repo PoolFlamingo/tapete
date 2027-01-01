@@ -4,7 +4,7 @@ import type { TableWidth } from "@/lib/image-url";
 import { type DroppedCard, dropStillHolds, ghostCards, useLive } from "@/stores/live-store";
 import { boardOf, useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
-import { type BoardLayout, posToPx, type Rect } from "../board-layout";
+import { type BoardLayout, cardToPx, posToPx, type Rect } from "../board-layout";
 import { CardImage, GenericCardBack, visibleFace } from "../card-image";
 
 /**
@@ -59,7 +59,7 @@ export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 				) {
 					return null;
 				}
-				const p = posToPx(layout.battlefield, c.pos);
+				const p = cardToPx(layout.battlefield, layout.card.w, c.pos);
 				const color = players[s.player]?.color ?? "#e11d48";
 				return (
 					<div
@@ -256,7 +256,7 @@ function DroppedCardView({
 }) {
 	const card = useTable((m) => m.cards[id]);
 	if (!card || !s.where || !dropStillHolds(s, card)) return null;
-	const p = posToPx(battlefield, s.where);
+	const p = cardToPx(battlefield, w, s.where);
 	return (
 		<div className="absolute top-0 left-0" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
 			<FlyingCard id={id} w={w} h={h} dx={0} dy={0} width={width} />

@@ -8,22 +8,24 @@ import { cn } from "@/lib/utils";
 import { NONE, useTable } from "@/stores/table-store";
 import { useBumps } from "./card-fx";
 import { LABEL_COLORS } from "./colors";
-import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
+import {
+	counterName,
+	isTemporary,
+	MANA_COLORS,
+	manaOf,
+	shortLabel,
+	withoutTemporary,
+} from "./counters";
 import { seatName } from "./ghosts/logic";
 import { LinkedCounters, PairBadge } from "./linked/badges";
 import { linkedSum, traitsFromOthers } from "./linked/logic";
 import { partnerOf } from "./linked/pairs";
+import { LOYALTY } from "./loyalty/logic";
 import { pileSize } from "./piles";
 import { ptOf } from "./pt";
 
 /** The jump of a number that has just changed (`card-fx.ts` says which ones). */
 const BUMP = "[animation:badge-bump_240ms_ease-out]";
-
-/** Abbreviation of a counter for the badge (the power and toughness ones, whole). */
-function shortLabel(kind: string): string {
-	if (kind.includes("/")) return kind;
-	return kind.slice(0, 5).toUpperCase();
-}
 
 /**
  * What is painted on top of a battlefield card: counters, changed power and
@@ -67,39 +69,50 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 				</div>
 			)}
 			{counters.length + linked.length > 0 && (
-				<div className="pointer-events-none absolute top-1/2 left-0.5 flex -translate-y-1/2 flex-col gap-0.5">
-					{counters.map(([kind, n]) => {
-						const mana = manaOf(kind);
-						return (
-							<span
-								key={jumpKey(kind)}
-								className={cn(
-									"flex items-center gap-0.5 rounded-full bg-black/80 px-1.5 text-[10px] leading-4 font-bold text-white ring-1",
-									bump?.counters.includes(kind) && BUMP,
-									isTemporary(kind) ? "ring-amber-300/80" : "ring-white/30",
-								)}
-							>
-								{isTemporary(kind) && (
-									<Icon icon="lucide:clock" className="size-2.5 text-amber-300" />
-								)}
-								{mana ? (
-									<>
-										<span
-											className="size-2.5 rounded-full ring-1 ring-white/50"
-											style={{ background: MANA_COLORS[mana] }}
-										/>
-										{n}
-									</>
-								) : (
-									<>
-										{shortLabel(withoutTemporary(kind))}
-										{n > 1 || kind.includes("/") ? ` ×${n}` : ""}
-									</>
-								)}
-							</span>
-						);
-					})}
-					{linked.length > 0 && <LinkedCounters linked={linked} />}
+				<div className="pointer-events-none absolute inset-0 @container">
+					<div className="pointer-events-none absolute top-1/2 left-0.5 flex -translate-y-1/2 flex-col gap-0.5">
+						{counters.map(([kind, n]) => {
+							const mana = manaOf(kind);
+							return (
+								<span
+									key={jumpKey(kind)}
+									className={cn(
+										"flex w-max items-center gap-0.5 rounded-full bg-black/80 px-1.5 text-[10px] leading-4 font-bold whitespace-nowrap text-white ring-1",
+										bump?.counters.includes(kind) && BUMP,
+										isTemporary(kind) ? "ring-amber-300/80" : "ring-white/30",
+									)}
+								>
+									{isTemporary(kind) && (
+										<Icon icon="lucide:clock" className="size-2.5 text-amber-300" />
+									)}
+									{mana ? (
+										<>
+											<span
+												className="size-2.5 rounded-full ring-1 ring-white/50"
+												style={{ background: MANA_COLORS[mana] }}
+											/>
+											{n}
+										</>
+									) : withoutTemporary(kind) === LOYALTY ? (
+										// Like the printed one: what matters is the number, also when it is 1.
+										<>
+											<Icon icon="ph:shield-fill" className="size-2.5 text-white/80" />
+											{n}
+										</>
+									) : (
+										<>
+											<span className="@max-[96px]:hidden">{shortLabel(counterName(kind, t))}</span>
+											<span className="hidden @max-[96px]:inline">
+												{shortLabel(counterName(kind, t), 3)}
+											</span>
+											{n > 1 || kind.includes("/") ? ` ×${n}` : ""}
+										</>
+									)}
+								</span>
+							);
+						})}
+						{linked.length > 0 && <LinkedCounters linked={linked} />}
+					</div>
 				</div>
 			)}
 			{(stolen ||

@@ -99,7 +99,9 @@ const CardTile = memo(function CardTile({
 						</WithTooltip>
 					)}
 					{!c.highres && !c.source && (
-						<WithTooltip content={t("Low-resolution scan")}>
+						<WithTooltip
+							content={t("Low-resolution scan: when you add the card, a sharp image is looked for")}
+						>
 							<span className="rounded-[3px] bg-amber-500/90 px-1 font-mono text-[8px] font-bold text-black">
 								LOWRES
 							</span>

@@ -13,7 +13,7 @@ use table_engine::linked::{EffectOffer, OfferDoes, Targets, MAX_OFFER_TEXT};
 use table_engine::loyalty::{LoyaltyAbility, LoyaltyStep, LoyaltyText, TokenSpec, MAX_STEPS};
 
 use super::combat_text::without_reminder;
-use super::linked_text::{itself, regex, sentences, KEYWORDS};
+use super::linked_text::{empower, itself, regex, sentences, KEYWORDS};
 use crate::scryfall::models::RelatedPart;
 
 /// The most abilities of a card, counting its faces.
@@ -208,6 +208,9 @@ impl Face<'_> {
         }
         if let Some(n) = number(&SURVEIL) {
             return Some(LoyaltyStep::Surveil { n });
+        }
+        if let Some(n) = empower(&lower) {
+            return Some(LoyaltyStep::Empower { n });
         }
         if lower == "take an extra turn after this one" {
             return Some(LoyaltyStep::ExtraTurn);
@@ -411,6 +414,64 @@ mod tests {
 
     fn one(text: &str) -> LoyaltyAbility {
         read("Somebody, the Tested", text, &[]).own.remove(0)
+    }
+
+    #[test]
+    fn empower_jace_is_read_wherever_it_is() {
+        use table_engine::linked::OfferWhen;
+        let offers = |name: &str, text: &str, kind: &str| {
+            linked_text(&[(name.to_string(), text.to_string())], kind)
+                .offers
+                .into_iter()
+                .filter_map(|o| match o.does {
+                    OfferDoes::Empower { n } => Some((n, o.when)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let lurker = "When this creature enters, empower Jace 1.\n\
+            Planeswalkers you control have \"[+2]: This planeswalker deals 1 damage to each opponent and you gain 1 life.\"";
+        assert_eq!(
+            offers("Sanctum Lurker", lurker, "Creature — Horror"),
+            [(Some(1), OfferWhen::Enters)]
+        );
+        let reminder = "Empower Jace 6. (Put six loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \"[−3]: Draw a card.\")\nDraw a card.";
+        assert_eq!(
+            offers("Protege's Awakening", reminder, "Sorcery"),
+            [(Some(6), OfferWhen::Spell)]
+        );
+        for (text, n) in [
+            ("{2}{U}, {T}: Empower Jace 2.", Some(2)),
+            ("Landfall — Whenever a land you control enters, empower Jace 2.", Some(2)),
+            ("III — Empower Jace 3.", Some(3)),
+            ("Whenever this creature attacks, empower Jace X, where X is the number of creatures you control.", None),
+        ] {
+            assert_eq!(offers("Something", text, "Creature"), [(n, OfferWhen::Ability)], "{text}");
+        }
+        // What it depends on is not known: nothing is offered.
+        let echoes = "If excess damage was dealt to that permanent this way, empower Jace X, where X is that excess damage.";
+        assert!(offers("Violent Echoes", echoes, "Instant").is_empty());
+        // And as the ability of a planeswalker called Jace too.
+        let t = read(
+            "Jace, Reality Sculptor",
+            "+1: Empower Jace X, where X is the number of Islands you control.",
+            &[],
+        );
+        assert_eq!(t.own[0].does, [LoyaltyStep::Empower { n: None }]);
+        assert_eq!(t.own[0].by_hand, None);
+    }
+
+    #[test]
+    fn the_jace_token_knows_its_abilities_without_its_card() {
+        let plain = TokenSpec::with_loyalty(TokenSpec::jace().plain(), 2);
+        assert_eq!(plain.info.loyalty.as_deref(), Some("2"));
+        let printed = read(
+            "Jace",
+            "−1: Surveil 1. (Look at the top card of your library.)\n−3: Draw a card.",
+            &[],
+        );
+        assert_eq!(plain.info.loyalty_text, Some(printed));
+        assert!(TokenSpec::jace().is(&plain));
     }
 
     #[test]

@@ -5,4 +5,4 @@ import type { HoldKind } from "./HoldKind";
 import type { Lasts } from "./Lasts";
 import type { Targets } from "./Targets";
 
-export type OfferDoes = { "type": "effect", gives: Gives, to: Targets, lasts: Lasts, condition: Condition | null, snapshot: boolean, } | { "type": "chosen", gives: Gives, lasts: Lasts, } | { "type": "hold", kind: HoldKind, lasts: Lasts, };
+export type OfferDoes = { "type": "effect", gives: Gives, to: Targets, lasts: Lasts, condition: Condition | null, snapshot: boolean, } | { "type": "chosen", gives: Gives, lasts: Lasts, } | { "type": "hold", kind: HoldKind, lasts: Lasts, } | { "type": "empower", n: number | null, };

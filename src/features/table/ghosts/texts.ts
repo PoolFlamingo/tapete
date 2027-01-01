@@ -20,6 +20,16 @@ function played(g: GhostTurn, t: T, mana: boolean): string | null {
 
 /** «Ghost 2 attacks Ghost 3: 4 damage»: what they do to each other. */
 export function clashText(c: GhostClash, m: Seats, t: T): string {
+	const what = attackText(c, m, t);
+	if (!c.dead?.length) return what;
+	// A token is no longer anywhere: its name travels in the event.
+	const names = c.dead.map(
+		(id, i) => c.deadNames?.[i] || (m.cards?.[id]?.origin?.name ?? t("a card")),
+	);
+	return `${what} (${t("dead: {cards}", { cards: names.map((n) => creatureName(n, t)).join(", ") })})`;
+}
+
+function attackText(c: GhostClash, m: Seats, t: T): string {
 	const vars = { from: seatName(m, c.from, t), to: seatName(m, c.to, t), n: c.damage };
 	if (!c.hurts) return t("{from} attacks {to}", vars);
 	return c.damage > 0
@@ -29,17 +39,18 @@ export function clashText(c: GhostClash, m: Seats, t: T): string {
 
 /** «Ghost 1 attacks you: Wolf, Bear», one per ghost and target. */
 function attackTexts(attacks: readonly GhostAttack[], m: Seats, t: T): string[] {
-	const name = (id: number) => m.cards?.[id]?.origin?.name ?? t("a card");
+	const name = (id: number) => creatureName(m.cards?.[id]?.origin?.name ?? t("a card"), t);
 	const groups = new Map<string, { from: string; to: string; who: string[] }>();
 	for (const a of attacks) {
 		// Its creature may be dead by now, so its owner; one that was given to it, its controller.
 		const c = m.cards?.[a.card];
-		const seat = c && c.owner < FIRST_GHOST_SEAT ? c.controller : (c?.owner ?? FIRST_GHOST_SEAT);
+		const seat =
+			a.from ?? (c && c.owner < FIRST_GHOST_SEAT ? c.controller : (c?.owner ?? FIRST_GHOST_SEAT));
 		const from = seatName(m, seat, t);
 		const to =
 			a.to.type === "card" ? name(a.to.id) : a.to.type === "player" ? seatName(m, a.to.id, t) : "?";
 		const g = groups.get(`${from}\n${to}`) ?? { from, to, who: [] };
-		g.who.push(name(a.card));
+		g.who.push(a.name ? creatureName(a.name, t) : name(a.card));
 		groups.set(`${from}\n${to}`, g);
 	}
 	return [...groups.values()].map((g) =>

@@ -4,6 +4,7 @@ import type { DeckCard } from "@/bindings/DeckCard";
 import type { FaceImage } from "@/bindings/FaceImage";
 import type { ParsedDecklist } from "@/bindings/ParsedDecklist";
 import type { ParsedLine } from "@/bindings/ParsedLine";
+import type { SharperCard } from "@/bindings/SharperCard";
 import { markForTranslation } from "@/components/language-provider";
 import { ownDataOf } from "@/features/design/groups";
 import { emptySlots, newId } from "./deck-ops";
@@ -196,6 +197,32 @@ export function listToReapply(cards: DeckCard[]): {
 	return { list: { lines, cardCount: lines.length, invalidCount: 0 }, ids };
 }
 
+/** The cards whose image is blurry: Scryfall only has a small scan of their printing. */
+export function blurryCards(cards: readonly DeckCard[]): { card: DeckCard; id: string }[] {
+	return cards.flatMap((card) => {
+		const { source, meta, design } = card;
+		if (design || meta.imageStatus !== "lowres") return [];
+		const ofScryfall = source.kind === "scryfall" || source.kind === "token";
+		return ofScryfall ? [{ card, id: source.scryfallId }] : [];
+	});
+}
+
+/** The same cards with the sharp images that were found: nothing else of them changes. */
+export function withSharper(cards: DeckCard[], found: readonly SharperCard[]): DeckCard[] {
+	const byId = new Map(found.map((f) => [f.scryfallId, f]));
+	const blurry = new Map(blurryCards(cards).map((x) => [x.card.id, x.id]));
+	return cards.map((c) => {
+		const f = byId.get(blurry.get(c.id) ?? "");
+		if (!f) return c;
+		return {
+			...c,
+			front: f.front ?? c.front,
+			back: f.back && c.back.kind === "dfc" ? { kind: "dfc", image: f.back } : c.back,
+			meta: { ...c.meta, imageStatus: f.imageStatus, highres: true },
+		};
+	});
+}
+
 /**
  * Applies the result of “Reapply language”: each resolved line brings the new card in order;
  * unresolved ones (by line number) are skipped and the card stays as it was. Id, edits and
@@ -219,6 +246,6 @@ export function applyReapplied(
 		const n = byId.get(c.id);
 		if (!n) return c;
 		const back = c.back.kind === "custom" ? c.back : n.back;
-		return { ...n, id: c.id, edits: c.edits, locked: c.locked, back: back };
+		return { ...n, id: c.id, edits: c.edits, locked: c.locked, mark: c.mark, back: back };
 	});
 }
