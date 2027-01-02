@@ -60,6 +60,8 @@ export type TableDialog =
 	| { kind: "playmat" }
 	/** The table settings without leaving the game. */
 	| { kind: "settings" }
+	/** Choose the cards of a battlefield by criteria; `among`: of the ones already chosen. */
+	| { kind: "select"; player: PlayerId; among: boolean }
 	/** My arrows, to remove just one (right click on the empty battlefield). */
 	| { kind: "arrows" }
 	/** A pile that attacks: how many go to each target. */

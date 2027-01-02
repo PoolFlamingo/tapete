@@ -2055,5 +2055,33 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Per un momento, quando passi il turno: le creature che giocano e chi attaccano. Senza, resta solo nel registro. Se attaccano te, vieni sempre avvisato.",
 	"Create token for {who}…": "Crea pedina per {who}…",
 	"Empower Jace {n}": "Rafforzare Jace {n}",
-	"dead: {cards}": "muoiono: {cards}"
+	"dead: {cards}": "muoiono: {cards}",
+	"With a counter": "Con un segnalino",
+	"Untapped##cards": "Stappate",
+	"Tapped##cards": "Tappate",
+	"Select…##cards": "Seleziona…",
+	"Keep selected only": "Lascia selezionate solo",
+	"Other criteria…": "Altri criteri…",
+	"Select all with this name": "Seleziona tutte quelle con questo nome",
+	"Select by criteria": "Seleziona per criteri",
+	"The cards on the battlefield that meet everything you ask for.": "Le carte sul campo di battaglia che soddisfano tutto ciò che chiedi.",
+	"Where to look": "Dove cercare",
+	"The whole battlefield": "Tutto il campo di battaglia",
+	"Only among the {n} selected": {
+		"one": "Solo quella selezionata ({n})",
+		"many": "Solo tra le {n} selezionate",
+		"other": "Solo tra le {n} selezionate"
+	},
+	"Add them to the {n} selected": {
+		"one": "Aggiungile a quella selezionata ({n})",
+		"many": "Aggiungile alle {n} selezionate",
+		"other": "Aggiungile alle {n} selezionate"
+	},
+	"Select##cards": "Seleziona",
+	"There is none like that": "Non ce n'è nessuna così",
+	"Select {n} cards": {
+		"one": "Seleziona {n} carta",
+		"many": "Seleziona {n} carte",
+		"other": "Seleziona {n} carte"
+	}
 }

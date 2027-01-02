@@ -143,10 +143,7 @@ fn ghosts_do(p: &Game, action: &Action) -> Result<Option<GhostsDo>, Rejection> {
 /// The effect of a spell on a group is kept as the list of cards it reaches when it is applied:
 /// the ones it does nothing to are taken out here, so the event itself says so.
 fn without_left_out(p: &Game, me: PlayerId, action: &Action) -> Action {
-    let mut action = action.clone();
-    if action.is_pause() {
-        return with_clock(action);
-    }
+    let mut action = as_played_now(action.clone());
     if let Action::Loyalty { does, .. } = &mut action {
         for a in does.iter_mut() {
             *a = without_left_out(p, me, a);
@@ -166,13 +163,28 @@ fn without_left_out(p: &Game, me: PlayerId, action: &Action) -> Action {
     action
 }
 
-/// A pause stops the clock of the turn too, whatever the one who asks for it says.
-fn with_clock(action: Action) -> Action {
+/// What an action says of itself so that the events of earlier catalogues go on doing what they
+/// did, whatever the one who asks for it says: a pause stops the clock of the turn too, and what
+/// is piled or taken out of a pile keeps what it has.
+fn as_played_now(action: Action) -> Action {
     match action {
         Action::Pause { value, .. } => Action::Pause { value, clock: true },
+        Action::Pile { cards, .. } => Action::Pile {
+            cards,
+            as_they_are: true,
+        },
+        Action::TakeFromPile { pile, n, .. } => Action::TakeFromPile {
+            pile,
+            n,
+            as_they_are: true,
+        },
+        Action::Detach { pile, .. } => Action::Detach {
+            pile,
+            as_they_are: true,
+        },
         Action::PerPlayer { player, action } => Action::PerPlayer {
             player,
-            action: Box::new(with_clock(*action)),
+            action: Box::new(as_played_now(*action)),
         },
         other => other,
     }
@@ -420,7 +432,7 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         | Action::Highlight { cards, .. }
         | Action::TokenCopy { cards }
         | Action::GiveControl { cards, .. }
-        | Action::Pile { cards }
+        | Action::Pile { cards, .. }
         | Action::Group { cards, .. } => all(p, me, cards),
         Action::RevealTo { cards, .. }
         | Action::ShowEveryone { cards }
@@ -444,7 +456,7 @@ fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
         | Action::AbandonScheme { card } => can_touch(p, me, *card),
         Action::TakeFromPile { pile, .. }
         | Action::SwapPile { pile, .. }
-        | Action::Detach { pile }
+        | Action::Detach { pile, .. }
         | Action::AttackFromPile { pile, .. } => can_touch(p, me, *pile),
         Action::Reorder {
             from,

@@ -302,7 +302,7 @@ fn a_chosen_card_that_leaves_and_comes_back_no_longer_has_it() {
 }
 
 #[test]
-fn a_token_source_that_joins_a_pile_ends_it() {
+fn a_token_source_that_joins_a_pile_goes_on() {
     let mut t = table(vec![elf("One")], vec![]);
     let one = t.play("One");
     for _ in 0..2 {
@@ -317,7 +317,17 @@ fn a_token_source_that_joins_a_pile_ends_it() {
         .collect();
     t.link(A, while_there(tokens[1], plus(1, 1), group(other_elves())));
     assert_eq!(t.pt(one), (2, 2));
-    t.ok(A, Action::Pile { cards: tokens });
+    // It is not one more of the pile: it stays under it, as the card it is.
+    t.ok(
+        A,
+        Action::Pile {
+            cards: tokens.clone(),
+            as_they_are: false,
+        },
+    );
+    assert_eq!(t.p().cards[&tokens[1]].grouped_under, Some(tokens[0]));
+    assert_eq!(t.pt(one), (2, 2));
+    t.send(tokens[1], Zone::Graveyard);
     assert!(t.p().linked.is_empty());
 }
 

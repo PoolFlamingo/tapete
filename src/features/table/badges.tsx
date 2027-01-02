@@ -21,7 +21,7 @@ import { LinkedCounters, PairBadge } from "./linked/badges";
 import { linkedSum, traitsFromOthers } from "./linked/logic";
 import { partnerOf } from "./linked/pairs";
 import { LOYALTY } from "./loyalty/logic";
-import { pileSize } from "./piles";
+import { isMixed, pileSize } from "./piles";
 import { ptOf } from "./pt";
 
 /** The jump of a number that has just changed (`card-fx.ts` says which ones). */
@@ -53,6 +53,8 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	const jumpKey = (kind: string) => (bump?.counters.includes(kind) ? `${kind}@${bump.at}` : kind);
 	// Identical tokens (`amount`) or real cards piled under it.
 	const pile = useTable((s) => pileSize(s, c));
+	// Under it there are tokens with other things on them: what this one shows is only its own.
+	const mixed = useTable((s) => pile > 1 && isMixed(s, c.id));
 	return (
 		<>
 			{c.labels.length > 0 && (
@@ -249,6 +251,7 @@ export function Badges({ c, me }: { c: CardView; me: number | null }) {
 			{pile > 1 && (
 				<span className="pointer-events-none absolute -top-2 -right-2 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground shadow">
 					×{pile}
+					{mixed && " ≠"}
 				</span>
 			)}
 			{c.ability && (

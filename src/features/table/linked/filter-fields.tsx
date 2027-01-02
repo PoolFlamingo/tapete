@@ -142,16 +142,18 @@ const yesNo = (v: boolean | null): YesNo => (v === null ? "any" : v ? "yes" : "n
 /**
  * **Which cards**: everything a filter can ask for, in little room. It is used for whom an effect
  * reaches, for what is counted and for «if you control…»; `noPower` where the power and
- * toughness of the cards cannot be asked.
+ * toughness of the cards cannot be asked; `oneBattlefield` where whose they are is already known.
  */
 export function FilterFields({
 	filter: f,
 	onChange,
 	noPower = false,
+	oneBattlefield = false,
 }: {
 	filter: CardFilter;
 	onChange: (f: CardFilter) => void;
 	noPower?: boolean;
+	oneBattlefield?: boolean;
 }) {
 	const { t } = useLang();
 	const [rule, setRule] = useState<TypeRule>("types");
@@ -187,16 +189,18 @@ export function FilterFields({
 				}
 			/>
 			<div className="grid grid-cols-2 gap-1.5">
-				<SelectField
-					value={f.whose}
-					onChange={(whose) => set({ whose })}
-					width="w-full"
-					ariaLabel={t("Whose")}
-					options={(["mine", "opponents", "all"] as Whose[]).map((w) => ({
-						value: w,
-						label: t(WHOSE_NAMES[w]),
-					}))}
-				/>
+				{!oneBattlefield && (
+					<SelectField
+						value={f.whose}
+						onChange={(whose) => set({ whose })}
+						width="w-full"
+						ariaLabel={t("Whose")}
+						options={(["mine", "opponents", "all"] as Whose[]).map((w) => ({
+							value: w,
+							label: t(WHOSE_NAMES[w]),
+						}))}
+					/>
+				)}
 				<SelectField
 					value={f.color ?? "any"}
 					onChange={(c) => set({ color: c === "any" ? null : c })}
@@ -262,7 +266,7 @@ export function FilterFields({
 				</>
 			)}
 			<div className="flex flex-wrap gap-1">
-				{FLAGS.map((x) => (
+				{FLAGS.filter((x) => !(oneBattlefield && x.flag === "other")).map((x) => (
 					<Chip key={x.flag} on={f[x.flag]} onClick={() => set({ [x.flag]: !f[x.flag] })}>
 						{t(x.name)}
 					</Chip>

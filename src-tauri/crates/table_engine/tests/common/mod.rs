@@ -436,9 +436,11 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
                 of_zone(p, random, battlefield),
                 of_zone(p, random, battlefield),
             ],
+            as_they_are: false,
         },
         25 => Action::Detach {
             pile: of_zone(p, random, battlefield),
+            as_they_are: false,
         },
         26 => Action::Attach {
             card: of_zone(p, random, battlefield),

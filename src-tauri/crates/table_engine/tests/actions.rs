@@ -622,7 +622,11 @@ fn every_catalog_action() {
     });
     let pile = *m.zone(ME, Zone::Battlefield).last().unwrap();
     assert_eq!(m.c(pile).amount, 5);
-    m.do_it(Action::TakeFromPile { pile, n: 2 });
+    m.do_it(Action::TakeFromPile {
+        pile,
+        n: 2,
+        as_they_are: false,
+    });
     assert_eq!(m.c(pile).amount, 3);
     m.do_it(Action::SwapPile { pile, delta: 4 });
     assert_eq!(m.c(pile).amount, 7);
@@ -667,10 +671,14 @@ fn every_catalog_action() {
         .collect();
     m.do_it(Action::Pile {
         cards: soldiers.clone(),
+        as_they_are: false,
     });
     assert_eq!(m.c(soldiers[0]).amount, 2);
     assert!(!m.p().cards.contains_key(&soldiers[1]));
-    m.do_it(Action::Detach { pile: soldiers[0] });
+    m.do_it(Action::Detach {
+        pile: soldiers[0],
+        as_they_are: false,
+    });
     assert_eq!(m.c(soldiers[0]).amount, 1);
 
     // ── Players ──
@@ -1817,6 +1825,7 @@ fn giving_control_keeps_counters_and_attachments() {
     });
     m.do_it(Action::Pile {
         cards: vec![bear, critter],
+        as_they_are: false,
     });
     m.do_it(Action::GiveControl {
         cards: vec![bear],

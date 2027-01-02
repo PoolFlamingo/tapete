@@ -24,6 +24,7 @@ import * as op from "../operations";
 import { askNumber, useScreen } from "../screen";
 import { shortcutKeyFor } from "../shortcuts";
 import { actingSeat } from "../turn-control-logic";
+import { SelectSubmenu } from "./select-menu";
 import { UntapSubmenu } from "./untap-menu";
 
 function ShortcutHint({ context, name }: { context: "library" | "table"; name: string }) {
@@ -306,16 +307,7 @@ export function BattlefieldMenu({
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 			<ContextualContent className="w-60 text-xs">
 				{!closed && <UntapSubmenu player={player} />}
-				<ContextMenuItem
-					onSelect={() => {
-						const m = useTable.getState();
-						m.select(m.zones[`${player}:battlefield`]?.cards ?? []);
-					}}
-				>
-					<Icon icon="lucide:mouse-pointer-click" />
-					{t("Select all##everything")}
-					<ShortcutHint context="table" name="Select the whole battlefield" />
-				</ContextMenuItem>
+				<SelectSubmenu player={player} />
 				{!closed && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { type: "arrange" })}>
 						<Icon icon="lucide:layout-grid" />

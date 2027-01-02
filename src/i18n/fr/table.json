@@ -2059,5 +2059,33 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Un instant, quand vous passez le tour : les créatures qu'ils jouent et qui ils attaquent. Sans cela, c'est seulement dans le journal. S'ils vous attaquent, vous êtes toujours prévenu.",
 	"Create token for {who}…": "Créer un jeton pour {who}…",
 	"Empower Jace {n}": "Renforcer Jace {n}",
-	"dead: {cards}": "meurent : {cards}"
+	"dead: {cards}": "meurent : {cards}",
+	"With a counter": "Avec un marqueur",
+	"Untapped##cards": "Dégagées",
+	"Tapped##cards": "Engagées",
+	"Select…##cards": "Sélectionner…",
+	"Keep selected only": "Ne garder sélectionnées que",
+	"Other criteria…": "Autres critères…",
+	"Select all with this name": "Sélectionner toutes celles de ce nom",
+	"Select by criteria": "Sélectionner par critères",
+	"The cards on the battlefield that meet everything you ask for.": "Les cartes du champ de bataille qui remplissent tout ce que vous demandez.",
+	"Where to look": "Où chercher",
+	"The whole battlefield": "Tout le champ de bataille",
+	"Only among the {n} selected": {
+		"one": "Seulement la sélectionnée ({n})",
+		"many": "Seulement parmi les {n} sélectionnées",
+		"other": "Seulement parmi les {n} sélectionnées"
+	},
+	"Add them to the {n} selected": {
+		"one": "Les ajouter à la sélectionnée ({n})",
+		"many": "Les ajouter aux {n} sélectionnées",
+		"other": "Les ajouter aux {n} sélectionnées"
+	},
+	"Select##cards": "Sélectionner",
+	"There is none like that": "Il n'y en a aucune",
+	"Select {n} cards": {
+		"one": "Sélectionner {n} carte",
+		"many": "Sélectionner {n} cartes",
+		"other": "Sélectionner {n} cartes"
+	}
 }

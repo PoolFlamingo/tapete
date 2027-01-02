@@ -2027,5 +2027,30 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Heel even, als je de beurt doorgeeft: welke wezens ze spelen en wie ze aanvallen. Zonder dit staat het alleen in het logboek. Als ze jou aanvallen, wordt het altijd gemeld.",
 	"Create token for {who}…": "Token maken voor {who}…",
 	"Empower Jace {n}": "Versterk Jace {n}",
-	"dead: {cards}": "dood: {cards}"
+	"dead: {cards}": "dood: {cards}",
+	"With a counter": "Met een counter",
+	"Untapped##cards": "Ungetapt",
+	"Tapped##cards": "Getapt",
+	"Select…##cards": "Selecteren…",
+	"Keep selected only": "Alleen geselecteerd houden",
+	"Other criteria…": "Andere criteria…",
+	"Select all with this name": "Alle met deze naam selecteren",
+	"Select by criteria": "Selecteren op criteria",
+	"The cards on the battlefield that meet everything you ask for.": "De kaarten op het slagveld die aan alles voldoen wat je vraagt.",
+	"Where to look": "Waar zoeken",
+	"The whole battlefield": "Het hele slagveld",
+	"Only among the {n} selected": {
+		"one": "Alleen de geselecteerde ({n})",
+		"other": "Alleen onder de {n} geselecteerde"
+	},
+	"Add them to the {n} selected": {
+		"one": "Toevoegen aan de geselecteerde ({n})",
+		"other": "Toevoegen aan de {n} geselecteerde"
+	},
+	"Select##cards": "Selecteren",
+	"There is none like that": "Er is er geen zo",
+	"Select {n} cards": {
+		"one": "{n} kaart selecteren",
+		"other": "{n} kaarten selecteren"
+	}
 }

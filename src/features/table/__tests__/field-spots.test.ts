@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CardView } from "@/bindings/CardView";
 import type { BoardLayout } from "../board-layout";
-import { battlefieldSpots, followers, PEEK, withOthersCards } from "../field-spots";
+import {
+	battlefieldSpots,
+	cardItHangsFrom,
+	followers,
+	PEEK,
+	withOthersCards,
+} from "../field-spots";
 
 const layout = {
 	battlefield: { x: 0, y: 0, w: 1000, h: 500 },
@@ -59,6 +65,22 @@ describe("battlefield spots", () => {
 		expect(followers([1], childIds)).toEqual([2, 3]);
 		expect(followers([1, 3], childIds)).toEqual([2]);
 		expect(followers([4], childIds)).toEqual([]);
+	});
+	it("what a card in the middle of a pile carries is painted too, and goes with the pile", () => {
+		const cards = {
+			1: card(1),
+			2: card(2, { groupedUnder: 1 }),
+			3: card(3, { attachedTo: 2 }),
+			4: card(4, { attachedTo: 1 }),
+		};
+		const { placed: spots, children: childIds } = battlefieldSpots([1, 2, 3, 4], cards, layout);
+		expect(spots.get(2)).toMatchObject({ x: 496, y: 246 });
+		expect(spots.get(3)).toMatchObject({ x: 500 - PEEK * 100 * 2 });
+		// Each one in its place: none covers another.
+		expect(new Set([...spots.values()].map((p) => p.x)).size).toBe(4);
+		expect(followers([1], childIds)).toEqual([2, 3, 4]);
+		expect(cardItHangsFrom(cards[3], cards)).toBe(1);
+		expect(cardItHangsFrom(cards[1], cards)).toBeNull();
 	});
 	it("what hangs from my card from someone else's battlefield is drawn next to it", () => {
 		const battlefield = { type: "owned", player: 1, zone: "battlefield" };

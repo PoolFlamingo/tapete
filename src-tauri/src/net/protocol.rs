@@ -69,7 +69,9 @@ use ts_rs::TS;
 /// 25: catalogue v19 (the loyalty abilities: `Loyalty`, `CardInfo::loyalty_text` and the
 /// `LoyaltyUsed` rejection; groups by toughness, `CardFilter::power_or_toughness`; `LinkEdit`).
 /// 26: catalogue v20 (a pause stops the clock of the turn, `Pause::clock`; `GhostClash::dead`; `OfferDoes::Empower`).
-pub const PROTOCOL: u32 = 26;
+/// 27: catalogue v21 (what is piled keeps what it has: an earlier copy would count every token as
+/// the first one, and the games would split).
+pub const PROTOCOL: u32 = 27;
 /// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
 /// understands a rejection written with them.
 pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;

@@ -47,7 +47,24 @@ clock?: boolean, } | { "type": "skipTurn", player: PlayerId, } | { "type": "rest
 /**
  * (faces, count)
  */
-dice: Array<[number, number]>, } | { "type": "coin", count: number, untilLost: boolean, thumbs: number, } | { "type": "planarDie" } | { "type": "planeswalk" } | { "type": "setInMotion" } | { "type": "abandonScheme", card: CardId, } | { "type": "resolve", card: CardId, how: ResolveMode, } | { "type": "stackAfter", card: CardId, } | { "type": "pile", cards: Array<CardId>, } | { "type": "takeFromPile", pile: CardId, n: number, } | { "type": "swapPile", pile: CardId, delta: number, } | { "type": "detach", pile: CardId, } | { "type": "group", cards: Array<CardId>, under: CardId | null, } | { "type": "randomFrom", zone: Zone, filter: Filter, to: Zone, } | { "type": "allToBottomRandom", zone: Zone, } | { "type": "shuffleAllIn", zone: Zone, } | { "type": "exileAll", zone: Zone, } | { "type": "sparringIntensity", intensity: Intensity, } | { "type": "decideSparring", reaction: number, decision: Decision, 
+dice: Array<[number, number]>, } | { "type": "coin", count: number, untilLost: boolean, thumbs: number, } | { "type": "planarDie" } | { "type": "planeswalk" } | { "type": "setInMotion" } | { "type": "abandonScheme", card: CardId, } | { "type": "resolve", card: CardId, how: ResolveMode, } | { "type": "stackAfter", card: CardId, } | { "type": "pile", cards: Array<CardId>, 
+/**
+ * Only the tokens that are exactly alike become one card with an `amount`; the others
+ * stay under it as the cards they are, with their counters. 🛑 `resolve` always sets it;
+ * an event without it is of catalogue 20 or earlier, when every token of the same name
+ * was counted as the first one and lost its own. Catalogue v21.
+ */
+asTheyAre?: boolean, } | { "type": "takeFromPile", pile: CardId, n: number, 
+/**
+ * Each token keeps what it has. 🛑 `resolve` always sets it; an event without it is of
+ * catalogue 20 or earlier (see `Pile`). Catalogue v21.
+ */
+asTheyAre?: boolean, } | { "type": "swapPile", pile: CardId, delta: number, } | { "type": "detach", pile: CardId, 
+/**
+ * Each token keeps what it has. 🛑 `resolve` always sets it; an event without it is of
+ * catalogue 20 or earlier (see `Pile`). Catalogue v21.
+ */
+asTheyAre?: boolean, } | { "type": "group", cards: Array<CardId>, under: CardId | null, } | { "type": "randomFrom", zone: Zone, filter: Filter, to: Zone, } | { "type": "allToBottomRandom", zone: Zone, } | { "type": "shuffleAllIn", zone: Zone, } | { "type": "exileAll", zone: Zone, } | { "type": "sparringIntensity", intensity: Intensity, } | { "type": "decideSparring", reaction: number, decision: Decision, 
 /**
  * In a sacrifice, the one the player chooses.
  */

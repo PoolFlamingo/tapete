@@ -2091,5 +2091,36 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Przez chwilę, gdy oddajesz turę: jakie stwory zagrywają i kogo atakują. Bez tego jest to tylko w dzienniku. Jeśli atakują ciebie, zawsze o tym wiesz.",
 	"Create token for {who}…": "Utwórz token dla: {who}…",
 	"Empower Jace {n}": "Wzmocnij Jace’a {n}",
-	"dead: {cards}": "giną: {cards}"
+	"dead: {cards}": "giną: {cards}",
+	"With a counter": "Ze znacznikiem",
+	"Untapped##cards": "Odtapnięte",
+	"Tapped##cards": "Tapnięte",
+	"Select…##cards": "Zaznacz…",
+	"Keep selected only": "Zostaw zaznaczone tylko",
+	"Other criteria…": "Inne kryteria…",
+	"Select all with this name": "Zaznacz wszystkie o tej nazwie",
+	"Select by criteria": "Zaznacz według kryteriów",
+	"The cards on the battlefield that meet everything you ask for.": "Karty na polu bitwy, które spełniają wszystko, o co prosisz.",
+	"Where to look": "Gdzie szukać",
+	"The whole battlefield": "Całe pole bitwy",
+	"Only among the {n} selected": {
+		"one": "Tylko zaznaczona ({n})",
+		"few": "Tylko wśród {n} zaznaczonych",
+		"many": "Tylko wśród {n} zaznaczonych",
+		"other": "Tylko wśród {n} zaznaczonych"
+	},
+	"Add them to the {n} selected": {
+		"one": "Dodaj do zaznaczonej ({n})",
+		"few": "Dodaj do {n} zaznaczonych",
+		"many": "Dodaj do {n} zaznaczonych",
+		"other": "Dodaj do {n} zaznaczonych"
+	},
+	"Select##cards": "Zaznacz",
+	"There is none like that": "Nie ma takiej",
+	"Select {n} cards": {
+		"one": "Zaznacz {n} kartę",
+		"few": "Zaznacz {n} karty",
+		"many": "Zaznacz {n} kart",
+		"other": "Zaznacz {n} karty"
+	}
 }

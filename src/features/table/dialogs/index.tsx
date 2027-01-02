@@ -15,6 +15,7 @@ import { PtDialog } from "./pt-dialog";
 import { RandomDialog } from "./random";
 import { RevealDialog } from "./reveal";
 import { SearchDialog, ZoneDialog } from "./search";
+import { SelectDialog } from "./select-dialog";
 import { TableSettingsDialog } from "./settings";
 import {
 	CounterDialog,
@@ -57,6 +58,7 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 			{d?.kind === "note" && <NoteDialog card={d.card} note={d.note} />}
 			{d?.kind === "reminder" && <ReminderDialog card={d.card} />}
 			{d?.kind === "arrows" && <MyArrowsDialog />}
+			{d?.kind === "select" && <SelectDialog player={d.player} among={d.among} />}
 			{d?.kind === "pileAttack" && <PileAttackDialog pile={d.pile} />}
 			{d?.kind === "overview" && <OverviewDialog />}
 			{d?.kind === "combatEffects" && <CombatEffectsDialog player={d.player} />}

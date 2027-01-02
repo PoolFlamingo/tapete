@@ -1955,5 +1955,27 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "結束回合時短暫顯示它們使用的生物和攻擊的對象。關閉後只保留在紀錄中。如果攻擊你，則一律會提示。",
 	"Create token for {who}…": "為{who}派出衍生物…",
 	"Empower Jace {n}": "增強傑斯 {n}",
-	"dead: {cards}": "死去：{cards}"
+	"dead: {cards}": "死去：{cards}",
+	"With a counter": "有指示物",
+	"Untapped##cards": "未橫置",
+	"Tapped##cards": "已橫置",
+	"Select…##cards": "選取…",
+	"Keep selected only": "僅保留選取",
+	"Other criteria…": "其他條件…",
+	"Select all with this name": "選取所有同名牌",
+	"Select by criteria": "依條件選取",
+	"The cards on the battlefield that meet everything you ask for.": "戰場上符合所有條件的牌。",
+	"Where to look": "尋找範圍",
+	"The whole battlefield": "整個戰場",
+	"Only among the {n} selected": {
+		"other": "僅在選取的 {n} 張中"
+	},
+	"Add them to the {n} selected": {
+		"other": "加入選取的 {n} 張"
+	},
+	"Select##cards": "選取",
+	"There is none like that": "沒有符合的牌",
+	"Select {n} cards": {
+		"other": "選取 {n} 張牌"
+	}
 }

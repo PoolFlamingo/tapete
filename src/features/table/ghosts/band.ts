@@ -2,7 +2,7 @@ import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 import type { PlayerId } from "@/bindings/PlayerId";
 import { ASPECT_RATIO, type BoardLayout, type Rect } from "../board-layout";
-import { type FieldSpot, PEEK } from "../field-spots";
+import { type FieldSpot, hangingCards, PEEK } from "../field-spots";
 
 /**
  * **The geometry of the ghosts' side** (screen only): a band at the top of the board, like whoever
@@ -131,16 +131,15 @@ export function ghostSpots(
 		loose.map((id) => cards[id]?.tapped === true),
 	);
 	const out = new Map<CardId, FieldSpot>();
+	const hanging = hangingCards(ids, cards, (id) => inside.has(id));
 	loose.forEach((id, i) => {
 		const p = spots[i];
 		if (!p) return;
 		out.set(id, { ...p, z: 10 + i });
-		ids
-			.filter((x) => parentOf(x) === id)
-			.forEach((x, k) => {
-				const step = PEEK * h * (k + 1);
-				out.set(x, { x: p.x - step * ASPECT_RATIO, y: p.y - step, z: Math.max(0, 9 + i - k) });
-			});
+		(hanging.get(id) ?? []).forEach((x, k) => {
+			const step = PEEK * h * (k + 1);
+			out.set(x, { x: p.x - step * ASPECT_RATIO, y: p.y - step, z: Math.max(0, 9 + i - k) });
+		});
 	});
 	return { h, spots: out };
 }

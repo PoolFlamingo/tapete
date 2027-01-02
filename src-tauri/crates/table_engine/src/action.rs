@@ -106,7 +106,8 @@ use crate::sparring::{Decision, Intensity, SparringReaction};
 /// 20: a pause stops the clock of the turn (`Pause::clock`), the creatures that die when a ghost
 /// attacks another (`GhostClash::dead`) and «empower Jace» (`OfferDoes::Empower`,
 /// `LoyaltyStep::Empower`).
-pub const CATALOG_VERSION: u32 = 20;
+/// 21: what is piled keeps what it has (`as_they_are` in `Pile`, `TakeFromPile` and `Detach`).
+pub const CATALOG_VERSION: u32 = 21;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -1244,12 +1245,24 @@ pub enum Action {
     Pile {
         #[serde(alias = "cartas")]
         cards: Vec<CardId>,
+        /// Only the tokens that are exactly alike become one card with an `amount`; the others
+        /// stay under it as the cards they are, with their counters. 🛑 `resolve` always sets it;
+        /// an event without it is of catalogue 20 or earlier, when every token of the same name
+        /// was counted as the first one and lost its own. Catalogue v21.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        as_they_are: bool,
     },
     #[serde(alias = "sacarDelMonton")]
     TakeFromPile {
         #[serde(alias = "monton")]
         pile: CardId,
         n: u32,
+        /// Each token keeps what it has. 🛑 `resolve` always sets it; an event without it is of
+        /// catalogue 20 or earlier (see `Pile`). Catalogue v21.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        as_they_are: bool,
     },
     #[serde(alias = "cambiarMonton")]
     SwapPile {
@@ -1261,6 +1274,11 @@ pub enum Action {
     Detach {
         #[serde(alias = "monton")]
         pile: CardId,
+        /// Each token keeps what it has. 🛑 `resolve` always sets it; an event without it is of
+        /// catalogue 20 or earlier (see `Pile`). Catalogue v21.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        as_they_are: bool,
     },
     // ── Exile, graveyard ──
     #[serde(alias = "agrupar")]

@@ -1632,7 +1632,10 @@ mod tests {
                 cards: vec![],
                 under: Some(id),
             },
-            Action::Detach { pile: id },
+            Action::Detach {
+                pile: id,
+                as_they_are: true,
+            },
             Action::DecideSparring {
                 reaction: u64::MAX,
                 decision: table_engine::sparring::Decision::Accept,

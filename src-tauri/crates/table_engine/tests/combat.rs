@@ -1330,7 +1330,13 @@ fn a_pile_of_real_cards_splits_card_by_card() {
     let deck = bears.iter().map(|n| creature(n, 2, 2, &[])).collect();
     let mut t = table_with(c, vec![deck, vec![], vec![]]);
     let ids: Vec<CardId> = bears.iter().map(|n| t.play(n)).collect();
-    t.ok(A, Action::Pile { cards: ids.clone() });
+    t.ok(
+        A,
+        Action::Pile {
+            cards: ids.clone(),
+            as_they_are: false,
+        },
+    );
     let third = Endpoint::Player(PlayerId(2));
     t.ok(
         A,

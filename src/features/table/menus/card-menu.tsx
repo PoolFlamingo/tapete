@@ -45,6 +45,7 @@ import { prettyKey, shortcutKeyFor } from "../shortcuts";
 import { CardMenuNotes } from "../table-notes";
 import { actingSeat } from "../turn-control-logic";
 import { RadialMenu, type RingAction } from "./radial-menu";
+import { CardSelectItems } from "./select-menu";
 
 function ShortcutHint({ name }: { name: string }) {
 	const keyName = shortcutKeyFor("card", name);
@@ -310,6 +311,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 				{t("Create a token copy")}
 			</ContextMenuItem>
 			<HighlightSubmenu c={c} />
+			<CardSelectItems c={c} several={several} />
 			<PileSubmenu c={c} several={several} />
 		</>
 	);
@@ -654,8 +656,14 @@ function PileSubmenu({ c, several }: { c: CardView; several: boolean }) {
 	const { t } = useLang();
 	// A pile of tokens (`amount`) or of real cards (those under it, even of different colours).
 	const size = useTable((s) => pileSize(s, c));
-	const tokens = c.amount > 1;
-	if (size < 2 && !several) return null;
+	// Adding or removing by number is for tokens that are all alike: in a mixed pile it would not be
+	// said which ones, so there they are taken out first.
+	const tokens = c.amount > 1 && size === c.amount;
+	// With only one pile chosen there is nothing else to pile up.
+	const more = useTable(
+		(s) => several && s.selection.some((id) => id !== c.id && s.cards[id]?.groupedUnder !== c.id),
+	);
+	if (size < 2 && !more) return null;
 	return (
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
@@ -663,7 +671,7 @@ function PileSubmenu({ c, several }: { c: CardView; several: boolean }) {
 				{t("Pile")}
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="w-52 text-xs">
-				{several && (
+				{more && (
 					<ContextMenuItem onSelect={() => op.pileUp(c.id)}>
 						<Icon icon="lucide:square-stack" />
 						{t("Pile up the selected cards")}

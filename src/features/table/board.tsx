@@ -39,7 +39,7 @@ import { CARD_EDGE, GLINT_STYLE, handVars, LIFTED_STYLE, PRESETS_3D, useLift } f
 import { dropDestination, exceedsThreshold } from "./drag";
 import { hasHover, useEnlarge } from "./enlarge";
 import { GRAIN, hasCloth, matBackground, validMat } from "./factory-mats";
-import { battlefieldSpots, followers, withOthersCards } from "./field-spots";
+import { battlefieldSpots, cardItHangsFrom, followers, withOthersCards } from "./field-spots";
 import { markDragged } from "./flip";
 import { useNoAnimations } from "./fps";
 import {
@@ -66,6 +66,7 @@ import { LiveGhosts } from "./live/ghosts";
 import { BattlefieldMenu, LibraryMenu, OtherHandMenu, ZoneMenu } from "./menus/zone-menus";
 import * as op from "./operations";
 import { isPaused } from "./pause-logic";
+import { withTheirPile } from "./piles";
 import { PlaymatPicture, PlaymatVeil } from "./playmat-layers";
 import { WHOLE } from "./playmat-look";
 import { handHiddenByTurn, othersBattlefield, shownToEveryone } from "./privacy";
@@ -831,7 +832,7 @@ function drop(
 		if (start.zone === "hand") reorderHand(ids, start.player, p.x, layout);
 		return null;
 	}
-	void moveCards(ids, d);
+	void moveCards(withTheirPile(m, ids), d);
 	return { toBattlefield: toBattlefield };
 }
 
@@ -1571,7 +1572,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 				if (!c || !p) return null;
 				// Its card dropped and already in place: the real ones take the place of these.
 				if (a.dropped) {
-					const parent = c.attachedTo ?? c.groupedUnder;
+					const parent = cardItHangsFrom(c, cards);
 					const parentCard = parent === null ? undefined : cards[parent];
 					const s = parent === null ? undefined : useLive.getState().dropped[parent];
 					if (!parentCard || !s || !dropStillHolds(s, parentCard)) return null;

@@ -2055,5 +2055,33 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Por um momento, ao passar o turno: as criaturas que jogam e quem atacam. Sem isso, fica só no registro. Se atacarem você, o aviso sempre aparece.",
 	"Create token for {who}…": "Criar ficha para {who}…",
 	"Empower Jace {n}": "Fortalecer Jace {n}",
-	"dead: {cards}": "morrem: {cards}"
+	"dead: {cards}": "morrem: {cards}",
+	"With a counter": "Com algum marcador",
+	"Untapped##cards": "Desviradas",
+	"Tapped##cards": "Viradas",
+	"Select…##cards": "Selecionar…",
+	"Keep selected only": "Manter selecionadas só",
+	"Other criteria…": "Outros critérios…",
+	"Select all with this name": "Selecionar todas com este nome",
+	"Select by criteria": "Selecionar por critérios",
+	"The cards on the battlefield that meet everything you ask for.": "As cartas do campo de batalha que cumprem tudo o que você pedir.",
+	"Where to look": "Onde procurar",
+	"The whole battlefield": "Todo o campo de batalha",
+	"Only among the {n} selected": {
+		"one": "Só a selecionada ({n})",
+		"many": "Só entre as {n} selecionadas",
+		"other": "Só entre as {n} selecionadas"
+	},
+	"Add them to the {n} selected": {
+		"one": "Somá-las à selecionada ({n})",
+		"many": "Somá-las às {n} selecionadas",
+		"other": "Somá-las às {n} selecionadas"
+	},
+	"Select##cards": "Selecionar",
+	"There is none like that": "Não há nenhuma assim",
+	"Select {n} cards": {
+		"one": "Selecionar {n} carta",
+		"many": "Selecionar {n} cartas",
+		"other": "Selecionar {n} cartas"
+	}
 }

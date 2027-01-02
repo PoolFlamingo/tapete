@@ -347,7 +347,13 @@ fn lands_are_piled_by_colour_and_tapped_apart() {
         .copied()
         .find(|id| b.p().cards.values().any(|c| c.grouped_under == Some(*id)))
         .unwrap();
-    b.ok(ME, Action::Detach { pile: base });
+    b.ok(
+        ME,
+        Action::Detach {
+            pile: base,
+            as_they_are: false,
+        },
+    );
     assert!(b.p().cards.values().all(|c| c.grouped_under != Some(base)));
     // More lands, and a pile already there: they join it.
     lands.extend(b.lands_to_battlefield(ME, 4));

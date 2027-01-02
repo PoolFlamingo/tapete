@@ -2027,5 +2027,30 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.",
 	"Create token for {who}…": "Create token for {who}…",
 	"Empower Jace {n}": "Empower Jace {n}",
-	"dead: {cards}": "dead: {cards}"
+	"dead: {cards}": "dead: {cards}",
+	"With a counter": "With a counter",
+	"Untapped##cards": "Untapped",
+	"Tapped##cards": "Tapped",
+	"Select…##cards": "Select…",
+	"Keep selected only": "Keep selected only",
+	"Other criteria…": "Other criteria…",
+	"Select all with this name": "Select all with this name",
+	"Select by criteria": "Select by criteria",
+	"The cards on the battlefield that meet everything you ask for.": "The cards on the battlefield that meet everything you ask for.",
+	"Where to look": "Where to look",
+	"The whole battlefield": "The whole battlefield",
+	"Only among the {n} selected": {
+		"one": "Only the selected one ({n})",
+		"other": "Only among the {n} selected"
+	},
+	"Add them to the {n} selected": {
+		"one": "Add them to the selected one ({n})",
+		"other": "Add them to the {n} selected"
+	},
+	"Select##cards": "Select",
+	"There is none like that": "There is none like that",
+	"Select {n} cards": {
+		"one": "Select {n} card",
+		"other": "Select {n} cards"
+	}
 }

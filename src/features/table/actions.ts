@@ -17,6 +17,7 @@ import { useNet } from "@/stores/net-store";
 import { useReplay } from "@/stores/replay-store";
 import { useTable } from "@/stores/table-store";
 import { blockedByPause, isPaused } from "./pause-logic";
+import { withTheirPile } from "./piles";
 import { useScreen } from "./screen";
 import { forControlledTurn } from "./turn-control-logic";
 
@@ -124,9 +125,9 @@ export const sharedZone = (zone: SharedZone): ZoneRef => ({ type: "common", zone
 
 /**
  * The cards a menu or a shortcut acts on: the selection if the card is in it;
- * otherwise, just that card.
+ * otherwise, just that card. With the tokens of their pile, if they are not alike.
  */
 export function actionTargets(id: CardId): CardId[] {
-	const sel = useTable.getState().selection;
-	return sel.includes(id) ? sel : [id];
+	const m = useTable.getState();
+	return withTheirPile(m, m.selection.includes(id) ? m.selection : [id]);
 }

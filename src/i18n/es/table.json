@@ -2059,5 +2059,33 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Un momento, al pasar el turno: las criaturas que juegan y a quién atacan. Sin esto, solo queda en el registro. Si te atacan a ti, siempre se avisa.",
 	"Create token for {who}…": "Crear ficha para {who}…",
 	"Empower Jace {n}": "Empoderar a Jace {n}",
-	"dead: {cards}": "mueren: {cards}"
+	"dead: {cards}": "mueren: {cards}",
+	"With a counter": "Con algún contador",
+	"Untapped##cards": "Enderezadas",
+	"Tapped##cards": "Giradas",
+	"Select…##cards": "Elegir…",
+	"Keep selected only": "Dejar elegidas solo",
+	"Other criteria…": "Otros criterios…",
+	"Select all with this name": "Elegir las de este nombre",
+	"Select by criteria": "Elegir por criterios",
+	"The cards on the battlefield that meet everything you ask for.": "Las cartas del campo que cumplen todo lo que pidas.",
+	"Where to look": "Dónde buscar",
+	"The whole battlefield": "Todo el campo",
+	"Only among the {n} selected": {
+		"one": "Solo la elegida ({n})",
+		"many": "Solo entre las {n} elegidas",
+		"other": "Solo entre las {n} elegidas"
+	},
+	"Add them to the {n} selected": {
+		"one": "Añadirlas a la elegida ({n})",
+		"many": "Añadirlas a las {n} elegidas",
+		"other": "Añadirlas a las {n} elegidas"
+	},
+	"Select##cards": "Elegir",
+	"There is none like that": "No hay ninguna así",
+	"Select {n} cards": {
+		"one": "Elegir {n} carta",
+		"many": "Elegir {n} cartas",
+		"other": "Elegir {n} cartas"
+	}
 }

@@ -2027,5 +2027,30 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Einen Moment lang, wenn du den Zug weitergibst: welche Kreaturen sie spielen und wen sie angreifen. Ohne das steht es nur im Protokoll. Wenn sie dich angreifen, wird es immer gesagt.",
 	"Create token for {who}…": "Spielstein für {who} erstellen…",
 	"Empower Jace {n}": "Jace-Ermächtigung {n}",
-	"dead: {cards}": "gestorben: {cards}"
+	"dead: {cards}": "gestorben: {cards}",
+	"With a counter": "Mit einer Marke",
+	"Untapped##cards": "Ungetappte",
+	"Tapped##cards": "Getappte",
+	"Select…##cards": "Auswählen…",
+	"Keep selected only": "Nur ausgewählt lassen",
+	"Other criteria…": "Andere Kriterien…",
+	"Select all with this name": "Alle mit diesem Namen auswählen",
+	"Select by criteria": "Nach Kriterien auswählen",
+	"The cards on the battlefield that meet everything you ask for.": "Die Karten auf dem Schlachtfeld, die alles Verlangte erfüllen.",
+	"Where to look": "Wo gesucht wird",
+	"The whole battlefield": "Ganzes Schlachtfeld",
+	"Only among the {n} selected": {
+		"one": "Nur die ausgewählte ({n})",
+		"other": "Nur unter den {n} ausgewählten"
+	},
+	"Add them to the {n} selected": {
+		"one": "Zur ausgewählten hinzufügen ({n})",
+		"other": "Zu den {n} ausgewählten hinzufügen"
+	},
+	"Select##cards": "Auswählen",
+	"There is none like that": "Keine solche vorhanden",
+	"Select {n} cards": {
+		"one": "{n} Karte auswählen",
+		"other": "{n} Karten auswählen"
+	}
 }

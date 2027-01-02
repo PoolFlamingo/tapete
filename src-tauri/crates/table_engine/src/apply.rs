@@ -36,6 +36,8 @@ use crate::sparring::{Decision, LoggedReaction, ReactionKind};
 /// Caps: anything beyond this is not a game, it is a mistake or abuse.
 pub const MAX_AMOUNT: u32 = 1_000;
 pub const MAX_LOOSE_TOKENS: u32 = 100;
+/// How many cards taken out of a pile are looked a free spot for; more would not fit in a row.
+const MAX_SIDE_BY_SIDE: usize = 8;
 pub const MAX_CHAT_LENGTH: usize = 500;
 pub const MAX_LABEL: usize = 20;
 pub const MAX_LABELS: usize = 4;
@@ -656,12 +658,20 @@ fn move_to_battlefield_of(q: &mut Game, id: CardId, new_card: PlayerId) -> Resul
 
 /// What happens to the rest of the table when a card leaves the battlefield.
 fn release_from_battlefield(q: &mut Game, id: CardId) {
+    // The base of a pile of tokens that are not alike: the next one takes its place, or those left
+    // would be one on top of another with nothing to say so.
+    let next = q.cards.get(&id).filter(|c| c.is_token).and_then(|gone| {
+        q.cards
+            .values()
+            .find(|o| o.grouped_under == Some(id) && is_same_token(gone, o))
+            .map(|o| o.id)
+    });
     for o in q.cards.values_mut() {
         if o.attached_to == Some(id) {
             o.attached_to = None;
         }
         if o.grouped_under == Some(id) {
-            o.grouped_under = None;
+            o.grouped_under = next.filter(|n| *n != o.id);
         }
     }
     q.arrows.retain(|f| !touches_card(f, id));
@@ -1257,6 +1267,13 @@ fn endpoint_exists(q: &Game, e: Endpoint) -> Result<(), Rejection> {
 /// The nearest free spot at the sides of `p` on `j`'s battlefield, in its same row; with none
 /// free, slightly moved, like what is taken out of a pile.
 fn beside(q: &Game, j: PlayerId, p: Pos) -> Pos {
+    let sides = (1..=10).flat_map(|k| [k, -k]);
+    free_spot(q, j, p, sides).unwrap_or_else(|| offset_by(Some(p), 1).unwrap_or(p))
+}
+
+/// The first free spot in the row of `p`, at so many steps to the right of it (to the left if
+/// negative).
+fn free_spot(q: &Game, j: PlayerId, p: Pos, steps: impl IntoIterator<Item = i32>) -> Option<Pos> {
     let taken: Vec<Pos> = q
         .zone(&ZoneRef::from(j, Zone::Battlefield))
         .iter()
@@ -1264,18 +1281,42 @@ fn beside(q: &Game, j: PlayerId, p: Pos) -> Pos {
         .collect();
     // A little more than a tapped card is wide; at the edge it would be cut off.
     let edges = 400..=i32::from(MAX_POS) - 400;
-    for k in 1..=10 {
-        for x in [i32::from(p.x) + k * 1_000, i32::from(p.x) - k * 1_000] {
-            let free = edges.contains(&x)
+    steps
+        .into_iter()
+        .map(|k| i32::from(p.x) + k * 1_000)
+        .find(|x| {
+            edges.contains(x)
                 && taken
                     .iter()
-                    .all(|o| (i32::from(o.x) - x).abs() >= 900 || p.y.abs_diff(o.y) >= 1_200);
-            if free {
-                return Pos::is_new(x as u16, p.y);
-            }
-        }
+                    .all(|o| (i32::from(o.x) - x).abs() >= 900 || p.y.abs_diff(o.y) >= 1_200)
+        })
+        .map(|x| Pos::is_new(x as u16, p.y))
+}
+
+/// What comes out of a pile, next to it: side by side, so that what each card has can be read, or
+/// one partly over the other if there is no room for so many. To the right, and to the left only if
+/// there is no room there: on a narrow screen, one put at the left edge would cover the pile.
+fn place_apart(
+    q: &mut Game,
+    battlefield: PlayerId,
+    start: Option<Pos>,
+    cards: &[CardId],
+) -> Result<(), Rejection> {
+    // While they are placed they take no spot.
+    for id in cards {
+        card_mut(q, *id)?.pos = None;
     }
-    offset_by(Some(p), 1).unwrap_or(p)
+    let few = cards.len() <= MAX_SIDE_BY_SIDE;
+    for (k, id) in cards.iter().enumerate() {
+        let free = start
+            .filter(|_| few)
+            .and_then(|p| free_spot(q, battlefield, p, (1..=10).chain((1..=10).map(|k| -k))));
+        let z = next_z(q);
+        let c = card_mut(q, *id)?;
+        c.pos = free.or_else(|| offset_by(start, k as u32 + 1));
+        c.z = z;
+    }
+    Ok(())
 }
 
 /// Sets `n` tokens of a pile apart (whoever calls has already taken them from it), just as they
@@ -1303,6 +1344,252 @@ fn same_token(
     );
     settle::split(q, pile.id, id);
     Ok(id)
+}
+
+/// Two tokens of the same thing, whatever each one has on it.
+fn is_same_token(a: &Card, b: &Card) -> bool {
+    a.is_token && b.is_token && a.origin.name == b.origin.name
+}
+
+/// What is piled under a card, in order.
+fn under_pile(q: &Game, battlefield: PlayerId, pile: CardId) -> Vec<CardId> {
+    q.zone(&ZoneRef::from(battlefield, Zone::Battlefield))
+        .iter()
+        .copied()
+        .filter(|id| {
+            q.cards
+                .get(id)
+                .is_some_and(|c| c.grouped_under == Some(pile))
+        })
+        .collect()
+}
+
+/// The cards that something else of the game points at (an Equipment on it, an arrow, a note, its
+/// pair, an effect that comes from it…): they cannot be counted as one more of a pile.
+fn pointed_at(q: &Game) -> BTreeSet<CardId> {
+    let of = |e: &Endpoint| match e {
+        Endpoint::Card(c) => Some(*c),
+        Endpoint::Player(_) | Endpoint::Ghost | Endpoint::OtherGhost(_) => None,
+    };
+    let mut ids: BTreeSet<CardId> = q.cards.values().filter_map(|c| c.attached_to).collect();
+    ids.extend(
+        q.arrows
+            .iter()
+            .flat_map(|f| [of(&f.from), of(&f.to)])
+            .flatten(),
+    );
+    ids.extend(&q.combat_deaths);
+    ids.extend(q.notes.iter().filter_map(|n| n.card));
+    ids.extend(q.linked.iter().filter_map(|e| e.source));
+    for h in &q.holds {
+        ids.extend(h.source);
+        ids.extend(h.cards.iter().map(|c| c.card));
+    }
+    ids.extend(q.pairs.iter().flat_map(|(a, b)| [*a, *b]));
+    ids
+}
+
+/// Whether two tokens are exactly alike, so that one card with an `amount` says all there is to
+/// say of both.
+fn are_alike(q: &Game, pointed: &BTreeSet<CardId>, a: CardId, b: CardId) -> bool {
+    let (Some(x), Some(y)) = (q.cards.get(&a), q.cards.get(&b)) else {
+        return false;
+    };
+    if !is_same_token(x, y) || pointed.contains(&a) || pointed.contains(&b) {
+        return false;
+    }
+    let only_what_it_has = |c: &Card| Card {
+        id: a,
+        pos: None,
+        z: 0,
+        amount: 1,
+        grouped_under: None,
+        entered_round: 0,
+        ..c.clone()
+    };
+    only_what_it_has(x) == only_what_it_has(y)
+        && q.linked.iter().all(|e| match &e.to {
+            Targets::Cards { cards: v } | Targets::Group { except: v, .. } => {
+                v.contains(&a) == v.contains(&b)
+            }
+            Targets::AttachedTo | Targets::Source | Targets::Pair | Targets::Nobody => true,
+        })
+}
+
+/// `Action::Pile`: everything onto the first one, with what each already had under it. Tokens that
+/// are alike are counted in one card; the rest stay under it just as they are.
+fn pile_up(q: &mut Game, cards: &[CardId]) -> Result<(), Rejection> {
+    let base = *cards.first().ok_or(Rejection::NotAllowed)?;
+    let battlefield = on_battlefield(q, base)?;
+    let mut members: Vec<CardId> = Vec::new();
+    for id in cards {
+        if on_battlefield(q, *id)? != battlefield {
+            return Err(Rejection::NotAllowed);
+        }
+        for m in std::iter::once(*id).chain(under_pile(q, battlefield, *id)) {
+            if !members.contains(&m) {
+                members.push(m);
+            }
+        }
+    }
+    let pointed = pointed_at(q);
+    card_mut(q, base)?.grouped_under = None;
+    let pos = card(q, base)?.pos;
+    let mut kept = vec![base];
+    for id in members.into_iter().filter(|id| *id != base) {
+        let alike = kept
+            .iter()
+            .copied()
+            .find(|k| are_alike(q, &pointed, *k, id));
+        let Some(same) = alike else {
+            let m = card_mut(q, id)?;
+            m.grouped_under = Some(base);
+            m.pos = pos;
+            kept.push(id);
+            continue;
+        };
+        let total = b_amount(q, same)?.saturating_add(b_amount(q, id)?);
+        if total > MAX_AMOUNT {
+            return Err(Rejection::Limit);
+        }
+        card_mut(q, same)?.amount = total;
+        q.cards.remove(&id);
+        if let Some(v) = q
+            .zones
+            .get_mut(&ZoneRef::from(battlefield, Zone::Battlefield))
+        {
+            v.retain(|x| *x != id);
+        }
+    }
+    Ok(())
+}
+
+/// Takes `n` out of a pile, from the last one to its base, which always stays: whole cards or, of
+/// a card that counts for several tokens, as many as needed. Each one is left as it was, loose and
+/// in the same place.
+fn take_out(
+    q: &mut Game,
+    battlefield: PlayerId,
+    pile: CardId,
+    n: u32,
+) -> Result<Vec<CardId>, Rejection> {
+    let mut left = n;
+    let mut out = Vec::new();
+    let under = under_pile(q, battlefield, pile);
+    for id in under.into_iter().rev().chain([pile]) {
+        let c = card(q, id)?.clone();
+        let k = left.min(if id == pile {
+            c.amount.saturating_sub(1)
+        } else {
+            c.amount
+        });
+        if k == 0 {
+            continue;
+        }
+        left -= k;
+        let taken = if k == c.amount {
+            id
+        } else {
+            card_mut(q, id)?.amount -= k;
+            same_token(q, battlefield, &c, k, c.pos)?
+        };
+        card_mut(q, taken)?.grouped_under = None;
+        out.push(taken);
+    }
+    Ok(out)
+}
+
+/// `Action::Detach`: every card of the pile by itself, in order, and of those that count for
+/// several tokens, each token.
+fn split_pile(q: &mut Game, pile: CardId) -> Result<(), Rejection> {
+    let battlefield = on_battlefield(q, pile)?;
+    let start = card(q, pile)?.pos;
+    let mut members = vec![pile];
+    members.extend(under_pile(q, battlefield, pile));
+    let mut total = 0u32;
+    for id in &members {
+        total = total.saturating_add(b_amount(q, *id)?);
+    }
+    if total > MAX_LOOSE_TOKENS {
+        return Err(Rejection::Limit);
+    }
+    let mut out = Vec::new();
+    for id in members {
+        let c = card(q, id)?.clone();
+        let m = card_mut(q, id)?;
+        m.grouped_under = None;
+        m.amount = 1;
+        if id != pile {
+            out.push(id);
+        }
+        for _ in 1..c.amount {
+            let one = same_token(q, battlefield, &c, 1, start)?;
+            card_mut(q, one)?.grouped_under = None;
+            out.push(one);
+        }
+    }
+    place_apart(q, battlefield, start, &out)
+}
+
+/// `attack_from_pile` for a pile of tokens that are not all alike: each part takes its own, just as
+/// they are, and each card has its arrow. If the whole pile attacks, the first part is what stays.
+fn attack_from_mixed_pile(
+    q: &mut Game,
+    me: PlayerId,
+    pile: CardId,
+    parts: &[(Endpoint, u32)],
+    tap: bool,
+) -> Result<(), Rejection> {
+    let battlefield = on_battlefield(q, pile)?;
+    let start = card(q, pile)?.pos;
+    let mut members = vec![pile];
+    members.extend(under_pile(q, battlefield, pile));
+    let mut size = 0u64;
+    for id in &members {
+        size += u64::from(b_amount(q, *id)?);
+    }
+    let sent: u64 = parts.iter().map(|(_, n)| u64::from(*n)).sum();
+    if sent > size {
+        return Err(Rejection::Limit);
+    }
+    q.arrows.retain(|f| {
+        f.kind != ArrowKind::Attack || !matches!(f.from, Endpoint::Card(c) if members.contains(&c))
+    });
+    let stays = usize::from(sent == size);
+    let mut attack: Vec<(Endpoint, Vec<CardId>)> = Vec::new();
+    for (to, n) in parts.iter().skip(stays) {
+        let ids = take_out(q, battlefield, pile, *n)?;
+        let head = *ids.first().ok_or(Rejection::Limit)?;
+        let pos = start.map(|p| beside(q, battlefield, p));
+        for id in &ids {
+            let c = card_mut(q, *id)?;
+            c.grouped_under = (*id != head).then_some(head);
+            c.pos = pos;
+        }
+        attack.push((*to, ids));
+    }
+    if let Some((to, _)) = parts.first().filter(|_| stays == 1) {
+        let mut ids = vec![pile];
+        ids.extend(under_pile(q, battlefield, pile));
+        attack.insert(0, (*to, ids));
+    }
+    for (to, ids) in attack {
+        for id in ids {
+            if tap {
+                card_mut(q, id)?.tapped = true;
+            }
+            q.arrows.push(Arrow {
+                from: Endpoint::Card(id),
+                to,
+                kind: ArrowKind::Attack,
+                of_player: me,
+            });
+        }
+    }
+    if q.arrows.len() > MAX_ARROWS {
+        return Err(Rejection::Limit);
+    }
+    Ok(())
 }
 
 /// `Action::AttackFromPile`. A pile of tokens is one card with an `amount`; one of real cards,
@@ -1344,6 +1631,15 @@ fn attack_from_pile(
         }
     }
     let sent: u64 = parts.iter().map(|(_, n)| u64::from(*n)).sum();
+    // Tokens that are not alike, or also other cards under them (then, only if the tokens of the
+    // base are not enough: the events of earlier catalogues did it with those).
+    let mixed = under
+        .iter()
+        .any(|id| q.cards.get(id).is_some_and(|c| is_same_token(&base, c)))
+        || (tokens && !under.is_empty() && sent > size);
+    if mixed {
+        return attack_from_mixed_pile(q, me, pile, parts, tap);
+    }
     if sent > size {
         return Err(Rejection::Limit);
     }
@@ -2654,11 +2950,15 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             move_card(q, *id, ZoneRef::common(SharedZone::Stack), Spot::Top)
         }
         // ── Piles ──
-        Action::Pile { cards } => {
+        Action::Pile { cards, as_they_are } => {
             without_repeats(cards)?;
             if cards.len() < 2 {
                 return Err(Rejection::NotAllowed);
             }
+            if *as_they_are {
+                return pile_up(q, cards);
+            }
+            // Catalogue 20 and earlier.
             let (base, rest) = cards.split_first().ok_or(Rejection::NotAllowed)?;
             let battlefield = on_battlefield(q, *base)?;
             let b = card(q, *base)?.clone();
@@ -2695,12 +2995,29 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        Action::TakeFromPile { pile, n } => {
+        Action::TakeFromPile {
+            pile,
+            n,
+            as_they_are,
+        } => {
             let battlefield = on_battlefield(q, *pile)?;
             let b = card(q, *pile)?.clone();
             if *n == 0 {
                 return Err(Rejection::Limit);
             }
+            if *as_they_are {
+                if under_pile(q, battlefield, *pile).is_empty() {
+                    if b.amount < 2 {
+                        return Err(Rejection::EmptyZone);
+                    }
+                    if *n >= b.amount {
+                        return Err(Rejection::Limit);
+                    }
+                }
+                let out = take_out(q, battlefield, *pile, *n)?;
+                return place_apart(q, battlefield, b.pos, &out);
+            }
+            // Catalogue 20 and earlier.
             let pos = offset_by(b.pos, 1);
             if b.is_token && b.amount > 1 {
                 if *n >= b.amount {
@@ -2743,6 +3060,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 return Err(Rejection::Limit);
             }
             if is_new <= 0 {
+                release_from_battlefield(q, *pile);
                 q.cards.remove(pile);
                 if let Some(v) = q
                     .zones
@@ -2750,13 +3068,16 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 {
                     v.retain(|x| x != pile);
                 }
-                release_from_battlefield(q, *pile);
             } else {
                 card_mut(q, *pile)?.amount = is_new as u32;
             }
             Ok(())
         }
-        Action::Detach { pile } => {
+        Action::Detach { pile, as_they_are } => {
+            if *as_they_are {
+                return split_pile(q, *pile);
+            }
+            // Catalogue 20 and earlier.
             let battlefield = on_battlefield(q, *pile)?;
             let b = card(q, *pile)?.clone();
             if b.is_token && b.amount > 1 {

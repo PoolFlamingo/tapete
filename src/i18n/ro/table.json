@@ -2055,5 +2055,33 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "Pentru o clipă, când pasezi tura: creaturile pe care le joacă și pe cine atacă. Fără asta, rămâne doar în jurnal. Dacă te atacă pe tine, ești mereu anunțat.",
 	"Create token for {who}…": "Creează jeton pentru {who}…",
 	"Empower Jace {n}": "Întărește-l pe Jace {n}",
-	"dead: {cards}": "mor: {cards}"
+	"dead: {cards}": "mor: {cards}",
+	"With a counter": "Cu un contor",
+	"Untapped##cards": "Îndreptate",
+	"Tapped##cards": "Întoarse",
+	"Select…##cards": "Selectează…",
+	"Keep selected only": "Păstrează selectate doar",
+	"Other criteria…": "Alte criterii…",
+	"Select all with this name": "Selectează toate cu acest nume",
+	"Select by criteria": "Selectează după criterii",
+	"The cards on the battlefield that meet everything you ask for.": "Cărțile de pe câmpul de luptă care îndeplinesc tot ce ceri.",
+	"Where to look": "Unde se caută",
+	"The whole battlefield": "Tot câmpul de luptă",
+	"Only among the {n} selected": {
+		"one": "Doar cea selectată ({n})",
+		"few": "Doar dintre cele {n} selectate",
+		"other": "Doar dintre cele {n} de selectate"
+	},
+	"Add them to the {n} selected": {
+		"one": "Adaugă-le la cea selectată ({n})",
+		"few": "Adaugă-le la cele {n} selectate",
+		"other": "Adaugă-le la cele {n} de selectate"
+	},
+	"Select##cards": "Selectează",
+	"There is none like that": "Nu există niciuna așa",
+	"Select {n} cards": {
+		"one": "Selectează {n} carte",
+		"few": "Selectează {n} cărți",
+		"other": "Selectează {n} de cărți"
+	}
 }

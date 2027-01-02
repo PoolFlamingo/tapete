@@ -2096,5 +2096,36 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "На мить, коли ви передаєте хід: яких істот вони розігрують і кого атакують. Без цього все лишається тільки в журналі. Якщо атакують вас, про це повідомляється завжди.",
 	"Create token for {who}…": "Створити фішку для: {who}…",
 	"Empower Jace {n}": "Підсилити Джейса {n}",
-	"dead: {cards}": "гинуть: {cards}"
+	"dead: {cards}": "гинуть: {cards}",
+	"With a counter": "З лічильником",
+	"Untapped##cards": "Розвернуті",
+	"Tapped##cards": "Повернуті",
+	"Select…##cards": "Вибрати…",
+	"Keep selected only": "Залишити вибраними лише",
+	"Other criteria…": "Інші умови…",
+	"Select all with this name": "Вибрати всі з цим ім'ям",
+	"Select by criteria": "Вибрати за умовами",
+	"The cards on the battlefield that meet everything you ask for.": "Карти на полі бою, що відповідають усім умовам.",
+	"Where to look": "Де шукати",
+	"The whole battlefield": "Усе поле бою",
+	"Only among the {n} selected": {
+		"one": "Лише серед {n} вибраної",
+		"few": "Лише серед {n} вибраних",
+		"many": "Лише серед {n} вибраних",
+		"other": "Лише серед {n} вибраних"
+	},
+	"Add them to the {n} selected": {
+		"one": "Додати до {n} вибраної",
+		"few": "Додати до {n} вибраних",
+		"many": "Додати до {n} вибраних",
+		"other": "Додати до {n} вибраних"
+	},
+	"Select##cards": "Вибрати",
+	"There is none like that": "Таких немає",
+	"Select {n} cards": {
+		"one": "Вибрати {n} карту",
+		"few": "Вибрати {n} карти",
+		"many": "Вибрати {n} карт",
+		"other": "Вибрати {n} карти"
+	}
 }

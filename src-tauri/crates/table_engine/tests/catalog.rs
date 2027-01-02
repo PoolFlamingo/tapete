@@ -543,6 +543,36 @@ fn sample_events() -> Vec<Event> {
         },
         ..last.clone()
     });
+    // v21: what is piled and what is taken out keep what they have.
+    for (k, action) in [
+        Action::Pile {
+            cards: vec![table_engine::CardId(1), table_engine::CardId(2)],
+            as_they_are: true,
+        },
+        Action::TakeFromPile {
+            pile: table_engine::CardId(1),
+            n: 1,
+            as_they_are: true,
+        },
+        Action::Detach {
+            pile: table_engine::CardId(1),
+            as_they_are: true,
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        events.push(Event {
+            seq: last.seq + 601 + k as u64,
+            change: table_engine::Change::Action {
+                action,
+                random: None,
+                dealt_damage: Vec::new(),
+                ghosts: None,
+            },
+            ..last.clone()
+        });
+    }
     // v16: what was diving has dealt its combat damage.
     events.push(Event {
         seq: last.seq + 200,

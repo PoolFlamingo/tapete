@@ -263,6 +263,15 @@ export const SHORTCUTS: Shortcut[] = [
 			m.select(m.zones[`${me}:battlefield`]?.cards ?? []);
 		},
 	},
+	{
+		context: "table",
+		keyName: "Ctrl+Shift+A",
+		name: markForTranslation("Select by criteria"),
+		run: () => {
+			const m = useTable.getState();
+			useScreen.getState().open({ kind: "select", player: m.me ?? 0, among: false });
+		},
+	},
 	// ── Chat, quick messages and signals (handled by `chat.tsx`: key by physical code) ──
 	{
 		context: "table",
@@ -335,8 +344,9 @@ export function shortcutKeyFor(context: ShortcutContext, name: string): string |
 const SHIFT = markForTranslation("Shift##key");
 
 export function prettyKey(keyName: string): string {
-	if (keyName.length === 1) return keyName.toUpperCase();
-	return keyName.replace("Shift+", () => `${standaloneTranslation(SHIFT)}+`);
+	return keyName
+		.replace(/(^|\+)([a-z])$/, (_, plus: string, letter: string) => plus + letter.toUpperCase())
+		.replace("Shift+", () => `${standaloneTranslation(SHIFT)}+`);
 }
 
 /**

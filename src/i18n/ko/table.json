@@ -1955,5 +1955,27 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "턴을 넘길 때 유령이 낸 생물과 공격 대상을 잠시 보여 줍니다. 끄면 기록에만 남습니다. 당신을 공격할 때는 항상 알려 줍니다.",
 	"Create token for {who}…": "{who}에게 토큰 만들기…",
 	"Empower Jace {n}": "제이스 강화 {n}",
-	"dead: {cards}": "죽음: {cards}"
+	"dead: {cards}": "죽음: {cards}",
+	"With a counter": "카운터가 있음",
+	"Untapped##cards": "언탭됨",
+	"Tapped##cards": "탭됨",
+	"Select…##cards": "선택…",
+	"Keep selected only": "선택에서 남기기",
+	"Other criteria…": "다른 조건…",
+	"Select all with this name": "이 이름의 카드 모두 선택",
+	"Select by criteria": "조건으로 선택",
+	"The cards on the battlefield that meet everything you ask for.": "지정한 조건을 모두 만족하는 전장의 카드입니다.",
+	"Where to look": "찾을 곳",
+	"The whole battlefield": "전장 전체",
+	"Only among the {n} selected": {
+		"other": "선택한 {n}장 중에서만"
+	},
+	"Add them to the {n} selected": {
+		"other": "선택한 {n}장에 추가"
+	},
+	"Select##cards": "선택",
+	"There is none like that": "해당하는 카드 없음",
+	"Select {n} cards": {
+		"other": "카드 {n}장 선택"
+	}
 }

@@ -1955,5 +1955,27 @@
 	"For a moment, when you pass the turn: the creatures they play and who they attack. Without it, it is only in the log. If they attack you, you are always told.": "ターンを渡したとき、プレイしたクリーチャーと攻撃先を少しの間表示します。オフにするとログにだけ残ります。あなたが攻撃されるときは必ず知らせます。",
 	"Create token for {who}…": "{who}にトークンを生成…",
 	"Empower Jace {n}": "ジェイス付与{n}",
-	"dead: {cards}": "死亡：{cards}"
+	"dead: {cards}": "死亡：{cards}",
+	"With a counter": "カウンターあり",
+	"Untapped##cards": "アンタップ状態",
+	"Tapped##cards": "タップ状態",
+	"Select…##cards": "選択…",
+	"Keep selected only": "選択を絞り込む",
+	"Other criteria…": "その他の条件…",
+	"Select all with this name": "この名前のカードをすべて選択",
+	"Select by criteria": "条件で選択",
+	"The cards on the battlefield that meet everything you ask for.": "指定した条件をすべて満たす戦場のカードです。",
+	"Where to look": "探す範囲",
+	"The whole battlefield": "戦場全体",
+	"Only among the {n} selected": {
+		"other": "選択中の {n} 枚の中だけ"
+	},
+	"Add them to the {n} selected": {
+		"other": "選択中の {n} 枚に追加"
+	},
+	"Select##cards": "選択",
+	"There is none like that": "該当なし",
+	"Select {n} cards": {
+		"other": "{n} 枚を選択"
+	}
 }
